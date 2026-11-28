@@ -5,12 +5,12 @@
 | Raised by | Owner: "draft req-001 to 004 and have SA review it. I'll approve it tomorrow" (2026-11-28) |
 | Epic | [EPIC-001 Access and households](../epics/EPIC-001-access-and-households.md) |
 | Backlog story | [03 Household directory: add, edit and import](../backlog/BACKLOG.md#03-household-directory-add-edit-and-import) |
-| Status | **Approved** by the owner, 2026-11-28 ("approve it"), with every recommendation accepted. Sol Arch reviewed: supports Option A, CSV only in R1, with changes (applied in r2). r4 approved by the owner, 2026-11-28 ("Approve, apply r4") |
+| Status | **Approved** by the owner, 2026-11-28 ("approve it"), with every recommendation accepted. Sol Arch reviewed: supports Option A, CSV only in R1, with changes (applied in r2). r4 approved by the owner, 2026-11-28 ("Approve, apply r4"). r6 approved by the owner, 2026-11-28 ("Approve and merge both"): deactivation is refused while anyone is linked (REQ-004 decision 9, option c) |
 | Mockup | Screens 3A–3E of the [access and households mockup](https://claude.ai/artifact/KaNMpY53cLTtrk8HARZgUr). Repo copy: [req-001-004-access-mockup.html](../mockups/req-001-004-access-mockup.html). Screen 3F (household dialog, active and inactive) to add; 3B button label to be corrected to "Import households" (r4; both pending, see Follow-ups before build). |
 | Architecture | SA-001 §4.2 (`households`, `lots`) and R-8 (onboarding), Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-002 |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch's corrections applied; CSV only in R1; contacts moved to a staff-only record; concurrency and stale-edit cases added · r3, 2026-11-28: owner approval recorded; recommendations accepted · r4, 2026-11-28: answers to the 21 TC-03 (QA) gaps applied, owner-approved ("Approve, apply r4"); decision 2 pick recorded; decision 3 added (Block/Lot editable) · r5, 2026-11-28: S1 follow-ups from approved REQ-008 and REQ-006 (answers TC-08 gaps G-2, G-17 and TC-06 G-10): new households get `billedThrough: ""` and `activeSince`; reactivation sets `activeSince`; the board may read `lots`. Add to TC-03 · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch's corrections applied; CSV only in R1; contacts moved to a staff-only record; concurrency and stale-edit cases added · r3, 2026-11-28: owner approval recorded; recommendations accepted · r4, 2026-11-28: answers to the 21 TC-03 (QA) gaps applied, owner-approved ("Approve, apply r4"); decision 2 pick recorded; decision 3 added (Block/Lot editable) · r5, 2026-11-28: S1 follow-ups from approved REQ-008 and REQ-006 (answers TC-08 gaps G-2, G-17 and TC-06 G-10): new households get `billedThrough: ""` and `activeSince`; reactivation sets `activeSince`; the board may read `lots`. Add to TC-03 · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · r6, 2026-11-28: matches REQ-004 decision 9 option (c) (owner-approved there 2026-11-28): deactivation is refused while anyone is linked (new scenario, server check in `setHouseholdActive`, "Deactivate refused" copy); "A household is deactivated, not deleted" now needs no one linked and stops unused invitations for good; Reactivate's "with members" wording removed, since an inactive household never has members; Out of scope and Sol Arch notes aligned; TC-03 cases to update listed in [r6: TC-03 cases to update](#r6-tc-03-cases-to-update). **r6 needs the owner's approval of this REQ-003 wording** |
 
 ## Owner decisions
 
@@ -140,7 +140,8 @@ Feature: Household directory
     And nothing is saved
 
   Scenario: Reactivating does not revive a cancelled invitation
-    Given Blk 7 Lot 1 was deactivated while its invitation was unused, and it has no members
+    Given Blk 7 Lot 1 was deactivated while its invitation was unused
+    And no one was linked to it (always true for an inactive household, r6)
     When the admin reactivates it
     Then it shows the link status "Not invited"
     And its old code is refused with "This invitation is no longer valid. Ask the admin office."
@@ -180,10 +181,33 @@ Feature: Household directory
     And the first change is kept
 
   Scenario: A household is deactivated, not deleted
+    Given Blk 7 Lot 1 has no one linked
     When the admin presses "Deactivate" on Blk 7 Lot 1 and confirms
     Then Blk 7 Lot 1 is hidden from the default list and shown under "Inactive"
     And its records are kept
-    And its unused invitation, if any, stops working
+    And its unused invitation, if any, stops working for good (cancel reason "deactivated"): "Reactivate" never brings it back
+
+  Scenario: Deactivating a household that still has people linked (r6, REQ-004 decision 9, option c)
+    Given Dora Santos is linked to Blk 7 Lot 1
+    When the admin presses "Deactivate" on Blk 7 Lot 1
+    Then Blk 7 Lot 1 is not deactivated
+    And they see "Blk 7 Lot 1 still has 1 person linked. Remove them first, or use Change of owner."
+    And once no one is linked, "Deactivate" works as "A household is deactivated, not deleted" describes
+
+  Scenario: The server refuses to deactivate a household with people linked (r6)
+    Given Dora Santos and Leo Santos are linked to Blk 7 Lot 1
+    When a request to deactivate Blk 7 Lot 1 reaches the server (setHouseholdActive) without going through the button
+    Then it is refused with "Blk 7 Lot 1 still has 2 people linked. Remove them first, or use Change of owner."
+    And Blk 7 Lot 1 is still active, with its link status, invitations and last-changed time unchanged
+    And no change record is written
+
+  Scenario: A code redeemed while the Deactivate confirm is open still blocks it (r6)
+    Given Blk 7 Lot 1 has no one linked and an unused printed slip
+    And the admin has pressed "Deactivate" and the confirm is open
+    When Dora Santos redeems the slip's code
+    And then the admin confirms "Deactivate"
+    Then Blk 7 Lot 1 is not deactivated
+    And they see "Blk 7 Lot 1 still has 1 person linked. Remove them first, or use Change of owner."
 
   Scenario: Typing in a half-filled form is not lost
     Given the admin has typed an owner name in "Add household"
@@ -221,9 +245,9 @@ Feature: Household directory
 | Lot label "Blk 4 Lot 12", block (number), lot (text, allows "12-A"), phase | `households/{id}` | Block and lot required; phase optional until the board confirms phases (required if decision 2 puts the phase in the key). Block: whole number 1–999. Lot: number 1–9999 with an optional 1–2 letter suffix, stored "12-A". Phase: Phase 1–4 or null. Block and lot editable; the server moves the lot key in one transaction (decision 3) | Functions only | Every household screen |
 | Owner display name | `households/{id}.displayName` | Required, up to 80 characters | Functions | Directory; invitations (REQ-004); letters |
 | Search words | `households/{id}.searchTokens` | Accent-folded, lower-case word prefixes (2+ characters) of the name, for indexed search | Functions | Search |
-| Link status and member count | `households/{id}.linkStatus`, `memberCount` | Kept by the REQ-004 functions. Set to "Not invited" / 0 on create; a record without them shows "Not invited" | Functions | Directory |
+| Link status and member count | `households/{id}.linkStatus`, `memberCount` | Kept by the REQ-004 functions. Set to "Not invited" / 0 on create; a record without them shows "Not invited". **(r6)** Deactivate and Reactivate recompute them in the same transaction (REQ-004 Data, Link status row); after Reactivate the status is always "Not invited" / 0, because an inactive household has no members and no active invitation | Functions | Directory |
 | **Contact email and mobile** | **`householdContacts/{householdId}`**: `contactEmail`, `contactMobile` | Email optional but valid; mobile optional, Philippine format. **Staff-only**, so after a sale the new owner never sees the previous owner's contacts | Functions | Admin office, treasurer; REQ-004 invitations |
-| Active | `households/{id}.active` | Deactivate, never delete (SA-001 §11.2) | Functions | Directory, billing |
+| Active | `households/{id}.active` | Deactivate, never delete (SA-001 §11.2). **(r6, REQ-004 decision 9 c)** `setHouseholdActive` refuses to deactivate while anyone is linked, checking the household's members **in the same transaction** that sets `active: false`, so a code redeemed while the confirm is open still blocks it. A refusal changes nothing (not `updatedAt`) and writes no change record. Deactivating cancels every unused invitation with cancel reason "deactivated" (REQ-004 Data, Invitation row); Reactivate never brings a cancelled code back. So an inactive household never has members | `setHouseholdActive` | Directory, billing |
 | Import run: status, counts, rejected rows | `importRuns/{id}` | States previewed → running → completed, plus cancelled and interrupted (no progress for 15 minutes). Counts: ready, rejected, already in the directory, progress. Read only by the staff member who ran it. Rejected rows deleted on Cancel, otherwise after 30 days (DPO to confirm). A previewed run can't be committed after 60 minutes. At most 2,000 rows and 1 MB | Import functions | Import screen |
 | Change record | `auditLog` | Every add, edit, deactivate, import; ids only. Includes household.reactivated and household.relotted. Refused no-op changes write nothing | Functions | Board, treasurer |
 | **(r5)** Billed-through marker | `households/{id}.billedThrough` | **`createHousehold` and `commitHouseholdImport` set `billedThrough: ""`** on every new household, because Firestore range filters skip documents without the field (REQ-008's late-additions query). After that only REQ-008's billing functions change it. Existing staging households are back-filled by a developer script before S2 testing; a data check proves none is missing (REQ-008, TC-08 G-17) | Functions | Billing (REQ-008) |
@@ -275,9 +299,9 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 - **Mobile-first:** the list becomes cards below 640 px. Import is a desktop task; on a phone the import page says "Import works best on a computer" but still works. Both buttons read "Import households" / "Add household" on every screen size; if they don't fit side by side at 320 px, they stack full width, Add household first.
 - **States:** empty directory ("No households yet. Import your list or add the first household."); loading skeleton; import in progress with a count; import finished ("Imported 619 households. 4 rows were not imported." with a link to download them); network error keeps the preview. Zero rows ready: the Import button is replaced by a sentence saying why (copy of record). Import in progress: "Importing… {x} of {n}" plus "Keep this page open until the import finishes." Interrupted import: the "stopped before it finished" message, also shown on step 1 the next time. Reload on the preview returns to step 1. Search with no match has its own message and "Clear search".
 - **Forms:** the add/edit dialog does not close on a backdrop click; inline validation on blur; the Lot field shows the duplicate message as soon as it is known. Escape with unsaved changes asks "Discard your changes to this household?" (Keep editing focused); with none, it closes. × behaves like Escape; Cancel closes.
-- **Where actions live:** the lot label in each row is a button opening the household dialog (row click does the same); on a phone, "Open". The dialog holds the form plus Deactivate (left, apart from Save) or Reactivate for an inactive household. Deactivate shows a toast with Undo for 10 seconds. Inactive rows offer only Reactivate: no invite actions.
+- **Where actions live:** the lot label in each row is a button opening the household dialog (row click does the same); on a phone, "Open". The dialog holds the form plus Deactivate (left, apart from Save) or Reactivate for an inactive household. Deactivate shows a toast with Undo for 10 seconds. **(r6)** Deactivate stays visible and enabled when people are linked (the office learns why from the message, rather than a greyed-out button with no reason); pressing it shows the "Deactivate refused" message instead of the confirm. The office then removes each person with REQ-004's "Remove" or uses "Change of owner", and presses Deactivate again. Inactive rows offer only Reactivate: no invite actions.
 - **Template guidance:** the template says "Save as CSV UTF-8" so names with ñ survive, and keeps the Mobile column as text so Excel doesn't drop the leading 0. The rejected-rows download escapes cells starting with `=`, `+`, `-` or `@`.
-- **Safe actions:** Import and Save are disabled while in flight; Deactivate asks "Deactivate Blk 7 Lot 1? It won't be billed or shown in the list, and its unused invitation stops working. Its records are kept." and can be undone with "Reactivate". Reactivate asks first (copy of record). Deactivate on an inactive household, or Reactivate on an active one, is refused by the server with no change.
+- **Safe actions:** Import and Save are disabled while in flight; Deactivate asks "Deactivate Blk 7 Lot 1? It won't be billed or shown in the list, and its unused invitation stops working. Its records are kept." and can be undone with "Reactivate". **(r6)** With anyone linked, Deactivate shows "Deactivate refused" (copy of record) as a dialog with one "OK" button that returns focus to Deactivate, instead of the confirm; the server refuses it too, in the same transaction, so a code redeemed while the confirm is open still blocks it and the admin sees the same message. Reactivate asks first (copy of record); it never brings back members or cancelled codes. Deactivate on an inactive household, or Reactivate on an active one, is refused by the server with no change.
 - **Live search:** debounced at 200 ms and re-renders only the list. Matches word starts, 2+ characters, ignoring case and accents; lot forms "blk 4", "block 4", "b4", "4", "blk 4 lot 12", "b4 l12", "4-12". Search applies within the chosen chip. Counts in the heading and chips are active households only; Inactive has its own count.
 - **Roles:** admin office staff and treasurer only; board, guard and homeowners are refused by rules. An import run is visible only to the staff member who ran it. Board and treasurer read change records; admin office staff don't.
 
@@ -304,7 +328,8 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 | Duplicate lot, inactive | {lot} is already in the directory but inactive. Reactivate it from the Inactive list. |
 | Already in state | {lot} is already inactive. · {lot} is already active. |
 | Invite on inactive | {lot} is inactive. Reactivate it before sending an invitation. |
-| Reactivate confirm | Reactivate {lot}? It will be billed and shown in the list again. (with members: … and its {n} linked members get full access back.) Buttons: Cancel · Reactivate |
+| Reactivate confirm | Reactivate {lot}? It will be billed and shown in the list again. Buttons: Cancel · Reactivate (r6: the "with members" variant is removed; an inactive household never has members) |
+| Deactivate refused **(r6)** | {lot} still has {n} people linked. Remove them first, or use Change of owner. (one: {lot} still has 1 person linked. Remove them first, or use Change of owner.) Same text as REQ-004's "Deactivate refused". Button: OK |
 | Household dialog | Title {lot}; buttons Deactivate · Cancel · Save (inactive: Reactivate · Cancel · Save); pill Inactive |
 | Toasts | {lot} deactivated. Undo · {lot} reactivated. |
 | Discard confirm | Discard your changes to this household? Buttons: Keep editing · Discard |
@@ -322,7 +347,8 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 - Opening balances (what each household owed before the portal). Needed before the first billing run, so it goes with the billing REQ (SA-001 R-8).
 - Owners with several lots and tenants (D3). R1 treats each lot as its own household.
 - Updating existing households from a re-import. R1 skips them; edit them one at a time.
-- What a deactivated household's linked members can still see (recommended: read-only until the office removes them, REQ-004), and skipping deactivated households in billing (billing REQ).
+- **(r6)** Linked members of a deactivated household: none can exist, because deactivation is refused while anyone is linked (REQ-004 decision 9, option c). Removing people is REQ-004's "Remove" and "Change of owner".
+- Skipping deactivated households in billing (billing REQ).
 - Inviting households (REQ-004).
 - A shared list of every staff member's import runs (R1 shows each staff member their own last run).
 - Resuming a stuck import in place: an interrupted import is finished by uploading the same file again.
@@ -396,6 +422,7 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
      And the first change is kept
    ```
 7. **"A household is deactivated, not deleted"**. The REQ doesn't say what happens to people already linked, or to an unused invitation. Recommendation for the BA: deactivating cancels any active invitation, and linked members keep read-only access until the office removes them (REQ-004). Add `And its unused invitation, if any, stops working`. A deactivated household must also be skipped by the billing run; that belongs in the billing REQ.
+   > **BA note (r6):** superseded by REQ-004 decision 9 option (c), approved 2026-11-28: deactivation is refused while anyone is linked, so linked members of an inactive household never exist and there is no read-only state. The invitation part stands (cancel reason "deactivated", never revived).
 8. **"When the admin types "blk 4" … Then only Block 4 households are listed"**. A plain text match on "blk 4" also matches Blk 40–49. Corrected: `Then only Block 4 households are listed, not Blocks 40 to 49`. Add `When the admin types "santos" / Then households whose owner name contains the word "Santos" are listed`. For the design, see Data: indexed queries, not loading all 623 households.
 9. **"Readable on a phone … balance"**. There is no balance until the first billing run (EPIC-002). Show "—" until then, and say so in the scenario.
 10. **"Only the office and the treasurer can change households"**. Add the server check: `And their device's request for the household list is refused`.
@@ -435,7 +462,7 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 - **Limits:** 2,000 rows and 1 MB fit the callable request size and the commit's time budget; the server also refuses more than 2,000 rows.
 - **Three counts:** `importRuns` keeps ready, rejected and already-in-the-directory counts, and `import.completed` carries them.
 - **Run states:** previewed → running → completed, plus cancelled and interrupted; the 15-minute no-progress rule and who marks a run interrupted; the restated Gherkin 5 (runs may interleave). This reads step 3's "rerunning it continues" as a new preview and commit of the same file, not a second commit of the stuck run.
-- **Inactive households:** `setHouseholdActive` refuses a no-op change and bumps `updatedAt`; `createHousehold` and the import return an "inactive" variant of the duplicate result.
+- **Inactive households:** `setHouseholdActive` refuses a no-op change and bumps `updatedAt`; `createHousehold` and the import return an "inactive" variant of the duplicate result. **(r6)** `setHouseholdActive` also refuses to deactivate while anyone is linked, reading the household's members in the same transaction that writes `active: false` (REQ-004 decision 9 c; the transaction design was reviewed in REQ-004 r5, C-3). A refusal writes nothing.
 - **Invites on inactive households:** `createInvites` refuses an inactive household (REQ-004 function notes).
 - **Import run access:** `importRuns` readable only where `createdBy` is the caller and the caller is staff (SA-001 §4.2).
 - **Cancel and expiry:** `cancelled` state, rejected rows deleted at once on Cancel, a previewed run not committable after 60 minutes.
@@ -447,6 +474,30 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 
 - **Mock-up screen 3F** (household dialog, active and inactive: title, form, Deactivate / Reactivate, Inactive pill, discard confirm, lot change confirm) must be added before build. Not created yet.
 - Mock-up 3B: the phone button label to read "Import households".
+- **(r6)** Mock-up 3F also shows the "Deactivate refused" dialog (one and several people), and drops any "with members" Reactivate wording.
+
+#### r6: TC-03 cases to update
+
+QA owns TC-03; this list only says what r6 affects, checked against [TC-03 v1](../test-cases/TC-03-household-directory-v1.md). Also re-run TC-04's deactivated-household cases (owned by the TC-04 QE session).
+
+| TC-03 item | Today | After r6 |
+|---|---|---|
+| H7 | Setup deactivates Household A while it is Linked | Now impossible. Rework: remove the member, then deactivate; or turn it into the refusal case |
+| H14 | Deactivating a Linked household leaves its members | Refused with "Deactivate refused" copy; nothing changes |
+| H19 | A reactivated household with members shows "Linked" | Unreachable; retire |
+| H20 | Reactivate shows "Not invited" | Still valid; now the only case |
+| K30 | Reactivate confirm with members (Household B inactive with two members) | Drop the with-members variant; one wording only |
+| G9 | Admin 2 deactivates Household A, which is Linked | Use a household with no one linked |
+| Matrix R8, S1, S2 | S2 "Linked" row; R8 "deliberately not defined" note; S1 Reactivate promise "linked members get full access back" | Remove the Linked inactive state and the promise; R8 is now defined (refused) |
+| Gherkin trace row 19 | "A household is deactivated, not deleted" | Add the new Given (no one linked), and trace the three new r6 scenarios |
+| Regression row "Copy promises…" | Mentions "linked members get full access back" and H7 | Drop that promise; update the H7 reference |
+| Gap NG2 | Singular form of "its {n} linked members get full access back" | Moot for that text (removed); the new copy has its own singular |
+
+**New cases needed:**
+- The refusal from the dialog, with one person linked and with several (exact copy, singular and plural); nothing changes.
+- A direct `setHouseholdActive` call to deactivate a household with people linked is refused: no change, no change record, `updatedAt` unchanged.
+- Race: a code is redeemed while the Deactivate confirm is open; confirming is then refused with the copy.
+- Deactivate works once the last person is removed (via Remove, and via Change of owner).
 
 #### Size
 
@@ -455,6 +506,8 @@ Option A, CSV only: **5–7 person-days with Claude Code**. That covers the prev
 #### Sources (fetched 2026-11-28)
 
 [Firestore transactions and batched writes (limits, retries)](https://firebase.google.com/docs/firestore/manage-data/transactions). Free daily read and write allowances as quoted in SA-001 §7 from [Firebase pricing](https://firebase.google.com/pricing) (fetched 2026-11-27 by SA-001).
+
+> **BA note (r6), size:** r6 adds one member check inside `setHouseholdActive`'s existing transaction, one message, its dialog, and their tests. BA's read: under 0.25 person-day, inside the range below; the range is not changed.
 
 #### Size with mock-up reuse (2026-11-28, replaces the size above)
 
