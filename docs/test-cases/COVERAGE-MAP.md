@@ -510,159 +510,193 @@ Triaged by QE 2026-11-28 from [TC-02 v1](TC-02-roles-and-permissions-v1.md) (own
 
 ## TC-04 Invite and link (REQ-004): planned for the real app
 
-Triaged by QE 2026-11-28 from [TC-04 v1](TC-04-invite-and-link-v1.md) (owner-approved, `e0cb23d`), and refreshed before merging for SA-001 r3 (Final) and TC-03. Like TC-01's rows, these target the **real app** (Firebase Auth, Firestore and Functions on the Emulator Suite), which doesn't exist yet. Nothing is automated. Each row is:
+Triaged by QE from [TC-04](TC-04-invite-and-link-v1.md): v1 on 2026-11-28, and the **v1.1** delta (REQ-004 r6, 145 new cases, marked *(v1.1)* below) the same day. Like TC-01's rows, these target the **real app** (Firebase Auth, Firestore and Functions on the Emulator Suite), which doesn't exist yet, so nothing is automated. Each row is:
 
 - **Planned**;
 - **Deferred: Step 2**, waiting for the email provider, which the owner hasn't picked yet (ADR-002);
-- or **Blocked** on the gap or decision it names. A Gap-blocked row keeps its layer but isn't automated until the BA answers the gap.
+- or **Blocked** on an open decision (decision 5, the board's people limit, or the provider's bounce events).
 
-*provisional* marks a row whose case QA wrote against the Draft SA-001. SA-001 r3 is now Final, and a spot check found no layer change; the flag stays until QA re-checks the case against r3. Email is asserted at the `mail` queue, never as delivered mail.
+**NG-n part held** marks a row where one named part waits on a new BA gap; the rest of the row is automated now. *provisional* marks a row that rests on a REQ-004 r5/r6 design detail SA-001 Final doesn't carry yet (`changeOwner`, `memberOf`, slots and so on). Email is asserted at the `mail` queue, never as delivered mail.
 
-Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-04's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `web/src/features/invites/` and `functions/src/mail/` (paths anticipated from SA-001 §9). API specs live in `tests/specs/api/`, the staging spec in `tests/specs/staging/`, and UI specs in `tests/specs/ui/`.
+Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-04's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `web/src/features/invites/`, `web/src/app/` and `functions/src/mail/` (paths anticipated from SA-001 §9). API specs live in `tests/specs/api/`, the staging spec in `tests/specs/staging/`, and UI specs in `tests/specs/ui/`.
 
-| Layer | Cases | Share of automated | Blocked | Deferred: Step 2 |
-|---|---|---|---|---|
-| Unit | 40 | 17% | 11 | 3 |
-| API | 121 (1 on staging) | 52% | 30 | 26 |
-| UI | 70 (3 `mobile`) | 30% | 11 | 15 |
-| Journey | 1 | <1% | 0 | 0 |
-| Manual | 7 (1 staging) | — | 0 | 1 |
-| **Total** | **239** | | **52** | **45** |
+| Layer | Cases | New in v1.1 | Share of automated | Blocked | Deferred: Step 2 |
+|---|---|---|---|---|---|
+| Unit | 85 | 45 | 23% | 0 | 15 |
+| API | 178 (1 on staging) | 59 | 47% | 9 | 34 |
+| UI | 111 (4 `mobile`, 3 `exclusive`) | 41 | 30% | 1 | 20 |
+| Journey | 1 | 0 | <1% | 0 | 0 |
+| Manual | 7 (1 staging) | 0 | — | 0 | 1 |
+| **Total** | **382** | **145** | | **10** | **70** |
 
-142 rows are runnable once the app exists; 9 of them have a Step 2 half that waits. 68 rows are *provisional*.
+302 rows are runnable once the app exists; 18 of them have a Step 2 half that waits. 33 rows have an NG part held. 28 rows are *provisional*. E15 and J4 were retired in v1.1, and their rows are removed.
 
 **Gaps:** none. Every case has a layer and a named test or manual run.
 
-**Overlaps:** two, both at API, with TC-02 rows that have since merged:
+**Overlaps:**
 
-- TC-04-K2 with TC-02-D5 (a removed member refused at once);
-- TC-04-M2 with TC-02-C13 (non-staff can't create invitations).
+- **With TC-02, both at API:** TC-04-K2 with TC-02-D5, and TC-04-M2 with TC-02-C13. QA accepted that TC-04 keeps both tests, so the TC-02 rows become cross-references.
+- **With TC-01:** TC-04-Y2 with TC-01-F20. It's one test that reports both ids.
+- **Inside TC-04, at the same layer:**
+  - V6 and V7 re-prove E14's rule (Unit);
+  - Y15 and Z5 run in C28's test (API);
+  - S5 and S11 share one sequence (API).
 
-The proposal is that TC-04 keeps both tests and the TC-02 rows become cross-references once QA agrees (TC-04 finding 10).
+  Each pair runs as one test reporting every id (TC-04 finding 2).
 
-**Smoke additions** (new rows, not TC-04 cases), reconciled with TC-03. TC-03's smoke already loads the directory for admin and treasurer, so SMK-admin-homeowners-portal checks only the pills and the two actions. Item 1 is TC-04-P1 tagged `@smoke` in its own spec (its row is under **Cases**), so it has no row here.
+**Smoke additions** (new rows, not TC-04 cases), reconciled with TC-03. TC-03's smoke already loads the directory for admin and treasurer. Item 1 is TC-04-P1 tagged `@smoke` in its own spec (its row is under **Cases**), so it has no row here.
 
 | Scenario id | Scenario | Type | Layer | Test file::test name | Status |
 |---|---|---|---|---|---|
-| SMK-join-link | `/join#{fixture code}` opens the confirm screen (Yes never pressed) | happy | UI | smoke.spec.js::SMK-join-link | Deferred: Step 2 (the `/join` link) |
-| SMK-admin-household-detail | Household detail (4E) opens for admin office staff with People and Invitations | happy | UI | smoke.spec.js::SMK-admin-household-detail | Planned |
-| SMK-treasurer-household-detail | Household detail (4E) opens for the treasurer with People and Invitations | happy | UI | smoke.spec.js::SMK-treasurer-household-detail | Planned |
-| SMK-admin-homeowners-portal | On the directory TC-03's smoke loads: a link-status pill on every row, plus "Invite selected" and "Print invite slips" | happy | UI | smoke.spec.js::SMK-admin-homeowners-portal | Planned |
+| SMK-join-link | `/join#{fixture code}` opens the confirm screen (Yes never pressed) | happy | UI | smoke.spec.js::SMK-join-link | Deferred: Step 2, unless Step 1 ships `/join` (NG-14) |
+| SMK-admin-household-detail | Household detail (4E) opens for admin office staff with People, Invitations and "Change of owner" | happy | UI | smoke.spec.js::SMK-admin-household-detail | Planned |
+| SMK-treasurer-household-detail | Household detail (4E) opens for the treasurer with People, Invitations and "Change of owner" | happy | UI | smoke.spec.js::SMK-treasurer-household-detail | Planned |
+| SMK-admin-homeowners-portal | On the directory TC-03's smoke loads: a link-status pill on every row, plus "Invite selected" and "Print invite slips" | happy | UI | smoke.spec.js::SMK-admin-homeowners-portal | Planned ("Invite selected" half: Step 2) |
+| SMK-admin-invite-settings | Settings → Invitations opens for admin office staff with both fields and "Save" (Save not pressed) | happy | UI | smoke.spec.js::SMK-admin-invite-settings | Planned |
+| SMK-treasurer-invite-settings | Settings → Invitations opens for the treasurer with both fields and "Save" (Save not pressed) | happy | UI | smoke.spec.js::SMK-treasurer-invite-settings | Planned |
+| SMK-step1-directory | In a step-1 build the directory shows "Print slip" and "Print invite slips" and no email control | happy | UI | smoke.spec.js::SMK-step1-directory | Planned |
 
 **Cases**
 
 | Scenario id | Scenario | Type | Layer | Test file::test name | Status |
 |---|---|---|---|---|---|
-| TC-04-A1 | A second Invite for a household and recipient with an active invitation makes no new code | negative | API | invites-create.spec.js::TC-04-A1 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-A1 | A second Invite for a household whose owner slot has an unused invitation makes no new code | negative | API | invites-create.spec.js::TC-04-A1 | Deferred: Step 2 (email provider) · *provisional* |
 | TC-04-A2 | A household with an active invitation offers "Resend invitation", not "Invite" | usability | Unit | shared/domain/linkStatus.test.js::TC-04-A2 | Deferred: Step 2 (email provider) |
-| TC-04-A3 | A household whose only invitation expired can be invited again | negative | API | invites-create.spec.js::TC-04-A3 | Blocked on G-1 |
-| TC-04-A4 | Resend is refused for a used invitation, and the member stays linked | negative | API | invites-create.spec.js::TC-04-A4 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-A5 | Cancelling an active invitation makes its code invalid | happy | API | invites-cancel.spec.js::TC-04-A5 | Blocked on G-5 · *provisional* |
-| TC-04-A6 | Cancelling a used invitation is refused and the member stays linked | negative | API | invites-cancel.spec.js::TC-04-A6 | Planned · *provisional* |
-| TC-04-A7 | Cancelling an already replaced, cancelled or expired invitation changes nothing | negative | API | invites-cancel.spec.js::TC-04-A7 | Planned · *provisional* |
+| TC-04-A3 | A household whose only invitation expired is invited again, and its old code reads "replaced" | negative | API | invites-create.spec.js::TC-04-A3 | Planned (Step 2 half deferred) |
+| TC-04-A4 | Resend is refused for a used invitation, and the member stays linked | negative | API | invites-create.spec.js::TC-04-A4 | Deferred: Step 2 (email provider) |
+| TC-04-A5 | Withdrawing an active invitation makes its code "no longer valid" | happy | API | invites-cancel.spec.js::TC-04-A5 | Planned |
+| TC-04-A6 | Cancelling a used invitation is refused and the member stays linked | negative | API | invites-cancel.spec.js::TC-04-A6 | Planned |
+| TC-04-A7 | Withdrawing an invitation that is already cancelled, or replaced, changes nothing | negative | API | invites-cancel.spec.js::TC-04-A7 | Planned · NG-9 part held |
 | TC-04-A8 | When a used invitation's expiry date passes, the member stays linked | boundary | API | invites-redeem.spec.js::TC-04-A8 | Planned |
-| TC-04-A9 | Stored invitation status only ever holds active, used, replaced or cancelled | data integrity | API | invites-integrity.spec.js::TC-04-A9 | Planned · *provisional* |
+| TC-04-A9 | Stored invitation status only ever holds active, used, replaced or cancelled | data integrity | API | invites-integrity.spec.js::TC-04-A9 | Planned |
+| TC-04-A10 | Every cancellation stores the reason that caused it *(v1.1)* | data integrity | API | invites-cancel.spec.js::TC-04-A10 | Planned · *provisional* |
+| TC-04-A11 | Every invitation records its slot: the owner slot, or one person slot per "Invite another person" *(v1.1)* | data integrity | API | invites-create.spec.js::TC-04-A11 | Planned (Step 2 half deferred) · *provisional* |
+| TC-04-A12 | Resend, Print slip and Withdraw on an Invitations line act on that line's slot only *(v1.1)* | integration | API | invites-create.spec.js::TC-04-A12 | Planned (Step 2 half deferred) |
 | TC-04-B1 | Generated codes are 8 characters from the 32-character alphabet, shown as XXXX-XXXX | data integrity | Unit | shared/domain/inviteCode.test.js::TC-04-B1 | Planned |
 | TC-04-B2 | 1,000 generated codes are all different | data integrity | Unit | shared/domain/inviteCode.test.js::TC-04-B2 | Planned |
-| TC-04-B3 | No invitation document holds the plain code | security | API | invites-secrecy.spec.js::TC-04-B3 | Planned · *provisional* |
-| TC-04-B4 | The invitation id is a keyed hash, not a plain hash of the code | security | API | invites-secrecy.spec.js::TC-04-B4 | Planned · *provisional* |
-| TC-04-B5 | The email's code and body are removed from the mail document once it is sent | security | API | mail-queue.spec.js::TC-04-B5 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-B6 | The email's code and body are removed from the mail document when hand-off fails | security | API | mail-queue.spec.js::TC-04-B6 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-B7 | Invitation audit entries hold ids only | security | API | invites-audit-logs.spec.js::TC-04-B7 | Planned · *provisional* |
-| TC-04-B8 | Function logs contain no code and no email address | security | API | invites-audit-logs.spec.js::TC-04-B8 | Planned · *provisional* |
-| TC-04-B9 | The email link carries the code after `#`, never in the path or query | security | UI | join-deep-link.spec.js::TC-04-B9 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-B10 | Printing stores no slip PDF on the server | security | UI | print-slips.spec.js::TC-04-B10 | Planned · *provisional* |
+| TC-04-B3 | No invitation document holds the plain code | security | API | invites-secrecy.spec.js::TC-04-B3 | Planned |
+| TC-04-B4 | The invitation id is a keyed hash, not a plain hash of the code | security | API | invites-secrecy.spec.js::TC-04-B4 | Planned |
+| TC-04-B5 | The email's code and body are removed from the mail document once it is sent | security | API | mail-queue.spec.js::TC-04-B5 | Deferred: Step 2 (email provider) |
+| TC-04-B6 | The email's code and body are removed from the mail document when hand-off fails | security | API | mail-queue.spec.js::TC-04-B6 | Deferred: Step 2 (email provider) |
+| TC-04-B7 | Invitation audit entries hold no codes, contacts or homeowner names | security | API | invites-audit-logs.spec.js::TC-04-B7 | Planned · NG-11 part held |
+| TC-04-B8 | Function logs contain no code and no email address | security | API | invites-audit-logs.spec.js::TC-04-B8 | Planned |
+| TC-04-B9 | The email link carries the code after `#`, never in the path or query | security | UI | join-deep-link.spec.js::TC-04-B9 | Deferred: Step 2 (email provider) |
+| TC-04-B10 | Printing stores no slip PDF on the server | security | UI | print-slips.spec.js::TC-04-B10 | Planned |
 | TC-04-B11 | Staff cannot see an existing code again after it is made | security | API | invites-secrecy.spec.js::TC-04-B11 | Planned |
 | TC-04-C1 | A printed code typed in lower case with a space opens the confirm screen | happy | UI | join-code-entry.spec.js::TC-04-C1 | Planned |
 | TC-04-C2 | The code is accepted in its printed form with the hyphen | boundary | Unit | shared/domain/inviteCode.test.js::TC-04-C2 | Planned |
 | TC-04-C3 | The code is accepted with no separator | boundary | Unit | shared/domain/inviteCode.test.js::TC-04-C3 | Planned |
 | TC-04-C4 | Leading, trailing and mixed spaces and hyphens are ignored | boundary | Unit | shared/domain/inviteCode.test.js::TC-04-C4 | Planned |
 | TC-04-C5 | "Yes, link my account" lands the person on the lot's dashboard | happy | UI | join-code-entry.spec.js::TC-04-C5 | Planned |
-| TC-04-C6 | Redeeming marks the invitation used and creates one membership with the invite's details | integration | API | invites-redeem.spec.js::TC-04-C6 | Planned · *provisional* |
-| TC-04-C7 | After a redeem, staff see "Linked · 1 person" | integration | Journey | invite-link.journey.spec.js::TC-04-C7 | Planned |
-| TC-04-C8 | Checking a code returns only the lot and the owner name on file | security | API | invites-secrecy.spec.js::TC-04-C8 | Planned · *provisional* |
+| TC-04-C6 | Redeeming marks the invitation used and creates one membership with the invite's details | integration | API | invites-redeem.spec.js::TC-04-C6 | Planned |
+| TC-04-C7 | After a redeem, staff see "Linked · 1 person" and the person's own account name | integration | Journey | invite-link.journey.spec.js::TC-04-C7 | Planned · NG-2 part held |
+| TC-04-C8 | Checking a code returns only the lot and the owner name on file | security | API | invites-secrecy.spec.js::TC-04-C8 | Planned |
 | TC-04-C9 | The confirm screen shows the lot and the owner on file, nothing else | usability | UI | join-code-entry.spec.js::TC-04-C9 | Planned |
-| TC-04-C10 | "No, this isn't my lot" ends the join flow with the contact-office message | negative | UI | join-code-entry.spec.js::TC-04-C10 | Planned |
+| TC-04-C10 | "No, this isn't my lot" returns to an empty "Enter your invite code" with the contact-office line | negative | UI | join-code-entry.spec.js::TC-04-C10 | Planned |
 | TC-04-C11 | After "No, this isn't my lot" the code is still unused and works for the right person | integration | UI | join-code-entry.spec.js::TC-04-C11 | Planned |
 | TC-04-C12 | A code that doesn't exist shows the "doesn't match" message | negative | UI | join-code-entry.spec.js::TC-04-C12 | Planned |
-| TC-04-C13 | Submitting an empty code field does not call the server | negative | Unit | web/src/features/invites/join-controller.test.js::TC-04-C13 | Blocked on G-22 |
-| TC-04-C14 | A malformed code (wrong length or letters O, I, 0, 1) is refused clearly | negative | Unit | shared/domain/inviteCode.test.js::TC-04-C14 | Blocked on G-22 |
+| TC-04-C13 | An empty code shows "Enter the code from your invitation." and the server is not asked | negative | Unit | web/src/features/invites/join-controller.test.js::TC-04-C13 | Planned |
+| TC-04-C14 | A code of the wrong length, or with a 0, gets the format message and is not sent | negative | Unit | shared/domain/inviteCode.test.js::TC-04-C14 | Planned |
 | TC-04-C15 | The confirm screen shows the owner name on file at the time of the check | integration | API | invites-redeem.spec.js::TC-04-C15 | Planned |
+| TC-04-C16 | A code with the letter O, the letter I or the digit 1 gets the format message *(v1.1)* | boundary | Unit | web/src/features/invites/join-controller.test.js::TC-04-C16 | Planned |
+| TC-04-C17 | The server refuses an empty or malformed code without looking it up or counting it *(v1.1)* | security | API | invites-redeem.spec.js::TC-04-C17 | Planned |
+| TC-04-C18 | After a format message, what was typed stays in the field *(v1.1)* | usability | UI | join-code-entry.spec.js::TC-04-C18 | Planned |
+| TC-04-C19 | A locked account linked to another lot is told it is locked *(v1.1)* | negative | Unit | shared/domain/inviteCheckOrder.test.js::TC-04-C19 | Planned |
+| TC-04-C20 | A person linked elsewhere entering a used code is told she's already linked *(v1.1)* | negative | Unit | shared/domain/inviteCheckOrder.test.js::TC-04-C20 | Planned |
+| TC-04-C21 | An expired code for a deactivated household reads "no longer valid" *(v1.1)* | negative | Unit | shared/domain/inviteCheckOrder.test.js::TC-04-C21 | Planned |
+| TC-04-C22 | An expired code that was withdrawn reads "no longer valid" *(v1.1)* | negative | Unit | shared/domain/inviteCheckOrder.test.js::TC-04-C22 | Planned |
+| TC-04-C23 | An expired code that was replaced reads "replaced" *(v1.1)* | negative | Unit | shared/domain/inviteCheckOrder.test.js::TC-04-C23 | Planned |
+| TC-04-C24 | "Continue" while offline shows the offline line and keeps the code *(v1.1)* | negative | UI | join-code-entry.spec.js::TC-04-C24 | Planned |
+| TC-04-C25 | "Continue" when the server errors shows "We couldn't check the code…" *(v1.1)* | negative | Unit | web/src/features/invites/join-controller.test.js::TC-04-C25 | Planned |
+| TC-04-C26 | "Yes, link my account" while offline shows the offline line and links nothing *(v1.1)* | negative | UI | join-code-entry.spec.js::TC-04-C26 | Planned |
+| TC-04-C27 | "Yes, link my account" when the server errors shows "We couldn't link your account…" *(v1.1)* | negative | Unit | web/src/features/invites/join-controller.test.js::TC-04-C27 | Planned |
+| TC-04-C28 | Pressing "Yes, link my account" again after a lost reply lands on the dashboard with one membership *(v1.1)* | concurrency | API | invites-redeem.spec.js::TC-04-C28 | Planned |
 | TC-04-D1 | The 5th wrong code in 15 minutes is still checked and shows "doesn't match" | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D1 | Planned |
 | TC-04-D2 | The 6th attempt in the window shows "Too many wrong codes. Try again in 15 minutes." | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D2 | Planned |
-| TC-04-D3 | A right code entered while locked is not checked and reveals nothing | security | API | invites-attempts.spec.js::TC-04-D3 | Planned · *provisional* |
+| TC-04-D3 | A right code entered while locked is not checked and reveals nothing | security | API | invites-attempts.spec.js::TC-04-D3 | Planned |
 | TC-04-D4 | 14:59 after the first refused code the account is still locked | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D4 | Planned |
 | TC-04-D5 | 15 minutes after the first refused code the account can try again | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D5 | Planned |
-| TC-04-D6 | Attempts refused while locked don't extend the lock | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D6 | Blocked on G-23 |
+| TC-04-D6 | Codes entered while locked don't extend the lock | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D6 | Planned |
 | TC-04-D7 | Expired codes don't count towards the limit | negative | Unit | shared/domain/inviteAttempts.test.js::TC-04-D7 | Planned |
 | TC-04-D8 | Already-used codes don't count towards the limit | negative | Unit | shared/domain/inviteAttempts.test.js::TC-04-D8 | Planned |
-| TC-04-D9 | Replaced, cancelled, deactivated-household and already-linked refusals don't count | negative | Unit | shared/domain/inviteAttempts.test.js::TC-04-D9 | Planned |
+| TC-04-D9 | Refusals other than "doesn't match" never count towards the limit | negative | Unit | shared/domain/inviteAttempts.test.js::TC-04-D9 | Planned |
 | TC-04-D10 | Non-counting refusals in between don't reset or skip the count | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D10 | Planned |
 | TC-04-D11 | Another account is not locked when one account is | security | API | invites-attempts.spec.js::TC-04-D11 | Planned |
 | TC-04-D12 | The lock follows the account across sign-out and a second device | security | API | invites-attempts.spec.js::TC-04-D12 | Planned |
-| TC-04-D13 | Wrong codes sent straight to redeemInvite count and lock the same way | security | API | invites-attempts.spec.js::TC-04-D13 | Planned · *provisional* |
-| TC-04-D14 | Wrong codes spread over more than 15 minutes don't lock | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D14 | Planned · *provisional* |
-| TC-04-D15 | Whether a successful link resets the wrong-code count | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D15 | Blocked on G-23 |
+| TC-04-D13 | Wrong codes sent straight to redeemInvite count and lock the same way | security | API | invites-attempts.spec.js::TC-04-D13 | Planned |
+| TC-04-D14 | Wrong codes spread over more than 15 minutes don't lock | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D14 | Planned |
+| TC-04-D15 | A successful link clears earlier wrong codes, so a later code is answered on its merits | boundary | Unit | shared/domain/inviteAttempts.test.js::TC-04-D15 | Planned |
 | TC-04-D16 | A spike of wrong codes across the project raises the alert | security | Manual *(staging)* | Manual: staging go-live checks::TC-04-D16 | Planned · *provisional* |
 | TC-04-D17 | Pressing "No, this isn't my lot" doesn't count as a wrong code | negative | UI | join-code-entry.spec.js::TC-04-D17 | Planned |
+| TC-04-D18 | A successful redeem sets the account's wrong-code record back to 0 in the same transaction *(v1.1)* | data integrity | API | invites-redeem.spec.js::TC-04-D18 | Planned |
 | TC-04-E1 | An emailed invitation made Nov 28 shows "Invited · expires Dec 5, 2026" | happy | UI | invite-directory.spec.js::TC-04-E1 | Deferred: Step 2 (email provider) |
-| TC-04-E2 | A slip printed Nov 28 expires Dec 28, 2026 | happy | UI | invite-directory.spec.js::TC-04-E2 | Planned |
+| TC-04-E2 | A slip printed Nov 28 expires at the end of Dec 28, 2026 | happy | UI | invite-directory.spec.js::TC-04-E2 | Planned |
 | TC-04-E3 | A code is still accepted at 23:59:59 Manila on its expiry date | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-E3 | Planned |
 | TC-04-E4 | At 00:00:00 Manila the next day the code is refused as expired | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-E4 | Planned |
 | TC-04-E5 | An invitation made just after Manila midnight takes its date from Manila, not UTC | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-E5 | Planned (Step 2 half deferred) |
-| TC-04-E6 | The directory shows "Invite expired" once the date has passed, with no staff action | integration | Unit | shared/domain/linkStatus.test.js::TC-04-E6 | Blocked on G-3 |
+| TC-04-E6 | The pill turns "Invite expired" at Manila midnight with no one doing anything | integration | Unit | shared/domain/linkStatus.test.js::TC-04-E6 | Planned |
 | TC-04-E7 | An invitation spanning the year end shows the new year | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-E7 | Planned (Step 2 half deferred) |
 | TC-04-E8 | An invitation ending on a leap day shows Feb 29 | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-E8 | Planned |
 | TC-04-E9 | A device clock set back does not make an expired code work | security | UI | join-code-entry.spec.js::TC-04-E9 | Planned |
-| TC-04-E10 | The same expiry date appears everywhere it is shown | integration | UI | invite-directory.spec.js::TC-04-E10 | Planned (Step 2 half deferred) |
-| TC-04-E11 | A changed expiry setting applies to invitations made after the change | integration | API | invites-create.spec.js::TC-04-E11 | Blocked on G-7; Step 2 · *provisional* |
-| TC-04-E12 | Invitations made before a settings change keep their original expiry | back-compat | API | invites-create.spec.js::TC-04-E12 | Blocked on G-7 |
+| TC-04-E10 | The same expiry date, with the year, appears everywhere it is shown | integration | UI | invite-directory.spec.js::TC-04-E10 | Planned (Step 2 half deferred) · NG-13 part held |
+| TC-04-E11 | A changed expiry setting applies to invitations made after the change | integration | API | invites-create.spec.js::TC-04-E11 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-E12 | Invitations made before a settings change keep their original expiry | back-compat | API | invites-create.spec.js::TC-04-E12 | Deferred: Step 2 (email provider) |
 | TC-04-E13 | With no expiry setting stored, the defaults 7 and 30 days apply | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-E13 | Planned · *provisional* |
-| TC-04-E14 | Expiry settings outside a sensible range are refused | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-E14 | Blocked on G-7 |
-| TC-04-E15 | Only the treasurer can change invitation expiry | security | API | rules-invites.spec.js::TC-04-E15 | Blocked on G-7 · *provisional* |
+| TC-04-E14 | An expiry setting outside 1 to 90 whole days is refused | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-E14 | Planned |
 | TC-04-E16 | A confirm screen left open past midnight on the expiry day refuses the link | stale reference | API | invites-redeem.spec.js::TC-04-E16 | Planned |
 | TC-04-F1 | A code someone else used is refused as already used | negative | API | invites-redeem.spec.js::TC-04-F1 | Planned |
 | TC-04-F2 | That refusal creates no membership and leaves the first member linked | data integrity | API | invites-redeem.spec.js::TC-04-F2 | Planned |
 | TC-04-F3 | The person who used a code enters it again and lands on the dashboard | happy | UI | join-code-entry.spec.js::TC-04-F3 | Planned |
-| TC-04-F4 | Re-entering one's own code creates no second membership and no extra audit entry | data integrity | API | invites-redeem.spec.js::TC-04-F4 | Planned · *provisional* |
+| TC-04-F4 | Re-entering one's own code creates no second membership and no extra audit entry | data integrity | API | invites-redeem.spec.js::TC-04-F4 | Planned |
 | TC-04-F5 | "Yes, link my account" is disabled while the link is in flight | concurrency | Unit | web/src/features/invites/join-controller.test.js::TC-04-F5 | Planned |
-| TC-04-F6 | Two rapid redeem calls from the same account make one membership | concurrency | API | invites-redeem-race.spec.js::TC-04-F6 | Planned · *provisional* |
+| TC-04-F6 | Two rapid redeem calls from the same account make one membership | concurrency | API | invites-redeem-race.spec.js::TC-04-F6 | Planned |
 | TC-04-F7 | The same account redeeming on two devices at once ends up linked once | concurrency | API | invites-redeem-race.spec.js::TC-04-F7 | Planned |
 | TC-04-F8 | Two people submitting the same unused code at once: exactly one is linked | concurrency | API | invites-redeem-race.spec.js::TC-04-F8 | Planned |
-| TC-04-F9 | Ten parallel redeems of one code create exactly one membership | concurrency | API | invites-redeem-race.spec.js::TC-04-F9 | Planned · *provisional* |
-| TC-04-F10 | Negative control: ten parallel redeems of ten different codes all succeed | concurrency | API | invites-redeem-race.spec.js::TC-04-F10 | Planned · *provisional* |
-| TC-04-F11 | The person who used a code re-enters it after its expiry date | boundary | API | invites-redeem.spec.js::TC-04-F11 | Blocked on G-31 |
-| TC-04-G1 | "Invite" queues one email to the contact address with the subject of record | happy | API | invites-create.spec.js::TC-04-G1 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-F9 | Ten parallel redeems of one code create exactly one membership | concurrency | API | invites-redeem-race.spec.js::TC-04-F9 | Planned |
+| TC-04-F10 | Negative control: ten parallel redeems of ten different codes all succeed | concurrency | API | invites-redeem-race.spec.js::TC-04-F10 | Planned |
+| TC-04-F11 | The person who used a code re-enters it after its expiry date and lands on the dashboard | boundary | API | invites-redeem.spec.js::TC-04-F11 | Planned |
+| TC-04-G1 | "Invite" queues one email to the contact address with the subject of record | happy | API | invites-create.spec.js::TC-04-G1 | Deferred: Step 2 (email provider) |
 | TC-04-G2 | The email subject carries no lot or person's name | security | Unit | functions/src/mail/invite-email.test.js::TC-04-G2 | Deferred: Step 2 (email provider) |
-| TC-04-G3 | The email body follows the copy of record | usability | Unit | functions/src/mail/invite-email.test.js::TC-04-G3 | Blocked on G-8, G-20; Step 2 |
+| TC-04-G3 | The email body follows the copy of record | usability | Unit | functions/src/mail/invite-email.test.js::TC-04-G3 | Deferred: Step 2 (email provider) |
 | TC-04-G4 | Resend queues a new email to the same address | happy | UI | invite-directory.spec.js::TC-04-G4 | Deferred: Step 2 (email provider) |
-| TC-04-G5 | Resend leaves exactly one active invitation, marking the old one replaced | data integrity | API | invites-create.spec.js::TC-04-G5 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-G5 | Resend leaves exactly one active invitation, marking the old one replaced | data integrity | API | invites-create.spec.js::TC-04-G5 | Deferred: Step 2 (email provider) |
 | TC-04-G6 | The old code after a resend shows the "replaced" message | negative | API | invites-redeem.spec.js::TC-04-G6 | Deferred: Step 2 (email provider) |
-| TC-04-G7 | Resending an expired invitation gives a working new code | happy | API | invites-create.spec.js::TC-04-G7 | Deferred: Step 2 (email provider) |
-| TC-04-G8 | No screen says an invitation was sent or delivered while it is only queued | usability | UI | invite-directory.spec.js::TC-04-G8 | Blocked on G-14; Step 2 |
-| TC-04-G9 | An email the provider refuses at hand-off shows "Email failed" with Resend and Print slip | negative | API | mail-queue.spec.js::TC-04-G9 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-G7 | Resending an expired invitation gives a working new code and the old one reads "replaced" | happy | API | invites-create.spec.js::TC-04-G7 | Deferred: Step 2 (email provider) |
+| TC-04-G8 | No screen says an invitation was sent or delivered while it is only queued | usability | UI | invite-directory.spec.js::TC-04-G8 | Deferred: Step 2 (email provider) |
+| TC-04-G9 | An email the provider refuses at hand-off shows "Email failed" with "Resend invitation" and "Print slip" | negative | API | mail-queue.spec.js::TC-04-G9 | Deferred: Step 2 (email provider) |
 | TC-04-G10 | Resend from "Email failed" queues a new email and shows Invited | happy | API | invites-create.spec.js::TC-04-G10 | Deferred: Step 2 (email provider) |
 | TC-04-G11 | "Print slip" from "Email failed" makes a print code and the email code stops working | integration | API | invites-create.spec.js::TC-04-G11 | Deferred: Step 2 (email provider) |
-| TC-04-G12 | A bounce reported later shows "Email failed" with Resend and Print slip | negative | API | mail-queue.spec.js::TC-04-G12 | Blocked on the email provider (decision 3); Step 2 · *provisional* |
-| TC-04-G13 | A bounce for a replaced invitation doesn't mark a household with a newer invitation as failed | stale reference | API | mail-queue.spec.js::TC-04-G13 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-G14 | A late or repeated bounce never unlinks a member or duplicates state | data integrity | API | mail-queue.spec.js::TC-04-G14 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-G15 | A recipient outside the staging allow-list is never handed to the provider | security | API *(staging)* | mail-allow-list.staging.spec.js::TC-04-G15 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-G16 | A household with no email offers "Print slip", and an email invite for it is refused | negative | API | invites-create.spec.js::TC-04-G16 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-G17 | Resending while the earlier email is still queued | concurrency | API | mail-queue.spec.js::TC-04-G17 | Blocked on G-15; Step 2 |
-| TC-04-G18 | After the contact email is corrected, Resend goes to the new address and the old code stops working | integration | API | mail-queue.spec.js::TC-04-G18 | Blocked on G-16; Step 2 |
-| TC-04-G19 | Before the email provider exists, the email controls are not usable | usability | UI | invite-directory.spec.js::TC-04-G19 | Blocked on G-21 |
-| TC-04-H1 | Selecting 400 households, 20 without email, shows the bulk confirm of record | happy | UI | bulk-invite.spec.js::TC-04-H1 | Deferred: Step 2 (email provider) |
+| TC-04-G12 | A bounce reported later shows "Email failed" with Resend and Print slip | negative | API | mail-queue.spec.js::TC-04-G12 | Blocked on the email provider (bounce events); Step 2 |
+| TC-04-G13 | A bounce for a replaced invitation doesn't mark a household with a newer invitation as failed | stale reference | API | mail-queue.spec.js::TC-04-G13 | Blocked on the email provider (bounce events); Step 2 |
+| TC-04-G14 | A late or repeated bounce never unlinks a member or duplicates state | data integrity | API | mail-queue.spec.js::TC-04-G14 | Blocked on the email provider (bounce events); Step 2 |
+| TC-04-G15 | A recipient outside the staging allow-list is never handed to the provider | security | API *(staging)* | mail-allow-list.staging.spec.js::TC-04-G15 | Deferred: Step 2 (email provider) |
+| TC-04-G16 | A household with no email offers "Print slip", and an email invite for it is refused | negative | API | invites-create.spec.js::TC-04-G16 | Deferred: Step 2 (email provider) |
+| TC-04-G17 | Resending while the earlier email is still queued hands over only the new email | concurrency | API | mail-queue.spec.js::TC-04-G17 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-G18 | After the contact email is corrected, Resend goes to the new address and replaces the old invitation | integration | API | mail-queue.spec.js::TC-04-G18 | Deferred: Step 2 (email provider) |
+| TC-04-G19 | Before the email provider is chosen, the email controls are not shown at all | usability | UI | invite-directory.spec.js::TC-04-G19 | Planned |
+| TC-04-G20 | "Invite" makes the household's owner invitation with the relation "Owner" *(v1.1)* | integration | API | invites-create.spec.js::TC-04-G20 | Deferred: Step 2 (email provider) |
+| TC-04-G21 | The email footer reads the copy of record *(v1.1)* | usability | Unit | functions/src/mail/invite-email.test.js::TC-04-G21 | Deferred: Step 2 (email provider) |
+| TC-04-G22 | The household detail's invitation line reads "Queued", then "Sent", then "Email failed" if refused *(v1.1)* | usability | UI | invite-directory.spec.js::TC-04-G22 | Deferred: Step 2 (email provider) |
+| TC-04-G23 | With email off, `createInvites` refuses an email invitation *(v1.1)* | security | API | invites-create.spec.js::TC-04-G23 | Planned · *provisional* |
+| TC-04-G24 | In step 1, every household that isn't linked offers "Print slip", and "Print invite slips" works on a selection *(v1.1)* | happy | UI | invite-directory.spec.js::TC-04-G24 | Planned |
+| TC-04-G25 | An email that was skipped is never shown or counted as "Email failed" *(v1.1)* | usability | API | mail-queue.spec.js::TC-04-G25 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-H1 | Selecting 400 households, 20 without email, shows the bulk confirm of record | happy | UI | bulk-invite.spec.js::TC-04-H1 | Deferred: Step 2 (email provider) · NG-13 part held |
 | TC-04-H2 | After confirming, the button reads "Queuing…" and is disabled until all are queued | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-H2 | Deferred: Step 2 (email provider) |
-| TC-04-H3 | When done, "380 invitations queued. Each household shows its email status." | happy | UI | bulk-invite.spec.js::TC-04-H3 | Deferred: Step 2 (email provider) |
-| TC-04-H4 | Exactly 380 emails are queued and the 20 without email are untouched | data integrity | API | invites-create.spec.js::TC-04-H4 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-H3 | When done, "380 invitations queued. Any that fail are marked Email failed in the list." | happy | UI | bulk-invite.spec.js::TC-04-H3 | Deferred: Step 2 (email provider) |
+| TC-04-H4 | Exactly 380 emails are queued and the 20 without email are untouched | data integrity | API | invites-create.spec.js::TC-04-H4 | Deferred: Step 2 (email provider) |
 | TC-04-H5 | Pressing "Invite selected" again skips households with an unused invitation | negative | API | invites-create.spec.js::TC-04-H5 | Deferred: Step 2 (email provider) |
-| TC-04-H6 | The counts in the confirm and done messages equal what is actually queued | usability | UI | bulk-invite.spec.js::TC-04-H6 | Blocked on G-13; Step 2 |
-| TC-04-H7 | Linked households in a bulk selection are not invited again | negative | API | invites-create.spec.js::TC-04-H7 | Blocked on G-12; Step 2 |
-| TC-04-H8 | The bulk confirm reads correctly at m = 0, n = 1 and n = 0 | boundary | Unit | web/src/features/invites/bulk-summary.test.js::TC-04-H8 | Blocked on G-13; Step 2 |
+| TC-04-H6 | For a mix of 50, the confirm and done messages say 35, and 35 are queued | usability | UI | bulk-invite.spec.js::TC-04-H6 | Deferred: Step 2 (email provider) |
+| TC-04-H7 | Linked households in a bulk selection are skipped and get no invitation | negative | API | invites-create.spec.js::TC-04-H7 | Deferred: Step 2 (email provider) |
+| TC-04-H8 | The bulk confirm with no zero-count lines, and the singular, reads correctly | boundary | Unit | web/src/features/invites/bulk-summary.test.js::TC-04-H8 | Deferred: Step 2 (email provider) |
 | TC-04-H9 | Cancelling the bulk confirm queues nothing | navigation | UI | bulk-invite.spec.js::TC-04-H9 | Deferred: Step 2 (email provider) |
-| TC-04-H10 | After a bulk run, each household shows its email status | usability | UI | bulk-invite.spec.js::TC-04-H10 | Blocked on G-14; Step 2 |
+| TC-04-H10 | After a bulk run, failed emails show "Email failed" and the rest "Invited" | usability | UI | bulk-invite.spec.js::TC-04-H10 | Deferred: Step 2 (email provider) |
 | TC-04-H11 | A bulk run interrupted and retried makes no duplicates | concurrency | API | invites-create.spec.js::TC-04-H11 | Deferred: Step 2 (email provider) |
-| TC-04-H12 | "Print their slips instead" leads to printing for the households without email | navigation | UI | bulk-invite.spec.js::TC-04-H12 | Blocked on G-20 |
+| TC-04-H12 | "Print 20 slips" in the bulk confirm leads to printing for the households without email | navigation | UI | bulk-invite.spec.js::TC-04-H12 | Planned (Step 2 half deferred) |
+| TC-04-H13 | When no selected household has an email, the confirm offers only printing *(v1.1)* | boundary | Unit | web/src/features/invites/bulk-summary.test.js::TC-04-H13 | Deferred: Step 2 (email provider) |
+| TC-04-H14 | When every selected household is skipped, the confirm offers only "Close" *(v1.1)* | boundary | Unit | web/src/features/invites/bulk-summary.test.js::TC-04-H14 | Deferred: Step 2 (email provider) |
+| TC-04-H15 | Inviting one household says "1 invitation queued. If it fails, it is marked Email failed in the list." *(v1.1)* | boundary | Unit | web/src/features/invites/bulk-summary.test.js::TC-04-H15 | Deferred: Step 2 (email provider) |
+| TC-04-H16 | An interrupted bulk run shows the "Some invitations may not have been queued…" line *(v1.1)* | negative | UI | bulk-invite.spec.js::TC-04-H16 | Deferred: Step 2 (email provider) |
+| TC-04-H17 | Linked households in a selection are counted in the skipped line *(v1.1)* | usability | Unit | web/src/features/invites/bulk-summary.test.js::TC-04-H17 | Deferred: Step 2 (email provider) |
 | TC-04-I1 | "Print invite slips" for 20 households shows the print confirm of record | happy | UI | print-slips.spec.js::TC-04-I1 | Planned |
 | TC-04-I2 | Confirming downloads one PDF with one slip per household | happy | UI | print-slips.spec.js::TC-04-I2 | Planned |
 | TC-04-I3 | Each slip shows the copy of record: HOA, lot, code, expiry, how to join | usability | Unit | web/src/features/invites/slip-pdf.test.js::TC-04-I3 | Planned |
@@ -670,48 +704,70 @@ The proposal is that TC-04 keeps both tests and the TC-02 rows become cross-refe
 | TC-04-I5 | The PDF shows "Delete this file after printing." | usability | Unit | web/src/features/invites/slip-pdf.test.js::TC-04-I5 | Planned |
 | TC-04-I6 | Every printed code links to the lot printed beside it | data integrity | UI | print-slips.spec.js::TC-04-I6 | Planned |
 | TC-04-I7 | Printing again makes the earlier unused print code show "replaced" | negative | API | invites-create.spec.js::TC-04-I7 | Planned |
-| TC-04-I8 | Printing a slip for a household with an unused email invitation stops the email code | integration | API | invites-create.spec.js::TC-04-I8 | Blocked on G-4 |
-| TC-04-I9 | Printing a slip for a household with a pending second-person invitation | integration | API | invites-create.spec.js::TC-04-I9 | Blocked on G-4 |
-| TC-04-I10 | Printing for a linked household doesn't change the member or the used invitation | integration | API | invites-create.spec.js::TC-04-I10 | Blocked on G-12 |
+| TC-04-I8 | Printing a slip for a household with an unused emailed owner invitation stops the email code | integration | API | invites-create.spec.js::TC-04-I8 | Deferred: Step 2 (email provider) |
+| TC-04-I9 | Printing the owner's slip leaves a second person's invitation working | integration | API | invites-create.spec.js::TC-04-I9 | Planned |
+| TC-04-I10 | A linked household is skipped by "Print invite slips" and its member is untouched | integration | API | invites-create.spec.js::TC-04-I10 | Planned |
 | TC-04-I11 | Cancelling the print confirm keeps the earlier codes working | negative | UI | print-slips.spec.js::TC-04-I11 | Planned |
-| TC-04-I12 | Pressing Print twice quickly leaves one active print code per household | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-I12 | Blocked on G-33 |
+| TC-04-I12 | Pressing the print confirm twice quickly makes one printed invitation per household and one PDF | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-I12 | Planned |
 | TC-04-I13 | A printed slip is legible and cut-able | usability | Manual | Manual: printed-slip check (A4 and Letter)::TC-04-I13 | Planned |
-| TC-04-I14 | "Print slip" on a single no-email row downloads a one-slip PDF | happy | UI | print-slips.spec.js::TC-04-I14 | Planned |
-| TC-04-J1 | "Invite another person" with Family gives the second person their own code | happy | API | invites-create.spec.js::TC-04-J1 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-I14 | "Print slip" on a single no-email row asks "Print 1 slip?" and downloads a one-slip PDF | happy | UI | print-slips.spec.js::TC-04-I14 | Planned |
+| TC-04-I15 | The print confirm says how many earlier invitations stop working and how many are skipped *(v1.1)* | usability | Unit | web/src/features/invites/bulk-summary.test.js::TC-04-I15 | Planned · NG-6 part held |
+| TC-04-I16 | A print that fails shows "The slips weren't made. Check your connection and try again." *(v1.1)* | negative | Unit | web/src/features/invites/staff-actions.test.js::TC-04-I16 | Planned · NG-7 part held |
+| TC-04-J1 | "Invite another person" with Family and an email gives the second person their own code | happy | API | invites-create.spec.js::TC-04-J1 | Deferred: Step 2 (email provider) |
 | TC-04-J2 | After the second person redeems, the directory shows "Linked · 2 people" | integration | API | invites-integrity.spec.js::TC-04-J2 | Deferred: Step 2 (email provider) |
-| TC-04-J3 | The relation the admin picked is what the household detail shows | integration | UI | invite-directory.spec.js::TC-04-J3 | Deferred: Step 2 (email provider) |
-| TC-04-J4 | Inviting the same address twice for one household makes one active invitation | negative | API | invites-create.spec.js::TC-04-J4 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-J5 | A click outside "Invite another person" keeps what was typed | usability | UI | household-detail.spec.js::TC-04-J5 | Deferred: Step 2 (email provider) |
-| TC-04-J6 | The relation picker offers only the R1 relations | usability | Unit | shared/domain/relations.test.js::TC-04-J6 | Blocked on G-17 |
+| TC-04-J3 | The relation the admin picked is what the household detail shows | integration | UI | invite-directory.spec.js::TC-04-J3 | Deferred: Step 2 (email provider) · NG-2, NG-10 part held |
+| TC-04-J5 | A click outside "Invite another person" keeps what was typed | usability | UI | household-detail.spec.js::TC-04-J5 | Deferred: Step 2 (email provider) · NG-15 part held |
+| TC-04-J6 | "Invite another person" offers only "Co-owner" and "Family", with neither picked | usability | Unit | shared/domain/relations.test.js::TC-04-J6 | Planned |
 | TC-04-J7 | A person linked to another lot sees the already-linked message | negative | API | invites-redeem.spec.js::TC-04-J7 | Planned |
 | TC-04-J8 | That refusal leaves the code unused and Juan's single membership unchanged | data integrity | API | invites-redeem.spec.js::TC-04-J8 | Planned |
-| TC-04-J9 | The already-linked refusal holds when redeemInvite is called directly | security | API | invites-redeem.spec.js::TC-04-J9 | Planned · *provisional* |
+| TC-04-J9 | The already-linked refusal holds when redeemInvite is called directly | security | API | invites-redeem.spec.js::TC-04-J9 | Planned |
 | TC-04-J10 | A treasurer who is also a homeowner can't redeem a code for a second lot | security | API | invites-redeem.spec.js::TC-04-J10 | Planned |
 | TC-04-J11 | A staff member with no household can link to their own lot and gets the view switch | integration | API | invites-redeem.spec.js::TC-04-J11 | Planned |
-| TC-04-J12 | A member entering another code for their own household | negative | API | invites-redeem.spec.js::TC-04-J12 | Blocked on G-19 |
+| TC-04-J12 | A member entering another unused code for her own household lands on her dashboard with a notice | negative | API | invites-redeem.spec.js::TC-04-J12 | Planned |
 | TC-04-J13 | A code for a household deactivated after printing shows "no longer valid" | negative | API | invites-redeem.spec.js::TC-04-J13 | Planned |
-| TC-04-J14 | Deactivating a household cancels its active invitations | integration | API | invites-integrity.spec.js::TC-04-J14 | Planned · *provisional* |
+| TC-04-J14 | Deactivating a household with no one linked cancels its unused invitations with reason "deactivated" | integration | API | invites-integrity.spec.js::TC-04-J14 | Planned · *provisional* |
 | TC-04-J15 | A confirm screen open when the household is deactivated refuses the link | stale reference | API | invites-redeem.spec.js::TC-04-J15 | Planned |
-| TC-04-J16 | Reactivating a household does not revive its old code | negative | API | invites-redeem.spec.js::TC-04-J16 | Blocked on G-5 |
-| TC-04-J17 | A deactivated household can't be invited, resent or printed | negative | API | invites-create.spec.js::TC-04-J17 | Planned · *provisional* |
+| TC-04-J16 | Reactivating a household doesn't revive its old code, and it shows "Not invited" | negative | API | invites-redeem.spec.js::TC-04-J16 | Planned |
+| TC-04-J17 | A deactivated household can't be invited, resent or printed | negative | API | invites-create.spec.js::TC-04-J17 | Planned |
 | TC-04-J18 | Inviting beyond the people-per-household limit | boundary | API | invites-integrity.spec.js::TC-04-J18 | Blocked on the board (people-per-household limit) |
-| TC-04-K1 | "Remove" asks the confirm of record | happy | UI | household-detail.spec.js::TC-04-K1 | Blocked on G-20 |
+| TC-04-J19 | Deactivating a household with one person linked is refused with the copy of record *(v1.1)* | negative | UI | household-detail.spec.js::TC-04-J19 | Planned · NG-1 part held |
+| TC-04-J20 | With two people linked, the refusal says "2 people" *(v1.1)* | boundary | Unit | web/src/features/invites/invite-messages.test.js::TC-04-J20 | Planned · NG-1 part held |
+| TC-04-J21 | A refused deactivation changes nothing *(v1.1)* | data integrity | API | households-deactivate.spec.js::TC-04-J21 | Planned |
+| TC-04-J22 | Once the last person is removed, "Deactivate" works *(v1.1)* | happy | API | households-deactivate.spec.js::TC-04-J22 | Planned |
+| TC-04-J23 | A deactivation confirmed after someone linked is refused by the server *(v1.1)* | stale reference | API | households-deactivate.spec.js::TC-04-J23 | Planned |
+| TC-04-J24 | A redeem and a deactivation at the same moment end in one consistent state *(v1.1)* | concurrency | API | households-deactivate.spec.js::TC-04-J24 | Planned |
+| TC-04-J25 | A person linked to an inactive household from older data can be removed from the Inactive list *(v1.1)* | back-compat | API | households-deactivate.spec.js::TC-04-J25 | Planned |
+| TC-04-J26 | "Invite another person" by slip prints a one-slip PDF for the household *(v1.1)* | happy | UI | household-detail.spec.js::TC-04-J26 | Planned |
+| TC-04-J27 | The second person's slip shows on the Invitations list as "Printed slip · Co-owner" *(v1.1)* | integration | UI | household-detail.spec.js::TC-04-J27 | Planned |
+| TC-04-J28 | Printing a second person's slip leaves the first person's access and the owner invitation unchanged *(v1.1)* | integration | API | invites-create.spec.js::TC-04-J28 | Planned |
+| TC-04-J29 | "Send invitation" or "Print slip" without a relation shows "Choose how this person is related to the household" *(v1.1)* | negative | Unit | web/src/features/invites/staff-forms.test.js::TC-04-J29 | Planned (Step 2 half deferred) |
+| TC-04-J30 | In step 1, "Invite another person" has no email field and no "Send invitation" *(v1.1)* | usability | UI | household-detail.spec.js::TC-04-J30 | Planned |
+| TC-04-J31 | The print confirm for a second person says only that person's earlier invitation stops working *(v1.1)* | usability | UI | household-detail.spec.js::TC-04-J31 | Planned |
+| TC-04-J32 | Two uses of "Invite another person" for the same person leave two working codes *(v1.1)* | negative | API | invites-create.spec.js::TC-04-J32 | Deferred: Step 2 (email provider) · NG-10 part held |
+| TC-04-K1 | "Remove" asks the confirm of record | happy | UI | household-detail.spec.js::TC-04-K1 | Planned · NG-2 part held |
 | TC-04-K2 | After removal, the removed person's next household read is refused | security | API | members-remove.spec.js::TC-04-K2 | Planned |
-| TC-04-K3 | The removed person sees the not-linked screen on her next load | navigation | UI | join-access.spec.js::TC-04-K3 | Blocked on G-26 |
-| TC-04-K4 | Removal makes every unused invitation for the lot stop working | negative | API | members-remove.spec.js::TC-04-K4 | Blocked on G-5 |
+| TC-04-K3 | The removed person lands on "Enter your invite code" on her next load | navigation | UI | join-access.spec.js::TC-04-K3 | Planned |
+| TC-04-K4 | Removal makes every unused invitation for the lot "no longer valid" | negative | API | members-remove.spec.js::TC-04-K4 | Planned |
 | TC-04-K5 | The lot's bills, payments and totals stay with the lot | data integrity | API | members-remove.spec.js::TC-04-K5 | Planned |
-| TC-04-K6 | The activity log records who removed her and when | integration | API | invites-audit-logs.spec.js::TC-04-K6 | Blocked on G-6 · *provisional* |
-| TC-04-K7 | Removal deletes the membership and the pill counts down | integration | API | members-remove.spec.js::TC-04-K7 | Blocked on G-9 |
-| TC-04-K8 | Removing someone already removed says "already removed" and changes nothing | concurrency | API | members-remove.spec.js::TC-04-K8 | Blocked on G-10 · *provisional* |
+| TC-04-K6 | The activity log records who removed her and when | integration | API | invites-audit-logs.spec.js::TC-04-K6 | Planned |
+| TC-04-K7 | Removing people counts down, and after the last one the household shows "Not invited" | integration | API | members-remove.spec.js::TC-04-K7 | Planned |
+| TC-04-K8 | Removing someone already removed says so and changes nothing | concurrency | API | members-remove.spec.js::TC-04-K8 | Planned · NG-2 part held |
 | TC-04-K9 | "Remove" is disabled while in flight | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-K9 | Planned |
 | TC-04-K10 | Cancelling the remove confirm keeps the person linked | navigation | UI | household-detail.spec.js::TC-04-K10 | Planned |
-| TC-04-K11 | A removed person re-entering her own used code does not regain access | security | API | members-remove.spec.js::TC-04-K11 | Blocked on G-11 |
+| TC-04-K11 | A removed person re-entering her own used code is told her access was removed | security | API | members-remove.spec.js::TC-04-K11 | Planned |
 | TC-04-K12 | The new owner can be invited and linked after the old owner is removed | happy | API | members-remove.spec.js::TC-04-K12 | Planned |
 | TC-04-K13 | The new owner cannot see the previous owner's contact details | security | API | members-remove.spec.js::TC-04-K13 | Planned |
-| TC-04-K14 | After the office edits the owner name, the new owner's confirm screen shows the new name | integration | API | invites-redeem.spec.js::TC-04-K14 | Blocked on G-28 |
-| TC-04-K15 | Removing the owner leaves other members linked | integration | API | members-remove.spec.js::TC-04-K15 | Blocked on G-29 |
+| TC-04-K14 | After a change of owner, the new owner's confirm screen shows her name and never the seller's | security | API | invites-redeem.spec.js::TC-04-K14 | Planned |
+| TC-04-K15 | "Remove" on one person leaves the others linked | integration | API | members-remove.spec.js::TC-04-K15 | Planned |
 | TC-04-K16 | Editing the owner name alone doesn't unlink anyone | regression | API | members-remove.spec.js::TC-04-K16 | Planned |
 | TC-04-K17 | Treasurer can remove a person | security | API | members-remove.spec.js::TC-04-K17 | Planned |
+| TC-04-K18 | A removed person's open screen changes to "Enter your invite code" within a minute *(v1.1)* | navigation | UI | join-access.spec.js::TC-04-K18 | Planned |
+| TC-04-K19 | The open screen treats a refused read of the membership as a removal *(v1.1)* | integration | Unit | web/src/app/membership-listener.test.js::TC-04-K19 | Planned · *provisional* |
+| TC-04-K20 | With no one linked, "People with portal access" says what to do next *(v1.1)* | usability | UI | household-detail.spec.js::TC-04-K20 | Planned · NG-12 part held |
+| TC-04-K21 | Removed people are not listed on the household detail *(v1.1)* | security | UI | household-detail.spec.js::TC-04-K21 | Planned |
+| TC-04-K22 | "People with portal access" shows each person's own account name and email *(v1.1)* | security | UI | household-detail.spec.js::TC-04-K22 | Planned · NG-2 part held |
+| TC-04-K23 | The membership keeps the name and email the account had at link time *(v1.1)* | data integrity | API | invites-integrity.spec.js::TC-04-K23 | Planned · NG-2 part held · *provisional* |
+| TC-04-K24 | The Invitations list shows current and used invitations, not replaced or withdrawn ones *(v1.1)* | usability | UI | household-detail.spec.js::TC-04-K24 | Planned (Step 2 half deferred) |
 | TC-04-L1 | [Option 1] The new owner sees no receipts or bills dated before they linked | security | API | privacy-after-sale.spec.js::TC-04-L1 | Blocked on decision 5 and the payments REQ |
 | TC-04-L2 | [Option 1] A record on the link date itself | boundary | API | privacy-after-sale.spec.js::TC-04-L2 | Blocked on decision 5 |
 | TC-04-L3 | [Option 2] The new owner can't open the previous owner's payment screenshots | security | API | privacy-after-sale.spec.js::TC-04-L3 | Blocked on decision 5 and the payments REQ |
@@ -719,38 +775,46 @@ The proposal is that TC-04 keeps both tests and the TC-02 rows become cross-refe
 | TC-04-L5 | [Either] The removed owner can't open any of the lot's records, including her own uploads | security | API | privacy-after-sale.spec.js::TC-04-L5 | Blocked on the payments REQ |
 | TC-04-L6 | [Either] Staff still see the lot's full history after a sale | integration | API | privacy-after-sale.spec.js::TC-04-L6 | Blocked on decision 5 |
 | TC-04-M1 | Treasurer can invite, resend and print | security | API | rules-invites.spec.js::TC-04-M1 | Planned (Step 2 half deferred) |
-| TC-04-M2 | createInvites is refused for board, guard, homeowner, no-role and signed-out callers | security | API | rules-invites.spec.js::TC-04-M2 | Planned · *provisional* |
-| TC-04-M3 | removeMember is refused for the same callers | security | API | rules-invites.spec.js::TC-04-M3 | Planned · *provisional* |
-| TC-04-M4 | cancelInvite is refused for the same callers | security | API | rules-invites.spec.js::TC-04-M4 | Planned · *provisional* |
-| TC-04-M5 | checkInvite and redeemInvite are refused when signed out | security | API | rules-invites.spec.js::TC-04-M5 | Planned · *provisional* |
-| TC-04-M6 | A person can only redeem for themselves | security | API | rules-invites.spec.js::TC-04-M6 | Planned · *provisional* |
-| TC-04-M7 | Non-staff cannot read invitations, even for their own household | security | API | rules-invites.spec.js::TC-04-M7 | Planned · *provisional* |
-| TC-04-M8 | Staff can read a household's invitations by household | security | API | rules-invites.spec.js::TC-04-M8 | Planned · *provisional* |
-| TC-04-M9 | No client can write an invitation, staff included | security | API | rules-invites.spec.js::TC-04-M9 | Planned · *provisional* |
-| TC-04-M10 | No client can read or reset its wrong-code counter | security | API | rules-invites.spec.js::TC-04-M10 | Planned · *provisional* |
-| TC-04-M11 | No client can read or write the mail queue, staff included | security | API | rules-invites.spec.js::TC-04-M11 | Planned · *provisional* |
-| TC-04-M12 | No client can create a membership | security | API | rules-invites.spec.js::TC-04-M12 | Planned · *provisional* |
-| TC-04-M13 | A member can't read another household's memberships | security | API | rules-invites.spec.js::TC-04-M13 | Planned · *provisional* |
+| TC-04-M2 | createInvites is refused for board, guard, homeowner, no-role and signed-out callers | security | API | rules-invites.spec.js::TC-04-M2 | Planned |
+| TC-04-M3 | removeMember is refused for the same callers | security | API | rules-invites.spec.js::TC-04-M3 | Planned |
+| TC-04-M4 | cancelInvite is refused for the same callers | security | API | rules-invites.spec.js::TC-04-M4 | Planned |
+| TC-04-M5 | checkInvite and redeemInvite are refused when signed out | security | API | rules-invites.spec.js::TC-04-M5 | Planned |
+| TC-04-M6 | A person can only redeem for themselves | security | API | rules-invites.spec.js::TC-04-M6 | Planned |
+| TC-04-M7 | Non-staff cannot read invitations, even for their own household | security | API | rules-invites.spec.js::TC-04-M7 | Planned |
+| TC-04-M8 | Staff can read a household's invitations by household | security | API | rules-invites.spec.js::TC-04-M8 | Planned |
+| TC-04-M9 | No client can write an invitation, staff included | security | API | rules-invites.spec.js::TC-04-M9 | Planned |
+| TC-04-M10 | No client can read or reset its wrong-code counter | security | API | rules-invites.spec.js::TC-04-M10 | Planned |
+| TC-04-M11 | No client can read or write the mail queue, staff included | security | API | rules-invites.spec.js::TC-04-M11 | Planned |
+| TC-04-M12 | No client can create a membership | security | API | rules-invites.spec.js::TC-04-M12 | Planned |
+| TC-04-M13 | A member can't read another household's memberships | security | API | rules-invites.spec.js::TC-04-M13 | Planned |
 | TC-04-M14 | A newly linked member reads only their own household | security | API | rules-invites.spec.js::TC-04-M14 | Planned |
-| TC-04-M15 | Clients can't change link status or member count | security | API | rules-invites.spec.js::TC-04-M15 | Planned · *provisional* |
+| TC-04-M15 | Clients can't change link status or member count | security | API | rules-invites.spec.js::TC-04-M15 | Planned |
 | TC-04-M16 | A guard sees no households, invitations or people | security | API | rules-invites.spec.js::TC-04-M16 | Planned |
-| TC-04-M17 | A staff member whose role was just removed can't invite or remove | security | API | rules-invites.spec.js::TC-04-M17 | Planned · *provisional* |
-| TC-04-N1 | Two staff pressing Resend at once leave exactly one active code | concurrency | API | invites-staff-race.spec.js::TC-04-N1 | Deferred: Step 2 (email provider) · *provisional* |
+| TC-04-M17 | A staff member whose role was just removed can't invite or remove | security | API | rules-invites.spec.js::TC-04-M17 | Planned |
+| TC-04-M18 | The treasurer can withdraw, change the owner and change the expiry settings *(v1.1)* | security | API | rules-invites.spec.js::TC-04-M18 | Planned |
+| TC-04-N1 | Two staff pressing Resend at once leave exactly one active code and one email | concurrency | API | invites-staff-race.spec.js::TC-04-N1 | Deferred: Step 2 (email provider) · NG-5 part held |
 | TC-04-N2 | Two staff running "Invite selected" on the same households make one invitation each | concurrency | API | invites-staff-race.spec.js::TC-04-N2 | Deferred: Step 2 (email provider) |
-| TC-04-N3 | Two staff printing the same household at once leave one active print code | concurrency | API | invites-staff-race.spec.js::TC-04-N3 | Blocked on G-32 |
-| TC-04-N4 | Redeem and Resend at the same moment end in one consistent state | concurrency | API | invites-staff-race.spec.js::TC-04-N4 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-N5 | Redeem and Remove in the same household at once keep the count right | concurrency | API | invites-staff-race.spec.js::TC-04-N5 | Planned · *provisional* |
+| TC-04-N3 | Two staff printing the same household leave one working printed code, the second one | concurrency | API | invites-staff-race.spec.js::TC-04-N3 | Planned |
+| TC-04-N4 | Redeem and Resend at the same moment end in one consistent state | concurrency | API | invites-staff-race.spec.js::TC-04-N4 | Deferred: Step 2 (email provider) |
+| TC-04-N5 | Redeem and Remove in the same household at once keep the count right | concurrency | API | invites-staff-race.spec.js::TC-04-N5 | Planned |
 | TC-04-N6 | A confirm screen open while staff resend refuses the old code | stale reference | API | invites-redeem.spec.js::TC-04-N6 | Deferred: Step 2 (email provider) |
 | TC-04-N7 | An open household detail shows the link after a reload | integration | UI | invite-directory.spec.js::TC-04-N7 | Planned |
-| TC-04-N8 | Resend from a stale screen on a household that just linked creates no active invitation | stale reference | API | invites-staff-race.spec.js::TC-04-N8 | Deferred: Step 2 (email provider) · *provisional* |
-| TC-04-P1 | A signed-in account with no household lands on the not-linked screen | navigation | UI | join-code-entry.spec.js::TC-04-P1 | Planned |
+| TC-04-N8 | Resend from a stale screen on a household that just linked creates no active invitation | stale reference | API | invites-staff-race.spec.js::TC-04-N8 | Deferred: Step 2 (email provider) · NG-5 part held |
+| TC-04-N9 | The second printer is told whose slips stopped working *(v1.1)* | usability | UI | household-detail.spec.js::TC-04-N9 | Planned |
+| TC-04-N10 | No notice when the earlier print is more than an hour old *(v1.1)* | boundary | API | invites-create.spec.js::TC-04-N10 | Planned |
+| TC-04-N11 | No notice when the same staff member prints twice *(v1.1)* | negative | API | invites-create.spec.js::TC-04-N11 | Planned |
+| TC-04-N12 | "Invite" pressed twice quickly reads "Queuing…" and makes one invitation and one email *(v1.1)* | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-N12 | Deferred: Step 2 (email provider) |
+| TC-04-N13 | "Resend invitation" pressed twice quickly makes one new invitation and one email *(v1.1)* | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-N13 | Deferred: Step 2 (email provider) |
+| TC-04-N14 | "Send invitation" in "Invite another person" pressed twice makes one invitation and one email *(v1.1)* | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-N14 | Deferred: Step 2 (email provider) |
+| TC-04-N15 | A Resend from a screen that is out of date makes no second email *(v1.1)* | stale reference | API | invites-staff-race.spec.js::TC-04-N15 | Deferred: Step 2 (email provider) · NG-5 part held |
+| TC-04-P1 | A signed-in account with no household lands on "Enter your invite code" | navigation | UI | join-code-entry.spec.js::TC-04-P1 | Planned |
 | TC-04-P2 | The email link survives email-and-password sign-in without typing the code | navigation | UI | join-deep-link.spec.js::TC-04-P2 | Deferred: Step 2 (email provider) |
 | TC-04-P3 | The email link survives creating a new account | navigation | UI | join-deep-link.spec.js::TC-04-P3 | Deferred: Step 2 (email provider) |
 | TC-04-P4 | The email link survives "Continue with Google" | navigation | UI | join-deep-link.spec.js::TC-04-P4 | Deferred: Step 2 (email provider) |
 | TC-04-P5 | Refreshing the sign-in page mid-flow keeps the code | navigation | UI | join-deep-link.spec.js::TC-04-P5 | Deferred: Step 2 (email provider) |
 | TC-04-P6 | Refreshing the confirm screen keeps the lot and the link still works | navigation | UI | join-deep-link.spec.js::TC-04-P6 | Planned (Step 2 half deferred) |
-| TC-04-P7 | After linking, the code is cleared from session storage and the address bar | security | UI | join-deep-link.spec.js::TC-04-P7 | Planned (Step 2 half deferred) · *provisional* |
-| TC-04-P8 | After "No, this isn't my lot", the code is cleared too | security | UI | join-deep-link.spec.js::TC-04-P8 | Blocked on G-30 |
+| TC-04-P7 | After linking, the code is cleared from session storage and the address bar | security | UI | join-deep-link.spec.js::TC-04-P7 | Planned (Step 2 half deferred) |
+| TC-04-P8 | After "No, this isn't my lot", the code is cleared and a reload doesn't bring back the confirm | security | UI | join-deep-link.spec.js::TC-04-P8 | Planned (Step 2 half deferred) |
 | TC-04-P9 | Signing out with a pending code leaves no code on the device | security | UI | join-deep-link.spec.js::TC-04-P9 | Deferred: Step 2 (email provider) |
 | TC-04-P10 | Back after linking doesn't create a second link | navigation | UI | join-deep-link.spec.js::TC-04-P10 | Planned |
 | TC-04-P11 | A homeowner can't open the Homeowners directory or a household detail by URL | navigation | UI | join-access.spec.js::TC-04-P11 | Planned |
@@ -759,6 +823,7 @@ The proposal is that TC-04 keeps both tests and the TC-02 rows become cross-refe
 | TC-04-P14 | After Remove, staff stay on the household detail with the list updated | navigation | UI | household-detail.spec.js::TC-04-P14 | Planned |
 | TC-04-P15 | An important announcement doesn't block the join flow | navigation | UI | join-deep-link.spec.js::TC-04-P15 | Planned |
 | TC-04-P16 | `/join` with no code opens empty code entry | navigation | UI | join-deep-link.spec.js::TC-04-P16 | Deferred: Step 2 (email provider) |
+| TC-04-P17 | The lot name opens the household detail on every row, and no row has "Manage" *(v1.1)* | navigation | UI | invite-directory.spec.js::TC-04-P17 | Planned |
 | TC-04-Q1 | The code field has a visible label and the hint is tied to it | usability | UI | join-code-entry.spec.js::TC-04-Q1 | Planned |
 | TC-04-Q2 | The code field uses the large monospaced code style | usability | UI | join-code-entry.spec.js::TC-04-Q2 | Planned |
 | TC-04-Q3 | A code can be pasted into the field | usability | UI | join-code-entry.spec.js::TC-04-Q3 | Planned |
@@ -772,22 +837,107 @@ The proposal is that TC-04 keeps both tests and the TC-02 rows become cross-refe
 | TC-04-Q11 | "Queuing…" and the bulk result are announced | usability | UI | bulk-invite.spec.js::TC-04-Q11 | Deferred: Step 2 (email provider) |
 | TC-04-Q12 | The whole join flow works with a keyboard only | usability | UI | join-code-entry.spec.js::TC-04-Q12 | Planned |
 | TC-04-Q13 | Phone directory cards show the pill and the invite action | usability | UI *(mobile)* | join-phone.spec.js::TC-04-Q13 | Planned |
+| TC-04-Q14 | Format and connection messages show under the code field and are announced *(v1.1)* | usability | UI | join-code-entry.spec.js::TC-04-Q14 | Planned |
+| TC-04-Q15 | Focus moves into each new staff dialog and back to the button that opened it *(v1.1)* | usability | UI | household-detail.spec.js::TC-04-Q15 | Planned |
+| TC-04-Q16 | The staff forms are single-column cards that fit 375 px *(v1.1)* | usability | UI *(mobile)* | join-phone.spec.js::TC-04-Q16 | Planned |
 | TC-04-R1 | Every join error matches the copy of record exactly | usability | Unit | web/src/features/invites/invite-messages.test.js::TC-04-R1 | Planned |
-| TC-04-R2 | Directory and detail buttons use only the labels of record | usability | UI | invite-directory.spec.js::TC-04-R2 | Blocked on G-20 |
-| TC-04-R3 | The same pill words appear on the table, phone cards, filter chips and household detail | usability | UI | invite-directory.spec.js::TC-04-R3 | Planned |
+| TC-04-R2 | Directory and detail buttons use only the labels of record | usability | UI | invite-directory.spec.js::TC-04-R2 | Planned |
+| TC-04-R3 | The same pill words, with the year, appear on the table, phone cards, filter chips and household detail | usability | UI | invite-directory.spec.js::TC-04-R3 | Planned |
 | TC-04-R4 | "Linked · 1 person" and "Linked · 2 people" use the right number word | boundary | Unit | shared/domain/linkStatus.test.js::TC-04-R4 | Planned |
 | TC-04-R5 | Code entry, confirm and wrong-lot texts match the copy of record | usability | UI | join-code-entry.spec.js::TC-04-R5 | Planned |
 | TC-04-R6 | The HOA name follows the brand in email, slip and screens | usability | UI | invite-directory.spec.js::TC-04-R6 | Planned (Step 2 half deferred) |
+| TC-04-R7 | The r5 and r6 homeowner messages match the copy of record *(v1.1)* | usability | Unit | web/src/features/invites/invite-messages.test.js::TC-04-R7 | Planned |
 | TC-04-S1 | A household created before invitations existed shows "Not invited" | back-compat | UI | invite-directory.spec.js::TC-04-S1 | Planned |
-| TC-04-S2 | Inviting a legacy household works and fills in its link fields | back-compat | API | invites-redeem.spec.js::TC-04-S2 | Planned · *provisional* |
+| TC-04-S2 | Inviting a legacy household works and fills in its link fields | back-compat | API | invites-redeem.spec.js::TC-04-S2 | Planned |
 | TC-04-S3 | A freshly imported household shows "Not invited" and can be invited | integration | API | invites-redeem.spec.js::TC-04-S3 | Planned |
-| TC-04-S4 | Member count always equals the number of memberships | data integrity | API | invites-integrity.spec.js::TC-04-S4 | Planned · *provisional* |
-| TC-04-S5 | Link status always agrees with the invitations and memberships | data integrity | API | invites-integrity.spec.js::TC-04-S5 | Blocked on G-2, G-3, G-9 · *provisional* |
-| TC-04-S6 | There is never more than one active invitation per household and recipient | data integrity | API | invites-integrity.spec.js::TC-04-S6 | Planned · *provisional* |
-| TC-04-S7 | Every used invitation has exactly one matching membership, and every membership one invitation | data integrity | API | invites-integrity.spec.js::TC-04-S7 | Planned · *provisional* |
-| TC-04-S8 | Every lifecycle action writes exactly one audit entry of the right kind | data integrity | API | invites-audit-logs.spec.js::TC-04-S8 | Planned · *provisional* |
-| TC-04-S9 | Zero members and "never linked" read differently | boundary | Unit | shared/domain/linkStatus.test.js::TC-04-S9 | Blocked on G-9 |
-| TC-04-S10 | Directory header counts and filter chips add up | data integrity | UI | invite-directory-counts.exclusive.spec.js::TC-04-S10 | Blocked on G-3 |
+| TC-04-S4 | Member count always equals the number of memberships | data integrity | API | invites-integrity.spec.js::TC-04-S4 | Planned |
+| TC-04-S5 | Link status always follows the r5 status order | data integrity | API | invites-integrity.spec.js::TC-04-S5 | Planned |
+| TC-04-S6 | There is never more than one active invitation per slot | data integrity | API | invites-integrity.spec.js::TC-04-S6 | Planned · *provisional* |
+| TC-04-S7 | Every used invitation has exactly one matching membership, and every membership one invitation | data integrity | API | invites-integrity.spec.js::TC-04-S7 | Planned |
+| TC-04-S8 | Every lifecycle action writes exactly one audit entry of the right kind | data integrity | API | invites-audit-logs.spec.js::TC-04-S8 | Planned |
+| TC-04-S9 | Zero members and "never linked" both read "Not invited", never "Linked · 0 people" | boundary | Unit | shared/domain/linkStatus.test.js::TC-04-S9 | Planned |
+| TC-04-S10 | Directory header counts are five groups of active households that add up | data integrity | UI | invite-directory-counts.exclusive.spec.js::TC-04-S10 | Planned |
+| TC-04-S11 | Link status and the latest expiry equal a fresh recount after every writer *(v1.1)* | data integrity | API | invites-integrity.spec.js::TC-04-S11 | Planned (Step 2 half deferred) · *provisional* |
+| TC-04-S12 | Withdrawal, change of owner and an expiry change each write exactly one audit entry *(v1.1)* | data integrity | API | invites-integrity.spec.js::TC-04-S12 | Planned · NG-11 part held |
+| TC-04-S13 | `usedBy` is never cleared, after a removal or a change of owner *(v1.1)* | data integrity | API | invites-integrity.spec.js::TC-04-S13 | Planned |
+| TC-04-T1 | "Withdraw invitation" asks the confirm of record *(v1.1)* | happy | UI | household-detail.spec.js::TC-04-T1 | Planned |
+| TC-04-T2 | Confirming shows "Invitation withdrawn." and the line leaves the list *(v1.1)* | happy | UI | household-detail.spec.js::TC-04-T2 | Planned |
+| TC-04-T3 | After a withdrawal the household's status is worked out again *(v1.1)* | integration | API | invites-cancel.spec.js::TC-04-T3 | Planned |
+| TC-04-T4 | A withdrawal is recorded with who did it and when *(v1.1)* | integration | API | invites-cancel.spec.js::TC-04-T4 | Planned · NG-11 part held |
+| TC-04-T5 | "Keep invitation", a backdrop click or Escape leaves the code working *(v1.1)* | navigation | UI | household-detail.spec.js::TC-04-T5 | Planned |
+| TC-04-T6 | "Withdraw" pressed twice quickly reads "Withdrawing…" and withdraws once *(v1.1)* | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-T6 | Planned |
+| TC-04-T7 | A used invitation's line reads "Used {date}" and has no "Withdraw invitation" *(v1.1)* | usability | UI | household-detail.spec.js::TC-04-T7 | Planned |
+| TC-04-T8 | A withdrawal and a redeem at the same moment end in one consistent state *(v1.1)* | concurrency | API | invites-cancel.spec.js::TC-04-T8 | Planned · NG-5 part held |
+| TC-04-U1 | "Change of owner" opens the form of record, naming everyone who will lose access *(v1.1)* | happy | UI | change-owner-form.spec.js::TC-04-U1 | Planned · NG-2 part held |
+| TC-04-U2 | "Change owner" removes everyone linked at once *(v1.1)* | security | API | change-owner.spec.js::TC-04-U2 | Planned · *provisional* |
+| TC-04-U3 | "Change owner" stops every unused invitation, owner and person slots alike *(v1.1)* | negative | API | change-owner.spec.js::TC-04-U3 | Planned |
+| TC-04-U4 | The owner on file and contact email become the new owner's, and a blank mobile stays blank *(v1.1)* | data integrity | API | change-owner.spec.js::TC-04-U4 | Planned |
+| TC-04-U5 | The seller's name and contacts are kept nowhere in the portal *(v1.1)* | security | API | change-owner.spec.js::TC-04-U5 | Planned · *provisional* |
+| TC-04-U6 | The directory search finds the lot by the new owner's name, not the seller's *(v1.1)* | integration | API | change-owner.spec.js::TC-04-U6 | Planned |
+| TC-04-U7 | After a change of owner the household shows "Not invited" *(v1.1)* | integration | API | change-owner.spec.js::TC-04-U7 | Planned |
+| TC-04-U8 | The done message names the new owner and says to invite her *(v1.1)* | usability | Unit | web/src/features/invites/invite-messages.test.js::TC-04-U8 | Planned |
+| TC-04-U9 | A change of owner is recorded with ids only *(v1.1)* | security | API | change-owner.spec.js::TC-04-U9 | Planned · NG-11 part held |
+| TC-04-U10 | "Change owner" pressed twice quickly reads "Saving…" and changes once *(v1.1)* | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-U10 | Planned |
+| TC-04-U11 | An empty name shows "Enter the new owner's name" and keeps what was typed *(v1.1)* | negative | Unit | web/src/features/invites/staff-forms.test.js::TC-04-U11 | Planned |
+| TC-04-U12 | A wrong-format email or mobile gets the household form's messages *(v1.1)* | negative | Unit | web/src/features/invites/staff-forms.test.js::TC-04-U12 | Planned |
+| TC-04-U13 | The new owner's name accepts REQ-003's maximum and refuses one more *(v1.1)* | boundary | Unit | web/src/features/invites/staff-forms.test.js::TC-04-U13 | Planned |
+| TC-04-U14 | A click outside the form doesn't close it *(v1.1)* | usability | UI | change-owner-form.spec.js::TC-04-U14 | Planned · NG-15 part held |
+| TC-04-U15 | "Cancel" closes the form and changes nothing *(v1.1)* | navigation | UI | change-owner-form.spec.js::TC-04-U15 | Planned |
+| TC-04-U16 | Someone linking while the form is open stops the change, and the form lists them *(v1.1)* | stale reference | UI | change-owner-form.spec.js::TC-04-U16 | Planned |
+| TC-04-U17 | Someone being removed while the form is open also stops the change *(v1.1)* | stale reference | API | change-owner.spec.js::TC-04-U17 | Planned |
+| TC-04-U18 | The seller re-entering her old code is told her access was removed *(v1.1)* | security | API | change-owner.spec.js::TC-04-U18 | Planned |
+| TC-04-U19 | The seller's open screen changes to "Enter your invite code" within a minute *(v1.1)* | navigation | UI | join-access.spec.js::TC-04-U19 | Planned |
+| TC-04-U20 | Change of owner is refused for board, guard, homeowner, no-role and signed-out callers *(v1.1)* | security | API | rules-invites.spec.js::TC-04-U20 | Planned · *provisional* |
+| TC-04-U21 | The lot's bills and payments stay with the lot after a change of owner *(v1.1)* | data integrity | API | change-owner.spec.js::TC-04-U21 | Planned |
+| TC-04-U22 | After saving, the admin stays on the household detail with the new state shown *(v1.1)* | navigation | UI | change-owner-form.spec.js::TC-04-U22 | Planned |
+| TC-04-U23 | Change of owner on a lot where no one is linked *(v1.1)* | boundary | API | change-owner.spec.js::TC-04-U23 | Planned · NG-8 part held |
+| TC-04-U24 | With only a name given, both the contact email and mobile end up blank *(v1.1)* | boundary | API | change-owner.spec.js::TC-04-U24 | Planned |
+| TC-04-V1 | Admin office staff change the emailed expiry and see it saved *(v1.1)* | happy | UI | invite-settings-card.spec.js::TC-04-V1 | Planned |
+| TC-04-V2 | The card says changes apply only to new invitations *(v1.1)* | usability | UI | invite-settings-card.spec.js::TC-04-V2 | Planned |
+| TC-04-V3 | 0 days is refused *(v1.1)* | boundary | UI | invite-settings-card.spec.js::TC-04-V3 | Planned |
+| TC-04-V4 | 1 day is accepted, and a slip printed Nov 28 then expires at the end of Nov 29 *(v1.1)* | boundary | API | invite-settings.spec.js::TC-04-V4 | Planned |
+| TC-04-V5 | 90 days is accepted *(v1.1)* | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-V5 | Planned |
+| TC-04-V6 | 91 days is refused *(v1.1)* | boundary | Unit | shared/domain/inviteExpiry.test.js::TC-04-V6 | Planned |
+| TC-04-V7 | A negative, a fraction or an empty field is refused *(v1.1)* | negative | Unit | shared/domain/inviteExpiry.test.js::TC-04-V7 | Planned |
+| TC-04-V8 | The server refuses an out-of-range value sent directly *(v1.1)* | security | API | rules-invites.spec.js::TC-04-V8 | Planned · *provisional* |
+| TC-04-V9 | Board, guard and homeowner don't see the Invitations settings *(v1.1)* | security | UI | invite-settings-card.spec.js::TC-04-V9 | Planned |
+| TC-04-V10 | A direct write of the expiry settings from board, guard or homeowner is refused *(v1.1)* | security | API | rules-invites.spec.js::TC-04-V10 | Planned |
+| TC-04-V11 | Each change is recorded with who, the old and new values, and when *(v1.1)* | integration | API | invite-settings.spec.js::TC-04-V11 | Planned · NG-11 part held |
+| TC-04-V12 | Changing one field leaves the other as it was *(v1.1)* | data integrity | API | invite-settings.spec.js::TC-04-V12 | Planned |
+| TC-04-V13 | "Save" pressed twice quickly saves once *(v1.1)* | concurrency | Unit | web/src/features/invites/staff-actions.test.js::TC-04-V13 | Planned |
+| TC-04-V14 | Settings → Invitations is reached from the Settings menu for admin and treasurer *(v1.1)* | navigation | UI | invite-settings-card.spec.js::TC-04-V14 | Planned |
+| TC-04-W1 | A linked household with a failed email to another person shows "Linked · 1 person" *(v1.1)* | integration | Unit | shared/domain/linkStatus.test.js::TC-04-W1 | Deferred: Step 2 (email provider) |
+| TC-04-W2 | Two people linked with an unused co-owner invitation shows "Linked · 2 people" *(v1.1)* | integration | Unit | shared/domain/linkStatus.test.js::TC-04-W2 | Planned |
+| TC-04-W3 | No one linked, an unused owner invitation and a co-owner's failed email shows "Email failed" *(v1.1)* | integration | Unit | shared/domain/linkStatus.test.js::TC-04-W3 | Deferred: Step 2 (email provider) |
+| TC-04-W4 | No one linked, an unused owner invitation and an expired co-owner invitation shows "Invited" *(v1.1)* | integration | Unit | shared/domain/linkStatus.test.js::TC-04-W4 | Planned |
+| TC-04-W5 | Only expired invitations shows "Invite expired" *(v1.1)* | integration | Unit | shared/domain/linkStatus.test.js::TC-04-W5 | Planned |
+| TC-04-W6 | With several unused invitations, the pill shows the latest expiry *(v1.1)* | boundary | Unit | shared/domain/linkStatus.test.js::TC-04-W6 | Planned (Step 2 half deferred) · *provisional* |
+| TC-04-W7 | Inactive households are counted only in the "Inactive" chip *(v1.1)* | data integrity | UI | invite-directory-counts.exclusive.spec.js::TC-04-W7 | Planned |
+| TC-04-W8 | An invitation passing its expiry moves its household to the "Invite expired" count with nothing written *(v1.1)* | integration | UI | invite-directory-counts.exclusive.spec.js::TC-04-W8 | Planned |
+| TC-04-W9 | A co-owner's failed email on a linked household leaves the stored status "linked" *(v1.1)* | data integrity | API | mail-queue.spec.js::TC-04-W9 | Deferred: Step 2 (email provider) |
+| TC-04-Y1 | Pressing "Yes, link my account" with no person record shows "We couldn't save your details…" *(v1.1)* | negative | UI | join-code-entry.spec.js::TC-04-Y1 | Planned |
+| TC-04-Y2 | That refusal writes nothing: no membership, no `memberOf`, no status change *(v1.1)* | data integrity | API | invites-redeem.spec.js::TC-04-Y2 | Planned · *provisional* |
+| TC-04-Y3 | After that refusal the code is not used up *(v1.1)* | data integrity | API | invites-redeem.spec.js::TC-04-Y3 | Planned |
+| TC-04-Y4 | That refusal doesn't change the wrong-code count *(v1.1)* | negative | API | invites-redeem.spec.js::TC-04-Y4 | Planned |
+| TC-04-Y5 | Once the person record exists, pressing Yes again links her *(v1.1)* | happy | API | invites-redeem.spec.js::TC-04-Y5 | Planned |
+| TC-04-Y6 | Checking a code works without a person record *(v1.1)* | integration | API | invites-redeem.spec.js::TC-04-Y6 | Planned |
+| TC-04-Y7 | An account with no person record can't use the linking call to test codes past the limit *(v1.1)* | security | API | invites-redeem.spec.js::TC-04-Y7 | Planned · NG-3 part held |
+| TC-04-Y8 | "Continue" answered at 14 seconds shows the confirm screen *(v1.1)* | boundary | Unit | web/src/features/invites/join-controller.test.js::TC-04-Y8 | Planned |
+| TC-04-Y9 | "Continue" with no answer gives up by 15 seconds *(v1.1)* | boundary | Unit | web/src/features/invites/join-controller.test.js::TC-04-Y9 | Planned · *provisional* |
+| TC-04-Y10 | An answer that arrives at 16 seconds, after the page gave up, doesn't change the screen by itself *(v1.1)* | boundary | Unit | web/src/features/invites/join-controller.test.js::TC-04-Y10 | Planned · NG-4 part held |
+| TC-04-Y11 | After a "Continue" timeout the code is untouched and pressing again checks it afresh *(v1.1)* | integration | Unit | web/src/features/invites/join-controller.test.js::TC-04-Y11 | Planned · NG-4 part held |
+| TC-04-Y12 | "Yes, link my account" answered at 14 seconds lands on the dashboard *(v1.1)* | boundary | Unit | web/src/features/invites/join-controller.test.js::TC-04-Y12 | Planned |
+| TC-04-Y13 | "Yes, link my account" with no answer gives up by 15 seconds *(v1.1)* | boundary | Unit | web/src/features/invites/join-controller.test.js::TC-04-Y13 | Planned · *provisional* |
+| TC-04-Y14 | When the stalled link never reached the server, the code is still unused *(v1.1)* | data integrity | UI | join-timeouts.spec.js::TC-04-Y14 | Planned |
+| TC-04-Y15 | When the link went through after the page gave up, pressing Yes again lands on the dashboard once *(v1.1)* | concurrency | API | invites-redeem.spec.js::TC-04-Y15 | Planned · NG-4 part held |
+| TC-04-Y16 | When the link went through after the page gave up, reopening the portal lands on the dashboard *(v1.1)* | navigation | UI | join-timeouts.spec.js::TC-04-Y16 | Planned · NG-4 part held |
+| TC-04-Y17 | The in-flight words are "Checking…" on "Continue" and "Linking…" on "Yes, link my account" *(v1.1)* | usability | Unit | web/src/features/invites/join-controller.test.js::TC-04-Y17 | Planned |
+| TC-04-Z1 | A redeem adds the household to `memberOf` in the same transaction as the membership *(v1.1)* | integration | API | member-of.spec.js::TC-04-Z1 | Planned · *provisional* |
+| TC-04-Z2 | A refused redeem writes no `memberOf` *(v1.1)* | data integrity | API | member-of.spec.js::TC-04-Z2 | Planned · *provisional* |
+| TC-04-Z3 | Removal takes the household out of `memberOf`, and deletes the document when empty *(v1.1)* | integration | API | member-of.spec.js::TC-04-Z3 | Planned · *provisional* |
+| TC-04-Z4 | Change of owner removes the household from every removed person's `memberOf` *(v1.1)* | integration | API | change-owner.spec.js::TC-04-Z4 | Planned · *provisional* |
+| TC-04-Z5 | A retried redeem doesn't list the household twice *(v1.1)* | concurrency | API | member-of.spec.js::TC-04-Z5 | Planned · *provisional* |
+| TC-04-Z6 | `memberOf` always agrees with `members` *(v1.1)* | data integrity | API | invites-integrity.spec.js::TC-04-Z6 | Planned · *provisional* |
 | TC-04-X1 | 20 minutes breaking the join flow on a phone | exploratory | Manual | Manual: exploratory charter::TC-04-X1 | Deferred: Step 2 (email provider) |
 | TC-04-X2 | 20 minutes trying to link to a lot you don't own | exploratory | Manual | Manual: exploratory charter::TC-04-X2 | Planned |
 | TC-04-X3 | 15 minutes looking for directory status drift | exploratory | Manual | Manual: exploratory charter::TC-04-X3 | Planned (Step 2 half deferred) |
