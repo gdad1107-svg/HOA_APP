@@ -310,7 +310,7 @@ What else could break, and why:
 
 ## Layer legend (QE)
 
-QE filled in each case's **Layer** at triage on 2026-11-28. Nothing else in a case was changed. The reasons, the Unit list for Dev, the locator contract, the spec list, the automation order and the findings are in **QE triage** at the end. Rows, with each case's status (Planned, Deferred to Step 2, or Blocked), are in [COVERAGE-MAP.md](COVERAGE-MAP.md).
+QE filled in each case's **Layer** at triage on 2026-11-28 (v1), and the 145 new cases' at the v1.1 triage the same day. Apart from the `memberOf` tag on Z1–Z6 (QE triage, finding 1), nothing else in a case was changed. The reasons, the Unit list for Dev, the locator contract, the spec list, the automation order and the findings are in **QE triage** at the end. Rows, with each case's status (Planned, Deferred to Step 2, or Blocked), are in [COVERAGE-MAP.md](COVERAGE-MAP.md).
 
 | Layer | Meaning here | Owner |
 |---|---|---|
@@ -401,7 +401,7 @@ QE filled in each case's **Layer** at triage on 2026-11-28. Nothing else in a ca
 - **Don't assert:** counts of each status.
 
 #### TC-04-A10: Every cancellation stores the reason that caused it
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Admin office staff; QE reads. **Tags:** Step 1 (r5 Data "Invitation") · Provisional — not yet in SA-001: `cancelReason`
 - **Setup:** Four fixture households, each with an unused invitation and no one linked except where the action needs it.
 - **Action:** Withdraw one (T2); remove the only member of the second, which has an unused person-slot invitation (K4); run Change of owner on the third (U3); deactivate the fourth (J14).
@@ -409,14 +409,14 @@ QE filled in each case's **Layer** at triage on 2026-11-28. Nothing else in a ca
 - **Don't assert:** the stored spelling of the reason values.
 
 #### TC-04-A11: Every invitation records its slot: the owner slot, or one person slot per "Invite another person"
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Admin office staff; QE reads. **Tags:** Step 1 and 2 (r5, G-4, G-16) · Provisional — not yet in SA-001: invitation `slot`
 - **Action:** For HH-A: Print slip on the row; Resend invitation; Invite another person twice (Co-owner, then Family). Read the invitations.
 - **Expected:** The row print and the resend are in the owner slot (the second replaced the first); the two "Invite another person" invitations are in two different person slots, both active.
 - **Don't assert:** the person-slot id format.
 
 #### TC-04-A12: Resend, Print slip and Withdraw on an Invitations line act on that line's slot only
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 and 2 (r5 Invitation rules "Slots")
 - **Setup:** HH-A not linked, with an unused owner invitation and an unused person-slot invitation for U-CARLO.
 - **Action:** On Carlo's line press "Print slip" and confirm; then enter both the owner code and Carlo's old code.
@@ -621,35 +621,35 @@ QE filled in each case's **Layer** at triage on 2026-11-28. Nothing else in a ca
 - **Don't assert:** —
 
 #### TC-04-C16: A code with the letter O, the letter I or the digit 1 gets the format message
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r5, G-22)
 - **Action:** Enter `K7QX-M9TO`, `K7QX-M9TI` and `K7QX-M9T1`.
 - **Expected:** Each shows "Invite codes have 8 letters and numbers, like K7QX-M9TA. They never use O, 0, I or 1."; no server call; the count is unchanged.
 - **Don't assert:** —
 
 #### TC-04-C17: The server refuses an empty or malformed code without looking it up or counting it
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** U-STRANGER with a scripted client (the page check skipped). **Tags:** Step 1 (r5, C-6)
 - **Action:** Call `checkInvite` and `redeemInvite` directly with an empty code, `K7QX-M9T`, `K7QX-M9T0` and a 200-character string.
 - **Expected:** Every call is refused as an invalid code; `inviteAttempts/{uid}` is unchanged; no lookup result (no lot, no owner name) is returned.
 - **Don't assert:** the error code name.
 
 #### TC-04-C18: After a format message, what was typed stays in the field
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r5, G-22)
 - **Action:** Enter `K7QX-M9T0` and press "Continue".
 - **Expected:** The field still holds `K7QX-M9T0`, so the person can fix one character.
 - **Don't assert:** whether the field shows it re-formatted.
 
 #### TC-04-C19: A locked account linked to another lot is told it is locked
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** U-JUAN (HH-B), locked after 5 non-matching codes. **Tags:** Step 1 (r5, G-24; check order step 2 before 5)
 - **Action:** Enter HH-A's valid code.
 - **Expected:** "Too many wrong codes. Try again in 15 minutes.", not the already-linked message.
 - **Don't assert:** —
 
 #### TC-04-C20: A person linked elsewhere entering a used code is told she's already linked
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** U-JUAN (HH-B). **Tags:** Step 1 (r5, G-24; step 5 before 8)
 - **Setup:** HH-A's code used by U-ANA.
 - **Action:** U-JUAN enters it.
@@ -657,7 +657,7 @@ QE filled in each case's **Layer** at triage on 2026-11-28. Nothing else in a ca
 - **Don't assert:** —
 
 #### TC-04-C21: An expired code for a deactivated household reads "no longer valid"
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r5, G-24; step 6 before 10)
 - **Setup:** HH-D's printed invitation expired; then HH-D deactivated.
 - **Action:** Enter the code.
@@ -665,7 +665,7 @@ QE filled in each case's **Layer** at triage on 2026-11-28. Nothing else in a ca
 - **Don't assert:** —
 
 #### TC-04-C22: An expired code that was withdrawn reads "no longer valid"
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r5, G-24)
 - **Setup:** An invitation withdrawn, with its expiry since passed.
 - **Action:** Enter the code.
@@ -673,7 +673,7 @@ QE filled in each case's **Layer** at triage on 2026-11-28. Nothing else in a ca
 - **Don't assert:** —
 
 #### TC-04-C23: An expired code that was replaced reads "replaced"
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r5, G-24; step 9 before 10)
 - **Setup:** An invitation replaced by a newer print, with its expiry since passed.
 - **Action:** Enter the old code.
@@ -681,35 +681,35 @@ QE filled in each case's **Layer** at triage on 2026-11-28. Nothing else in a ca
 - **Don't assert:** —
 
 #### TC-04-C24: "Continue" while offline shows the offline line and keeps the code
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r5, G-25)
 - **Action:** Go offline; enter a valid code; press "Continue".
 - **Expected:** "You're offline. Connect to the internet to use your invite code." under the field; the code is still typed; the count is unchanged.
 - **Don't assert:** how the page detects offline.
 
 #### TC-04-C25: "Continue" when the server errors shows "We couldn't check the code…"
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r5, G-25)
 - **Action:** Make `checkInvite` return a server error; press "Continue" with a valid code.
 - **Expected:** "We couldn't check the code. Check your connection and try again."; code kept; count unchanged.
 - **Don't assert:** —
 
 #### TC-04-C26: "Yes, link my account" while offline shows the offline line and links nothing
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** Homeowner without a household on the HH-A confirm screen. **Tags:** Step 1 (r5, G-25)
 - **Action:** Go offline; press "Yes, link my account".
 - **Expected:** "You're offline. Connect to the internet to use your invite code."; she stays on the confirm screen and can press Yes again once online; the invitation is still unused.
 - **Don't assert:** —
 
 #### TC-04-C27: "Yes, link my account" when the server errors shows "We couldn't link your account…"
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r5, G-25)
 - **Action:** Make `redeemInvite` return a server error; press Yes.
 - **Expected:** "We couldn't link your account. Check your connection and try again."; the code is kept; count unchanged.
 - **Don't assert:** —
 
 #### TC-04-C28: Pressing "Yes, link my account" again after a lost reply lands on the dashboard with one membership
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** U-ANA. **Tags:** Step 1 (r5, G-25; Sol Arch Q10) · Staging note: drop the reply after the server commits
 - **Action:** Press Yes; the link commits but the reply never reaches the page; press Yes again.
 - **Expected:** She lands on HH-A's dashboard; exactly one membership; one `invite.redeemed` entry.
@@ -846,7 +846,7 @@ All D cases: **Staging note:** seed the attempt window to a past time rather tha
 - **Don't assert:** —
 
 #### TC-04-D18: A successful redeem sets the account's wrong-code record back to 0 in the same transaction
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** U-STRANGER; QE reads. **Tags:** Step 1 (r5, G-23)
 - **Setup:** 4 non-matching codes recorded for U-STRANGER.
 - **Action:** Redeem HH-A's valid code; read `inviteAttempts/{uid}`.
@@ -1201,27 +1201,27 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** layout of the print controls (G24).
 
 #### TC-04-G20: "Invite" makes the household's owner invitation with the relation "Owner"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Admin office staff; then U-ANA redeems. **Tags:** Step 2 (r5, G-17)
 - **Action:** Press "Invite" on HH-A; U-ANA redeems; staff open 4E.
 - **Expected:** The invitation is in the owner slot with relation Owner; People shows "Owner · linked {date}".
 - **Don't assert:** —
 
 #### TC-04-G21: The email footer reads the copy of record
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** QE reads the queued body. **Tags:** Step 2 (r5, G-20)
 - **Expected:** "You got this email because your address is on file with the admin office. If this isn't your lot, ignore it."
 - **Don't assert:** placement.
 
 #### TC-04-G22: The household detail's invitation line reads "Queued", then "Sent", then "Email failed" if refused
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** UI/UX · **Layer** UI · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-14)
 - **Action:** Invite HH-A on Nov 28, 2026 with the stub paused; open 4E; let the stub accept; reopen. Repeat for HH-E with the stub refusing.
 - **Expected:** HH-A: "zz.owner.a@example.test" with "Queued Nov 28, 2026", then "Sent Nov 28, 2026"; the pill "Invited · expires Dec 5, 2026" both times. HH-E: the line's status reads "Email failed". No line says "delivered".
 - **Don't assert:** —
 
 #### TC-04-G23: With email off, `createInvites` refuses an email invitation
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN with a scripted client. **Tags:** Step 1 (r5, Sol Arch Q15) · Provisional — not yet in SA-001: `config/features.emailInvites`
 - **Setup:** `config/features.emailInvites` off.
 - **Action:** Call `createInvites` with channel email for HH-A.
@@ -1229,7 +1229,7 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** the error code.
 
 #### TC-04-G24: In step 1, every household that isn't linked offers "Print slip", and "Print invite slips" works on a selection
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-21)
 - **Setup:** Step-1 build; HH-A (has an email on file), HH-C (no email), HH-B (Linked).
 - **Action:** Read each row; select HH-A and HH-C and press "Print invite slips".
@@ -1237,7 +1237,7 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** —
 
 #### TC-04-G25: An email that was skipped is never shown or counted as "Email failed"
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** UI/UX · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 2 (r5, C-4) · Provisional — not yet in SA-001: mail status `skipped`
 - **Setup:** After G17 (first mail `skipped`).
 - **Action:** Open the directory and HH-A's detail; read the "Email failed" chip.
@@ -1334,35 +1334,35 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** —
 
 #### TC-04-H13: When no selected household has an email, the confirm offers only printing
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-13; outline rows 4 and 5)
 - **Action:** Build the confirm for (a) 3 households with no email; (b) 1 household with no email.
 - **Expected:** (a) "No invitations to send", "3 households have no email. Print their slips instead.", buttons "Print 3 slips · Cancel". (b) "No invitations to send", "1 household has no email. Print its slip instead.", "Print 1 slip · Cancel". Never "Send 0 invitations".
 - **Don't assert:** —
 
 #### TC-04-H14: When every selected household is skipped, the confirm offers only "Close"
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-13; outline row 6)
 - **Action:** Build the confirm for 4 households, all linked or with an unused invitation; and for 1 such household.
 - **Expected:** "No invitations to send", "4 households are skipped: they are linked or already have an unused invitation.", one button "Close". For one: "1 household is skipped: it is linked or already has an unused invitation."
 - **Don't assert:** —
 
 #### TC-04-H15: Inviting one household says "1 invitation queued. If it fails, it is marked Email failed in the list."
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-13)
 - **Action:** Invite selected for one household with email; confirm.
 - **Expected:** That message exactly; one mail queued.
 - **Don't assert:** —
 
 #### TC-04-H16: An interrupted bulk run shows the "Some invitations may not have been queued…" line
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Negative · **Layer** UI · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-25) · Assumption: the call fails client-side after it was sent
 - **Action:** Drop the network during "Queuing…".
 - **Expected:** "Some invitations may not have been queued. Check your connection and press Invite selected again. Households already invited are skipped."; pressing "Invite selected" again then skips the households that were queued (H11).
 - **Don't assert:** what else the screen shows while offline.
 
 #### TC-04-H17: Linked households in a selection are counted in the skipped line
-**Priority** P2 · **Type** UI/UX (copy promises) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX (copy promises) · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-12)
 - **Setup:** 5 selected: 3 Not invited with email, HH-B and HH-F (Linked).
 - **Action:** "Invite selected".
@@ -1473,7 +1473,7 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** —
 
 #### TC-04-I15: The print confirm says how many earlier invitations stop working and how many are skipped
-**Priority** P2 · **Type** UI/UX (copy promises) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX (copy promises) · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-13) · NG-6
 - **Setup:** 20 selected: 3 with an unused owner invitation, 2 linked, 15 not invited.
 - **Action:** Press "Print invite slips".
@@ -1481,7 +1481,7 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** the singular forms of the two lines, or the title when all are linked (NG-6).
 
 #### TC-04-I16: A print that fails shows "The slips weren't made. Check your connection and try again."
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Negative · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-25) · NG-7
 - **Action:** Make `createInvites` fail before it commits; press "Print 20 slips".
 - **Expected:** That message; no PDF; the earlier codes still work.
@@ -1614,7 +1614,7 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** anything until decided.
 
 #### TC-04-J19: Deactivating a household with one person linked is refused with the copy of record
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-27; decision 9 option c) · NG-1
 - **Setup:** HH-G with U-DORA linked.
 - **Action:** Press "Deactivate" on HH-G (REQ-003).
@@ -1622,7 +1622,7 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** whether the message replaces REQ-003's Deactivate confirm or follows it (NG-1).
 
 #### TC-04-J20: With two people linked, the refusal says "2 people"
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (decision 9 c) · NG-1
 - **Setup:** HH-A with Ana and Carlo linked.
 - **Action:** Press "Deactivate".
@@ -1630,7 +1630,7 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** as J19.
 
 #### TC-04-J21: A refused deactivation changes nothing
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Admin office staff; QE reads. **Tags:** Step 1 (decision 9 c)
 - **Setup:** HH-G (U-DORA linked) with an unused person-slot invitation.
 - **Action:** Call `setHouseholdActive` to deactivate HH-G (as the screen would); read everything.
@@ -1638,14 +1638,14 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** the error code.
 
 #### TC-04-J22: Once the last person is removed, "Deactivate" works
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (decision 9 c)
 - **Action:** After J19, remove U-DORA; press "Deactivate" and confirm.
 - **Expected:** HH-G is inactive and listed under "Inactive", as REQ-003 describes (TC-03-H2).
 - **Don't assert:** REQ-003's confirm text (TC-03-H1).
 
 #### TC-04-J23: A deactivation confirmed after someone linked is refused by the server
-**Priority** P1 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency (stale reference) · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN; U-STRANGER redeems meanwhile. **Tags:** Step 1 (decision 9 c) · Staging note: two sessions
 - **Setup:** HH-D with no one linked and an unused slip; S-ADMIN opens the Deactivate confirm.
 - **Action:** U-STRANGER redeems HH-D's code; then S-ADMIN confirms Deactivate.
@@ -1653,21 +1653,21 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** whether the screen refreshes the household.
 
 #### TC-04-J24: A redeem and a deactivation at the same moment end in one consistent state
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** U-STRANGER and S-ADMIN, scripted. **Tags:** Step 1 (decision 9 c; Sol Arch Q3: every invite and member transaction reads the household)
 - **Action:** Fire `redeemInvite` for HH-D's code and `setHouseholdActive` (deactivate) for HH-D together, 10 times on fresh fixtures.
 - **Expected:** Each run ends either linked and active (deactivate refused) or inactive with the code refused as "no longer valid" and no membership. Never inactive with a member.
 - **Don't assert:** which one wins.
 
 #### TC-04-J25: A person linked to an inactive household from older data can be removed from the Inactive list
-**Priority** P3 · **Type** Back-compat · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Back-compat · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Staging note: HH-LEGACY-INACTIVE seeded inactive with a member (a shape option c never creates)
 - **Action:** Open HH-LEGACY-INACTIVE from "Inactive"; press "Remove" next to U-LEGACY and confirm.
 - **Expected:** U-LEGACY is removed and can no longer read the household; one `member.removed` entry ("Remove works from the Inactive list under every option").
 - **Don't assert:** the inactive household's pill.
 
 #### TC-04-J26: "Invite another person" by slip prints a one-slip PDF for the household
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-21; decision 8)
 - **Setup:** U-ANA linked to HH-A.
 - **Action:** Press "Invite another person", pick "Co-owner", press "Print slip"; on the print confirm for 1 household press "Print 1 slip".
@@ -1675,35 +1675,35 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** —
 
 #### TC-04-J27: The second person's slip shows on the Invitations list as "Printed slip · Co-owner"
-**Priority** P2 · **Type** Integration (round trip) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration (round trip) · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (decision 8)
 - **Action:** After J26, read HH-A's Invitations list.
 - **Expected:** A line "Printed slip · Co-owner" with "Printed {date}" and "Invited · expires {date}"; the directory pill stays "Linked · 1 person".
 - **Don't assert:** line order.
 
 #### TC-04-J28: Printing a second person's slip leaves the first person's access and the owner invitation unchanged
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Admin office staff; QE reads. **Tags:** Step 1 (decision 8)
 - **Action:** After J26, read U-ANA's membership and the owner-slot invitation; U-ANA opens her dashboard.
 - **Expected:** U-ANA still linked and sees HH-A; her used invitation unchanged.
 - **Don't assert:** —
 
 #### TC-04-J29: "Send invitation" or "Print slip" without a relation shows "Choose how this person is related to the household"
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 and 2 (r5, G-17)
 - **Action:** Open "Invite another person"; press "Print slip" (and, in step 2, "Send invitation" with an email typed) without picking a relation.
 - **Expected:** "Choose how this person is related to the household" under the choices; nothing made; the typed email kept.
 - **Don't assert:** the announcement mechanism (Q14).
 
 #### TC-04-J30: In step 1, "Invite another person" has no email field and no "Send invitation"
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-21)
 - **Action:** Open "Invite another person" on HH-A in a step-1 build.
 - **Expected:** The relation choices, "Print slip" and "Cancel"; no email field and no "Send invitation", not even disabled.
 - **Don't assert:** —
 
 #### TC-04-J31: The print confirm for a second person says only that person's earlier invitation stops working
-**Priority** P3 · **Type** UI/UX (copy promises) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** UI/UX (copy promises) · **Layer** UI · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (r5 Copy "Print confirm", person slot)
 - **Setup:** HH-A: an unused owner invitation and Carlo's unused person-slot slip.
 - **Action:** On Carlo's line press "Print slip".
@@ -1711,7 +1711,7 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** —
 
 #### TC-04-J32: Two uses of "Invite another person" for the same person leave two working codes
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-4; replaces J4) · NG-10
 - **Action:** "Invite another person" with Family and zz.family.a2@example.test; later, a second "Invite another person" with the same email and relation.
 - **Expected:** Two person slots, each with an active invitation and one mail; the first code is **not** replaced; both open the confirm screen. To replace Carlo's invitation the admin uses "Resend invitation" on his line (A12).
@@ -1844,35 +1844,35 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** —
 
 #### TC-04-K18: A removed person's open screen changes to "Enter your invite code" within a minute
-**Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** U-ANA with HH-A's dashboard open, online. **Tags:** Step 1 (r5, G-26)
 - **Action:** Staff remove U-ANA; wait without touching her screen.
 - **Expected:** Within a minute her screen shows "Enter your invite code"; no HH-A data remains on screen.
 - **Don't assert:** the exact delay under a minute (Sol Arch expects seconds).
 
 #### TC-04-K19: The open screen treats a refused read of the membership as a removal
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** U-ANA. **Tags:** Step 1 (r5, Sol Arch Q8) · Provisional — not yet in SA-001: the removal listener
 - **Action:** Feed the membership listener a permission-denied error instead of "document missing".
 - **Expected:** The same change to "Enter your invite code" as K18, not an error page.
 - **Don't assert:** the listener's mechanism.
 
 #### TC-04-K20: With no one linked, "People with portal access" says what to do next
-**Priority** P2 · **Type** UI/UX (empty state) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX (empty state) · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-9) · NG-12
 - **Action:** Open HH-A's detail after its last person is removed (and HH-C, never linked).
 - **Expected:** "No one is linked to this lot. Invite the owner or print a slip."
 - **Don't assert:** the step-1 wording (NG-12: step 1 has no "Invite").
 
 #### TC-04-K21: Removed people are not listed on the household detail
-**Priority** P2 · **Type** Privacy · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Privacy · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-9)
 - **Action:** After removing Ana from HH-A (Carlo stays), open 4E.
 - **Expected:** "People with portal access" lists Carlo only; Ana appears nowhere on the page (the activity log keeps the removal).
 - **Don't assert:** —
 
 #### TC-04-K22: "People with portal access" shows each person's own account name and email
-**Priority** P1 · **Type** Security (lost-slip safeguard) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security (lost-slip safeguard) · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-18, C-5) · NG-2
 - **Setup:** U-ANA (account "ZZ Ana R.", zz.owner.a@example.test) linked to HH-A on Nov 29, 2026; owner on file "ZZ Ana Reyes".
 - **Action:** Open HH-A's detail.
@@ -1880,14 +1880,14 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Don't assert:** the name for an email-and-password account whose token has no name (NG-2).
 
 #### TC-04-K23: The membership keeps the name and email the account had at link time
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** No
 **Role:** QE reads. **Tags:** Step 1 (r5, C-5) · Provisional — not yet in SA-001: `members.name`, `members.email` · NG-2
 - **Action:** After C5, read `members/{HH-A}_{U-ANA uid}`.
 - **Expected:** `name` and `email` hold the account's values at link time; staff read them without reading `users/{uid}`.
 - **Don't assert:** which source the name was copied from (NG-2).
 
 #### TC-04-K24: The Invitations list shows current and used invitations, not replaced or withdrawn ones
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 and 2 (r5, G-18)
 - **Setup:** HH-A with: a used owner invitation (Ana), a replaced print for Carlo, his current print, and a withdrawn Family invitation.
 - **Action:** Open 4E.
@@ -2049,7 +2049,7 @@ All M cases assert the refusal explicitly ("nothing changed on screen" is not pr
 - **Don't assert:** —
 
 #### TC-04-M18: The treasurer can withdraw, change the owner and change the expiry settings
-**Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security (role) · **Layer** API · **Writes** Yes
 **Role:** S-TREAS. **Tags:** Step 1 (r5 UX "Roles"; decision 6)
 - **Expected:** Withdraw (T2), Change of owner (U2) and Settings → Invitations Save (V1) each work as for admin office staff.
 - **Don't assert:** —
@@ -2109,48 +2109,48 @@ All M cases assert the refusal explicitly ("nothing changed on screen" is not pr
 - **Don't assert:** the message (NG-5).
 
 #### TC-04-N9: The second printer is told whose slips stopped working
-**Priority** P2 · **Type** UI/UX (copy promises) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** UI/UX (copy promises) · **Layer** UI · **Writes** Yes
 **Role:** S-ADMIN prints HH-C; minutes later S-ADMIN-2 prints HH-C and two other households. **Tags:** Step 1 (r5, G-32)
 - **Expected:** S-ADMIN-2 sees "Slips for 1 of these households were printed in the last hour by ZZ Admin One. Those slips no longer work."
 - **Don't assert:** where on the screen it shows.
 
 #### TC-04-N10: No notice when the earlier print is more than an hour old
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN, S-ADMIN-2. **Tags:** Step 1 (r5, G-32) · Staging note: seed the first print's time
 - **Action:** S-ADMIN's print of HH-C seeded 59 minutes ago, then (fresh fixture) 61 minutes ago; S-ADMIN-2 prints HH-C each time.
 - **Expected:** At 59 minutes the notice shows; at 61 minutes it doesn't. The 61-minute code is still replaced.
 - **Don't assert:** behaviour at exactly 60:00.
 
 #### TC-04-N11: No notice when the same staff member prints twice
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN. **Tags:** Step 1 (r5, Sol Arch Q5: "by another uid")
 - **Action:** S-ADMIN prints HH-C twice within a few minutes.
 - **Expected:** No "printed in the last hour by …" notice; the first code is replaced.
 - **Don't assert:** —
 
 #### TC-04-N12: "Invite" pressed twice quickly reads "Queuing…" and makes one invitation and one email
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-33)
 - **Action:** Double-press "Invite" on HH-A.
 - **Expected:** "Queuing…", disabled until the save finishes; one invitation; one mail.
 - **Don't assert:** —
 
 #### TC-04-N13: "Resend invitation" pressed twice quickly makes one new invitation and one email
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-33)
 - **Action:** Double-press "Resend invitation" on HH-A.
 - **Expected:** "Queuing…", disabled; one new active invitation; one new mail; the first code reads "replaced".
 - **Don't assert:** —
 
 #### TC-04-N14: "Send invitation" in "Invite another person" pressed twice makes one invitation and one email
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 2 (r5, G-33)
 - **Action:** Pick Family, enter an email, double-press "Send invitation".
 - **Expected:** "Queuing…", disabled; one person slot, one invitation, one mail (contrast J32: two separate uses).
 - **Don't assert:** —
 
 #### TC-04-N15: A Resend from a screen that is out of date makes no second email
-**Priority** P2 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency (stale reference) · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN-2 with HH-A's detail loaded before S-ADMIN resent. **Tags:** Step 2 (r5, Sol Arch Q9) · NG-5
 - **Action:** S-ADMIN presses "Resend invitation"; then S-ADMIN-2 presses it on the stale screen.
 - **Expected:** S-ADMIN-2's call is refused or returns "already done": no further invitation is made and no further mail queued; the code S-ADMIN's resend made still works.
@@ -2268,7 +2268,7 @@ All M cases assert the refusal explicitly ("nothing changed on screen" is not pr
 - **Don't assert:** —
 
 #### TC-04-P17: The lot name opens the household detail on every row, and no row has "Manage"
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-20)
 - **Action:** Press the lot name on a Not invited, an Invited, a Linked and an Email failed row (table and phone card).
 - **Expected:** Each opens that household's detail; no "Manage" button anywhere.
@@ -2357,21 +2357,21 @@ All M cases assert the refusal explicitly ("nothing changed on screen" is not pr
 - **Don't assert:** card order.
 
 #### TC-04-Q14: Format and connection messages show under the code field and are announced
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Homeowner without a household, with a screen reader. **Tags:** Step 1 (r5 UX "Accessibility")
 - **Action:** Trigger the empty-code, malformed, offline and server-error messages.
 - **Expected:** Each shows under the code field like the other code errors, is linked to the field and is announced; focus stays in the field.
 - **Don't assert:** the announcement mechanism.
 
 #### TC-04-Q15: Focus moves into each new staff dialog and back to the button that opened it
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Admin office staff, keyboard only. **Tags:** Step 1 (r5 UX "Accessibility")
 - **Action:** Open and close (Cancel or Keep invitation) the Withdraw confirm, Invite another person, the Change of owner form and the deactivate refusal.
 - **Expected:** Focus moves into each when it opens and returns to the button that opened it when it closes; labels are visible; field errors sit under their field and are announced.
 - **Don't assert:** which control gets first focus.
 
 #### TC-04-Q16: The staff forms are single-column cards that fit 375 px
-**Priority** P3 · **Type** Responsive · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Responsive · **Layer** UI · **Writes** No
 **Role:** Admin office staff at 375 px. **Tags:** Step 1 · DEF-001
 - **Expected:** Change of owner, Invite another person and Settings → Invitations are single columns with no sideways scroll; buttons at least 24 × 24 CSS px.
 - **Don't assert:** exact sizes above the minimum.
@@ -2415,7 +2415,7 @@ All M cases assert the refusal explicitly ("nothing changed on screen" is not pr
 - **Don't assert:** logos.
 
 #### TC-04-R7: The r5 and r6 homeowner messages match the copy of record
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Homeowner (various fixture states). **Tags:** Step 1
 - **Expected:** Exactly: "Your access to {lot} was removed by the admin office. Ask them if you think this is a mistake." · "You're already linked to {lot}. That code wasn't used, so the person it was meant for can still use it." · "You're offline. Connect to the internet to use your invite code." · "We couldn't check the code. Check your connection and try again." · "We couldn't link your account. Check your connection and try again." · "Enter the code from your invitation." · "Invite codes have 8 letters and numbers, like K7QX-M9TA. They never use O, 0, I or 1." · "We couldn't save your details. Check your connection and try again." (the same text as REQ-001) · "Linking…".
 - **Don't assert:** curly vs straight apostrophes.
@@ -2487,20 +2487,20 @@ All M cases assert the refusal explicitly ("nothing changed on screen" is not pr
 - **Don't assert:** absolute numbers.
 
 #### TC-04-S11: Link status and the latest expiry equal a fresh recount after every writer
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** QE runs a sequence. **Tags:** Step 1 and 2 (r5, C-3) · Provisional — not yet in SA-001: `inviteExpiresAt`
 - **Action:** On HH-A, run each writer once: createInvites (owner and person slot), cancelInvite, redeemInvite, removeMember, changeOwner, deactivate and reactivate (with no one linked), and the mail function failing a co-owner's email. After each, recompute the status and the latest unused expiry from the invitations and members.
 - **Expected:** After every step `linkStatus` and `inviteExpiresAt` equal the recount; no writer ever leaves a value another writer set (for example a co-owner's failure never overwrites "linked").
 - **Don't assert:** the stored field spellings.
 
 #### TC-04-S12: Withdrawal, change of owner and an expiry change each write exactly one audit entry
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** No
 **Role:** QE data check after T, U and V. **Tags:** (r5 Data "Change records") · NG-11
 - **Expected:** One entry per withdrawal (none for a repeated withdraw), one per change of owner (none for a refused one), one per expiry-settings save holding the old and new values (none for a refused value).
 - **Don't assert:** the action codes (NG-11).
 
 #### TC-04-S13: `usedBy` is never cleared, after a removal or a change of owner
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** No
 **Role:** QE reads. **Tags:** (r5, Sol Arch Q10)
 - **Action:** After K-block removals and U2, read every used invitation of those households.
 - **Expected:** Each still has its original `usedBy` and `usedAt`; that is what lets K11 and U18 answer "access removed".
@@ -2511,7 +2511,7 @@ All M cases assert the refusal explicitly ("nothing changed on screen" is not pr
 Staff "withdraw" on screen; the data status is `cancelled`, reason withdrawn. "Cancel" stays the label for closing a dialog. The server half (code refused, one audit entry) is A5 and A7; roles are M4 and M18.
 
 #### TC-04-T1: "Withdraw invitation" asks the confirm of record
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Setup:** HH-A with an unused printed slip the household reports lost.
 - **Action:** On that line of the Invitations list press "Withdraw invitation".
@@ -2519,14 +2519,14 @@ Staff "withdraw" on screen; the data status is `cancelled`, reason withdrawn. "C
 - **Don't assert:** dialog layout.
 
 #### TC-04-T2: Confirming shows "Invitation withdrawn." and the line leaves the list
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1
 - **Action:** From T1 press "Withdraw".
 - **Expected:** "Invitation withdrawn."; the line is gone from the Invitations list; the code at once reads "This invitation is no longer valid. Ask the admin office." (the promise "stops working at once", proven at data level by A5).
 - **Don't assert:** toast duration.
 
 #### TC-04-T3: After a withdrawal the household's status is worked out again
-**Priority** P1 · **Type** Integration (derived figure) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration (derived figure) · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1
 - **Setup:** (a) HH-A's only invitation is the slip; (b) HH-C has an unused owner slip and an unused co-owner slip.
 - **Action:** Withdraw (a) the slip; (b) the owner slip.
@@ -2534,34 +2534,34 @@ Staff "withdraw" on screen; the data status is `cancelled`, reason withdrawn. "C
 - **Don't assert:** —
 
 #### TC-04-T4: A withdrawal is recorded with who did it and when
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** No
 **Role:** QE reads. **Tags:** Step 1 · NG-11
 - **Expected:** One entry with S-ADMIN's uid, HH-A, the invitation and the time; ids only.
 - **Don't assert:** the action code or the activity-log sentence (NG-11).
 
 #### TC-04-T5: "Keep invitation", a backdrop click or Escape leaves the code working
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Action:** Open the Withdraw confirm; press "Keep invitation"; repeat with a backdrop click and Escape.
 - **Expected:** The line stays; the code still opens the confirm screen; no audit entry.
 - **Don't assert:** whether the backdrop closes the dialog (it holds no input).
 
 #### TC-04-T6: "Withdraw" pressed twice quickly reads "Withdrawing…" and withdraws once
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-33)
 - **Action:** Double-press "Withdraw".
 - **Expected:** "Withdrawing…", disabled until the save finishes; one withdrawal; one audit entry.
 - **Don't assert:** —
 
 #### TC-04-T7: A used invitation's line reads "Used {date}" and has no "Withdraw invitation"
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Setup:** U-ANA linked to HH-A on Nov 29, 2026.
 - **Expected:** Her invitation's line reads "Used Nov 29, 2026" with no "Withdraw invitation", "Resend invitation" or "Print slip"; "Remove" next to her name is the way to stop her access.
 - **Don't assert:** —
 
 #### TC-04-T8: A withdrawal and a redeem at the same moment end in one consistent state
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN and U-STRANGER, scripted. **Tags:** Step 1 · NG-5
 - **Action:** Fire `cancelInvite` and `redeemInvite` for the same unused code together, 10 times on fresh fixtures.
 - **Expected:** Each run ends either used with one membership (the withdrawal refused) or cancelled with no membership (the redeem told "no longer valid"). Never both a member and a cancelled invitation from the pair.
@@ -2572,21 +2572,21 @@ Staff "withdraw" on screen; the data status is `cancelled`, reason withdrawn. "C
 Setup for the block unless a case says otherwise: HH-A with U-ANA ("ZZ Ana R.") and U-CARLO linked, an unused co-owner invitation, owner on file "ZZ Ana Reyes", contact email zz.owner.a@example.test and mobile "0917 555 0101". The lot is sold to ZZ Rosa Lim.
 
 #### TC-04-U1: "Change of owner" opens the form of record, naming everyone who will lose access
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Action:** On HH-A's detail press "Change of owner".
 - **Expected:** "Change of owner for Blk 2 Lot 7"; "Everyone linked to this lot loses access at once: {Ana's name}, {Carlo's name}. Every unused invitation stops working. Its bills and payments stay with the lot."; fields "New owner's name", "New owner's email (optional)", "New owner's mobile (optional)"; "Cancel" and "Change owner".
 - **Don't assert:** the name source (NG-2).
 
 #### TC-04-U2: "Change owner" removes everyone linked at once
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Admin office staff; U-ANA and U-CARLO read. **Tags:** Step 1 · Provisional — not yet in SA-001: `changeOwner`
 - **Action:** Enter "ZZ Rosa Lim" and "zz.rosa@example.test"; press "Change owner"; U-ANA and U-CARLO request HH-A's household document.
 - **Expected:** Both memberships are deleted; both reads are refused on the next request.
 - **Don't assert:** —
 
 #### TC-04-U3: "Change owner" stops every unused invitation, owner and person slots alike
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** Admin office staff; homeowner without a household. **Tags:** Step 1
 - **Setup:** Also an unused printed owner slip.
 - **Action:** After U2, enter the co-owner code and the owner slip's code.
@@ -2594,135 +2594,135 @@ Setup for the block unless a case says otherwise: HH-A with U-ANA ("ZZ Ana R.") 
 - **Don't assert:** —
 
 #### TC-04-U4: The owner on file and contact email become the new owner's, and a blank mobile stays blank
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1
 - **Action:** After U2, open HH-A in the directory and its REQ-003 dialog.
 - **Expected:** Owner "ZZ Rosa Lim"; contact email "zz.rosa@example.test"; contact mobile blank (the seller's "0917 555 0101" is gone).
 - **Don't assert:** —
 
 #### TC-04-U5: The seller's name and contacts are kept nowhere in the portal
-**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
 **Role:** QE reads every collection the change wrote. **Tags:** Step 1 (r5, C-2) · Provisional — not yet in SA-001: C-2's "not kept anywhere" (office and DPO to confirm, REQ-004 Open questions)
 - **Action:** After U2, search `households`, `householdContacts`, `auditLog` and the function's logs for "ZZ Ana Reyes", "zz.owner.a@example.test" and "0917 555 0101".
 - **Expected:** No match. The removed accounts stay traceable by uid in the audit entry.
 - **Don't assert:** membership documents of other households.
 
 #### TC-04-U6: The directory search finds the lot by the new owner's name, not the seller's
-**Priority** P2 · **Type** Integration (derived figure) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration (derived figure) · **Layer** API · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (r5, C-2)
 - **Action:** After U2, search "rosa" and then "reyes" in "Search name or lot".
 - **Expected:** "rosa" lists Blk 2 Lot 7; "reyes" doesn't (unless another fixture is named Reyes).
 - **Don't assert:** result order.
 
 #### TC-04-U7: After a change of owner the household shows "Not invited"
-**Priority** P1 · **Type** Integration (derived figure) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Integration (derived figure) · **Layer** API · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Expected:** After U2, HH-A's pill is "Not invited" on the row, phone card and detail; `memberCount` 0; "People with portal access" shows the empty line (K20).
 - **Don't assert:** header counts.
 
 #### TC-04-U8: The done message names the new owner and says to invite her
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1
 - **Expected:** "Blk 2 Lot 7 now shows ZZ Rosa Lim as owner. Invite the new owner when you're ready."
 - **Don't assert:** —
 
 #### TC-04-U9: A change of owner is recorded with ids only
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** QE reads. **Tags:** Step 1 · NG-11
 - **Expected:** One entry with S-ADMIN's uid, HH-A, the removed uids and the time; no owner name, email or mobile, old or new.
 - **Don't assert:** the action code or staff `actorName` (NG-11).
 
 #### TC-04-U10: "Change owner" pressed twice quickly reads "Saving…" and changes once
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-33)
 - **Action:** Double-press "Change owner".
 - **Expected:** "Saving…", disabled until the save finishes; one change; one audit entry; no error shown for the second press.
 - **Don't assert:** —
 
 #### TC-04-U11: An empty name shows "Enter the new owner's name" and keeps what was typed
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Action:** Type an email, leave the name empty, press "Change owner".
 - **Expected:** "Enter the new owner's name" under the name field; the email still typed; nothing changed on the server.
 - **Don't assert:** —
 
 #### TC-04-U12: A wrong-format email or mobile gets the household form's messages
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 (REQ-003 validation reused)
 - **Action:** Enter "zz.rosa@" as the email, and separately "0917 55" as the mobile.
 - **Expected:** The same messages as REQ-003's household form gives for those values (TC-03 block C); nothing changed.
 - **Don't assert:** the message text here (TC-03 owns it).
 
 #### TC-04-U13: The new owner's name accepts REQ-003's maximum and refuses one more
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (Sol Arch Q7: reuses REQ-003's household validation, owner name up to 80 characters)
 - **Action:** Enter an 80-character name and save (fresh fixture); then try 81.
 - **Expected:** 80 saved; 81 refused with REQ-003's message; nothing changed.
 - **Don't assert:** the message text (TC-03).
 
 #### TC-04-U14: A click outside the form doesn't close it
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 · NG-15
 - **Action:** Type a name and email; click the backdrop.
 - **Expected:** The form stays open with both values.
 - **Don't assert:** Escape (NG-15).
 
 #### TC-04-U15: "Cancel" closes the form and changes nothing
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Action:** Open the form, type a name, press "Cancel".
 - **Expected:** Back on HH-A's detail; both people still linked; the co-owner code still works; no audit entry.
 - **Don't assert:** —
 
 #### TC-04-U16: Someone linking while the form is open stops the change, and the form lists them
-**Priority** P1 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency (stale reference) · **Layer** UI · **Writes** Yes
 **Role:** S-ADMIN; U-LIZA redeems the co-owner code meanwhile. **Tags:** Step 1 (r5, C-1)
 - **Action:** S-ADMIN opens the form (Ana and Carlo listed) and types; U-LIZA links; S-ADMIN presses "Change owner".
 - **Expected:** Nothing changed: no one removed, no invitation stopped, owner name unchanged. "Someone joined or left Blk 2 Lot 7 since you opened this. Check the list and try again."; the form now lists Ana, Carlo and Liza; what was typed is kept.
 - **Don't assert:** —
 
 #### TC-04-U17: Someone being removed while the form is open also stops the change
-**Priority** P2 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency (stale reference) · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN with the form open; S-ADMIN-2 removes Carlo. **Tags:** Step 1 (r5, C-1)
 - **Action:** S-ADMIN presses "Change owner" after the removal.
 - **Expected:** Nothing changed by the change of owner; the same "Someone joined or left…" message; the form lists Ana only.
 - **Don't assert:** —
 
 #### TC-04-U18: The seller re-entering her old code is told her access was removed
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** U-ANA after U2. **Tags:** Step 1 (r5, Sol Arch Q10: `usedBy` kept)
 - **Action:** U-ANA enters the code she used.
 - **Expected:** "Your access to Blk 2 Lot 7 was removed by the admin office. Ask them if you think this is a mistake."; not linked; not counted.
 - **Don't assert:** —
 
 #### TC-04-U19: The seller's open screen changes to "Enter your invite code" within a minute
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** U-ANA with HH-A's dashboard open, online. **Tags:** Step 1
 - **Action:** Staff run Change of owner.
 - **Expected:** As K18: within a minute "Enter your invite code", no HH-A data on screen.
 - **Don't assert:** the exact delay.
 
 #### TC-04-U20: Change of owner is refused for board, guard, homeowner, no-role and signed-out callers
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** S-BOARD, S-GUARD, U-JUAN, U-STRANGER, anonymous, scripted. **Tags:** Step 1 · Provisional — not yet in SA-001: `changeOwner`
 - **Action:** Each calls `changeOwner` for HH-A with the right member list.
 - **Expected:** Every call refused; memberships, invitations, owner name and contacts unchanged.
 - **Don't assert:** error code names.
 
 #### TC-04-U21: The lot's bills and payments stay with the lot after a change of owner
-**Priority** P2 · **Type** Data integrity (copy promises) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity (copy promises) · **Layer** API · **Writes** Yes
 **Role:** QE reads. **Tags:** Step 1 · Staging note: seeded bill and payment documents for HH-A
 - **Expected:** After U2, every seeded bill and payment still carries `householdId` = HH-A; totals unchanged; nothing deleted or moved.
 - **Don't assert:** what the new owner sees of them (decision 5, block L).
 
 #### TC-04-U22: After saving, the admin stays on the household detail with the new state shown
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1
 - **Expected:** After U2 the form closes onto HH-A's detail, showing "ZZ Rosa Lim", "Not invited", the empty people line and an empty Invitations list; focus returns to a sensible place.
 - **Don't assert:** the exact focus target.
 
 #### TC-04-U23: Change of owner on a lot where no one is linked
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 · NG-8
 - **Setup:** HH-C, never linked, with an unused slip.
 - **Action:** Run Change of owner to "ZZ New Owner C".
@@ -2730,7 +2730,7 @@ Setup for the block unless a case says otherwise: HH-A with U-ANA ("ZZ Ana R.") 
 - **Don't assert:** the form's "loses access at once: {names}" line with no names (NG-8).
 
 #### TC-04-U24: With only a name given, both the contact email and mobile end up blank
-**Priority** P2 · **Type** Boundary (zero vs not set) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary (zero vs not set) · **Layer** API · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (decision 7: "left blank if not given, so the seller's contacts don't stay")
 - **Action:** Run Change of owner with only "ZZ Rosa Lim".
 - **Expected:** Contact email and mobile both blank; HH-A then offers "Print slip" and no "Invite" (no email on file).
@@ -2742,92 +2742,92 @@ Setup for the block unless a case says otherwise: HH-A with U-ANA ("ZZ Ana R.") 
 The screen is Settings → Invitations. The date effect on new and old invitations is E11, E12, E13; the pure validation is E14.
 
 #### TC-04-V1: Admin office staff change the emailed expiry and see it saved
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** Yes
 **Role:** Admin office staff (S-ADMIN). **Tags:** Step 1
 - **Action:** Open Settings → Invitations; set "Emailed invitations expire after (days)" to 14; press "Save"; reopen the card.
 - **Expected:** "Saving…", disabled until the save finishes; "Saved. New invitations use these dates."; on reopen the field reads 14 and the printed field still 30.
 - **Don't assert:** card position on the Settings page.
 
 #### TC-04-V2: The card says changes apply only to new invitations
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** Step 1
 - **Expected:** "Invitations", the two labelled fields, and "Changes apply to invitations made from now on. Invitations already made keep their date."
 - **Don't assert:** —
 
 #### TC-04-V3: 0 days is refused
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** Step 1
 - **Action:** Enter 0 in "Printed slips expire after (days)" and leave the field; press "Save".
 - **Expected:** "Enter a whole number of days from 1 to 90." under the field; Save stores nothing (the stored value is unchanged).
 - **Don't assert:** —
 
 #### TC-04-V4: 1 day is accepted, and a slip printed Nov 28 then expires at the end of Nov 29
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer; admin office staff prints. **Tags:** Step 1
 - **Action:** Save 1 for printed slips; print a slip for HH-C on Nov 28, 2026.
 - **Expected:** Saved; the slip reads "Expires at the end of Nov 29, 2026 (Philippine time)".
 - **Don't assert:** —
 
 #### TC-04-V5: 90 days is accepted
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** Step 1
 - **Expected:** Saved; a slip printed Nov 28, 2026 expires at the end of Feb 26, 2027.
 - **Don't assert:** —
 
 #### TC-04-V6: 91 days is refused
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Step 1
 - **Expected:** "Enter a whole number of days from 1 to 90."; nothing stored.
 - **Don't assert:** —
 
 #### TC-04-V7: A negative, a fraction or an empty field is refused
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Step 1
 - **Action:** Enter −3, then 7.5, then clear the field; leave the field each time.
 - **Expected:** "Enter a whole number of days from 1 to 90." each time; nothing stored.
 - **Don't assert:** —
 
 #### TC-04-V8: The server refuses an out-of-range value sent directly
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** S-ADMIN, scripted (page check skipped). **Tags:** Step 1 (Sol Arch Q12) · Provisional — not yet in SA-001: `setInviteExpiry`
 - **Action:** Call `setInviteExpiry` with 0, 91, 7.5 and "abc".
 - **Expected:** Each refused; stored values unchanged; no audit entry.
 - **Don't assert:** error code.
 
 #### TC-04-V9: Board, guard and homeowner don't see the Invitations settings
-**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security (role) · **Layer** UI · **Writes** No
 **Role:** S-BOARD, S-GUARD, U-JUAN. **Tags:** Step 1
 - **Expected:** No Invitations card; opening the Settings URL shows their no-access page (REQ-002).
 - **Don't assert:** the rest of each role's menu.
 
 #### TC-04-V10: A direct write of the expiry settings from board, guard or homeowner is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** S-BOARD, S-GUARD, U-JUAN, U-STRANGER, scripted. **Tags:** Step 1
 - **Action:** Each calls `setInviteExpiry` with valid values, and writes the settings document directly.
 - **Expected:** Every attempt refused explicitly; stored values unchanged.
 - **Don't assert:** "nothing changed on screen" as proof.
 
 #### TC-04-V11: Each change is recorded with who, the old and new values, and when
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** No
 **Role:** QE reads. **Tags:** Step 1 · NG-11
 - **Expected:** After V1: one entry with S-ADMIN's uid, email days 7 → 14, and the time.
 - **Don't assert:** the action code or sentence (NG-11).
 
 #### TC-04-V12: Changing one field leaves the other as it was
-**Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Step 1
 - **Action:** With 7 / 30 stored, save print = 45 only.
 - **Expected:** Email still 7; print 45; a new email invitation expires 7 days on.
 - **Don't assert:** —
 
 #### TC-04-V13: "Save" pressed twice quickly saves once
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-33)
 - **Expected:** "Saving…", disabled; one stored change; one audit entry.
 - **Don't assert:** —
 
 #### TC-04-V14: Settings → Invitations is reached from the Settings menu for admin and treasurer
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** S-ADMIN, S-TREAS. **Tags:** Step 1 (NAV-03 regression)
 - **Expected:** "Settings" is the one `aria-current` menu item; the Invitations card is on the page; leaving and coming back shows the stored values.
 - **Don't assert:** the order of cards (TC-07).
@@ -2837,46 +2837,46 @@ The screen is Settings → Invitations. The date effect on new and old invitatio
 Order of record: Linked · {n} → Email failed → Invited · expires {latest} → Invite expired → Not invited. Rows 6 and 7 of the REQ outline are K7 and S1.
 
 #### TC-04-W1: A linked household with a failed email to another person shows "Linked · 1 person"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 2
 - **Setup:** U-ANA linked; Carlo's invitation email failed.
 - **Expected:** Directory pill "Linked · 1 person"; Carlo's line on the detail page reads "Email failed".
 - **Don't assert:** —
 
 #### TC-04-W2: Two people linked with an unused co-owner invitation shows "Linked · 2 people"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Expected:** "Linked · 2 people".
 - **Don't assert:** —
 
 #### TC-04-W3: No one linked, an unused owner invitation and a co-owner's failed email shows "Email failed"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 2
 - **Expected:** "Email failed" (it wins over Invited).
 - **Don't assert:** —
 
 #### TC-04-W4: No one linked, an unused owner invitation and an expired co-owner invitation shows "Invited"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Setup:** Owner slip expires Dec 28, 2026; co-owner slip expired.
 - **Expected:** "Invited · expires Dec 28, 2026".
 - **Don't assert:** —
 
 #### TC-04-W5: Only expired invitations shows "Invite expired"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1
 - **Expected:** "Invite expired".
 - **Don't assert:** —
 
 #### TC-04-W6: With several unused invitations, the pill shows the latest expiry
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Admin office staff. **Tags:** Step 1 and 2 · Provisional — not yet in SA-001: `inviteExpiresAt`
 - **Setup:** No one linked; unused owner email invitation (Dec 5, 2026) and unused co-owner slip (Dec 28, 2026).
 - **Expected:** "Invited · expires Dec 28, 2026"; on Dec 6 it still reads "Invited · expires Dec 28, 2026", not "Invite expired".
 - **Don't assert:** —
 
 #### TC-04-W7: Inactive households are counted only in the "Inactive" chip
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** UI · **Writes** Yes
 **Lane:** exclusive — asserts the directory header total and the Inactive chip
 **Role:** Admin office staff. **Tags:** Step 1
 - **Action:** Note the header total and "Inactive (n)"; deactivate HH-D (no one linked).
@@ -2884,7 +2884,7 @@ Order of record: Linked · {n} → Email failed → Invited · expires {latest} 
 - **Don't assert:** absolute numbers.
 
 #### TC-04-W8: An invitation passing its expiry moves its household to the "Invite expired" count with nothing written
-**Priority** P2 · **Type** Integration (derived figure) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration (derived figure) · **Layer** UI · **Writes** No
 **Lane:** exclusive — asserts the "invited" and "invite expired" header counts and chips
 **Role:** Admin office staff. **Tags:** Step 1 (r5, G-3; Sol Arch Q1 read-time counts)
 - **Setup:** HH-A's only invitation's `expiresAt` seeded to a moment just past.
@@ -2892,7 +2892,7 @@ Order of record: Linked · {n} → Email failed → Invited · expires {latest} 
 - **Don't assert:** absolute numbers.
 
 #### TC-04-W9: A co-owner's failed email on a linked household leaves the stored status "linked"
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** QE reads. **Tags:** Step 2 (r5, Sol Arch Q2, C-3)
 - **Action:** As W1, let the mail function mark Carlo's email failed; read `households/HH-A`.
 - **Expected:** `linkStatus` linked; `memberCount` 1 (the failure recomputed, it didn't overwrite).
@@ -2903,63 +2903,63 @@ Order of record: Linked · {n} → Email failed → Invited · expires {latest} 
 REQ-001's side ("Continue" creates the missing record, the 15-second save) is TC-01-F11, TC-01-F20, TC-01-F21; this block is `redeemInvite`'s refusal and the code calls' time limit. **Staging note for every timing case:** delay or stall the function's answer (emulator proxy or test hook); don't move a clock. Boundaries: an answer at 14 s (just under), no answer (the page gives up by 15 s), an answer at 16 s (just over, after the page gave up).
 
 #### TC-04-Y1: Pressing "Yes, link my account" with no person record shows "We couldn't save your details…"
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** U-NOREC on the HH-A confirm screen. **Tags:** Step 1
 - **Action:** Press "Yes, link my account".
 - **Expected:** "We couldn't save your details. Check your connection and try again."; she stays on the confirm screen and "Yes, link my account" can be pressed again.
 - **Don't assert:** the app's own repair of the record (TC-01-F21).
 
 #### TC-04-Y2: That refusal writes nothing: no membership, no `memberOf`, no status change
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** No
 **Role:** U-NOREC, scripted; QE reads. **Tags:** Step 1 · Provisional — not yet in SA-001: the person-record read in `redeemInvite`
 - **Action:** Call `redeemInvite` with HH-A's valid code.
 - **Expected:** Refused as a failed precondition; no `members` doc; no `memberOf/{uid}`; HH-A's `linkStatus`, `memberCount` and `inviteExpiresAt` unchanged; no `invite.redeemed` entry. (Same refusal as TC-01-F20; QE runs it once and reports both ids.)
 - **Don't assert:** the error text.
 
 #### TC-04-Y3: After that refusal the code is not used up
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** U-NOREC, then U-STRANGER. **Tags:** Step 1
 - **Action:** After Y2, read the invitation; U-STRANGER redeems the same code.
 - **Expected:** Still `active`, no `usedBy`; U-STRANGER links with it.
 - **Don't assert:** —
 
 #### TC-04-Y4: That refusal doesn't change the wrong-code count
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** API · **Writes** No
 **Role:** U-NOREC with 4 non-matching codes recorded. **Tags:** Step 1
 - **Action:** Press Yes (refused for the missing record); then enter a non-matching code.
 - **Expected:** The non-matching code shows "That code doesn't match…" (the 5th), not "Too many wrong codes…".
 - **Don't assert:** —
 
 #### TC-04-Y5: Once the person record exists, pressing Yes again links her
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** U-NOREC. **Tags:** Step 1
 - **Action:** After Y1, create her `users/{uid}` (as the app would on the next open, REQ-001); press "Yes, link my account" again.
 - **Expected:** She lands on HH-A's dashboard; one membership and `memberOf` entry.
 - **Don't assert:** how the record was created (TC-01).
 
 #### TC-04-Y6: Checking a code works without a person record
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** No
 **Role:** U-NOREC, scripted. **Tags:** Step 1 (r6 Design: "checkInvite doesn't need the person record")
 - **Action:** Call `checkInvite` with HH-A's code.
 - **Expected:** It returns the lot and owner name for the confirm screen.
 - **Don't assert:** —
 
 #### TC-04-Y7: An account with no person record can't use the linking call to test codes past the limit
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** U-NOREC, scripted. **Tags:** Step 1 · NG-3
 - **Action:** Call `redeemInvite` 20 times with non-matching codes, with HH-A's valid code mixed in at call 10 and call 20.
 - **Expected:** Either every call is refused for the missing record with the same answer (nothing learned), or non-matching codes count and the account is locked after 5. In no reading does the valid code get a different answer from the non-matching ones after the 5th.
 - **Don't assert:** which of the two orders the server uses (NG-3).
 
 #### TC-04-Y8: "Continue" answered at 14 seconds shows the confirm screen
-**Priority** P2 · **Type** Boundary (just under) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary (just under) · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1
 - **Setup:** `checkInvite`'s answer delayed 14 s.
 - **Expected:** "Checking…" until the answer, then the confirm screen for HH-A; no error message.
 - **Don't assert:** —
 
 #### TC-04-Y9: "Continue" with no answer gives up by 15 seconds
-**Priority** P1 · **Type** Boundary (at the limit) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary (at the limit) · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 · Provisional — not yet in SA-001: the 15-second client limit
 - **Setup:** `checkInvite` never answers.
 - **Action:** Press "Continue"; watch for 20 s.
@@ -2967,41 +2967,41 @@ REQ-001's side ("Continue" creates the missing record, the 15-second save) is TC
 - **Don't assert:** the exact millisecond.
 
 #### TC-04-Y10: An answer that arrives at 16 seconds, after the page gave up, doesn't change the screen by itself
-**Priority** P3 · **Type** Boundary (just over) · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary (just over) · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 · NG-4 · Assumption: the page discards a late answer
 - **Setup:** `checkInvite`'s answer delayed 16 s.
 - **Expected:** At 15 s the message shows; when the late answer arrives nothing links and the person isn't moved anywhere they didn't ask to go.
 - **Don't assert:** whether the late answer opens the confirm screen (NG-4).
 
 #### TC-04-Y11: After a "Continue" timeout the code is untouched and pressing again checks it afresh
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1
 - **Action:** After Y9, restore the answer; press "Continue" again.
 - **Expected:** The invitation is still `active`; the wrong-code count is unchanged by the timeout; the confirm screen opens.
 - **Don't assert:** the count if the stalled call later reached the server (NG-4).
 
 #### TC-04-Y12: "Yes, link my account" answered at 14 seconds lands on the dashboard
-**Priority** P2 · **Type** Boundary (just under) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary (just under) · **Layer** Unit · **Writes** Yes
 **Role:** Homeowner without a household. **Tags:** Step 1
 - **Setup:** `redeemInvite`'s answer delayed 14 s.
 - **Expected:** "Linking…" until the answer, then HH-A's dashboard.
 - **Don't assert:** —
 
 #### TC-04-Y13: "Yes, link my account" with no answer gives up by 15 seconds
-**Priority** P1 · **Type** Boundary (at the limit) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary (at the limit) · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 · Provisional — not yet in SA-001: the 15-second client limit
 - **Setup:** `redeemInvite` never answers.
 - **Expected:** By 15 s "Linking…" ends with "We couldn't link your account. Check your connection and try again."; the confirm screen stays; "Yes, link my account" can be pressed again.
 - **Don't assert:** the exact millisecond.
 
 #### TC-04-Y14: When the stalled link never reached the server, the code is still unused
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Data integrity · **Layer** UI · **Writes** No
 **Role:** QE reads after Y13 with the call blocked before the server. **Tags:** Step 1
 - **Expected:** The invitation is `active`; no membership; the count unchanged; pressing Yes again once the server answers links her.
 - **Don't assert:** —
 
 #### TC-04-Y15: When the link went through after the page gave up, pressing Yes again lands on the dashboard once
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Homeowner without a household. **Tags:** Step 1 · Staging note: the server commits at 16 s
 - **Setup:** `redeemInvite` commits but answers at 16 s.
 - **Action:** After the 15-second message, press "Yes, link my account" again.
@@ -3009,13 +3009,13 @@ REQ-001's side ("Continue" creates the missing record, the 15-second save) is TC
 - **Don't assert:** what the page showed when the late answer arrived (NG-4).
 
 #### TC-04-Y16: When the link went through after the page gave up, reopening the portal lands on the dashboard
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Homeowner, as Y15 but she reloads instead of pressing Yes. **Tags:** Step 1 · NG-4
 - **Expected:** HH-A's dashboard (she is a member: REQ-001 landing), not "Enter your invite code".
 - **Don't assert:** —
 
 #### TC-04-Y17: The in-flight words are "Checking…" on "Continue" and "Linking…" on "Yes, link my account"
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Homeowner without a household. **Tags:** Step 1 (r6 copy)
 - **Expected:** While each call runs, the button reads its in-flight word and is disabled; after the result or the 15-second message it reads "Continue" / "Yes, link my account" and is enabled.
 - **Don't assert:** spinner design.
@@ -3025,42 +3025,42 @@ REQ-001's side ("Continue" creates the missing record, the 15-second save) is TC
 The readers (announcement rules, no client writes, the back-fill for people linked before S3) are TC-16-J9, TC-16-J10, TC-16-J12, TC-16-J13 and TC-17; this block proves the writes. **Tags for every Z case:** Provisional — not yet in SA-001: `memberOf/{uid}`.
 
 #### TC-04-Z1: A redeem adds the household to `memberOf` in the same transaction as the membership
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-ANA; QE reads. **Tags:** Step 1
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
+**Role:** U-ANA; QE reads. **Tags:** Step 1 · Provisional — not yet in SA-001: `memberOf`
 - **Action:** After C5, read `memberOf/{U-ANA uid}`.
 - **Expected:** `householdIds` = [HH-A]; written by the same commit as `members/{HH-A}_{uid}` (a redeem failed mid-transaction leaves neither).
 - **Don't assert:** —
 
 #### TC-04-Z2: A refused redeem writes no `memberOf`
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** U-STRANGER, U-JUAN, U-NOREC. **Tags:** Step 1
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** No
+**Role:** U-STRANGER, U-JUAN, U-NOREC. **Tags:** Step 1 · Provisional — not yet in SA-001: `memberOf`
 - **Action:** Redeem refused as already used, expired, no longer valid, already linked (U-JUAN) and missing person record (U-NOREC).
 - **Expected:** No `memberOf` doc for U-STRANGER or U-NOREC; U-JUAN's still lists only HH-B.
 - **Don't assert:** —
 
 #### TC-04-Z3: Removal takes the household out of `memberOf`, and deletes the document when empty
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Admin office staff; QE reads. **Tags:** Step 1
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
+**Role:** Admin office staff; QE reads. **Tags:** Step 1 · Provisional — not yet in SA-001: `memberOf`
 - **Action:** Remove U-ANA from HH-A; read `memberOf/{U-ANA uid}`.
 - **Expected:** The document no longer exists (her only household); TC-16-J9's announcement refusal then follows.
 - **Don't assert:** —
 
 #### TC-04-Z4: Change of owner removes the household from every removed person's `memberOf`
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** QE reads after U2. **Tags:** Step 1
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
+**Role:** QE reads after U2. **Tags:** Step 1 · Provisional — not yet in SA-001: `memberOf`
 - **Expected:** Neither U-ANA nor U-CARLO has a `memberOf` document listing HH-A.
 - **Don't assert:** —
 
 #### TC-04-Z5: A retried redeem doesn't list the household twice
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-ANA. **Tags:** Step 1
+**Priority** P2 · **Type** Concurrency · **Layer** API · **Writes** Yes
+**Role:** U-ANA. **Tags:** Step 1 · Provisional — not yet in SA-001: `memberOf`
 - **Action:** After C28 (Yes pressed again after a lost reply), read `memberOf/{uid}`.
 - **Expected:** HH-A appears once.
 - **Don't assert:** —
 
 #### TC-04-Z6: `memberOf` always agrees with `members`
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** QE data check after every other block. **Tags:** —
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** No
+**Role:** QE data check after every other block. **Tags:** Provisional — not yet in SA-001: `memberOf`
 - **Expected:** For every uid, `memberOf.householdIds` equals the set of households with a `members/{hh}_{uid}` document; no `memberOf` doc with an empty list.
 - **Don't assert:** documents created outside this run.
 
@@ -3236,238 +3236,275 @@ Cases citing these assert only what holds under every reading.
 
 ## QE triage
 
-*QE-owned. Written at triage, 2026-11-28, against TC-04 v1 (owner-approved, merged as `e0cb23d`). Refreshed the same day, before merging, for SA-001 r3 (now Final) and TC-03 (now on `main`). QA owns everything above this line. QE changed only each case's **Layer** field and added the layer legend.*
+*QE-owned. v1 triaged 2026-11-28 against TC-04 v1 (`e0cb23d`, merged with the triage as `dbf8145`). **v1.1 delta** triaged the same day against TC-04 v1.1 (owner-approved, merge `7cc8f4a`, REQ-004 r6, SA-001 r3 Final). QA owns everything above this line. At v1.1, QE changed only:*
+
+- *the **Layer** field of the 145 new cases;*
+- *the Tags line of Z1–Z6, which gained `Provisional — not yet in SA-001: memberOf` (finding 1).*
+
+*No v1 layer moved.*
 
 ### Shape
 
-| Layer | Cases | Of the 232 automated | Blocked | Deferred to Step 2 | Notes |
-|---|---|---|---|---|---|
-| Unit | 40 | 17% | 11 | 3 | All in `shared/domain/`, `web/src/features/invites/` and `functions/src/mail/` (Dev) |
-| API | 121 | 52% | 30 | 26 | 120 on the emulator, 1 on staging (G15) |
-| UI | 70 | 30% | 11 | 15 | 3 in the `mobile` project (Q6, Q7, Q13); 1 `exclusive` (S10) |
-| Journey | 1 | <1% | 0 | 0 | C7: print → code → link → staff see Linked |
-| Manual | 7 | — | 0 | 1 | 1 on staging (D16), 1 physical print (I13), 1 real phone keyboard (Q8), 4 charters (X1–X4) |
-| **Total** | **239** | | **52** | **45** | **142** runnable once the app exists; 68 of all cases are tagged provisional, still to be re-checked against SA-001 r3 (Final) |
+| Layer | Cases | New in v1.1 | Of the 375 automated | Blocked | Deferred to Step 2 | Notes |
+|---|---|---|---|---|---|---|
+| Unit | 85 | 45 | 23% | 0 | 15 | `shared/domain/`, `web/src/features/invites/`, `web/src/app/`, `functions/src/mail/` (Dev) |
+| API | 178 | 59 | 47% | 9 | 34 | 177 on the emulator, 1 on staging (G15) |
+| UI | 111 | 41 | 30% | 1 | 20 | 4 in the `mobile` project (Q6, Q7, Q13, Q16); 3 `exclusive` (S10, W7, W8) |
+| Journey | 1 | 0 | <1% | 0 | 0 | C7: print → code → link → staff see Linked |
+| Manual | 7 | 0 | — | 0 | 1 | D16 on staging, I13 physical print, Q8 real phone keyboard, X1–X4 charters |
+| **Total** | **382** | **145** | | **10** | **70** | **302** runnable once the app exists (18 with a Step 2 half); 33 with an NG part held; 28 provisional |
 
-**API carries half the plan, and that is the right shape for REQ-004.** The feature is server logic: five callable functions, a transaction per redeem, function-only collections (`invites`, `inviteAttempts`, `mail`, `members`) and the rules that decide who sees which household. Only a few things need a browser: the join screens, the directory pills, the slip PDF and deep links. Against the 70 / 20 / 10 target, Unit is low because the wrong-code window, the expiry dates and the pill derivation are the only real calculations. Taken together, TC-01 and TC-04 come to Unit 61, API 165, UI 164, Journey 1. That is still too much UI, but it's moving the right way.
+**The delta lands lower than v1** (Unit 31%, API 41%, UI 28% of the 145), because most of r5/r6 is rules:
 
-### Status rules applied
+- the eleven-step check order;
+- the status order and latest expiry;
+- the 1–90 day settings rule;
+- the print and bulk confirm counts;
+- the 15-second give-up.
 
-- **Gap G-n (44 cases):** each keeps its layer but is **not automatable** until the BA answers the gap. REQ-004 r4 is answering them in a sibling session. QE did not read or edit `docs/requirements/`.
-- **Blocked on a decision (8):** L1–L6 (decision 5, and L1, L3, L5 also need the payments REQ), J18 (the board's people-per-household limit), G12 (the bounce event needs the email provider; decision 3). They stay blocked.
-- **Step 2 (45, plus 10 of the blocked above):** deferred until an email provider is chosen (the owner picks it; ADR-002, now Final, leaves it open). QE also deferred **G11**: it's tagged "Step 1 and 2" but starts from an "Email failed" household (finding 4). The 9 "Step 1 and 2" cases that remain (E5, E7, E10, M1, P6, P7, Q7, R6, X3) run their Step 1 half now and add the email half later.
-- **Provisional — SA-001 Draft (68):** QA wrote these against the Draft. SA-001 r3 and ADR-001 to ADR-005 were approved (Final) on 2026-11-28, after this triage was first written. A spot check of r3 shows that the details the layers rest on are unchanged:
-  - the five callable functions (`createInvites`, `checkInvite`, `redeemInvite`, `removeMember`, `cancelInvite`);
-  - `inviteAttempts/{uid}`, 5 refused codes per 15 minutes per account;
-  - codes stored as a keyed hash;
-  - expiry per channel, ending at the end of the day in Asia/Manila;
-  - `shared/domain/` for logic shared by the web app and functions.
+Each is a plain function. API still carries half the plan, which fits a feature built from callable functions and function-only collections.
+### Status rules applied (v1.1)
 
-  So the layers stand. Each case stays flagged *provisional* in the coverage map until QA re-checks its expected result against r3 (finding 9), and QE re-checks it again before writing its test. r3 still leaves the lot key (§4.2) and sale privacy (R-16) open; L1–L6 are blocked anyway.
-- **13 blocked cases are P1:** E6, G8, G12, K1, K3, K4, K6, K7, K8, K11, L1, L3, S5. Six of them sit in block K (remove after a sale). See finding 2: most of what they assert doesn't depend on the gap.
+- **Every v1 gap tag is gone** (REQ-004 r5 answered G-1 to G-33). The 44 cases v1 held as "Blocked on G-n" are now **Planned**, or deferred to Step 2 if their tag says so. All 13 of v1's blocked P1s are runnable.
+- **Blocked (10):**
+  - L1–L6: decision 5, and L1, L3, L5 also need the payments REQ;
+  - J18: the board's people limit;
+  - G12, G13, G14: the provider's bounce events.
 
-### Where each case went, and why
+  Three of them are P1: G12, L1, L3. None of the 145 new cases is blocked.
+- **Decision 9 is option (c), approved:** deactivation is refused while anyone is linked. J19–J25 test (c). The option-a scenario and the "inactive household" notice are not built and not tested.
+- **NG-n part held (33):** the case is automated now, without the part its NG names. Six cases (K1, K8, N1, U1, Y11, Y15) name their NG only under *Don't assert*, and they get the same treatment.
+- **Step 2 (70):** deferred until an email provider is chosen. 17 of them are new: G20–G22, G25, H13–H17, J32, N12–N15, W1, W3, W9. The 18 "Step 1 and 2" cases run their Step 1 half now.
+- **Provisional (28):** SA-001 on `main` (r3 Final, with r4–r6 edits) still names none of these: `changeOwner`, `setInviteExpiry`, `memberOf`, `cancelReason`, the invitation slot, `inviteExpiresAt`, mail `skipped`, `config/features.emailInvites`, `members.name/email`, the removal listener, the person-record read in `redeemInvite`, the 15-second limit, the alert threshold, or where the expiry settings live. So every *Provisional — not yet in SA-001* tag stays, Z1–Z6 included. No case still carries v1's *Provisional — SA-001 Draft* tag; QA dropped those 48 tags where SA-001 Final covers the detail.
 
-- **Unit (40).** Rules about inputs with no server in the way:
-  - code generation, format and normalising (B1, B2, C2–C4, C14);
-  - the wrong-code window: 5th vs 6th, 14:59 vs 15:00, fixed from the first refusal, which refusals count (D1, D2, D4–D10, D14, D15);
-  - expiry dates in Manila: midnight, year end, leap day, defaults when the setting is absent, setting limits (E3–E5, E7, E8, E13, E14);
-  - pill derivation and the actions each state offers: "expired" is derived, never stored (A2, E6, R4, S9);
-  - the seven join errors' copy (R1);
-  - the email subject and body templates (G2, G3);
-  - the slip's text and footer (I3, I5);
-  - the relation choices (J6);
-  - in-flight guards on "Yes, link my account", "Invite selected", the print confirm and Remove (F5, H2, I12, K9);
-  - the empty-code check that sends no request (C13).
-- **API (121).** Everything the functions or rules decide:
-  - lifecycle transitions and refusals (A, G, I, J, K);
-  - secrecy: no plain code stored, keyed hash, mail body cleared, audit ids only, clean logs (B3–B8, B11, C8);
-  - redeem and its races: 10 parallel redeems give one membership, with the 10-code negative control (F6–F10);
-  - the per-account lock as the functions apply it (D3, D11–D13);
-  - the whole rules matrix (M), staff races (N), the data-integrity sweeps (A9, S4–S8);
-  - privacy after a sale (L, blocked).
+### Where the 145 new cases went, and why
 
-  Cases QA wrote as two-session browser flows (F7, F8, J15, N1, N2, N6) are API: the server is what keeps them safe, and two tokens calling in parallel prove it. No two-browser UI spec is planned, because the only button guards are Unit (F5, K9).
-- **UI (70).** What only the browser shows or does:
-  - the join screens and their errors (one wiring case each: C12 for "doesn't match", F3 for "already yours" → dashboard);
-  - deep links through each sign-in method and `sessionStorage` (P);
-  - focus, labels, paste, tap targets, 375 px (Q);
-  - pills in every place (R3, S1);
-  - the PDF the browser builds: **I4 and I6 stay UI on purpose.** A slip that leaks a phone number, or prints a code beside the wrong lot (R-6), can only be caught in the downloaded PDF, so the real file is the proof;
-  - **B10 stays UI** because only the browser flow can show that nothing uploads the PDF;
-  - **E9** needs a real browser clock.
-- **Journey (1).** C7 is the one cross-layer path for invite and link (Step 1). It replaces a separate UI check of "staff see Linked · 1 person".
-- **Manual (7), with reasons:**
-  - **D16 (staging):** the wrong-code alert is Cloud Monitoring on staging; the emulator has none;
-  - **I13:** a physical print, cut and read at arm's length;
-  - **Q8:** a real on-screen keyboard (as TC-01-O3);
-  - **X1–X4:** exploratory charters (X1 waits for Step 2).
+- **Unit (45).** Rules with no server in the way:
+  - **check-order precedence:** locked before already linked, already linked before used, deactivated or withdrawn before expired, replaced before expired (C19–C23, via one `checkOrder` function);
+  - **status order and the latest expiry** (W1–W6);
+  - **the 1–90 day rule** at 90, and E14's 91, −3, 7.5 and empty values (V5–V7);
+  - **the bulk and print confirm lines:** zero, one and skipped counts (H13–H15, H17, I15);
+  - **r5/r6 copy:** R7, J20 (the plural), U8 (the done message);
+  - **form validation:** relation required, owner name, REQ-003's email, mobile and 80-character rules (J29, U11–U13);
+  - **the format message without a server call** (C16);
+  - **server-error lines** (C25, C27);
+  - **the 15-second give-up, with an injected clock:** 14 s, 15 s, 16 s, retry and the in-flight words (Y8–Y13, Y17);
+  - **every new in-flight guard** (I16, N12–N14, T6, U10, V13);
+  - **the email footer** (G21);
+  - **the membership listener treating "permission denied" as removed** (K19).
+- **API (59).** What the functions and rules decide:
+  - **cancel reasons, slots, slot-scoped Print / Withdraw** (A10–A12, J28, J32);
+  - **the server format check** (C17);
+  - **the retry after a lost reply** (C28, with Y15 and Z5 in the same test);
+  - **the attempt reset** (D18);
+  - **the email switch and `skipped`** (G23, G25, W9);
+  - **decision 9 (c) and its races** (J21–J25);
+  - **the second-printer window** (N10, N11; N9 is the copy, at UI);
+  - **the stale Resend** (N15);
+  - **the recount after every writer, audit counts, `usedBy` kept** (S11–S13);
+  - **withdraw status, audit and race** (T3, T4, T8);
+  - **every Change of owner effect:** removal, cancelled codes, contacts blanked, nothing of the seller kept, search tokens, status, audit, stale member list, refused roles, bills kept, no one linked, blank contacts (U2–U7, U9, U17, U18, U20, U21, U23, U24);
+  - **the expiry-settings server rule, roles, audit and partial save** (V4, V8, V10–V12, M18);
+  - **the person-record check** (Y2–Y7);
+  - **`memberOf`** (Z1–Z6).
+- **UI (41).** What only the browser shows or does:
+  - typed text kept after a format message (C18);
+  - offline (C24, C26);
+  - the Queued / Sent / Email failed lines (G22);
+  - the step-1 directory (G24);
+  - the interrupted bulk run (H16);
+  - the deactivate refusal on screen (J19);
+  - the second person by slip and its Invitations line (J26, J27, J30, J31);
+  - the open screen changing within a minute (K18, U19);
+  - the people and Invitations lists (K20–K22, K24);
+  - the second-printer notice (N9);
+  - lot name → detail (P17);
+  - focus and announcements (Q14, Q15) and 375 px (Q16);
+  - the Withdraw dialog (T1, T2, T5, T7);
+  - the Change of owner form (U1, U14–U16, U22);
+  - the settings card (V1–V3, V9, V14);
+  - the directory-wide counts (W7, W8, `exclusive`);
+  - the missing-record message (Y1);
+  - a link call aborted before the server (Y14);
+  - reloading after a late link (Y16).
+
+  **U16 stays UI** because its promise is that the form re-lists the people and keeps what was typed. U17 proves the server's refusal at API. **Y14 stays UI** because only the browser can abort the call before it leaves.
 
 ### Unit scenarios for Dev
 
-Dev writes these with the feature; QE reviews them against this list. Paths follow SA-001 r3 §9 (`shared/domain/` is shared by web and functions).
+Dev writes these with the feature; QE reviews them against this list. Paths follow SA-001 r3 §9. **v1.1** marks new modules or new cases in an existing one.
 
 | Module (anticipated) | Cases | Seam it needs |
 |---|---|---|
-| `shared/domain/inviteCode.js` | B1, B2, C2, C3, C4, C14 | `generateCode(rng)` over `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`; `normaliseCode(input)` (case, spaces, hyphens); `isWellFormed(code)`. One normaliser used by the code field **and** by `checkInvite` / `redeemInvite`. C14 waits on G-22 |
-| `shared/domain/inviteAttempts.js` | D1, D2, D4–D10, D14, D15 | `applyAttempt(record, outcome, now)` → `{ allowed, record }`; `countsTowardLimit(reason)`. Fixed 15-minute window from the first refusal. D6, D15 wait on G-23 |
-| `shared/domain/inviteExpiry.js` (on `dates.js`) | E3, E4, E5, E7, E8, E13, E14 | `expiresAtFor(createdAt, channel, settings)` = end of day, Asia/Manila; `isExpired(expiresAt, now)`; `resolveExpiryDays(settings)` (absent ≠ 0); `validateExpirySettings()` (E14 waits on G-7) |
-| `shared/domain/linkStatus.js` | A2, E6, R4, S9 | `pillFor(household, invites, now)` (Not invited for a missing field, never "Linked · 0 people"); `inviteActions(state)` → which of Invite / Resend invitation / Print slip is offered; "1 person" / "n people". E6 waits on G-3, S9 on G-9 |
-| `shared/domain/relations.js` | J6 | The relation list (waits on G-17) |
-| `web/src/features/invites/invite-messages.js` | R1 | `inviteErrorMessage(reason, { lot })` for the seven reasons of record |
-| `web/src/features/invites/join-controller.js` | C13, F5 | Submit and confirm handlers with an **injected invites port**: no call on an empty code; one redeem when "Yes" is pressed twice in flight. C13 waits on G-22 |
-| `web/src/features/invites/staff-actions.js` | H2, I12, K9 | The same in-flight guard for Invite selected, the print confirm and Remove. I12 waits on G-33 |
-| `web/src/features/invites/bulk-summary.js` | H8 | The bulk confirm copy at m = 0, n = 1, n = 0 (waits on G-13) |
-| `web/src/features/invites/slip-pdf.js` | I3, I5 | `buildSlipPdf({ hoaName, portalUrl, slips })` → bytes, with no DOM, so Vitest can extract the text |
-| `functions/src/mail/invite-email.js` | G2, G3 | `inviteEmail({ brand, ownerName, lot, expiresAt, code, portalUrl })` → subject and body. G3 waits on G-8 / G-20 |
+| `shared/domain/inviteCode.js` | B1, B2, C2, C3, C4, C14 | `generateCode(rng)`; `normaliseCode(input)`; `isWellFormed(code)`. One normaliser for the field and both functions |
+| `shared/domain/inviteAttempts.js` | D1, D2, D4–D10, D14, D15 | `applyAttempt(record, outcome, now)`; `countsTowardLimit(reason)` (only "doesn't match" counts); reset on link |
+| **v1.1** `shared/domain/inviteCheckOrder.js` | C19, C20, C21, C22, C23 | `checkOrder({ caller, invite, household, attempts, now })` → the first reason in REQ-004's eleven-step order. **The same function inside `checkInvite` and `redeemInvite`**; NG-3 decides where the person-record step sits |
+| `shared/domain/inviteExpiry.js` (on `dates.js`) | E3–E5, E7, E8, E13, E14, **v1.1** V5, V6, V7 | `expiresAtFor(createdAt, channel, settings)`; `isExpired(expiresAt, now)`; `resolveExpiryDays(settings)`; `validateExpiryDays(value)` (whole days 1–90) |
+| `shared/domain/linkStatus.js` | A2, E6, R4, S9, **v1.1** W1–W6 | `linkStatusFor({ members, invites, mails, now })` → status by the r5 order plus the latest unused expiry; `inviteActions(line)`. **The functions' recount (S11) must call this same function** |
+| `shared/domain/relations.js` | J6 | Owner for the owner slot; Co-owner or Family, required, no default |
+| `web/src/features/invites/invite-messages.js` | R1, **v1.1** R7, J20, U8 | `inviteErrorMessage(reason, { lot })`; the deactivate refusal with "1 person" / "n people"; the Change of owner done line |
+| `web/src/features/invites/join-controller.js` | C13, F5, **v1.1** C16, C25, C27, Y8–Y13, Y17 | Submit and confirm handlers with an injected invites port **and an injected clock**: no call on an empty or malformed code; server error → its line, code kept; give up at 15 s, discard a late answer (Y10 waits on NG-4), retry calls again; "Checking…" / "Linking…" |
+| `web/src/features/invites/staff-actions.js` | H2, I12, K9, **v1.1** I16, N12, N13, N14, T6, U10, V13 | One in-flight guard for every make-or-stop button, with its in-flight word; a failed print shows its line and builds no PDF |
+| **v1.1** `web/src/features/invites/staff-forms.js` | J29, U11, U12, U13 | `validateInviteAnother(form)`; `validateChangeOwner(form)` reusing REQ-003's household validation (TC-03 owns its messages) |
+| `web/src/features/invites/bulk-summary.js` | H8, **v1.1** H13, H14, H15, H17, I15 | The bulk and print confirm lines from a selection's states (I15's singular forms wait on NG-6) |
+| `web/src/features/invites/slip-pdf.js` | I3, I5 | `buildSlipPdf({ hoaName, portalUrl, slips })` → bytes, no DOM |
+| **v1.1** `web/src/app/membership-listener.js` | K19 | `onMembershipEvent(event)`: "missing" and "permission denied" both route to "Enter your invite code" |
+| `functions/src/mail/invite-email.js` | G2, G3, **v1.1** G21 | `inviteEmail({...})` → subject, body, footer |
 
 ### Locator contract (asked of Dev)
 
-TC-01's contract still applies: `screen-<view>`, `app-version`, `form-error`, `screen-not-linked`, `screen-invite-code`, `screen-confirm-lot`, `invite-code`, `screen-no-access`. TC-04 adds:
+TC-01's and v1's hooks still apply. The v1 table is unchanged:
 
 | Screen | Element | Hook |
 |---|---|---|
-| Not linked (1G) | "Enter invite code" menu item | `data-action="go-invite-code"` |
-| Code entry (4B) | Hint, submit, field error | `data-testid="invite-code-hint"`, `data-action="check-invite"`, `data-testid="error-invite-code"` |
+| Code entry (4B) | Hint, submit, field error | `data-testid="invite-code-hint"`, `data-action="check-invite"`, `data-testid="error-invite-code"` (also for the format, offline and server-error lines) |
 | Confirm (4C) | Lot, owner on file | `data-testid="confirm-lot"`, `data-testid="confirm-owner"` |
 | | Yes, link my account / No, this isn't my lot | `data-action="confirm-link"`, `data-action="reject-lot"` |
-| | Wrong-lot message | `data-testid="wrong-lot-message"` |
+| | Error under the buttons | `data-testid="error-confirm"` (offline, server error, missing record, 15-second) |
 | Directory (3A, 3B) | Row / phone card | `data-testid="household-row"` / `data-testid="household-card"`, each with `data-household-id` |
 | | Link-status pill (every place it appears) | `data-testid="link-pill"` with `data-link-status="not-invited \| invited \| linked \| expired \| email-failed"` |
-| | Row actions | `data-action="invite"`, `resend-invite`, `print-slip`, `open-household` |
+| | Lot name link, row actions | `data-action="open-household"`; `data-action="invite"`, `resend-invite`, `print-slip` |
 | | Select, bulk actions | `data-action="select-household"`, `data-action="invite-selected"`, `data-action="print-invite-slips"` |
 | | Filter chips, header counts | `data-testid="filter-<status>"`, `data-testid="directory-counts"` |
-| Bulk confirm (4F) | Dialog, summary, expiry, confirm, print instead | `data-testid="bulk-invite-dialog"`, `bulk-invite-summary`, `bulk-expiry`; `data-action="confirm-bulk-invite"`, `data-action="bulk-print-instead"` |
-| Print confirm | Dialog, confirm | `data-testid="print-confirm-dialog"`, `data-action="confirm-print"` |
-| Household detail (4E) | Screen, people, invitations | `data-testid="screen-household-detail"`, `people-list`, `person-row` (with `data-uid`), `invitations-list`, `invitation-row` |
-| | Remove, Invite another person | `data-action="remove-member"`, `data-action="invite-another"` |
-| Invite another person | Dialog, email, relation, send | `data-testid="invite-another-dialog"`, `invite-email`, `invite-relation`; `data-action="send-invite"` |
-| Remove confirm | Dialog, confirm | `data-testid="remove-dialog"`, `data-action="confirm-remove"` |
-| Every dialog | Cancel | `data-action="cancel"` |
+| Bulk / print confirm | Dialogs, summary lines, confirm | `data-testid="bulk-invite-dialog"`, `print-confirm-dialog`, `bulk-invite-summary`; `data-action="confirm-bulk-invite"`, `bulk-print-instead`, `confirm-print` |
+| | Second-printer notice | `data-testid="print-notice"` |
+| Household detail (4E) | Screen, people, empty line | `data-testid="screen-household-detail"`, `people-list`, `person-row` (with `data-uid`), `people-empty` |
+| | Invitations list and line | `data-testid="invitations-list"`, `invitation-row` (with `data-slot`), `invitation-status` |
+| | Line actions | `data-action="resend-invite"`, `print-slip`, `withdraw-invite` (inside the line) |
+| | Remove, Invite another person, Change of owner, Deactivate refusal | `data-action="remove-member"`, `invite-another`, `change-owner`; `data-testid="deactivate-refusal"` |
+
+**New in v1.1:**
+
+| Screen | Element | Hook |
+|---|---|---|
+| Withdraw confirm | Dialog, Withdraw | `data-testid="withdraw-dialog"`, `data-action="confirm-withdraw"` ("Keep invitation" is `data-action="cancel"`) |
+| Invite another person | Relation choices and error, email, Send / Print slip | `data-testid="invite-relation"`, `error-relation`, `invite-email`; `data-action="send-invite"`, `print-person-slip` |
+| Change of owner | Dialog, losing-access line, fields, errors, Change owner | `data-testid="change-owner-dialog"`, `change-owner-losing`, `new-owner-name`, `new-owner-email`, `new-owner-mobile`, `error-<field>`, `form-error`; `data-action="confirm-change-owner"` |
+| Settings → Invitations | Card, fields, errors, Save | `data-testid="settings-invitations"`, `invite-expiry-email`, `invite-expiry-print`, `error-invite-expiry-email`, `error-invite-expiry-print`; `data-action="save-invite-expiry"` |
 | Every screen | Toast / result message | `data-testid="toast"` |
-| Routes | `/join`, household detail | Stable paths, named by Dev (P11, P12, P16) |
+| Every dialog | Cancel / Keep | `data-action="cancel"` |
+| Routes | `/join`, household detail, Settings | Stable paths, named by Dev |
 
 ### Spec files
 
-**New (planned, none written yet).** API specs in `tests/specs/api/`, the staging spec in `tests/specs/staging/`, UI specs in `tests/specs/ui/`. This is the same layout question TC-01 raised with Sol Arch.
+**New or extended (planned, none written yet).** API specs are in `tests/specs/api/`, UI specs in `tests/specs/ui/`; **v1.1** marks a new file or new cases in an existing one.
 
 | File | Layer | Cases |
 |---|---|---|
-| `api/invites-create.spec.js` | API | A1, A3, A4, E11, E12, G1, G5, G7, G10, G11, G16, H4, H5, H7, H11, I7–I10, J1, J4, J17 |
-| `api/invites-cancel.spec.js` | API | A5, A6, A7 |
+| `api/invites-create.spec.js` | API | A1, A3, A4, E11, E12, G1, G5, G7, G10, G11, G16, H4, H5, H7, H11, I7–I10, J1, J17, **v1.1** A11, A12, G20, G23, J28, J32, N10, N11 |
+| `api/invites-cancel.spec.js` | API | A5, A6, A7, **v1.1** A10, T3, T4, T8 |
 | `api/invites-secrecy.spec.js` | API | B3, B4, B11, C8 |
-| `api/invites-redeem.spec.js` | API | A8, C6, C15, E16, F1, F2, F4, F11, G6, J7–J13, J15, J16, K14, N6, S2, S3 |
+| `api/invites-redeem.spec.js` | API | A8, C6, C15, E16, F1, F2, F4, F11, G6, J7–J13, J15, J16, K14, N6, S2, S3, **v1.1** C17, C28 (+ Y15, Z5), D18, Y2–Y7 (Y2 also reports TC-01-F20) |
 | `api/invites-attempts.spec.js` | API | D3, D11, D12, D13 |
-| `api/invites-redeem-race.spec.js` | API | F6–F10 (F10 is the negative control for F9) |
-| `api/mail-queue.spec.js` | API | B5, B6, G9, G12, G13, G14, G17, G18 |
+| `api/invites-redeem-race.spec.js` | API | F6–F10 |
+| `api/mail-queue.spec.js` | API | B5, B6, G9, G12, G13, G14, G17, G18, **v1.1** G25, W9 |
 | `api/invites-audit-logs.spec.js` | API | B7, B8, K6, S8 |
 | `api/members-remove.spec.js` | API | K2, K4, K5, K7, K8, K11–K13, K15–K17 |
-| `api/rules-invites.spec.js` | API | E15, M1–M17 |
-| `api/invites-staff-race.spec.js` | API | N1–N5, N8 |
-| `api/invites-integrity.spec.js` | API | A9, J2, J14, J18, S4–S7 (runs last; reads what the run created) |
+| `api/rules-invites.spec.js` | API | M1–M17, **v1.1** M18, U20, V8, V10 |
+| `api/invites-staff-race.spec.js` | API | N1–N5, N8, **v1.1** N15 |
+| `api/invites-integrity.spec.js` | API | A9, J2, J14, J18, S4–S7, **v1.1** K23, S11 (with S5's sequence), S12, S13, Z6 (runs last) |
 | `api/privacy-after-sale.spec.js` | API | L1, L2, L3, L5, L6 (blocked) |
+| **v1.1** `api/households-deactivate.spec.js` | API | J21–J25 |
+| **v1.1** `api/change-owner.spec.js` | API | U2–U7, U9, U17, U18, U21, U23, U24, Z4 |
+| **v1.1** `api/invite-settings.spec.js` | API | V4, V11, V12 |
+| **v1.1** `api/member-of.spec.js` | API | Z1, Z2, Z3, Z5 |
 | `staging/mail-allow-list.staging.spec.js` | API (staging) | G15 |
-| `ui/join-code-entry.spec.js` | UI | C1, C5, C9–C12, D17, E9, F3, P1, Q1–Q5, Q12, R5 |
+| `ui/join-code-entry.spec.js` | UI | C1, C5, C9–C12, D17, E9, F3, P1, Q1–Q5, Q12, R5, **v1.1** C18, C24, C26, Q14, Y1 |
+| **v1.1** `ui/join-timeouts.spec.js` | UI | Y14, Y16 |
 | `ui/join-deep-link.spec.js` | UI | B9, P2–P10, P15, P16 |
-| `ui/join-access.spec.js` | UI | K3, P11, P12 |
-| `ui/invite-directory.spec.js` | UI | E1, E2, E10, G4, G8, G19, J3, N7, P13, Q9, R2, R3, R6, S1 |
-| `ui/invite-directory-counts.exclusive.spec.js` | UI | S10 (`exclusive`: asserts directory-wide counts) |
-| `ui/bulk-invite.spec.js` | UI | H1, H3, H6, H9, H10, H12, Q11 |
+| `ui/join-access.spec.js` | UI | K3, P11, P12, **v1.1** K18, U19 |
+| `ui/invite-directory.spec.js` | UI | E1, E2, E10, G4, G8, G19, J3, N7, P13, Q9, R2, R3, R6, S1, **v1.1** G22, G24, P17 |
+| `ui/invite-directory-counts.exclusive.spec.js` | UI | S10, **v1.1** W7, W8 (`exclusive`: directory-wide counts) |
+| `ui/bulk-invite.spec.js` | UI | H1, H3, H6, H9, H10, H12, Q11, **v1.1** H16 |
 | `ui/print-slips.spec.js` | UI | B10, I1, I2, I4, I6, I11, I14 |
-| `ui/household-detail.spec.js` | UI | J5, K1, K10, P14, Q10 |
-| `ui/join-phone.spec.js` | UI (`mobile`) | Q6, Q7, Q13 |
+| `ui/household-detail.spec.js` | UI | J5, K1, K10, P14, Q10, **v1.1** J19, J26, J27, J30, J31, K20, K21, K22, K24, N9, T1, T2, T5, T7, Q15 |
+| **v1.1** `ui/change-owner-form.spec.js` | UI | U1, U14, U15, U16, U22 |
+| **v1.1** `ui/invite-settings-card.spec.js` | UI | V1, V2, V3, V9, V14 |
+| `ui/join-phone.spec.js` | UI (`mobile`) | Q6, Q7, Q13, **v1.1** Q16 |
 | `ui/privacy-after-sale.spec.js` | UI | L4 (blocked) |
 | `ui/invite-link.journey.spec.js` | Journey | C7 |
 
-**Smoke.** TC-03 is now on `main`. Its smoke scope already loads the Homeowners directory for admin **and** treasurer (heading, Import / Add household, search, filter chips, empty state), the import page and the Add household dialog. So TC-04 adds only what TC-03's smoke doesn't check:
+**Smoke.** TC-03 is on `main`, and its smoke already loads the directory for admin and treasurer. TC-04 v1.1 lists six items:
 
-1. **P1** gets the `@smoke` tag: the no-household account lands on not-linked and opens "Enter your invite code".
-2. **`SMK-join-link`** (new, read-only): `/join#{fixture code}` opens the confirm screen, and the test never presses Yes. It's deferred with P2 until the `/join` link ships (Step 2), unless Dev ships `/join` in Step 1 (finding 5).
-3. **`SMK-admin-household-detail`** and **`SMK-treasurer-household-detail`** (new): 4E opens and shows "People with portal access" and "Invitations".
-4. **`SMK-admin-homeowners-portal`** (new, trimmed): on the directory TC-03's smoke item has already loaded, a link-status pill on every row, plus the "Invite selected" and "Print invite slips" actions. It doesn't re-check the heading, search or chips. When QE triages TC-03, the two smoke items share one page load.
+1. **P1** carries `@smoke`: the no-household account lands on "Enter your invite code".
+2. **`SMK-join-link`**: read-only, Yes is never pressed. Deferred to Step 2 unless Step 1 ships `/join` (NG-14).
+3. **`SMK-admin-household-detail`** and **`SMK-treasurer-household-detail`**: People, Invitations and **v1.1** "Change of owner".
+4. **`SMK-admin-homeowners-portal`**: pills, "Invite selected" (Step 2) and "Print invite slips". It doesn't re-check what TC-03's smoke loads.
+5. **v1.1 `SMK-admin-invite-settings`** and **`SMK-treasurer-invite-settings`**: the card, both fields and "Save". Save is never pressed.
+6. **v1.1 `SMK-step1-directory`**: "Print slip" and "Print invite slips", and no email control.
 
 **Changed (when the real app exists):**
 
-- `smoke.spec.js`: the new SMK rows above.
-- `navigation.spec.js`: NAV-03 / NAV-06 re-run on the new screens (P13, Q10 depend on them).
+- `smoke.spec.js`: the SMK rows above.
+- `navigation.spec.js`: NAV-03 and NAV-06 re-run on the new screens (P13, Q10, Q15, V14).
 - Support:
-  - fixtures HH-A … HH-F, HH-LEGACY and 400 bulk households, seeded per run on the emulator;
-  - the accounts in TC-04's fixture table as signed-in fixtures;
-  - an emulator helper for Admin SDK reads and seeds of `invites`, `inviteAttempts`, `mail`, `members` and `auditLog`;
-  - stub mail provider controls (accept / refuse / pause / inject bounce);
-  - `.env.example` gains every fixture account's email and password variable (names only).
+  - fixtures as in TC-04's table, **v1.1** adding HH-G, HH-LEGACY-INACTIVE, U-LIZA, U-ROSA, U-DORA, U-LEGACY and U-NOREC (an account with no `users/{uid}`), plus staff display names;
+  - a switch for `config/features.emailInvites` (step-1 vs step-2 builds);
+  - Admin SDK helpers that seed `expiresAt`, `inviteAttempts` and a print's time (N10);
+  - a callable delay / abort hook for the 15-second cases: a `page.route` delay at UI, an injected clock at Unit;
+  - the stub mail provider controls;
+  - `.env.example` with names only.
 
 ### Automation order (highest consequence first)
 
-1. **Harness:**
-   - environment guard per project;
-   - emulator seed with the **test HMAC key** (never the production secret);
-   - Admin SDK helpers;
-   - stub mail provider controls;
-   - fixtures and signed-in accounts.
-2. **Household isolation (R-6):** M7–M15, K2, K13, M14, M16, then the refusals M2–M6, M17.
-3. **Redeem is single-use and goes to the right person:** C6, F1, F2, F4, F6, F8, F9, F10, M6, J7–J10, J13, J15, E16, N6.
-4. **Secrecy and the lock:** B3, B4, B11, C8, D3, D11, D12, D13, B7, B8.
-5. **Remove after a sale:** K5, K12, K13, K15, K16, K17. Then **K11, K4, K7, K8** as soon as G-11, G-5, G-9, G-10 are answered. Ask the BA for G-11 first: it is the top risk in TC-04's hand-over.
-6. **Unit domain (Dev, with the feature):** code, attempts, expiry, link status, messages, slip, guards.
-7. **Step 1 UI and the Journey:** C7, I1, I2, I4, I6, I11, I14, E2, B10, C1, C5, C9–C12, F3, P1, smoke.
-8. **Integrity sweep:** A6–A9, S2–S4, S6–S8, J14, I7.
-9. **Navigation and usability:** P10–P15, block Q, R3, R5, S1, N7, K10, P14.
-10. **Step 2, once the provider is chosen:**
-    - mail queue: B5, B6, B9, G1, G4–G16;
-    - bulk: block H;
-    - second person: J1–J5;
-    - staff races: N1, N2, N4, N8;
-    - deep links: P2–P5, P9, P16;
-    - E1, A1, A2, A4.
+1. **Harness:** environment guard, emulator seed with the test HMAC key, Admin SDK helpers, mail stub controls, the `emailInvites` switch, fixtures and signed-in accounts.
+2. **Household isolation (R-6):** M7–M15, K2, K13, M14, M16, M2–M6, M17, **v1.1** M18, U20, V10.
+3. **Membership is written once, by the right call:**
+   - redeem: C6, F1, F2, F4, F6, F8–F10, M6, J7–J10, J13, J15, E16, N6;
+   - **v1.1** retries: C28 (+ Y15, Z5);
+   - **v1.1** person record: Y2, Y3, Y7;
+   - **v1.1** `memberOf`: Z1–Z4, Z6;
+   - **v1.1** withdraw race: T8;
+   - **v1.1** decision 9 (c): J21, J23, J24.
+4. **Removal and Change of owner:**
+   - K2, K4, K5, K7, K8, K11, K12, K13, K15–K17;
+   - **v1.1** U2–U5, U9, U16–U18, U21, K18, K19, U19.
+5. **Secrecy and the lock:** B3, B4, B11, C8, D3, D11–D13, B7, B8, **v1.1** C17, D18.
+6. **Unit domain (Dev, with the feature):** code, attempts, **check order**, expiry, **link status**, messages, controllers, forms, slip.
+7. **Step 1 UI and the Journey:**
+   - C7, I1, I2, I4, I6, I11, I14, E2, B10, C1, C5, C9–C12, F3, P1, smoke;
+   - **v1.1** G24, J19, J26, J27, J30, J31, T1, T2, U1, U22, V1, V3, Y1.
+8. **Integrity sweep:** A6–A10, S2–S8, **v1.1** S11–S13, J14, I7, A11, A12, T3, T4, U6, U7, U23, U24, V4, V11, V12, N10, N11.
+9. **Navigation and usability:** P10–P17, block Q, R3, R5, S1, N7, K10, K20–K22, K24, T5, T7, U14, U15, V2, V9, V14, W7, W8, C18, C24, C26, Y14, Y16, N9.
+10. **Step 2, once the provider is chosen:** mail queue, block H, J1–J3, J32, N1, N2, N4, N8, N12–N15, P2–P5, P9, P16, B9, E1, A1, A2, A4, G20–G22, G25, W1, W3, W9.
 11. **Manual:** I13, Q8, X2–X4; D16 on staging; X1 after Step 2.
 
 ### Implementation status
 
-2026-11-28: **nothing automated.** The real app doesn't exist yet (`main` holds only the mock-ups). SA-001 r3 was approved on 2026-11-28, so the design is settled, but no app code or test has been written. Every row is **Planned**, **Deferred: Step 2**, or **Blocked** on the gap or decision it names. No spec, fixture or config was written at triage.
+2026-11-28: **nothing automated.** The real app doesn't exist yet (`main` holds only the mock-ups). SA-001 r3 is Final, but no app code or test has been written. Every row is **Planned**, **Deferred: Step 2**, or **Blocked** on the decision it names.
 
 ### Findings for QA
 
-These are QE's reading of the cases, for QA to accept or reject. QE did not change the cases.
+These are QE's reading of v1.1, for QA to accept or reject. Apart from finding 1, QE didn't change any case.
 
-1. **K14 proves the same thing as C15**: `checkInvite` returns the owner name on file at the time of the check. Both are API. QE will run them as one test that reports both ids. Only "what if the office forgets the edit" is G-28, and K14 doesn't assert that.
-2. **Several Gap-tagged cases assert nothing that depends on the gap.** The gap appears only in *Don't assert*:
-   - K1 (pronoun);
-   - K3 (how fast the screen changes);
-   - K4 (which message);
-   - K7 (the last-member pill);
-   - K11 (which message: the refusal itself is the security point);
-   - H12 (button label);
-   - R2 ("Resend" / "Manage" only);
-   - E6 (job or read-time).
-
-   By rule they stay blocked. If QA narrows each tag to the gated assertion, about 8 cases, 6 of them P1, can be automated now. K11 matters most.
-3. **Cases with two halves at two layers.** QE kept each at the lower layer and relies on the case named for the other half:
-   - A4, G9, G16 and J17's "which control is offered" → A2's `inviteActions` unit;
-   - B11's "no screen shows the code" follows from no readable field holding it;
-   - J11's view switch → TC-01's `resolveLanding` unit;
-   - M16's menu and URL half → TC-02's no-access cases.
-
-   If QA wants a browser check of any of these, add a UI case.
-4. **G11 is tagged "Step 1 and 2" but starts from "Email failed",** so it can't run before Step 2. QE deferred it. QA may retag it Step 2.
-5. **Smoke item 2 (`/join#code`) assumes the `/join` route exists in Step 1.** Only the email link uses it. Confirm with the BA or Dev whether Step 1 ships `/join`; if not, the smoke item waits for Step 2 with P2.
-6. **"Controllable server clock" staging notes (A8, the D and E blocks)** don't need a staging clock. Unit proves the boundaries, and API seeds `expiresAt` or the attempt record to a time already past. Only D16 needs staging, and it is Manual there.
-7. **F7, F8, J15, N1, N2 and N6 carry "two sessions" notes.** QE proves them with two tokens at API, not two browsers.
-8. **TC-03 overlaps to settle at TC-03's triage** (TC-03 is on `main` but not yet triaged): TC-03's link-status pills and deactivate-cancels-invite cases against TC-04's R3, S1, Q9, Q13 and J14. One layer each, and no second row.
-
-9. **Re-check the 68 *provisional* cases against SA-001 r3 (Final).** The spot check found no change that moves a layer. QA owns the tag and the expected results, so QA should confirm each one and drop the tag, or rewrite the case where r3 differs.
-10. **Two TC-04 cases overlap TC-02 rows that have since merged**, both at API:
-    - **K2** (a removed member's next household read is refused at once) overlaps **TC-02-D5**. TC-02's own finding 7 already proposes that TC-04 owns it. It also answers TC-01's triage finding 3.
-    - **M2** (`createInvites` refused for board, guard, homeowner, no-role and signed-out callers) overlaps **TC-02-C13**, and M2 is the wider case.
-
-    QE proposes that TC-04 keeps both tests and that the TC-02 rows become cross-references once QA agrees. QE didn't edit TC-02.
+1. **Z1–Z6 had no provisional tag.** Your "Cases that hinge" table lists them, and SA-001 Final doesn't name `memberOf`. QE added `Provisional — not yet in SA-001: memberOf` to their Tags line, so the 28 tagged cases now match the table's list.
+2. **Same-layer duplicates, each run as one test that reports every id:**
+   - V6 and V7 test values E14 already tests at Unit. V5 adds the 90-day date, Feb 26, 2027.
+   - Y15 and C28 are the same server proof: a second redeem after a commit whose reply was lost. Z5 reads `memberOf` after that same retry.
+   - S5 and S11 share one writer sequence.
+   - Y2 ≡ TC-01-F20 (yours).
+3. **Check-order precedence is Unit** (C19–C23, through one `checkOrder` that both functions call). The API cases for single refusals (F1, J7, J13, K11, U18) prove that the functions use it. If you want one browser case per precedence pair, add it; QE thinks the copy (R1, R7) and one wiring case (C12) are enough.
+4. **Copy halves at Unit.** J20 (plural), U8 (done line), H13–H15, H17 and I15 are copy, so they're at Unit. Their screens are wired by J19, U22, H1/H3 and I1.
+5. **V3 is UI, and V4 is API** rather than Unit, so V3 doesn't duplicate E14's rule. V3 proves the page shows the message and stores nothing; V4 proves a saved "1" reaches `createInvites`.
+6. **G25 is API.** Whether a skipped mail shows or counts as "Email failed" depends on the `linkStatus` the mail function stores, and the chip reads that.
+7. **NG-1 still conflicts with TC-03:** TC-03-H7, H14, H19 and K30 assume a linked household can be deactivated. J19–J25 test decision 9 (c). Until REQ-003 takes (c), which a sibling session is editing now, TC-03's triage mustn't automate those halves.
+8. **Smoke item 4's "Invite selected" is Step 2.** In a step-1 build, item 6 replaces it.
 
 ### For Sol Arch (and Dev)
 
-- **`shared/domain/` placement is what keeps 29 cases at Unit.** The code normaliser, the attempt window, the expiry dates and the pill derivation need to be plain modules that both the web app and the functions import. If they live inside function handlers, those cases move up to API. That would be a design finding, not a test choice.
-- **The slip PDF builder must run in Node** (no DOM) for I3 and I5. SA-001 r3 §9 has functions make *official* PDFs. A slip isn't one: REQ-004 and B10 have the browser build it and store nothing. Please confirm that in SA-001, and name a PDF library that runs in Node.
-- **Functions read time through an injectable `now()`.** QE doesn't need an emulator clock override if API cases can seed times.
-- **Emulator mail stub:** it must accept, refuse, pause and inject a bounce, controlled only when `FUNCTIONS_EMULATOR` is set, so no staging or production path can reach it. The bounce event shape waits on the provider (G12).
-- **The emulator HMAC key** is a separate test secret (B4). SA-001 r3 should say where it lives, so it can never be the production key.
-- **Function logs (B8):** QE reads them from the emulator's log output. Please confirm functions don't log request payloads by default (CS-14).
-- **Staging:** the mail allow-list (G15) and the staging host for the guard (ADR-005), plus the test-folder layout. SA-001 r3 still names `tests/rules/` and `tests/e2e/`, while TC-01, TC-02 and TC-04 plan `tests/specs/api/`, `tests/specs/staging/` and `tests/specs/ui/`. These are the same open items TC-01 raised.
+- **28 cases wait on an SA-001 follow-up** for the r5/r6 additions listed under *Status rules*. `changeOwner` and `memberOf` carry the most P1s (U2, U20, Z1–Z4, Z6).
+- **`shared/domain/` now has to carry two more shared rules:**
+  - `checkOrder`, so both invite functions refuse in the same order (C19–C23);
+  - `linkStatusFor`, so the functions' recount (S11) and the status cases (W1–W6) share one rule.
+
+  If either lives inside a function handler, those 11 Unit cases move up to API.
+- **The 15-second give-up needs an injectable clock** in the web controllers (Y8–Y13). Without one, those cases become 15-second UI waits.
+- **The removal listener (K18, K19, U19):** name it in SA-001, including "permission denied counts as removed".
+- **Still open from v1:**
+  - the slip PDF builder in Node, and a confirmation that slips aren't official PDFs;
+  - an injectable `now()` in functions;
+  - the emulator-only mail stub controls;
+  - the separate emulator HMAC key;
+  - functions not logging payloads (B8);
+  - the staging allow-list and host;
+  - the test-folder layout (`tests/rules/` and `tests/e2e/` in SA-001 vs `tests/specs/…` in the triages).
