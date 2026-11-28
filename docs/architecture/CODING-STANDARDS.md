@@ -1,7 +1,8 @@
 # Coding standards — HOA portal
 
 Owner: Sol Arch. Status: **Draft** (adopted with SA-001). Revised 2026-11-28: SonarQube runs
-before each Demo deploy, not before each merge (owner decision). Stack: Vite + plain JS ES
+before each Demo deploy, not before each merge (owner decision). Revised 2026-11-28: no pull
+requests; approved branches land on `main` as a merge commit after the owner's OK (owner: "Yes, tidy it"). Stack: Vite + plain JS ES
 modules + `lit-html` (web), Node.js Cloud Functions (2nd gen), Firestore, Cloud
 Storage, Firebase Auth. Cite rules by number in reviews ("CS-5").
 
@@ -28,7 +29,7 @@ Storage, Firebase Auth. Cite rules by number in reviews ("CS-5").
    config (`.firebaserc` aliases, branding doc) explicit; project names state their role
    (`-staging`, `-prod`). Never commit a SonarQube token.
 7. **Dependencies pinned to exact versions** from npm (no `^`, no runtime CDN). Each new
-   dependency is justified in its PR.
+   dependency is justified in its commit message and the branch's review notes.
 8. **Tests.** Unit (Vitest) for `shared/domain` and function logic, ≥ 80% new-code coverage
    via lcov; rules tests (`@firebase/rules-unit-testing`) for every collection × role ×
    allow/deny; emulator concurrency tests for every two-guard write (N parallel calls → one
@@ -44,8 +45,10 @@ Storage, Firebase Auth. Cite rules by number in reviews ("CS-5").
     lists paginated; images compressed on device before upload.
 12. **Copy matches behaviour.** Copy that asserts an outcome ("paid", "sent", "notified")
     names the code that makes it true; queued is "queued", not "sent".
-13. **Small changes.** One branch per change, no direct commits to `main`, PRs reviewable in
-    one sitting. Deploy order: rules + functions (backward-compatible) before hosting.
+13. **Small changes.** One branch per change, no direct commits to `main`, each branch small enough
+    to review in one sitting. There are no pull requests: an approved branch lands on `main` as a
+    merge commit (`--no-ff`) after the owner's OK. Deploy order: rules + functions
+    (backward-compatible) before hosting.
 14. **Logging without PII.** Structured logs with ids and action codes; never names, phone
     numbers, emails, tokens, pass codes or image URLs. Enough to reconstruct an incident.
 15. **Deletes.** Every delete names what still points at it; prefer soft delete for anything
