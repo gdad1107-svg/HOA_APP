@@ -213,9 +213,110 @@ The list is read by `period` with an index on (`period`, `date` desc), and void 
 
 ## Sol Arch review
 
-Not yet done. Questions for Sol Arch:
+*Sol Arch, 2026-11-29, draft.* Reviewed against SA-001 r6 (Final): §4.2 (`RECEIPTS`, `MONTHLY_TOTALS`), §4.3 Flows 1 and 2, §4.4 item 1, §9 (CSV stays in the browser), R-11. Also CODING-STANDARDS (CS) 4, 9, 10, 11, 12 and 14, LEARNINGS L-002 and L-006, the approved REQ-010, 012, 013 and 014 with their reviews, and the drafts REQ-022, 024, 031, 032, 035, 039 and 046. Baseline: `main` at `280f017`, read on branch `docs/sa-review-046-s4`. There is no app code yet. The only code read is the mock-up `index.html`.
 
-1. Confirm `receipts` carries `period`, `paidDate`, `voidPeriod` from REQ-012/014, so this page needs no join to `payments`.
-2. A month with several hundred receipts: page size, and whether the CSV is built in the browser from the paged reads or by a function.
-3. Size: S plus 0.5 day for the CSV.
-4. (r2, C3) Fees are added to `feesCentavos` by `decidePayment` for kind `amenityFee`, not by `decideBooking` as SA-001 §4.3 Flow 2 says ("fees to `monthlyTotals` only when approved" refers to the booking). Confirm or reject; SA-001 would need the matching change.
+**Verdict: Supports Option A, with changes.** Two rules keep a closed month closed: a payment counts on its receipt date, and a void is a minus line in the month it is made. This page then only reads data that other functions already write. The gap is upstream. The approved REQ-012 doesn't yet name every receipt field this page reads. They should be added before S3 is built; otherwise R2 needs a one-off script to fill them in for R1's receipts.
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: month list of receipts, totals and a CSV | Yes | Cheap (S) + 0.5 day | **Agree.** 1–1.5 days in all (Size below) |
+| B: totals only | Yes | Cheap | Agree it is feasible. Not recommended: a total that doesn't match the bank can't be traced to a payment |
+| C: wait for the R3 reports | Yes | None in R2 | Agree with the downside. R1's months go unreconciled, and REQ-024 has nothing to close against |
+
+#### Answers to the BA's points
+
+1. **Receipt fields: only partly there today.** What the documents say:
+   - **Defined:** `voidPeriod` (REQ-014 line 249); `voided`, `voidReason`, `voidedAt`, `voidedBy` (REQ-014 line 244).
+   - **Not named:** `period`, `date` and `paidDate`. REQ-012's receipt row (line 333) lists "payment date, issue date" in words only. Its monthly totals row (line 338) says the month is the approval date, but doesn't store it on the receipt. SA-001's `RECEIPTS` entity (§4.2, lines 297–305) has none of them.
+   - **Three names for one time:** REQ-013 (line 281) uses `issuedAt`, REQ-035 (line 198) indexes `receipts (period, approvedAt)`, and this REQ uses `date`.
+   - **Also needed without a join:** the full reference number (kept in `paymentPrivate`, REQ-010 line 347; the payment holds only `refLast4`, line 346), the lot (receipts hold only `householdId`), and the payment `kind` (for R3's fees).
+
+   **Recommendation:** `decidePayment` copies these onto `receipts/{orNo}` at approval: `issuedAt` (server time), `date` (`YYYY-MM-DD`, Asia/Manila), `period`, `paidDate` (from `payments.datePaid`), `paidPeriod`, `ref` (normalised, from `paymentPrivate`), `lotLabel` and `kind`. In R3, add `feeCentavos` and `depositCentavos` for `amenityFee` (REQ-031). Only the treasurer and the board can read `receipts`, so copying the full reference shows it to nobody new. The cost in REQ-012 is about 0.25 day, counted in this REQ's back end.
+
+   **Sequencing:** S3 is approved but not built (development hold), so the cheap time to add these is now, as a change to the approved REQ-012 (owner to approve). If R1 ships without them, R2 needs a backfill script (+0.5 day).
+2. **Page size and CSV.**
+   - **Size of a month:** at most about 700 receipts (623 households, plus advance and late payments).
+   - **The list:** 50 receipts per page, newest first, with "Show more" (query `period == P`, ordered by `issuedAt` desc, limit 50, with a cursor). Void lines come from a second query (`voidPeriod == P`). There are usually a few, and all are read.
+   - **The heading** takes its total from `monthlyTotals/{P}.duesCentavos` and its count from a `count()` query, so it is right on page 1 and never summed from a page.
+   - **The CSV is built in the browser** (SA-001 §9: exports that are not official stay in the browser). It reads the whole month in one query, about 700 reads. Firestore's free allowance is 50,000 document reads a day ([Quotas](https://firebase.google.com/docs/firestore/quotas), fetched 2026-11-29). No function is needed.
+   - **A free check on every download:** the browser compares the CSV's total with `monthlyTotals`. If they differ, the file still downloads, but the page shows "These figures don't agree with the month total. The developer has been told." It also logs `collections.mismatch`, with the month only.
+   - **Spreadsheet formulas:** the mock-up's `toCSV()` (line 1003) quotes commas, quotes and line breaks, but doesn't guard cells that start with `=`, `+`, `-` or `@`. Move it to `shared/domain/csv.js` with the guard and unit tests, so REQ-035 and REQ-037 reuse it. Guard text columns only. Write amounts as plain numbers, so a void line's `-1800.00` stays a number the spreadsheet can add.
+   - **Index:** `receipts` (`period` asc, `issuedAt` desc). `voidPeriod` needs only the automatic single-field index.
+3. **Size: S + 0.5 confirmed.** That is **1–1.5 days** in all, including the 0.25 day for the REQ-012 fields (the sizing review had 0.75–1).
+4. **C3: confirmed.**
+   - For kind `amenityFee`, `decidePayment` adds the **fee part only** to `monthlyTotals/{period}.feesCentavos`, in the month of approval.
+   - `voidReceipt` takes the fee part off in the month of the void.
+   - The deposit never enters a fund total.
+   - `decideBooking` writes no money total. Approving a booking is not money received.
+
+   SA-001 §4.3 Flow 2 (line 484: "fees go to monthlyTotals only when approved") needs the matching change (follow-up 3). **Uncertain:** how a refund lands if one is ever recorded in the portal. REQ-033 decision 3 keeps refunds at the admin office, outside the portal, for now. If that changes, a refund is a minus fee line in the month it is made, by the same rule.
+
+#### What the page reads (for Dev)
+
+| On screen | Read from |
+|---|---|
+| Heading total | `monthlyTotals/{P}.duesCentavos` |
+| Heading count | `count()` of `receipts` where `period == P` and `kind == 'dues'` |
+| Rows | `receipts` where `period == P`, paged 50 at a time |
+| Void lines | `receipts` where `voidPeriod == P` |
+| "Paid in {Month}" | `paidPeriod != period` |
+| "Voided {date}" | `voided` and `voidPeriod != period` |
+| Fees section (R3) | `kind == 'amenityFee'` rows from the same query; total from `monthlyTotals/{P}.feesCentavos` |
+| Open a receipt | `getReceiptUrl` (REQ-013) |
+
+**The month's dues total, defined once** (used here, by REQ-024, REQ-025 and the nightly check): the dues receipts with `period == P`, counted at full amount **even if voided later**, minus the dues receipts with `voidPeriod == P`. A simpler "sum of receipts not voided" would change a closed month every time an old receipt is voided. That is exactly the drift R-11 warns about.
+
+#### Required changes (BA to apply)
+
+1. **Data changes:** use the agreed names (`issuedAt`, `date`, `period`, `paidDate`, `paidPeriod`, `ref`, `lotLabel`, `kind`), all written by `decidePayment`. Raise the matching change to the approved REQ-012, and ask REQ-035 to use `issuedAt` in place of `approvedAt`.
+2. **Write the total definition above into Data changes**, so REQ-024, REQ-025 and the reconciliation job all use the same one.
+3. **CSV rows must add up.** Each receipt is a row at its full amount, and each void made in the month is its own minus row. A receipt voided in the same month therefore shows twice, plus and minus, and the column total equals the month total. Say so in the CSV scenario. The screen should show the same pair, so "rows and total match the screen" holds.
+4. **Who reads receipts.** REQ-013 (line 280) says receipts are "readable by staff and functions only", while this REQ refuses the admin office. Rules: treasurer and board only. REQ-013's wording should match (a follow-up to an approved REQ; owner). **Uncertain:** whether an admin-office screen needs receipts. A grep of REQ-002, 037 and 038 found none.
+5. **Add a scenario: the totals don't agree.** "Given November's stored total differs from its receipts, When the treasurer downloads the CSV, Then the file downloads and 'These figures don't agree with the month total. The developer has been told.' shows."
+6. **Add a scenario: a second page.** "Given 120 receipts in November, When the treasurer presses Show more, Then 50 more are listed and the total doesn't change."
+7. **Copy (CS-12):** the payment date is what the homeowner typed, and nobody checked it. Head the CSV column "Payment date (as reported)".
+
+#### Risks not covered
+
+- **Approvals at midnight.** An approval that commits just after the month closes is refused by REQ-012 ("The month has just closed. Try again."), and the retry lands in the new month. Consistent with this page.
+- **Dates come from the server.** The receipt date and month come from server time in Asia/Manila (`shared/domain/dates.js`, R-15), never from the browser. Test at 23:59 and 00:00 on the last day.
+- **Privacy.** Board members are homeowners, and this page shows them their neighbours' payments and reference numbers. The CSV can end up on a personal phone. This maps to RA 10173's proportionality principle; DPO to confirm board access.
+- **R1 receipts.** Receipts from R1 appear here from the first day only if the fields exist (answer 1).
+- **SonarQube and XSS.** The CSV guard is one anchored check on the first character, with no nested quantifiers (S8786). Names and reasons render through `lit-html` bindings, never `innerHTML` (CS-10). The mock-up builds this tab as an `innerHTML` string escaped with `esc()`.
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | Read-only page. The CSV download is repeatable by design |
+| Stale reference | A receipt voided while the page is open shows the old state until reload. The heading reloads with the page. Acceptable for a report |
+| Deletes | None |
+| Field written and never read | `paidDate` and `paidPeriod` are read here and by REQ-024's bank check. `lotLabel` is read here |
+| Schema and rules as a pair | Fields added to `decidePayment` before this page ships. Rules: `receipts` read by treasurer and board only |
+| Shared helper | `csv.js` is shared with REQ-035 and 037. Run their suites |
+| Copy | "Payment date (as reported)" |
+| Existing data | R1 receipts need the fields (answer 1) |
+| Identity | OR number is the document id |
+| Roles | Treasurer and board read. Everyone else refused in rules |
+| Environments | Separate projects. CSV test data uses invented lots |
+| Secrets and PII | The CSV holds lot and reference, no names. Logs hold the month only |
+| Network | Load error with "Try again" |
+| Scale and cost | About 700 reads per CSV, a few times a month. Trivial |
+| Dependencies | None new |
+| Observability | `collections.mismatch` log, plus the nightly check (REQ-024) |
+
+#### SA-001 follow-ups (recommended; SA-001 not edited)
+
+1. §4.2 `RECEIPTS`: add `issuedAt`, `date`, `period`, `paidDate`, `paidPeriod`, `ref`, `lotLabel`, `kind`, `voidPeriod`, `voidedAt`, `voidedBy`, and for R3 `feeCentavos` and `depositCentavos`.
+2. §4.2 indexes: `receipts` (`period`, `issuedAt` desc).
+3. §4.3 Flow 2: fees reach `monthlyTotals` through `decidePayment`, when the treasurer approves the fee payment, not through `decideBooking`.
+4. R-11: add the dues formula above (full amount by `period`, minus voids by `voidPeriod`).
+
+#### Size with mock-up reuse (2026-11-29)
+
+**1–1.5 person-days with Claude Code** (BA: 1–1.5; sizing review: 0.75–1). The increase is the receipt fields in `decidePayment` and the mismatch check.
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0.25 · 0.25–0.5 · 0 · 0.25 · 0.25–0.5
+- **Reuses:** Port: the Collections tab in `aAcct()` at `index.html:765` (lines 769–775: heading, table with `tfoot` total, empty state, the amenity-fees card and its deposit note), `monthSelect()` 764, `orBtn()` 1033 for the receipt link, the tabs at 767. Extend: void lines and markers, paging, error state, CSV on `toCSV()` 1003 (with the formula guard) and `saveFile()` 995, and the BA's screens 23A–23C (`req-018-027-mockup.html` 415–419). Phone cards use the shared S1 pattern and are not counted again. Not reused: `duesIn()` 429, which counts payments by the date they were submitted (`pay` handler 1444 sets `date:TODAY`), and `feesIn()` 430, which counts fees at booking approval (C3); both L-002. New UI: none. Back end: receipt fields in `decidePayment`, index, rules.

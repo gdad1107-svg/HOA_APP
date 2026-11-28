@@ -250,9 +250,134 @@ Feature: Fund summary and closing a month
 
 ## Sol Arch review
 
-Not yet done. Questions for Sol Arch:
+*Sol Arch, 2026-11-29, draft.* Reviewed against SA-001 r6 (Final): §3, §4.2 (`MONTHLY_TOTALS`), §4.4 items 1 and 12, §8.1, §8.3, §11.2, R-11 and R-15. Also ADR-004 and ADR-005, CODING-STANDARDS (CS) 3, 5, 8, 9, 12, 14 and 15, LEARNINGS L-002, L-004 and L-006, the approved REQ-008, 011, 012, 013 and 014 with their reviews, and the drafts REQ-022, 023, 025, 031, 033, 039 and 046 (whose Sol Arch review is being written on this branch at the same time). Baseline: `main` at `280f017`, read on branch `docs/sa-review-046-s4`. There is no app code yet. The only code read is the mock-up `index.html`.
 
-1. The closed check: every function writing a dated money record, and rules for any client write.
-2. Opening and closing for open months worked out on read from the chain of earlier months: cost after a few years, or kept on each month?
-3. Board notification on reopen through REQ-011 (one per board member).
-4. Size: M (2–3 days) confirmed?
+**Verdict: Supports Option A, with changes.** Closing a month fits Firestore well. Every writer of a dated money record already reads that month's totals document, so the close and the writes can't overlap. Three things the draft doesn't cover yet:
+- **Reopening an older month breaks the later ones.** If October is reopened while November is closed, November's stored opening balance goes stale. I recommend that only the most recent closed month can be reopened (a change to decision 5).
+- **The bank check will rarely match.** A payment made on Oct 30 but approved on Nov 2 is in the bank on Oct 31, but not in October's fund. From R3, amenity deposits sit in the bank too. The close dialog should show those amounts, so a difference can be explained.
+- **Nobody owns the nightly reconciliation job.** REQ-009, 012, 014, 015, 023 and 039 all rely on it (SA-001 R-11), but no REQ builds or sizes it. I recommend this REQ owns it, and that closing a month runs the same recount first.
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: fund summary, close with a bank check | Yes | Moderate (M) | **Agree**, but it is more than M once the reconciliation job and the closed checks in billing are counted (Size below) |
+| B: summary only, no closing | Yes | Cheap | Agree it is cheap. Not recommended: the reported figures can still change, which is the problem being solved |
+| C: the accountant keeps the fund | Yes | None | Agree. A fair choice only if the HOA already pays an accountant who wants their books to be the record. REQ-025 and REQ-039 then can't show a fund balance |
+
+#### Answers to the BA's points
+
+1. **The closed check: every writer, listed.** Each function below reads `monthlyTotals/{month}` in its own transaction and refuses if `closed` is true.
+
+   | Function (REQ) | Month it writes | Check today | Change needed |
+   |---|---|---|---|
+   | `decidePayment`, approve (REQ-012) | Approval month | Refuses (REQ-012 line 338) | None |
+   | `decidePayment` for `amenityFee` (REQ-031) | Approval month | Same function | None |
+   | `voidReceipt` (REQ-014) | Month of the void | Refuses (REQ-014 line 248) | None |
+   | `saveExpense`, `updateExpense`, `voidExpense` (REQ-022) | Expense's month; both months on a date move | New | REQ-022 review |
+   | `startBillingRun` (REQ-008) | Billed month | Not in REQ-008: a grep for "closed" finds only `openingClosed` (line 387) | Add the check |
+   | Billing worker at finish: **sets** `billedCentavos` from a `sum()` (REQ-008 line 385) | Billed month | None | Add the check. Also, `closeMonth` refuses while that month's run is `running` |
+   | `billHousehold`, a late bill: increments `billedCentavos` (REQ-008 line 400) | The bill's month, which may already be over | None | Add: refuse if closed. "Don't bill" stays allowed; it writes no total |
+   | `adjustBill` and the bulk worker (REQ-046) | Month the correction is made | Added in REQ-046's review (its line 321) | None further |
+   | `commitOpeningBalances`, `startAtZero` (REQ-008) | Opening bills | Run before go-live, so before any close. REQ-046's review keeps opening lines out of month totals | None |
+   | `setOpeningFund` (this REQ) | `config/fund` | Refused once any month is closed | This REQ |
+   | `reinstatePayment` script (REQ-014) | None: it creates a pending payment | — | None. Its later approval goes through `decidePayment` |
+
+   - **Rules:** no client writes at all to `monthlyTotals`, `expenses`, `receipts`, `bills` or `billAdjustments`. Reads: treasurer and board; the admin office reads none of them (REQ-025 line 160). Rules therefore need no "closed" logic, and the rules tests prove every client write is refused.
+   - **No trigger may write `monthlyTotals`.** A trigger runs after the record is saved, so it could land in a month closed in between (REQ-022 review, answer 1).
+   - **Why the overlap can't happen:** every writer above reads and writes `monthlyTotals/{month}`, and `closeMonth` writes it too. Firestore's server library locks what a transaction reads ([Node.js `Transaction`](https://docs.cloud.google.com/nodejs/docs/reference/firestore/latest/firestore/transaction), fetched 2026-11-29). A write that commits before the close is counted by it; one that comes after sees `closed` and is refused.
+2. **Opening and closing: stored on the month when it closes, worked out only for open months.**
+   - `closeMonth` writes `openingCentavos` and `closingCentavos`. Months close in order, so the closed months run unbroken from the fund's start.
+   - **An open month's opening** = the latest closed month's closing, plus each open month in between (dues + fees − expenses). That is 1 read plus 1 per open month, usually 2–3 reads.
+   - **Before the first close,** it is the setup balance plus every month since the as-of date. The chain only grows if nobody closes; 3 years without a close would be 36 reads, which is still trivial. History is never read (SA-001 §4.4 item 1).
+   - One pure function, `fundFor(period, totals)` in `shared/domain/fund.js`, is used by this page, REQ-025's dashboard and REQ-039, so they can't disagree. It replaces the mock-up's `fundFor()` (line 433), which adds up every payment and expense since the start on every view (L-002).
+   - **The flaw in decision 5 as written:** "Reopening a month reopens nothing else." Say October is reopened while November is closed, and an October expense is added. October's closing changes, but November keeps the opening it stored at its close, so two closed months disagree. **Recommended:** only the most recent closed month can be reopened. To change October while November is closed, reopen November first, then October: two reasons, two board notices. Closing again goes forward in order, and each opening is taken from the month before. Owner and board to decide (change 1).
+3. **Board notice on reopen: confirmed, through REQ-011.**
+   - One notification per board member, written in `reopenMonth`'s own transaction. The board list comes from `staff` where `role == 'board'`.
+   - The id is `reopen_{period}_{n}_{uid}`, where `n` counts the reopens, so a retry never sends a notice twice.
+   - Add the row to REQ-011's catalogue (a follow-up to an approved REQ). Email is not included; REQ-019 decides email.
+   - "Board members will be told" is true, because the notice is written in the same transaction (CS-12). It is in the portal only, so it must not say "emailed".
+4. **Size: M is low. 3.25–4 days** (Size below). Most of the increase is the reconciliation job (0.5–0.75), which no REQ had counted, and the closed checks in billing.
+
+#### What the functions do (for Dev)
+
+**`closeMonth({period, bankBalanceCentavos?, note?})`**, in one transaction:
+1. The caller is a treasurer (claim **and** `staff/{uid}`, L-004).
+2. Read `monthlyTotals/{P}`. Already closed by this caller with the same input: return the result and write nothing (the "closing twice" scenario). Closed by someone else: "Already closed by {name}."
+3. The month has ended (today in Asia/Manila is on or after the 1st of the next month). The month before is closed, or P is the fund's first month. `billingRuns/{P}` is not `running`.
+4. **Recount**, using aggregation queries inside the transaction. The Node.js library supports `Transaction.get(AggregateQuery)` and locks every document the query matches (same page as above). The cost is one read per 1,000 index entries ([Aggregation queries](https://firebase.google.com/docs/firestore/query-data/aggregation-queries), fetched 2026-11-29). Recount dues and fees (REQ-023's formula: full amount by `period`, minus voids by `voidPeriod`), expenses, billed and corrections. If any figure differs from the stored totals, refuse with "Couldn't close October 2026. The figures need checking. The developer has been told." and log `totals.mismatch`. Closing is the one moment the figures must be right.
+5. Opening = the previous month's closing (or the setup balance). Closing = opening + dues + fees − expenses. Bill corrections (REQ-046) are not cash and never enter this formula.
+6. Bank check: `bankBalanceCentavos` is optional. Store `bankDifferenceCentavos`. A note is required if the difference isn't zero.
+7. Write `closed`, `closedBy`, `closedByName`, `closedAt`, the opening, the closing and the bank fields; then `events/{n}` with a copy of every figure at this close; then `auditLog`.
+
+**`reopenMonth({period, reason})`:** treasurer only. P must be the most recent closed month (change 1). Reason 5–200 characters. Clears `closed`. The previous close's figures stay in `events`. Writes the board notices and `auditLog`. A repeat is safe.
+
+**`setOpeningFund({amountCentavos, asOf, boardApprovedOn, seenUpdatedAt})`:** treasurer only. `asOf` must be the 1st of a month. Refused once any month is closed. Every change goes in `auditLog`.
+
+**`reconcileTotals`** (scheduled, 02:30 Asia/Manila, `functions/src/jobs/`): runs the same recount for every open month and for the most recent closed month. It also checks that receipt numbers have no gaps: the `count()` of receipts equals `counters/or.next` minus the first number (REQ-012 review). A difference logs `totals.mismatch`, which raises an alert (SA-001 §8.3). **The job never fixes anything itself.** An open month is fixed by a developer script that writes to the activity log. A closed month must be reopened first. **Not included:** the household recount (`pendingCentavos`, `balanceCentavos`) that REQ-014 and REQ-015 expect. That is +0.5 day; the BA to place it here or in its own story.
+
+**Concurrency test (CS-8):** 20 expense saves and one close run in parallel in the emulator. Each save is either counted in the close or refused, never lost. Negative control: the same run with the closed check removed must fail.
+
+#### Required changes (BA to apply)
+
+1. **Decision 5:** "Reopening a month reopens nothing else" becomes "**Only the most recent closed month can be reopened.**" Add a scenario: "Given September and October 2026 are closed, Then 'Reopen September 2026' is disabled with 'Reopen October 2026 first.'" Owner and board decide.
+2. **Decision 4, bank check:** show the two usual reasons for a difference, worked out by the function and stored at the close:
+   - "Paid in October, approved later: ₱x (n receipts)", from receipts with `paidPeriod == P` and `period > P`
+   - "Paid in October, still waiting for approval: ₱y (n)", from pending payments with `datePaid` in October
+
+   Then show the difference left after those. Treasurer to confirm. +0.25 day. Needs REQ-023's `paidPeriod` on receipts.
+3. **Amenity deposits (R3).** Deposits sit in the bank account but are not fund money, so from R3 every month will show a difference. Add to Out of scope: "From R3, the bank check adds 'Amenity deposits held' (REQ-031 and REQ-033 keep that figure)." REQ-031 needs a matching line.
+4. **Closing and billing.** Refuse a close while that month's billing run is still running. If the month was never billed, ask "October 2026 was not billed. Close anyway?" (treasurer to confirm). Raise the `startBillingRun`, run-finish and `billHousehold` checks (answer 1) as a follow-up to the approved REQ-008.
+5. **Collection rate and bill corrections.** Say whether "billed" includes REQ-046 corrections made in the month. **Recommended:** billed plus corrections made in the month, with "after corrections" in the copy. Otherwise REQ-046's `adjustedCentavos` is written and never read. Treasurer to confirm.
+6. **The opening balance date.** `asOf` is the 1st of a month, no earlier than the first month expenses are recorded in the portal. R1 months have receipts but no expenses, so a fund summary for them would overstate the fund. Months before `asOf` have no fund summary and can't be closed. Add a scenario.
+7. **Data changes:** add `closedByName`, `bankDifferenceCentavos`, the two figures from change 2, and the figure copy kept in `events` at each close. "Where the money went" reads `monthlyTotals/{P}.expensesByCategoryCentavos` (REQ-022 review), in category order by amount, with a comparator (S2871). The collection rate reads `adjustedCentavos` (change 5). Add `config/fund` with `amountCentavos`, `asOf` and `boardApprovedOn`.
+8. **Close dialog copy.** If REQ-022 decision 7 (b) is chosen, it becomes: "No expense dated in {Month} can be recorded or edited after this. A receipt or expense voided later counts in the month of the void." The BA's mock-up still has the old wording (`req-018-027-mockup.html` line 476; RELEASE-PLAN follow-up).
+9. **Add a scenario: the figures don't agree at close.** "Given October's stored expenses total differs from its expenses, When the treasurer closes October, Then 'Couldn't close October 2026. The figures need checking. The developer has been told.' shows and October stays open."
+
+#### Risks not covered
+
+- **The treasurer can close and reopen alone.** The board is told, and each close's figures are kept in `events`. So "closed at ₱187,000.00, re-closed at ₱185,800.00" stays visible to the board. Who may reopen is still the board's decision (Open questions).
+- **A wrong opening balance makes every month wrong** (the BA's own downside). The board-approval date is stored with the balance, and the balance is fixed after the first close.
+- **Time zone (R-15).** "The month has ended" is decided by server time in Asia/Manila. Test at 23:59 on the last day and 00:00 on the 1st.
+- **More than one bank account** (Open questions). The design holds one bank figure. A list per account changes the dialog and the data, about +0.5 day. Decide before the build.
+- **Restoring a backup** to a new database can undo a close, or bring back a month that was reopened. The restore runbook must compare `events` with the activity log.
+- **REQ-046's bulk correction** writes the month total once at the end (its review), so it doesn't contend with a close. If that changes, its per-household writes would queue on this document.
+- **Cost.** A close is about 10 aggregation reads and a few writes. The nightly job is about 10 aggregations a night. Trivial.
+- **SonarQube.** Write `closeMonth` as small steps (`assertCanClose`, `recount`, `computeFund`, `bankCheck`, `writeClose`), each at or under 15 cognitive complexity. `fund.js` is pure and counts towards coverage.
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | "Closing…" flag. A repeat close or reopen by the same person returns the result. Notice ids are fixed |
+| Stale reference | The close reads the month, the month before and the billing run in its transaction. `setOpeningFund` uses `seenUpdatedAt` |
+| Deletes | None. `events` is append-only |
+| Field written and never read | `adjustedCentavos` is read by the collection rate (change 5). `expensesByCategoryCentavos` is read by "Where the money went". `paidPeriod` is read by the bank check |
+| Schema and rules as a pair | No client writes to any money collection. The functions and rules deploy before the screen (CS-13) |
+| Shared helper | `fund.js` is shared with REQ-025 and REQ-039. `dates.js` is shared with everything. Run all suites |
+| Copy | "Board members will be told" is true (in the portal only). "Closed by {name}" comes from `closedByName` |
+| Existing data | R1 months before `asOf` are left out (change 6). Missing `monthlyTotals` fields count as zero |
+| Identity | Month key `YYYY-MM`. One fund per HOA project (ADR-005) |
+| Roles | Treasurer closes and reopens. Board reads. Admin office, guards and homeowners are refused, in rules and in the functions |
+| Environments | Separate projects. Staging closes never touch production |
+| Secrets and PII | Reasons and notes stay on the month. Logs hold the month and the field name only |
+| Network | "Couldn't close {Month}. Nothing changed. Try again." The retry is safe |
+| Scale and cost | As above |
+| Dependencies | None new |
+| Observability | `totals.mismatch` alert, plus an alert if the nightly job hasn't run in 26 hours |
+
+#### SA-001 follow-ups (recommended; SA-001 not edited)
+
+1. §3: add the functions `closeMonth`, `reopenMonth` and `setOpeningFund`, and the scheduled job `reconcileTotals`.
+2. §4.2 `MONTHLY_TOTALS`: add `adjustedCentavos`, `expensesByCategoryCentavos`, `openingCentavos`, `closingCentavos`, `closedBy`, `closedByName`, `closedAt`, the bank fields and the `events` subcollection. Add `config/fund`.
+3. R-11: name REQ-024 as the owner of the reconciliation job, with REQ-023's formula. Add: "closing a month runs the recount and refuses on a difference", and, if decided, "only the most recent closed month can be reopened".
+4. §8.1: the treasurer row "close months" becomes "close and reopen months" (pending the board's decision 3). Admin row: "Edit closed months" becomes "nobody can".
+5. §11.2 "Existing data": R1 months before the fund's opening date have dues but no expenses, and get no fund summary.
+6. §8.3: add the alerts on `totals.mismatch` and on the reconciliation job not having run in 26 hours.
+
+#### Size with mock-up reuse (2026-11-29)
+
+**3.25–4 person-days with Claude Code** (BA: 2–3; sizing review: 1.75–2.75). **+0.25 if change 2 is accepted; +0.5 if the household recount is placed here.** The increase is the reconciliation job, the recount at close, and the closed checks in billing.
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0.25 · 0.25 · 0.5 · 1.75–2.25 · 0.5–0.75
+- **Reuses:** Port: the Fund summary tab in `aAcct()` at `index.html:765` (lines 787–793): the collection-rate line 791, the `.fund` strip 792 (its CSS at 237–242 already stacks at 760 px), and "Where the money went" 789 and 793 (`.hbar` CSS 233–235); `monthSelect()` 764. Extend: no opening balance, not yet ended, out of order, closed and reopened states (BA screens 24A and 24E, `req-018-027-mockup.html` 422 and 430). New: the close dialog with the bank difference, the reopen dialog, and Settings → Fund (BA screens 24B–24D, lines 424–428). The mock-up has no opening-balance screen, only the seed value `openingFund:185000` at line 527. Not reused: `fundFor()` 433, `expIn()` 431 and `billedIn()` 432, which add up history on every view (L-002). Back end: `closeMonth`, `reopenMonth`, `setOpeningFund`, `reconcileTotals`, `fund.js`, and the billing checks.

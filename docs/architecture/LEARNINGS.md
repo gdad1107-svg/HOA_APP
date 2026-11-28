@@ -43,3 +43,15 @@ Owner: Sol Arch. Read before every review; cite by `L-NNN`.
 - **Why it matters:** issues from many stories now surface together, late, on `main`, and a failing gate blocks the whole batch's Demo deploy. A cognitive-complexity or duplication finding in a shared helper may touch several stories at once, and each fix needs its own retest.
 - **The rule now:** Dev follows the CODING-STANDARDS rules and the adopted Sonar rule table while writing code, and keeps unit coverage at ≥ 80% on every merge (Vitest), so the batch scan finds little. Leave time in the batch plan for fixing scan findings before Demo. Re-run the scan after the fixes and before the deploy. A finding is never waived to make a Demo date; that needs an ADR and the owner's approval (CODING-STANDARDS). Lives in CODING-STANDARDS ("SonarQube quality gate") and SA-001 §10.
 - **Applies to:** every release batch, and Dev's and QE's Demo readiness checks.
+
+### L-008 — Closed months never change: late events are lines in the month they happen (2026-11-29)
+- **What happened:** The S4 reviews (REQ-022 to REQ-024) and REQ-046 met the same question four times: a void, a bill correction, a wrong expense or a late approval for a month already closed.
+- **Why it happened:** a month total that is rewritten after closing no longer matches the report the board signed, and nightly reconciliation cannot tell a fix from drift.
+- **The rule now:** A month's total counts receipts at their full amount. Voids, corrections and expense fixes are minus or plus lines dated in the month they are made, never in the original month. `closeMonth` refuses while anything dated in that month is unfinished, and only the most recent closed month may be reopened (owner and board to confirm). This lives in the REQ-014, REQ-022, REQ-024 and REQ-046 reviews.
+- **Applies to:** every write that moves money totals.
+
+### L-009 — Never store an answer that changes with the calendar (2026-11-29)
+- **What happened:** SA-001 stored `households.standing` and `overdueCount`. The REQ-018 review found that a stored "overdue" answer is wrong from midnight on the due date until something rewrites it, and a daily job only narrows that gap and adds a job to watch.
+- **Why it happened:** "overdue" depends on today's date as well as the data, and nothing writes when the date changes.
+- **The rule now:** Store the facts (`openBills`, `oldestUnpaidDue`) and work out date-dependent answers when they are read, in `Asia/Manila` (C4). This applies to standing, notice sequence position and pass validity. SA-001 §4.2 is to drop `standing` and `overdueCount` (follow-up from the REQ-018 review).
+- **Applies to:** overdue status, booking pause, notices, guest pass validity, and any "days since" figure.

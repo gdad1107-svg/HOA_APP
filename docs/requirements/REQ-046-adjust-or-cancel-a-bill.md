@@ -291,18 +291,154 @@ Feature: Correcting every bill of a period
 
 ## Sol Arch review
 
-**Not yet done.** The design constraints below are Sol Arch's, from the REQ-008 review ("View on the BA's proposed gap"), and this draft follows them:
+*Sol Arch, 2026-11-29, draft.* Reviewed against SA-001 r6 (Final): §3, §4.2 (`bills`, `monthlyTotals`, household totals), §4.4 items 1, 9 and 12, Flow 4, R-11, R-15. Also ADR-001 to ADR-005, CODING-STANDARDS (CS) 3, 4, 5, 8, 9, 10, 12, 14 and 15, LEARNINGS L-002, L-004, L-006 and L-007, the approved REQ-008, REQ-009, REQ-012 and REQ-014 with their Sol Arch reviews, and the drafts REQ-023 and REQ-024. Baseline: `main` at `280f017`, read in the worktree on branch `docs/sa-review-046-s4`. The app has no code yet. The mock-up `index.html` was read for reuse; it has no bill correction of any kind (grep `adjust|correct|waive|credit` finds only "Advance payment (credit)" at line 1039 and the cancel buttons for bookings and passes).
 
-- A bill is never edited, deleted or re-created; a correction is an **adjustment line** in `billAdjustments`, dated in the month it is made, matching C1, so REQ-023/024 treat corrections and voids alike.
-- `adjustBill` is treasurer only, with two guards (stale bill; not below ₱0.00), adds to `bills.adjustedCentavos`, updates household totals and writes `bill.adjusted`, all in one transaction. The ledger uses `amount + adjusted`; a reduction on a paid bill becomes credit (REQ-009 decision 2).
-- The bulk correction reuses the billing worker, with its own run record, per-household transactions and deterministic id `adj_{period}_{runNo}_{hh}`.
-- Homeowners see the reason code's wording; free-text notes are staff-only; each linked person is notified.
+**Verdict: Supports Option A, with changes.** The design the owner approved (correction lines in the month they're made, never edits, bulk by period) fits Firestore well. Each correction is one server transaction, the same shape as a payment void. My changes:
+- the order of the repeat and "changed since you opened it" checks, so a retry after a dropped connection works (the same lesson as REQ-012)
+- the treasurer's own household, which the REQ doesn't mention (REQ-012 and REQ-014 both refuse this)
+- the note moves to its own staff-only document, because Firestore can't hide one field
+- "Cancel this bill" with no ₱100,000.00 limit, so a large opening balance can still be cancelled
+- the bulk correction writes the month total once, at the end
+- late bills added after a bulk correction, which would otherwise come in at the wrong rate again
 
-**Sol Arch's sizing:** M, **2.5–3.5 person-days** with Claude Code for single corrections; **bulk by period +1 day**. Total **3.5–4.5 days**. Recommended to ship before the first production billing run.
+#### Options
 
-Questions for Sol Arch (from the BA, r1):
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: one bill or a whole period, as correction lines | Yes | Moderate | **Agree.** The bulk part reuses REQ-008's worker, lease and resume pattern, so its safety is already designed and tested there |
+| B: one bill at a time only | Yes | 2.5–3.5 days | Agree it is feasible. Ruled out by the owner (REQ-008 decision 5), and 623 hand corrections by a volunteer would be error-prone |
+| C: developer script on written request | Yes | About 1 day | Agree with the downside. It also makes the developer a writer of money records in production, which ADR-005 and REQ-014 decision 7 keep to rare, written exceptions |
 
-1. The note's privacy: a field on `billAdjustments` that rules hide from members, or a staff-only `billAdjustmentPrivate/{id}`?
-2. `monthlyTotals/{monthMade}.adjustedCentavos` raised per correction: confirm it fits REQ-023/024's closing rule and that a closed month can't receive a late write.
-3. Bulk "left out" lots and a stale preview (`expectedBillCount`): enough, or should the preview carry a hash of the bill ids?
-4. Confirm the ₱100,000.00 limit per correction and allowing increases (decision 2).
+#### Answers to the BA's points
+
+1. **The note: a separate staff-only document, `billAdjustmentNotes/{adjustmentId}`.** Firestore can't hide one field of a document. Its rules page says "Reads in Rules are performed at the document level" and "It is impossible using security rules alone to prevent users from reading specific fields within a document", and recommends a separate document ([Control access to specific fields](https://firebase.google.com/docs/firestore/security/rules-fields), fetched 2026-11-29). So:
+   - `billAdjustments/{id}` holds only what the household may see: `billId`, `householdId`, `period`, `kind`, `amountCentavos`, `reasonCode`, `monthMade`, `runId`, `at`. Read: members of that household, treasurer, admin office.
+   - `billAdjustmentNotes/{id}` holds `note`, `by`, `byName` (copied at the time). Read: treasurer and admin office only. Same id as the line.
+   - Neither has client writes. This is the same split as REQ-010's `paymentPrivate`.
+   - **Board:** REQ-009 keeps the board out of `bills` in R1 ("board not in R1", REQ-009 Data changes). Decision 4 says the board sees corrections read-only. The consistent reading is: the board sees corrections in the activity log (REQ-006) and the bulk runs on the billing card, not on statements. See required change 7.
+2. **`monthlyTotals/{monthMade}.adjustedCentavos`: confirmed for single corrections, with three conditions.**
+   - `monthMade` is worked out by the function from the server's time in Asia/Manila (`shared/domain/dates.js`, CS-9). The browser never sends it.
+   - The transaction reads `monthlyTotals/{monthMade}` and refuses with the save-error copy if `closed` is true. The current month can never be closed normally (REQ-024 decision 5: only after it ends), so this check only matters at midnight on the last day, when `closeMonth` and a correction race. Firestore's server libraries give transactions serializable isolation and lock the documents they read ([Transaction data contention](https://firebase.google.com/docs/firestore/transaction-data-contention), fetched 2026-11-29). So either the close commits first and the correction is refused, or the correction commits first and the close sees it. A closed month can't receive a late write. This is the same check as REQ-014's void (its Data changes, "Monthly totals").
+   - **Corrections to an opening balance are not added to `monthlyTotals`.** REQ-008 r5 keeps opening lines out of month totals ("they are not a month's billing"). A correction of pre-portal arrears in January would otherwise make January's billed figure and collection rate (REQ-024) look wrong. The line itself is still listed, and dated in January. Required change 6.
+   - **Bulk corrections don't raise the month total once per household.** See answer 3 and "Data and functions for Dev".
+   - **Nothing reads `adjustedCentavos` yet.** REQ-023 and REQ-024 are drafts and don't mention it (grep `adjust` in both: 0 hits). SA-001 follow-up 3 and the risk "A field written and never read".
+3. **Stale preview: a bill count plus a sum of the corrections so far is enough. No hash is needed.**
+   - Bills are never deleted (CS-15, REQ-008). So a period's set of bills can only grow, through late bills (`billHousehold`). If the count is the same, the set is the same.
+   - The count alone misses a single correction made between the preview and the start, which can change the "left out" list and the total. So `startBulkAdjustment` also takes `expectedAdjustedSumCentavos`, the `sum()` of `adjustedCentavos` over the period's dues bills. Both figures come from aggregation queries, which cost one read per 1,000 index entries ([Aggregation queries](https://firebase.google.com/docs/firestore/query-data/aggregation-queries), fetched 2026-11-29). A hash of the bill ids would need all 623 bills read at preview and again at start, for no extra protection.
+   - **The real guard is per household anyway.** The worker re-checks "not below ₱0.00" inside each household's transaction, and the result lists what was actually left out. The preview is a promise to the treasurer, not the safety.
+   - Both queries filter `kind == 'dues'`. Opening-balance bills carry the month before the first billed period as their `period` (REQ-008 Data changes), so a bulk correction of that month would otherwise catch them. Required change 4.
+4. **₱100,000.00 per correction, and raising a bill: both confirmed, with one exception.**
+   - The limit is a typing-mistake guard, checked in the function (CS-3) and on screen. Raising a bill is the same transaction with a positive amount. Allowing it costs nothing.
+   - **Exception: "Cancel this bill" has no limit.** An opening balance can be larger than ₱100,000.00 (for example 60 months at ₱1,800.00 is ₱108,000.00). With the limit, it could never be cancelled. Cancel is a separate request (`cancel: true`), and the function works out minus the bill's current due amount inside the transaction. The browser doesn't send the amount, so a cancel can't go stale either. Required change 3.
+   - The limit catches only big mistakes. A raise typed as 18000 instead of 1800 passes it. The confirm line "It will be ₱19,800.00." is the real check. Keep it as written.
+
+#### Data and functions for Dev
+
+**`adjustBill({adjustmentId, billId, amountCentavos | cancel, reasonCode, note, seenAdjustmentCount})`**, a callable function. Bills have no `updatedAt` (REQ-008 Data changes, "Bill" row), and `adjustedCentavos` can return to an earlier value (−200 then +200), so the stale check uses a new counter, `bills.adjustmentCount`. A missing counter counts as 0, so the bills REQ-008 has already created need no back-fill. The checks run **in this order**, inside one transaction. The order is what makes a retry after a dropped connection return the saved correction instead of "changed since you opened it" (REQ-012 review, answer 3):
+
+1. The caller holds the treasurer role (claim **and** `staff/{uid}`, L-004), and `members/{householdId}_{uid}` doesn't exist (owner decision 6, below). Otherwise, refuse.
+2. Input: `adjustmentId` is a 20-character auto id and doesn't start with `adj_` (the bulk ids). The amount is a whole number of centavos, not 0, and at most 10,000,000 either way unless `cancel`. `reasonCode` is in the allow-list. The note is 1–300 characters after trimming for `waived` and `other`, and at most 300 otherwise.
+3. `billAdjustments/{adjustmentId}` exists: if it was made by the caller for the same bill and amount, return it and write nothing. If not, refuse.
+4. The bill exists, and its `kind` is `dues` or `opening`. `openingCredit` is refused (out of scope). `adjustmentCount` doesn't equal `seenAdjustmentCount`: refuse with the stale copy.
+5. `monthlyTotals/{monthMade}.closed` is true: refuse with the save-error copy (answer 2).
+6. `amount + adjusted + correction` is below 0: refuse with the below-zero copy and the largest amount allowed.
+7. Otherwise, write.
+
+| | Documents |
+|---|---|
+| Reads | `staff/{uid}`, `members/{hh}_{uid}`, `billAdjustments/{id}`, `bills/{billId}`, `households/{hh}`, `monthlyTotals/{monthMade}`, the household's `members` (who to notify) |
+| Writes | `billAdjustments/{id}` and `billAdjustmentNotes/{id}` (create only); bill (`adjustedCentavos` and `adjustmentCount` raised); household (`billedCentavos` and `balanceCentavos` changed by the amount; `paidCentavos` untouched); `monthlyTotals/{monthMade}.adjustedCentavos` (dues bills only, merge with increment); one notification per linked person, id `{eventCode}_{adjustmentId}_{uid}` (REQ-011 rule); `auditLog` `bill.adjusted` through the shared helper, with the reason code, never the note (REQ-006) |
+
+That is about 10–12 operations, well inside one transaction. The ledger (REQ-009) needs no change: it already uses `amount + adjusted`, and a reduction on a paid bill becomes credit through the stored `paidCentavos` (REQ-009 decision 2).
+
+**Bulk correction.** It follows REQ-008's billing run, with these differences:
+
+| Piece | Design |
+|---|---|
+| Who's running | `billAdjustmentPeriods/{period}` `{lastRunNo, runningRunNo}`. `startBulkAdjustment` reads it in its transaction: if `runningRunNo` is set, it refuses with "already running". Otherwise it takes `lastRunNo + 1`. Two presses or two devices give one run |
+| Start refuses | another run for the period is running; REQ-008's run for the period isn't `completed`; the count or the sum differs from the preview (answer 3); the amount fails the single-correction checks; the caller isn't a treasurer (L-004) |
+| Run record | `billAdjustmentRuns/{period}_{runNo}` as the REQ says, plus `monthMade` fixed at the start and `skipped[]` (at most 623 short entries, a few KB, far below 1 MiB). "Stopped" is worked out from `heartbeatAt`, never stored, as in REQ-008 |
+| Worker | Task-queue function. Pages of 100 bills (`period == p`, `kind == 'dues'`, by `householdId`, from `cursor`). One transaction per household: if `adj_{period}_{runNo}_{hh}` exists, skip; if the result would go below 0, add to `skipped[]` and skip; otherwise do steps 6–7 above, **without** the month total. `continueBulkAdjustment` takes the lease in a transaction, as `continueBillingRun` does |
+| Month total, once | At the finish, the worker works out `sum(amountCentavos)` over `billAdjustments` where `runId == X`. Then one transaction: `monthlyTotals/{monthMade}.adjustedCentavos` goes up by that sum, the run becomes `completed`, `runningRunNo` is cleared, and `billing.bulkAdjusted` is logged. The "status is running" check makes it happen once. Raising one document 623 times in a few minutes invites contention: Firestore's best-practice page says the maximum update rate of one document "depends highly on the workload" ([Best practices](https://firebase.google.com/docs/firestore/best-practices), fetched 2026-11-29). REQ-008 avoids the same thing by setting `billedCentavos` from a `sum()` at its finish |
+| Notifications and log | One notification per linked person per corrected household, plus one `bill.adjusted` entry per household (the REQ's "each household's log entries"), plus one `billing.bulkAdjusted` for the run |
+
+**Rules and indexes.**
+- `billAdjustments`: read for members of `resource.data.householdId`, and for `isStaff()` with role `treasurer` or `admin`. `billAdjustmentNotes`: treasurer and admin only. `billAdjustmentRuns` and `billAdjustmentPeriods`: treasurer and board, like `billingRuns`. No client writes to any of them, or to `bills`.
+- Indexes: `billAdjustments (householdId, at)` for the statement; `billAdjustments (runId)` for the finish sum; `bills (period, kind, householdId)` for the worker and the preview.
+- `shared/domain/corrections.js`, pure and unit-tested: `parseCorrectionInput` (text to centavos without floating point, with the input length capped before a simple pattern such as `^-?\d{1,6}(\.\d{1,2})?$`, no nested quantifiers, S8786), `dueAfter`, `largestReduction`, `bulkPreview`. The screen and the functions both use it.
+
+**Deploy order** (CS-13): rules and indexes; the new codes in REQ-006's audit allow-list and REQ-011's event list; functions; then the screens.
+
+#### Required changes (BA to apply)
+
+1. **Add the treasurer's own household** as owner decision 6, with a scenario: "Given Carmela is linked to Blk 2 Lot 7, When she corrects its December 2026 bill, Then she sees 'You can't correct your own household's bill. Another treasurer must do it.' and nothing is saved." The same rule as REQ-012 decision 3 and REQ-014 decision 4, with the same fallback as REQ-012 decision 7 when only one treasurer exists. A bulk correction still includes the treasurer's own household, because the amount is the same for every bill.
+2. **Data changes, guards line:** replace `seenUpdatedAt` with `seenAdjustmentCount` and add `bills.adjustmentCount` (starts at 0 or is missing; raised by every correction). Replace the guard list with the seven ordered steps above. Add: "a repeat of the same request by the same treasurer returns the saved correction and changes nothing." Add a scenario: "Given Carmela's first Save reached the server but her phone lost the reply, When she presses Save correction again, Then she sees 'Correction saved.' and exactly one correction exists."
+3. **Cancel:** "Cancel this bill" sends no amount and has no ₱100,000.00 limit. The function takes minus the bill's due amount at that moment. Add a scenario: cancel an opening balance of ₱108,000.00.
+4. **Bulk scope:** the bulk correction covers **dues bills only**, never opening balances. Add: which periods it can be used for (I recommend any period whose billing run has completed, picked from a list, latest first), and that it is refused while that period's billing run is still running.
+5. **Bulk stale check:** `startBulkAdjustment` takes `expectedBillCount` **and** `expectedAdjustedSumCentavos` (answer 3). The "period has changed" scenario should also cover a single correction made after the preview opened.
+6. **Monthly totals row:** add "dues bills only; corrections of opening balances are listed but don't change `monthlyTotals`", and "bulk: raised once, by the run's total, when it finishes". Add `monthMade` to the bulk run record.
+7. **Decision 4 and the Roles note:** say where the board sees corrections: the activity log and the billing card's bulk runs, not household statements (REQ-009 keeps the board out of bills in R1).
+8. **Data changes, Correction line:** split it into `billAdjustments` (household-visible fields only) and `billAdjustmentNotes` (note, by, by name; treasurer and admin office). This closes the Open question on the note.
+9. **"Paid" for a cancelled bill (owner decision 8).** The scenario "Cancel one bill" says the period reads "Paid" with ₱0.00 left. "Paid" tells the homeowner they paid, which they didn't (CS-12). I recommend a status word **"Cancelled"** when a correction brings the due amount to ₱0.00 and nothing was paid against it. That adds one word to REQ-009's approved status list (a REQ-009 revision).
+10. **Late bills after a bulk correction (owner decision 9).** REQ-008 bills a late household at the period's original rate (REQ-008 r5, "Late bills"). After a bulk correction for a wrong rate, the late bill would come in at the wrong rate again, and nobody would notice. Two choices:
+    - (a) `billHousehold` adds every completed bulk correction of that period to the new bill, in the same transaction, with the run's id `adj_{period}_{runNo}_{hh}`. It is also refused while a bulk correction of the period is running. **This is my recommendation.** It is a change to approved REQ-008, about +0.25 day.
+    - (b) The late-bill preview warns "{period} was corrected by {amount} per bill on {date}. Correct this bill too." The treasurer then does it by hand.
+11. **Board notification (owner decision 7).** REQ-014 decision 8 notifies every board member of each void, so that one person can't move money alone unseen. A correction lowers what a household owes, so it carries the same risk. I recommend the same: an in-app notification to every board member for each single correction and each bulk run (no note; amount, lot and reason only). About 0 days with REQ-011's helper.
+12. **Add a scenario for a role removed while the dialog is open:** "Given Carmela's treasurer role was removed after she opened the dialog, When she presses Save correction, Then it is refused and nothing changes" (L-004).
+13. **Copy:** add a refusal for a bulk start while the period's billing run is running: "{period} is still being billed. Correct it after the billing run finishes." Add the self-correction copy from change 1. Add to the note's hint: "Only staff see this note." The homeowner never sees it, so the treasurer should know it is safe to be specific.
+14. **Glossary and REQ-006:** add `bill.adjusted` and `billing.bulkAdjusted` to REQ-006's allow-list, with type "Billing", target type `bill`. Add the notification event code to REQ-011's list, with link `dues`.
+
+#### Risks not covered
+
+- **The treasurer lowering their own dues.** Covered by change 1. Without it, this is the easiest way in the whole app for one person to take money: no cash moves, so nothing shows in the bank.
+- **A wrong bulk correction.** 623 households are told at once. The preview states the total, and the undo is a second bulk run the other way, with its own `runNo`. It is safe, but it is noisy for homeowners. The preview copy already says "This can't be undone except by another correction". Keep it.
+- **Month boundary.** Single corrections are covered by answer 2. A bulk run started on the 31st has `monthMade` fixed at its start, so if it stops and is continued on the 2nd, its lines are still dated in the old month. `closeMonth` (REQ-024) must therefore refuse while a bulk correction dated in that month hasn't finished: "A bill correction dated {month} is still running. Finish it first." SA-001 follow-up 3, for the REQ-024 review.
+- **Opening balances and `monthsOwed`.** A correction changes the opening balance's amount but not its stored `monthsOwed` (REQ-008), which R2 aging reads. Uncertain whether R2 needs it re-stated. Raise it in the REQ-018 review.
+- **Deactivated households.** Their bills can still be corrected, which is right (a wrong rate applies to them too). They have no linked people (REQ-003 r6 refuses deactivation while anyone is linked), so nobody is notified. That is correct, and it needs no extra code.
+- **Privacy.** The note is free text that may name people. It lives only in `billAdjustmentNotes`, never in `auditLog`, notifications or function logs (CS-14). The household-visible line carries no personal data. After a sale, corrections stay with the lot like bills (REQ-009 decision 5).
+- **Reconciliation (R-11).** Add to the nightly job: the sum of each bill's lines equals its `adjustedCentavos`; the sum of each month's dues-bill lines equals `monthlyTotals/{m}.adjustedCentavos`. REQ-009's mismatch report already covers the household figure.
+- **Observability.** Alert on a bulk run that has been running with a heartbeat older than 10 minutes. Count `adjustBill` refusals by reason, so a stuck stale-check loop shows up.
+- **SonarQube.** Write `adjustBill` as small named steps (`assertCanCorrect`, `resolveRepeat`, `assertFresh`, `assertOpenMonth`, `applyCorrection`) to stay at or under 15 cognitive complexity per function (S3776). The bulk worker should share REQ-008's lease and page loop as one helper, not a copy (duplicated lines ≤ 3%). The amount pattern follows S8786. The note is rendered with `lit-html` bindings only. The mock-up builds its dialogs and the staff statement with `innerHTML` (`modal()` line 984, `hoDetail` lines 1383–1386; 5 `innerHTML` lines in `index.html`). Port the markup, not that method (CS-10).
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | In-flight flag on "Save correction", "Cancel bill" and "Correct bills", **plus** the client-made id (single) or the period's running-run check and deterministic ids (bulk) |
+| Stale reference | `seenAdjustmentCount` (single); count plus sum (bulk preview); the bill and household re-read in every transaction |
+| Deletes | None. Bills, lines, notes and runs are never deleted. A mistaken correction is undone by another correction |
+| Field written and never read | `monthlyTotals.adjustedCentavos` has no reader until REQ-023/024 add one (follow-up 3). `adjustmentCount` is read by the stale check. `byName` by the staff statement. `skipped[]` by the bulk result |
+| Schema and rules as a pair | Four new collections with no client writes. Rules and indexes deploy before the functions and screens |
+| Shared helper | `ledger.js` is unchanged. The worker's lease and page loop become shared with REQ-008: run REQ-008's tests with every change. `billHousehold` changes if decision 9 (a) is chosen |
+| Copy | "Correction saved." is true when the function returns. "Each household is told" is true, because notifications are written in the same transaction (in-app only, no email in R1). "Paid" for a cancelled bill is not true: change 9 |
+| Existing data | Bills made before this ships have no `adjustmentCount`, which counts as 0. They already have `adjustedCentavos: 0` (REQ-008, TC-08 B8). TC-09 already treats a missing `adjustedCentavos` as 0 |
+| Identity | One line per id. The bulk id is fixed per period, run and household |
+| Roles | Treasurer only, checked in the function with the `staff` document (L-004). Not your own household (change 1). Rules deny every client write |
+| Environments | No difference. Production bills exist only after REQ-008's go-live switch, so a correction can't reach production before then |
+| Secrets and PII | The note is staff-only and never logged. Logs hold ids and codes only |
+| Network | A retry returns the saved correction (step 3). A dropped bulk run continues from its cursor |
+| Scale and cost | A single correction is about 12 operations. A bulk run is about 623 × 8, so about 5,000 writes, a few times a year. Negligible against SA-001 §7 |
+| Dependencies | None new |
+| Observability | As above |
+
+#### SA-001 follow-ups (recommended; SA-001 is not edited here)
+
+1. **§4.2:** add `billAdjustments`, `billAdjustmentNotes`, `billAdjustmentRuns` and `billAdjustmentPeriods` to the collection list. Add `kind`, `adjustedCentavos` and `adjustmentCount` to BILLS, and `adjustedCentavos` to MONTHLY_TOTALS.
+2. **§3, functions table:** add `adjustBill`, `startBulkAdjustment`, `continueBulkAdjustment` and the bulk worker, "Function: money totals and audit in one transaction".
+3. **Month close (§4.4 item 12, R-11):** add correction lines to the list of dated money records that go to the month they are made in, and to the nightly reconciliation. Record for the REQ-023 and REQ-024 reviews: `adjustedCentavos` needs a reader (collections and the collection rate), and `closeMonth` refuses while a bulk correction dated in that month is unfinished.
+4. **§11.1:** add a risk "Staff lowering their own household's dues", mitigated by the own-household refusal and the board notification (decisions 6 and 7). It belongs next to R-2.
+5. **§12:** S2's total moves by the size change below.
+
+#### Size with mock-up reuse (2026-11-29)
+
+**3.75–5 person-days with Claude Code** (was 3.5–4.5, in REVIEW-sizing-reuse.md). Why the size went up: the separate note document, the ordered repeat checks, the month total set once at the end of a bulk run, the own-household check, and decision 9 (a) in `billHousehold` add about 0.25–0.5 day to the back end. The read-only and refused states add about 0.25 day to the extend line at its upper end. If the owner picks decision 9 (b), take 0.25 off the back end and add it to the extend line.
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0 · 0.25–0.5 · 0.75–1 · 2–2.5 · 0.75–1
+- **Reuses:** Port: nothing. The mock-up has no correction screen, and 46A–46C are not drawn yet. At no cost, from work counted elsewhere: the dialog and confirm pattern (`modal()` 982, `confirmBox()` 989, ui kit, REQ-002); the staff statement (`hoDetail` 1383–1386 and `oDues()` 610–621, ported in REQ-009); the Monthly billing card in `aColl()` 801–802 with its progress and stopped states (REQ-008, mock-up 8B); the reason-chip pattern of the `reject` dialog (1375–1376) as a model for the reason group. Extend: correction lines and controls on REQ-009's period cards and table, the read-only note, the bulk states on REQ-008's card. New: the correction dialog with its live "It will be" line, the cancel confirm, the bulk preview and its result with left-out lots. Back end: `adjustBill`, the bulk start, continue and worker (sharing REQ-008's lease and page loop), `corrections.js`, rules and indexes, and the `billHousehold` change. Tests: rules matrix for the four collections × five roles, concurrency tests (10 parallel calls with one id gives one line; two ids racing below ₱0.00 gives one refusal; two bulk starts give one run; two continues give one worker; a resume corrects each bill once; a negative control, CS-8), and a Playwright journey for single and bulk.
+
+**Could not verify:** whether the Node.js server library can run an aggregation query inside a transaction (the aggregation page doesn't say). The design doesn't depend on it. The bulk stale check runs before the start transaction, and the finish sum runs after every household transaction has finished. The per-document write rate that would cause contention is not published ("depends highly on the workload"). The design avoids the question rather than relying on a number.
+
+#### Cross-review note (Sol Arch, 2026-11-29, after the S4 reviews)
+
+- **`adjustBill` and the bulk correction must also rewrite `households/{id}.openBills`** (approved REQ-015) **and the new `oldestUnpaidDue`** (REQ-018 review), in the same transaction as `adjustedCentavos` and the household totals. A cancelled bill leaves `openBills`. If `oldestUnpaidDue` is not updated, the overdue list (REQ-018), the next notice (REQ-020) and the booking pause (REQ-034) would still treat a cancelled bill as unpaid. This adds about 0.25 day to the back end, so the size above becomes **4–5.25 days**.
+- REQ-023 and REQ-024 read `monthlyTotals/{month}.adjustedCentavos` for "billed" in the collection rate, and `closeMonth` refuses while a bulk correction dated in that month is unfinished (REQ-024 review). The treasurer decides whether "billed" includes corrections (REQ-023 review).

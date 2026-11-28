@@ -286,10 +286,168 @@ The next-step rule lives once in `shared/domain` (SA-001 §3) and is used by the
 
 ## Sol Arch review
 
-Not yet done. Questions for Sol Arch:
+*Sol Arch, 2026-11-29, draft.* Baseline: `main` at `280f017` (worktree branch `docs/sa-review-046-s4`). There is no app code yet. Read:
+- SA-001 Final r6: §3, §4.2 (Storage `notices/{noticeId}.pdf`), Flow 4, §8.1, §9 (official PDFs on the server), §11.2, R-12, Q9
+- ADR-002
+- the approved REQ-002 (roles table), REQ-003 r6 (deactivation refused while anyone is linked), REQ-011 (deterministic notification ids), REQ-012 (check order, `seenUpdatedAt`), REQ-013 and its review (`pdf-lib` with `@pdf-lib/fontkit` and a Noto Sans subset, write-once file, retry trigger plus hourly sweep, `getReceiptUrl` with a 15-minute signed URL, the sale rule on `linkedAt`), REQ-014, REQ-015
+- my REQ-018 and REQ-019 reviews (same branch)
+- RELEASE-PLAN conflict C5
+- CS-4, 5, 8, 10, 12, 14, 15; L-002, L-006
 
-1. Transaction shape for `sendNotice`: re-read household, check next step and amount seen, take the notice number, write the notice and household fields; then PDF and mail outside the transaction, with retry. What does the history show if the PDF step fails?
-2. Server PDF library: reuse from REQ-013, and Filipino characters (ñ) in names.
-3. `sequenceStart` set by the payment and void functions when standing changes: confirm it fits REQ-012/014.
-4. **Divergence from SA-001 (r2, C5): confirm or reject.** SA-001 §8.1 lists "notices" among the admin (office staff) role's actions; this REQ (decision 7) and REQ-021 allow only the treasurer to send or withdraw a notice, with the admin office read-only. If confirmed, SA-001 §8.1 and the `sendNotice` role check need the change; if rejected, decision 7 and the admin-office scenario here change instead.
-5. Size: the BA expects 3–4 days (backlog M).
+Mock-up read: `NOTICE_TYPES` (`index.html` 374), `nextNoticeType` 427, `letterHTML()` 811–826, `previewNotice` 1389–1390, `sendNotice` 1412–1414, `viewNotice` 1394, `dlLetter` 1344, `letterPDF()` 1074–1075, Notices received in `oDues()` 635. `grep sequenceStart` finds 2 hits, both in this REQ. No approved REQ writes it.
+
+**Verdict: Supports Option A, with changes.** The transaction is straightforward. The main change is to **drop `sequenceStart`**. The sequence position can be worked out from data the functions already keep, which takes three writers out of approved REQs and gets voids right. Treasurer-only sending (C5) is **confirmed**. **Several points need the board and counsel before go-live** (listed under Risks).
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: preview, then a server-made, numbered letter | Yes | Moderate to project (3–4 days) | **Agree**, at 3.75–4.5 days (see Size) |
+| B: record only | Yes | Cheap | Agree with the downside. It also leaves the mock-up's flaw that the letter is rebuilt from today's data each time it is viewed (`viewNotice` 1394 calls `letterHTML` with live data) |
+| C: automatic on a schedule | Yes | Moderate | Agree: later, Reminders only (SA-001 Q9). It reuses this REQ's core unchanged |
+
+#### Answers to the BA's points
+
+1. **`sendNotice` transaction shape, and what happens when the PDF fails.**
+
+   The call carries `{requestId, householdId, type, seenOverdueCentavos, seenPeriods, sendAnyway}`. The checks run in this order (the REQ-012 lesson: put the repeat check before the conflict checks):
+   1. The caller holds the treasurer role (claim and `staff/{uid}`, L-004). Otherwise refuse.
+   2. **Repeat:** `notices/{requestId}` exists. If it is for the same household, return it with nothing written. If it is for a different household, refuse.
+   3. Read `households/{hh}` (`openBills`, `oldestUnpaidDue`, `pendingCentavos`, `lastNotice`, `displayName`, `lotLabel`), `config/settings` (`graceDays`, HOA name and address, signatory), `counters/notice`, and `members where householdId == hh`.
+   4. If the household isn't delinquent (`aging.isDelinquent`), return "no longer delinquent".
+   5. `notices.nextStep(...)` must equal `type`, and its wait date must have passed. Otherwise return the new step.
+   6. If the overdue amount or the period list differs from what was seen, return "changed", with the fresh preview data.
+   7. If `pendingCentavos > 0` and `sendAnyway` is not set, return the warning.
+   8. Write:
+      - `notices/{requestId}` with the full **snapshot**: number, type, date, deadline, periods and amounts, addressee `displayName` and `lotLabel`, HOA name and address, signatory, template version, `delivery`, `pdfStatus: preparing`, `status: sent`
+      - `counters/notice`
+      - `households.lastNotice`
+      - one notification per member, id `notice_{noticeId}_{uid}`
+      - mail documents per REQ-019
+      - `auditLog` `notice.sent`, with ids only
+
+   That is about 10–15 operations.
+
+   **The PDF is made outside the transaction**, exactly as REQ-013 does for receipts:
+   - `onDocumentCreated(notices/{id})` with retry on (24-hour retry window, [Firebase retries](https://firebase.google.com/docs/functions/retries), fetched 2026-11-29)
+   - an hourly sweep for anything `preparing` over 15 minutes, or `failed` (up to 5 tries)
+   - the file is rendered **only from the snapshot**, with PDF dates set to the notice date, so a retry gives the same file
+   - it is written once to `notices/{id}.pdf` and never overwritten
+   - then `pdfPath` and `pdfStatus: ready` are set
+
+   **What history shows if the PDF step fails:** the notice **is** sent and numbered. The bell and email went out in the same transaction, and the letter can be read on screen, rendered from the snapshot. Notice history shows "Letter PDF: preparing". After the final failure it shows "Letter PDF: not ready, we're retrying", and an alert fires (`notice.pdf_failed`, notice id only). For print delivery, "Download PDF" stays disabled until the file is ready.
+2. **Server PDF library: reuse REQ-013's.** That is `pdf-lib` with `@pdf-lib/fontkit` and an embedded Noto Sans subset (SIL Open Font Licence), pinned exactly (CS-7). The standard PDF fonts have no "₱" (REQ-013 review). "ñ" (U+00F1) is in the font's Latin range, so Filipino names print. Add a unit test that renders "Peña, Ñino, ₱3,600.00" and reads the text back.
+
+   **Uncertain:** any name with characters outside the font, such as Chinese characters or emoji, would print a blank box. Either validate `displayName` against the font's coverage in REQ-003, or embed a fallback font. Dev to check which.
+3. **`sequenceStart`: not needed. Work the sequence position out instead.**
+
+   *The rule:* a notice counts towards the sequence only if it is not withdrawn **and** its date is after the oldest still-unpaid bill fell overdue, that is after `oldestUnpaidDue + graceDays`. Notices are in date order, so this needs only `households.lastNotice`, the latest non-withdrawn notice:
+   - If `lastNotice` is missing, or dated on or before that point: the next step is **Reminder**.
+   - Otherwise: the step after `lastNotice.type`, available the day after its deadline. After a Final Demand, the next step is "Resend Final Demand".
+
+   *What it gets right with no extra writers:*
+
+   | Case | Result |
+   |---|---|
+   | Household paid everything, then fell behind again (decision 2) | A new, later `oldestUnpaidDue`, so old notices don't count. Restarts at Reminder |
+   | A payment that cleared them is **voided** (REQ-014) | `oldestUnpaidDue` goes back to the old date, so the old notices count again and the sequence resumes. With `sequenceStart` set by the approval, a voided fake payment would have reset a household to Reminder |
+   | Bill cancelled under REQ-046 | Follows `oldestUnpaidDue` |
+
+   *The one behaviour difference (owner to confirm):* a household that pays its oldest month while a later month is already overdue restarts at Reminder, because the debt the earlier letters were about has been paid. I think that is the fairer and more defensible reading: a "2nd Notice … despite our previous notice" should be about the same unpaid periods. **Counsel should confirm.**
+
+   *Cost:* nothing is added to the approved REQ-012 and REQ-014 or to the draft REQ-046. `sequenceStart` would have needed all three.
+4. **C5, treasurer-only sending and withdrawing: confirmed.** The reasons:
+   - The letter asserts a debt and may be cited to counsel. It should come from the officer who checks the money, as REQ-012 does for approvals.
+   - It is the least access that meets the need.
+   - REQ-021 says the same.
+   - The approved REQ-002 already gives the board Collections & Notices read-only and doesn't name notices among the admin office's powers. SA-001 §8.1 is the one that lists "notices" for the admin office.
+
+   The admin office keeps read access to history and can download letters for hand delivery. `sendNotice` and `withdrawNotice` check `staff/{uid}.role == treasurer`, as in answer 1.
+
+   *The cost:* one treasurer is a bottleneck when away. The mitigation is the same as REQ-012 decision 7: name a second treasurer. The change to SA-001 §8.1 is follow-up 1.
+5. **Size:** **3.75–4.5 days** (was 2.5–3.25 in REVIEW-sizing-reuse; BA 3–4). See the end.
+
+#### Data and functions for Dev
+
+| Item | Design |
+|---|---|
+| `notices/{noticeId}` | The id is the client's `requestId` (random, opaque, also the homeowner's route `#/notices/{id}`). Fields as the REQ, plus the snapshot in answer 1, `templateVersion`, `pdfStatus`, `email` (REQ-019 summary). Only `status`, `withdrawn*`, `pdfPath`, `pdfStatus` and `email` change after creation, and only by functions |
+| `counters/notice` | `{next}`, in the send transaction. Gap-free. Human-paced, so one document is enough (SA-001 Flow 1, point 1) |
+| `households.lastNotice` | The latest **non-withdrawn** notice `{type, date, deadline, noticeId}`. Written by `sendNotice`. Recomputed by `withdrawNotice` from the household's notices (a query inside its transaction, a few dozen documents at most) |
+| `shared/domain/notices.js` | `nextStep(lastNotice, oldestUnpaidDue, graceDays, todayManila)` → `{type, availableFrom, isResend}`, and `deadline(date, type)` (15 / 15 / 15 / 10 days, Manila). Pure; used by the list labels (018), the batch (021) and the functions |
+| `withdrawNotice({noticeId, reason, seenStatus})` | Treasurer only. Refuses if the notice is already withdrawn (two guards), and refuses unless it is the household's `lastNotice` (change 6). Sets the withdraw fields. Recomputes `lastNotice`. Notifies members (`noticewd_{noticeId}_{uid}`). Audit `notice.withdrawn`. The PDF is unchanged; the screen overlays "Withdrawn" |
+| Letter file | `notices/{noticeId}.pdf`, functions only. **Storage rules deny all client reads.** `getNoticeUrl(noticeId)` returns a 15-minute V4 signed URL, as `getReceiptUrl` does (REQ-013), for treasurer, admin office, board (if REQ-018 change 4 allows) and current members whose `linkedAt` is on or before the notice date (change 4) |
+| Indexes | `notices (householdId, date desc)` for the homeowner and household views; `notices (date desc)` for history, 50 per page |
+| Rules | `notices`: read by staff, and by a member of `householdId` subject to the sale rule (enforced by reading `members/{hh}_{uid}.linkedAt` in rules). No client writes. `counters`: no client access |
+
+#### Required changes (BA to apply)
+
+1. **Data changes:** delete `sequenceStart` and its row's "set when the household returns to good standing". Replace it with answer 3's rule, and add decision 2's partial-payment case as a scenario: "Given Blk 6 Lot 9 got a Reminder on Nov 15 for October, and paid October on Dec 10 while November is overdue, Then its button reads 'Send Reminder'." Owner and counsel to confirm.
+2. **Delivery:** `print` when **no linked person has a verified email** (REQ-019 change 5), not only when nobody is linked. Copy: "Nobody in {lot} gets portal email."
+3. **Print copy while the PDF is preparing:** "{type} {N-0042} recorded. Print the letter once it's ready. · Download PDF (preparing…)". Add a scenario where the PDF fails and history shows "Letter PDF: not ready, we're retrying".
+4. **Sale privacy (same rule as REQ-013 decision 5):** a homeowner sees only notices dated on or after their own `linkedAt`. Without this, a buyer would see the seller's demand letters, which carry the seller's name and debt (R-16, RA 10173, DPO to confirm). Add a scenario.
+5. **The call carries the periods as well as the amount** (`seenPeriods`). Two different period lists can have the same total, for example after a REQ-046 correction. The stale scenario should cover "periods changed, same total".
+6. **Withdraw only the latest notice.** Withdrawing a 1st Notice while a later 2nd Notice stands would leave the 2nd Notice saying "Despite our previous notice dated …" about a withdrawn letter. Add a scenario: an earlier notice shows no "Withdraw" button, with the hint "Withdraw the later notice first."
+7. **Letter snapshot:** add to Data changes that the addressee, lot, HOA name and address, signatory and template version are copied at sending. A later owner-name change (REQ-004 change of owner) must not alter a sent letter. The mock-up's `viewNotice` (1394) rebuilds the letter from live data, and that is exactly what must not be ported (L-002).
+8. **Deactivated households (REQ-018 change 9):** say whether a notice can be sent, and if so, print only.
+9. **The bell text:** "for an overdue amount of ₱3,600.00" carries an amount, which is fine for the bell. Check REQ-011's allow-list of parameters: amounts are allowed, contact details are not.
+10. **Roles scenario:** add "a board member opening Notice history sees it read-only, and their request to send is refused", matching REQ-002's read-only board.
+
+#### Risks not covered
+
+**For the board and counsel to decide before the first real letter (legal weight).** The portal can enforce whatever they decide. It can't decide these:
+
+| # | Question | Why it matters to the design |
+|---|---|---|
+| 1 | The four letter texts, the R.A. 9904 citation and the by-law remedies (already an open question) | Templates are versioned code. Each approved text gets a version id stored on every notice |
+| 2 | **Do the by-laws accept a portal or email notice as valid notice**, or do they require personal delivery or registered mail? | If personal delivery is required, every Final Demand needs `delivery: print`, plus the hand-delivery record (date, received by) that is now only an open question |
+| 3 | **Deadline counting:** from the notice date (this REQ) or from receipt (the mock-up's Final Demand says "within 10 days from receipt", `index.html` 818); and weekends and holidays | A printed letter handed over 4 days later gives the homeowner 11 days, not 15. `deadline()` is one function, so either rule is cheap. Choosing late is not cheap |
+| 4 | **Opening balances in a demand letter.** The "Balance before {first period}" amount comes from the office's old records, not from bills the portal made | Counsel may want it stated as "per association records as of {date}". It is a template change |
+| 5 | **Repeated Final Demands** ("Resend Final Demand" with a new deadline) | A second Final Demand may weaken the first. Counsel may prefer "no further notices; refer to the board" |
+| 6 | **Signatory, and an unsigned PDF.** The letter has no wet signature | Whether an electronic letter without a signature is acceptable is counsel's call. I make no claim under R.A. 8792 |
+| 7 | **Retention** of notices and withdrawn notices | No delete path is designed (CS-15). The DPO sets retention |
+| 8 | **Language** (English, or Filipino as well) | One template version per language |
+
+Other risks:
+
+- **Self-interest.** A treasurer can leave their own household unnoticed. The board's counts (REQ-018 change 4a) and the activity log are the only check. Raise it with the board.
+- **Concurrency.** A send and an approval for the same household both write `households/{hh}`, so Firestore serialises them. The send then sees the new figures and returns "changed" or "no longer delinquent". Two treasurers sending to the same household: the second gets a different `nextStep` (the wait date hasn't passed) and is refused with "already sent". Test this with 10 parallel calls with different `requestId`s on one household, which must give exactly one notice, plus a negative control (CS-8).
+- **Copy (CS-12).** "Sent to {lot}" is true, because the bell is written in the same transaction. Email is "queued". Never "delivered".
+- **Observability.** Alerts: `notice.pdf_failed`, any notice `preparing` over an hour, and `sendNotice` error rate.
+- **SonarQube.** Write the check order as small named steps (`assertTreasurer`, `resolveRepeat`, `assertStep`, `assertUnchanged`, `writeNotice`), and the templates as a lookup table by type (cognitive complexity ≤ 15). Sending templates through `lit-html` for the on-screen letter avoids `innerHTML`. The mock-up's `letterPDF` sets `box.innerHTML` (1075), which must not be ported.
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | "Sending…" flag, plus `notices/{requestId}` and the in-transaction step check |
+| Stale reference | `seenOverdueCentavos` and `seenPeriods`. The household is re-read in the transaction |
+| Deletes | None. Withdraw is a status (CS-15) |
+| Field written and never read | `lastNotice` is read by 018, 020 and 021. `templateVersion` is read by the viewer and PDF. `sequenceStart` is removed |
+| Schema and rules as a pair | `notices` and `counters`: no client writes. Storage `notices/`: no client reads. Deployed before the screen |
+| Shared helper | `notices.js` and `aging.js` are shared with 018, 021 and 034. Run every suite |
+| Copy | As above. "Withdrawn", not "deleted" |
+| Existing data | None before R2. Paper notices sent before the portal aren't in the sequence, so the first portal letter is a Reminder. **The board should know this** |
+| Identity | Notice id = `requestId`; notice number gap-free |
+| Roles | Treasurer sends and withdraws; office and board read; members read their own, subject to the sale rule |
+| Environments | Separate counters per project. Staging mail goes to the allow-list only |
+| Secrets and PII | Signed URLs last 15 minutes. Logs carry notice ids only |
+| Network | "Couldn't send. Nothing was recorded." is true: it is all or nothing |
+| Scale and cost | About 15 operations per notice plus one PDF render. A few hundred a month is negligible |
+| Dependencies | `pdf-lib`, `@pdf-lib/fontkit` and the font, already added by REQ-013 |
+| Observability | As above |
+
+#### SA-001 follow-ups (recommended; I have not edited SA-001)
+
+1. §8.1: move "notices" from the Admin row to the Treasurer row ("send and withdraw notices"). Admin: "read notice history and download letters for delivery".
+2. Flow 4: replace "`sendNotices` … recompute aging … mail doc with link or attachment" with: `sendNotice` (one household, one transaction) and the REQ-021 batch worker; the PDF by trigger after commit; **link only, no attachment** (REQ-019 decision 5); `nextStep` worked out from `lastNotice` and `oldestUnpaidDue`.
+3. §4.2 Storage: `notices/{noticeId}.pdf` is read only through `getNoticeUrl` (signed URL), not by rules. Readers: treasurer, admin office, board, and members from their `linkedAt`.
+4. §3 function list: add `sendNotice`, `withdrawNotice`, `getNoticeUrl`, the notice PDF trigger and its sweep.
+5. §11.3 Q9: record "manual in R2; automatic Reminders only, later".
+
+#### Size with mock-up reuse
+
+**3.75–4.5 person-days with Claude Code** (was 2.5–3.25 in REVIEW-sizing-reuse.md, the BA's reading; BA's own 3–4). The rise is the write-once PDF with sweep, the signed-URL function with the sale rule, withdraw with `lastNotice` recompute, and the concurrency tests. The back end is always full size (L-002).
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0.5 · 0.5 · 0 · 2–2.25 · 0.75–1.25
+- **Reuses:** Port: the four letters' layout and `.letter` CSS from `letterHTML()` at `index.html` 811–826 (with the BA's corrected wording), the preview dialog from `previewNotice` 1389–1390, the notice history table in `aColl()` 808–809, "Notices received" in `oDues()` 635, the letter viewer `viewNotice` 1394, and the `letterPDF()` 1074 layout moved to the server with REQ-013's PDF base. Extend: waiting-for-deadline button, pending warning, stale re-preview, Final Demand second confirm, withdraw dialog, print delivery, history columns (`req-018-027-mockup.html` 376–392). Back end: `sendNotice` core (shared with REQ-021, counted here), `notices.js`, PDF trigger and sweep, `getNoticeUrl`, `withdrawNotice`, rules. Not reused: `sendNotice` 1412, `nextNoticeType` 427, and the live-data letter rebuild (L-002).
