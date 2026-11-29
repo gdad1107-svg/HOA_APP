@@ -46,7 +46,7 @@
 |---|---|
 | **HH-B** "ZZ Test Household B" (Blk 4 Lot 12) | Members U-JUAN ("ZZ Juan") and U-ELENA ("ZZ Elena") |
 | **HH-M** (Blk 5 Lot 1) | Member U-MARIA |
-| **HH-A** (Blk 2 Lot 7) | Member U-ANA, unlinked during E4; an unused invite code for U-FIRST (J9) (v1.1) |
+| **HH-A** (Blk 2 Lot 7) | Member U-ANA, unlinked during E4; an unused invite code for U-FIRST (J9) (v1.1). **Order dependency for QE:** E4 unlinks HH-A and J9 then redeems into HH-A; run them in a fixed order on fresh seeds, or give J9 its own household |
 | **HH-T** (Blk 9 Lot 3) | Member S-TREAS-HO (treasurer) |
 | **HH-BULK-001 … 623** "ZZ Bulk Household nnn" | 623 active households; 340 linked (`linkStatus` linked), 283 not |
 | **HH-X1** "ZZ Inactive Linked" (Blk 11 Lot 1) | Linked, `active` false. **Seeded only** (v1.1): REQ-004 decision 9 (c) refuses deactivation while anyone is linked, so the app can't create this shape (Staging note) |
@@ -64,7 +64,7 @@
 | S-TREAS, S-TREAS-HO, S-BOARD, S-GUARD | Staff roles |
 | U-DINA | Signed in, no household, no role |
 | U-NEW | Linked to HH-M during B5 (after ANN-W was posted) |
-| U-FIRST "ZZ Ana Bautista" (v1.1) | No account record of the privacy notice; first sign-in with HH-A's invite code (J9) |
+| U-FIRST "ZZ Bea Bautista" (v1.1) | No account record of the privacy notice; first sign-in with HH-A's invite code (J9) |
 | U-LEA "ZZ Lea" (v1.1) | Linked; her person record was never saved, so the name page shows first (J12) |
 
 "Today" is **local Manila today**; the REQ's dates (Nov 26–Dec 2, 2026) show the arithmetic.
@@ -115,7 +115,8 @@ The rule: "the title and message are locked once anyone has pressed 'Got it'". E
 |---|---|---|---|
 | Live, important, nobody pressed Got it (`seenHouseholdCount` 0) | **Allowed** | Allowed | L4 |
 | Live, important, at least one household pressed Got it | **Refused**: form locked with "Post a correction instead"; direct write refused | **Allowed** | L1, L3, L5 |
-| Live, important, a member's `ackAt` saved but the trigger hasn't counted yet | **Refused** (the REQ says "anyone pressed") | Allowed | L9 |
+| Live, important, a member's `ackAt` saved but the trigger hasn't counted yet | NG-1 | Allowed | L9 |
+| Live, important, banner ended, at least one household pressed Got it | **Refused** (still locked) | Allowed (within 90 days of posting) | L1, L3 |
 | Live, important, only a staff member with no household pressed it (not counted, E5) | NG-1 | Allowed | L8 |
 | Live, important, someone pressed it while the edit form was open | Refused on save; copy NG-2 | Allowed | L7 |
 | Live, not important | Allowed (REQ-016, TC-16) | Allowed | — |
@@ -189,7 +190,7 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 to NG
 
 - **Shared selection rule (REQ-016 r5)** (v1.1): the banner, the dashboard card and the pop-up now depend on a new rule (proposed: two queries split on `important`, ordered by `postedAt`, window "posted within 90 days", live listener). A change to it can drop an important announcement or show it as the banner. Re-run TC-16 F-block (F1, F2, F9) and C-block, TC-15's announcement card, and here C5, C7–C9, D7, D10, D11.
 - **Live results (decision 8 b)** (v1.1): the listener replaces "once per session". Re-run TC-16-H10 and TC-16-P2 (read count), and here D9, D12–D14. Watch for the pop-up re-opening on every listener update after "Got it" (B3, J14).
-- **Edit lock (decision 6 a)** (v1.1): a rules check on `seenHouseholdCount` lags the trigger by a second or two; L9 targets the gap. Re-run TC-16-G8 and TC-16-G9.
+- **Edit lock (decision 6 a)** (v1.1): a rules check on `seenHouseholdCount` lags the trigger by a second or two; L9 targets that window (whether an edit there is allowed is NG-1). Re-run TC-16-G8 and TC-16-G9.
 - **`reads/{uid}` rules are shared** by the banner dismissal (`dismissedAt`) and "Got it" (`ackAt`), and (v1.1) now check `memberOf` or a staff role. Re-run TC-16-F10, F11 with the new membership check; F7, F10, F12–F14 here.
 - **Landing after sign-in (REQ-001 / TC-01), privacy notice (REQ-005 / TC-05), invite redemption (REQ-004 / TC-04)**: the order is now fixed (v1.1). Re-run TC-05-P10 and TC-05's first-sign-in, material-change, name-page and deep-link cases, and TC-04-P16, each with an important announcement live.
 - **`linkStatus` and `active` (REQ-003, REQ-004)** feed a staff figure, now both filtered on `active` (v1.1). Re-run TC-03's deactivate/reactivate and TC-04's link and remove cases with E-block counts asserted (E4, E7, E16, E17).
@@ -287,9 +288,9 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 to NG
 
 #### TC-17-A10: Each pop-up shows the payment-account footer (v1.1)
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** U-JUAN with ANN-W unread; then with ANN-W and ANN-R unread. **Tags:** Cross-reference TC-16 (decision 7 footer) · NG-5 (once per item or once per pop-up)
-- **Expected:** "The HOA never changes its payment account by announcement. Pay only through Pay with QR." appears in the pop-up below the announcement text and can't be removed by staff content. With two items, it appears at least after the last item (how many times: NG-5).
-- **Don't assert:** the count of footers with several items.
+**Role:** U-JUAN with ANN-W unread; then with ANN-W and ANN-R unread. **Tags:** Cross-reference TC-16 (decision 7 footer) · NG-5 (confirm the reading for 11 items)
+- **Expected:** "The HOA never changes its payment account by announcement. Pay only through Pay with QR." ends each announcement in the pop-up (REQ-016 decision 7 scenario: every announcement "as the banner, the pop-up or in the list … ends with" it), so two items show it twice; it can't be removed by staff content.
+- **Don't assert:** the footer count with 11 items (C8), until NG-5 confirms.
 
 ## B. Once per person, on every device
 
@@ -787,7 +788,7 @@ All F cases assert the refusal explicitly.
 
 #### TC-17-J9: At a first sign-in with an invite code: privacy notice, then "You're joining", then the pop-up, then the dashboard (v1.1)
 **Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-FIRST, first sign-in, HH-A's unused invite code, ANN-W live. **Tags:** —
+**Role:** U-FIRST, first sign-in, HH-A's unused invite code, ANN-W live. **Tags:** Staging note: order-dependent with E4 (both touch HH-A); reseed or use a separate household
 - **Expected:** In this order, one at a time: "Privacy notice" → "You're joining Blk 2 Lot 7" → "Important announcement" → her dashboard. Privacy acknowledgement, membership and `ackAt` are all recorded.
 - **Don't assert:** timing between screens.
 
@@ -899,7 +900,7 @@ All F cases assert the refusal explicitly.
 
 ## L. Editing after "Got it" (REQ-016 decision 6 (a), approved)
 
-#### TC-17-L1: Staff can't change the title or message once a household pressed "Got it"
+#### TC-17-L1: Staff can't change the title or message once anyone (counted) pressed "Got it"
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
 **Role:** S-ADMIN and S-TREAS opening ANN-W to edit after U-JUAN pressed "Got it" (count ≥ 1). **Tags:** Cross-reference TC-16-G8 *(v1.1: decision 6 (a) approved; Blocked tag dropped)*
 - **Expected:** Title and message fields can't be changed; "Post a correction instead" shows; "Show banner until" can still be changed.
@@ -946,11 +947,11 @@ All F cases assert the refusal explicitly.
 - **Expected (under every reading):** No household is counted and no homeowner saw a different text. Whether the edit is allowed ("anyone pressed", REQ-017) or allowed only at count 0 ("at least one household", REQ-016): NG-1.
 - **Don't assert:** allowed or refused, until NG-1.
 
-#### TC-17-L9: An edit in the seconds between a homeowner's "Got it" and the count update is refused (v1.1)
+#### TC-17-L9: An edit in the seconds between a homeowner's "Got it" and the count update leaves the stored text and the staff screen in agreement (v1.1)
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-MARIA presses "Got it" on ANN-E (count 0); S-ADMIN's browser sends a message edit immediately after `ackAt` is saved, before the trigger has counted. **Tags:** Staging note: pause or delay the counting trigger in the emulator
-- **Expected:** The edit is refused (REQ-017: locked "once anyone has pressed 'Got it'"); the message U-MARIA acknowledged is the stored message.
-- **Don't assert:** how the rule knows (count or `reads` lookup).
+**Role:** U-MARIA presses "Got it" on ANN-E (count 0); S-ADMIN's browser sends a message edit immediately after `ackAt` is saved, before the trigger has counted. **Tags:** NG-1 (allowed or refused) · Staging note: pause or delay the counting trigger in the emulator
+- **Expected (under every reading):** What the staff screen reports matches what is stored: if the edit is saved, the stored message is the edit and the screen says so; if refused, the stored message is unchanged and nothing is reported as saved. Whether the edit is allowed in this window (REQ-016's rule checks `seenHouseholdCount > 0`) or refused (REQ-017's "once anyone has pressed"): NG-1.
+- **Don't assert:** allowed or refused, until NG-1; how the rule knows (count or `reads` lookup).
 
 ## X. Exploratory charters
 
@@ -982,7 +983,7 @@ All F cases assert the refusal explicitly.
 | Delete `reads` and `householdReads` 12 months after the banner ends | Data Protection Officer | No case in R1 (nothing deletes them) |
 | A "not yet seen" list for the office | Admin office | Out of scope; F4 proves `householdReads` stays hidden |
 | `householdReads`, trigger, `memberOf`, count queries, `reads` membership check not in SA-001 | Sol Arch | Tagged *Provisional — SA-001 follow-up*: E1, E2, E5, E6, E15, F4, F5, F10, F12, F13, F14 (11) |
-| New gaps NG-1 to NG-5 | BA | A10, D8, D12, K4, L7, L8 (only the named part waits) |
+| New gaps NG-1 to NG-5 | BA | A10, D8, D12, K4, L7, L8, L9 (only the named part waits) |
 
 ## v1.1 change log
 
@@ -993,7 +994,7 @@ Source moved from REQ-017 **r4** to **r7** (r5: answers to G-1 to G-9; r6: priva
 - Also retired: status-enumeration row "dismissed as a banner with ×" (G-1: never the banner), and the tags *Gap G-n*, *Blocked — decision 6*, *Blocked — 90-day limit*.
 
 **Changed: expected result now follows the answer (gap or blocked tag removed)** (10):
-- C5 (G-2: pops up past 10; P2 → P1) · D7 (G-1: never the banner; P2 → P1; retitled) · E7 (G-3: inactive in neither figure; P2 → P1; retitled) · E13 (G-4: failure copy; P3 → P2; retitled) · F1 (G-5: field readable, accepted) · F10 (G-6: refused; P2 → P1; retitled) · J1 (G-7: notice first; retitled) · J2 (G-8: shows there, stays there; P2 → P1; retitled) · J5 (G-8: any first page) · L1 (decision 6 (a): Blocked dropped; now asserts the form only, the direct write is L3).
+- C5 (G-2: pops up past 10; P2 → P1; **Writes** Yes → No, it only reads) · D7 (G-1: never the banner; P2 → P1; retitled) · E7 (G-3: inactive in neither figure; P2 → P1; retitled) · E13 (G-4: failure copy; P3 → P2; retitled) · F1 (G-5: field readable, accepted) · F10 (G-6: refused; P2 → P1; retitled) · J1 (G-7: notice first; retitled) · J2 (G-8: shows there, stays there; P2 → P1; retitled) · J5 (G-8: any first page) · L1 (decision 6 (a): Blocked dropped; now asserts the form only, the direct write is L3; **Writes** Yes → No; retitled neutrally "once anyone (counted) pressed").
 
 **Changed for another r5–r7 reason** (8):
 - A8: the "Important" list label is now specified (G-1). F7: only `ackAt` is written for an important announcement (G-1). D8: "query runs once per session" dropped under decision 8 (b); mid-session behaviour is NG-3. D9: the item now leaves the open pop-up within seconds (decision 8 b; P3 → P2). G4: refusal cause now defined (G-6, removed member). J7: order of record stated (G-7). K4: includes the decision 7 footer (NG-5). F5: tag only, *Provisional — SA-001 follow-up* added (it asserts `householdReads`).
@@ -1006,12 +1007,27 @@ Source moved from REQ-017 **r4** to **r7** (r5: answers to G-1 to G-9; r6: priva
 - F11 (only the aggregate in the member-readable document), F12 (guard refused), F13 (staff with no household allowed), F14 (removed member refused)
 - J9 (first sign-in order), J10 (never while the notice is pending), J11 ("I don't agree"), J12 (name page first), J13 (deep link through the notice), J14 (no re-check between pages)
 - K11 ("Try again" button), K12 ("Important" label not colour alone)
-- L3 (direct edit refused), L4 (editable at 0), L5 (banner date editable), L6 (no re-pop on extension), L7 (stale edit form, NG-2), L8 (staff-only ack, NG-1), L9 (ack-to-count window)
+- L3 (direct edit refused), L4 (editable at 0), L5 (banner date editable), L6 (no re-pop on extension), L7 (stale edit form, NG-2), L8 (staff-only ack, NG-1), L9 (ack-to-count window, NG-1)
 - X3 (blocking-screen order charter)
 
-**Fixtures added:** HH-X2, ANN-E, ANN-F01–F11, ANN-I01–I11, U-FIRST, U-LEA; HH-X1 restated as seeded only (REQ-004 decision 9 c).
+**Fixtures added:** HH-X2, ANN-E, ANN-F01–F11, ANN-I01–I11, U-FIRST ("ZZ Bea Bautista", named so it can't be mixed up with U-ANA), U-LEA; HH-X1 restated as seeded only (REQ-004 decision 9 c). **Order dependency:** E4 unlinks HH-A and J9 redeems into HH-A; run in a fixed order on fresh seeds, or give J9 its own household.
 
 **Provisional tags re-checked** against SA-001 r3 Final: none of the follow-ups has landed, so every v1 tag stays; F5 gains the tag, and F10, F12–F14 carry it for the `reads` membership check.
+
+## Peer review (v1.1)
+
+**Verdict: Pass with must-fix** (independent QA, 2026-11-29). All items applied in this file:
+
+| Item | Finding | Applied |
+|---|---|---|
+| MF-1 | L9 and enumeration 2 asserted a refusal in the ack-to-count window, but REQ-016 r6's rule is `seenHouseholdCount > 0` ("at least one household") | **Applied:** L9 tagged NG-1 and retitled; its expected result keeps only what holds under either reading (stored text and staff screen agree; nothing reported as saved when it wasn't); enumeration 2 cell now "NG-1"; NG-1 widened to the window and cites REQ-016's rule; L9 added to the open-items and coverage tables |
+| SF-1 | NG-5: REQ-016's decision 7 scenario already puts the footer on every announcement | **Applied:** A10 asserts once per announcement, citing that line; NG-5 narrowed to the 375 px / 600-character question and confirming 11 footers for C8 |
+| SF-2 | NG-2: name the likely answer | **Applied:** "Post a correction instead" named; NG-2 asks only for the refused-save message and whether the typed text is kept |
+| SF-3 | Enumeration 2 missed "banner ended" | **Applied:** row added (title and message stay locked when the count is ≥ 1) |
+| Nit 1 | Writes changes not logged | **Applied:** C5 and L1 Yes → No recorded above |
+| Nit 2 | L1 title | **Applied:** "once anyone (counted) pressed" |
+| Nit 3 | E4 / J9 share HH-A | **Applied:** order-dependency note on HH-A, J9 and in Fixtures |
+| Nit 4 | Two "Ana" fixtures | **Applied:** U-FIRST renamed "ZZ Bea Bautista" |
 
 ## Coverage summary
 
@@ -1027,9 +1043,9 @@ Source moved from REQ-017 **r4** to **r7** (r5: answers to G-1 to G-9; r6: priva
 | H | Staff not interrupted | 4 | 4 | 0 | 0 | 0 | 0 |
 | J | Flow and navigation | 14 | 5 | 6 | 4 | 0 | 0 |
 | K | Usability | 12 | 1 | 2 | 1 | 0 | 1 |
-| L | Editing after Got it (decision 6 a) | 8 | 2 | 7 | 1 | 1 | 2 |
+| L | Editing after Got it (decision 6 a) | 8 | 2 | 7 | 1 | 1 | 3 |
 | X | Exploratory | 3 | 0 | 1 | 0 | 0 | 0 |
-| **Total** | | **115** | **51** | **33** | **18** | **1** | **6** |
+| **Total** | | **115** | **51** | **33** | **18** | **1** | **7** |
 
 v1 had 83 cases (40 P1). v1.1: 83 − 1 retired + 33 new = **115 live cases** (116 ids), **51 P1** (40 from v1, of which 5 raised to P1: C5, D7, E7, F10, J2; plus 6 new: C7, D10, F12, J9, J10, L3). Every REQ-017 r7 scenario maps to at least one case. Every mandatory type is covered: negative (A4–A6, D-block, F-block, J10, J11, L3), boundary (C5, C7–C9, D2, D3, E7–E9, E16, L4, L8, L9, K4), usability (K-block, A7, A9), navigation (J-block, H2, D13).
 
@@ -1055,8 +1071,8 @@ Cases citing these assert only what holds under every reading.
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-1 | **"Anyone" or "a household"?** REQ-017 locks the text "once anyone has pressed 'Got it'"; REQ-016's decision 6 scenario says "at least one household has pressed". A staff member with no household may save `ackAt` (F13) but is never counted (E5). Does that lock the text? | L8; enumeration 2 |
-| NG-2 | **No copy for an edit refused because someone pressed "Got it" while the edit form was open.** REQ-016 has "This announcement was deleted, so your changes weren't saved." for deletes only; is the typed text kept? | L7 |
+| NG-1 | **"Anyone" or "a counted household"?** REQ-017 locks the text "once anyone has pressed 'Got it'"; REQ-016 r6's rule is "no title or message edit when important and `seenHouseholdCount > 0`", and its decision 6 scenario says "at least one household has pressed". The two differ in two cases: (1) a staff member with no household saves `ackAt` (F13) but is never counted (E5); (2) the second or two between a member's `ackAt` being saved and the trigger counting it, when an edit would pass the count rule although someone has already acknowledged the old text. Which reading is meant, for each? | L8, L9; enumeration 2 |
+| NG-2 | **Message when a save is refused because someone pressed "Got it" while the edit form was open.** The likely answer is REQ-016's edit-blocked copy "Post a correction instead". Please confirm the message shown when the save is refused, and whether the typed text is kept on screen | L7 |
 | NG-3 | **An important announcement posted while a homeowner has the portal open.** Results are now live (decision 8 b), but REQ-017 checks "on the first homeowner page of the session". Does it pop up mid-session (possibly over a half-filled Pay with QR form) or wait for the next open? REQ-016's toast "Homeowners see it the next time they open the portal" must stay true either way | D8; enumeration 1 |
 | NG-4 | **The open pop-up loses its last item to a deletion** (decision 8 b). It closes, but where does focus go and what does a screen reader hear (WCAG 2.4.3)? | D12 |
-| NG-5 | **The decision 7 footer in the pop-up:** once per item or once per pop-up (eleven footers in C8's case)? And does REQ-017's "fits 375 px for a message under 600 characters" count the footer? | A10, K4 |
+| NG-5 | **The decision 7 footer and the 375 px fit.** REQ-016's decision 7 scenario says every announcement, "as the banner, the pop-up or in the list … ends with" the footer, so this plan reads it as **once per announcement** (A10). Please confirm that reading holds for C8's case (11 footers in one pop-up), and say whether REQ-017's "'Got it' visible without scrolling for a message under 600 characters" at 375 px counts the footer | A10 (C8 reading), K4 |
