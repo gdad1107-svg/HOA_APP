@@ -278,6 +278,8 @@ const tcDocs = all.filter((d) => d.kind === 'TC').map((d) => {
     // the requirement revision the plan was written against: highest rN in its Source row
     // ("r5; r6 and r7 applied after approval" → 7)
     sourceRev: maxRev(sourceRow),
+    // judged on main's copy like the other gates: an update on a branch isn't in yet
+    sourceRevOnMain: mainText ? maxRev(field(mainText, 'Source(?: REQ or DEF)?')) : 0,
     approvedOnMain: mainText ? isApproved(field(mainText, 'Status')) : false,
     tbdOnMain: mainText ? tbdIn(mainText) : null,
     cases: (d.text.match(/^#{2,4}\s+TC-/gm) || []).length,
@@ -345,7 +347,8 @@ const requirements = reqDocs.map((d) => {
   // A plan written against an older revision may miss rules added since. Only a plan
   // that names its revision is checked (sourceRev 0 = unknown, not "behind").
   const reqRev = maxRev(field(d.text, 'Revision'));
-  const behind = tc.filter((t) => t.sourceRev > 0 && reqRev > t.sourceRev);
+  const planRev = (t) => (t.onMain ? t.sourceRevOnMain : t.sourceRev);
+  const behind = tc.filter((t) => planRev(t) > 0 && reqRev > planRev(t));
   const branchesFor = linkedBranches(d.id);
   const buildBranches = branchesFor.filter((b) => b.files.some(isCode));
   const merged = mergedCodeOnMain(d.id);
@@ -384,7 +387,8 @@ const requirements = reqDocs.map((d) => {
   const unapprovedDeps = deps.filter((x) => { const r = reqDocs.find((q) => q.id === x); return !r || !isApproved(field(r.text, 'Status')); });
   if (buildBranches.length && unapprovedDeps.length) flags.push(`Build depends on unapproved ${unapprovedDeps.join(', ')}`);
   if (approved && tc.length === 0) flags.push('Approved but QA has no test plan yet');
-  for (const t of behind) flags.push(`${t.id} written against r${t.sourceRev}, ${d.id} now r${reqRev}, QA to check`);
+  for (const t of behind) flags.push(`${t.id} written against r${planRev(t)}, ${d.id} now r${reqRev}, QA to check`
+    + (t.changedOn.length && t.sourceRev >= reqRev ? ` (update to r${t.sourceRev} on ${t.changedOn.join(', ')}, not merged)` : ''));
   if (approved && draftArch.length && !merged) flags.push(`Relies on architecture not yet approved: ${draftArch.join(', ')} (Dev builds only from an approved design)`);
   if (tc.length && !tcApproved && buildBranches.length) flags.push('Test-case document not yet approved by the owner');
 
