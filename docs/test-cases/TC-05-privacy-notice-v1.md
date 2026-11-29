@@ -11,7 +11,7 @@
 | Architecture | SA-001 r3 **Final** (approved 2026-11-28) §4.2 (`users`), §8.2 (privacy, RA 10173), §8.3 (App Check); LEARNINGS L-003 (prod confirmation), L-004. The collection and field names `config/privacy {currentSeq, lastMaterialSeq}`, `privacyNotices/{seq}`, `users/{uid}.privacyAck {seq, label, at}` come from **Sol Arch's REQ-005 review**, not yet folded into SA-001 (RELEASE-PLAN follow-ups). Cases that assert them are tagged **Provisional — design** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore) or `hoa-portal-staging` only. Never production.** Staging and emulator use placeholder notice text from the staging text file (the DPO's text does not exist yet). The one case about the publish script's production prompt (H6) uses an emulator project id ending in `-prod`; it never touches a real project. Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. Layers are left for QE (`TBD — QE`). Cases tagged Gap G-n wait for the BA's answer; their expected result must not be automated until then |
+| Status | **v1.1 in progress** (QA, branch claude/qa-s2-plans-v11-9a7427, 2026-11-29): aligning to the current REQ revision and GAP-ANSWERS-TC-05-11. Do not triage until v1.1 is approved. Previous: **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. Layers are left for QE (`TBD — QE`). Cases tagged Gap G-n wait for the BA's answer; their expected result must not be automated until then |
 
 **Tags used on cases**
 

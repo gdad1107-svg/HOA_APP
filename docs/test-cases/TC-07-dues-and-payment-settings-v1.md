@@ -11,7 +11,7 @@
 | Architecture | SA-001 r3 **Final** §3, §4.2 (`config/settings`, Storage `config/payment-qr.png`), §8.3. **REQ-007 departs from SA-001**: settings move to `config/payment`, written by callables; the QR path gains an upload id. These come from **Sol Arch's REQ-007 review**, not yet folded into SA-001; cases that assert them are tagged **Provisional — design** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Every QR image is a test image; staging's sample QR is marked "TEST, DO NOT PAY". No real HOA, bank or e-wallet QR code is used in any case. Both brands |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. Layers are left for QE (`TBD — QE`). Cases tagged Gap G-n wait for the BA's answer |
+| Status | **v1.1 in progress** (QA, branch claude/qa-s2-plans-v11-9a7427, 2026-11-29): aligning to the current REQ revision and GAP-ANSWERS-TC-05-11. Do not triage until v1.1 is approved. Previous: **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. Layers are left for QE (`TBD — QE`). Cases tagged Gap G-n wait for the BA's answer |
 
 **Tags used on cases**
 

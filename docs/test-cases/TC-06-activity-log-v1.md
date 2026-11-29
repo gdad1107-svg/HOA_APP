@@ -11,7 +11,7 @@
 | Architecture | SA-001 r3 **Final** §3 ("Audit log: function / trigger only"), §4.4 item 9, §8.2 (no personal data in free text), §8.3. The field list (`targetType`, `count`, `refLast4`, `requestRef`, homeowner `actorName` null), the helper path and the indexes come from **Sol Arch's REQ-006 review**, not yet folded into SA-001 (RELEASE-PLAN follow-ups). Cases that assert them are tagged **Provisional — design** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions) or `hoa-portal-staging` only. Never production.** Large logs (2,300 entries) are seeded with the admin SDK in the helper's shape; entries for codes whose functions ship in S3 or later are seeded the same way (tag **Seeded entry**). Both brands |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. Layers are left for QE (`TBD — QE`). Cases tagged Gap G-n wait for the BA's answer |
+| Status | **v1.1 in progress** (QA, branch claude/qa-s2-plans-v11-9a7427, 2026-11-29): aligning to the current REQ revision and GAP-ANSWERS-TC-05-11. Do not triage until v1.1 is approved. Previous: **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. Layers are left for QE (`TBD — QE`). Cases tagged Gap G-n wait for the BA's answer |
 
 **Tags used on cases**
 

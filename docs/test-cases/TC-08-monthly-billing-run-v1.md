@@ -11,7 +11,7 @@
 | Architecture | SA-001 r3 **Final** Flow 4 (`billingRun`, deterministic `bills/{period}_{hh}`), §3, §4.4 item 1 (totals kept by functions), §7 (700-household seed), §8.3 (observability), R-8, R-15 (time zone). The callables, lease and heartbeat, `billedThrough`, `config/billing`, opening-credit kind and notification ids come from **Sol Arch's REQ-008 review**, not yet folded into SA-001; cases that assert them are tagged **Provisional — design** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions with task queues and scheduler) or `hoa-portal-staging` only. Never production.** The production guard cases (L-block) use an emulator project id ending in `-prod`; they never touch a real project. All households are invented fixtures. Both brands |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. Layers are left for QE (`TBD — QE`). Cases tagged Gap G-n wait for the BA's answer; cases tagged Blocked wait for the named decision |
+| Status | **v1.1 in progress** (QA, branch claude/qa-s2-plans-v11-9a7427, 2026-11-29): aligning to the current REQ revision and GAP-ANSWERS-TC-05-11. Do not triage until v1.1 is approved. Previous: **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. Layers are left for QE (`TBD — QE`). Cases tagged Gap G-n wait for the BA's answer; cases tagged Blocked wait for the named decision |
 
 **Tags used on cases**
 
