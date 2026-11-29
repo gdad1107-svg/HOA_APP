@@ -11,7 +11,7 @@
 | Architecture | SA-001 r3 **Final** (§4.2 `households` totals, §4.4 item 1, §7, R-11, R-16). `openBills`, `config/features` and `memberOf/{uid}` come from the S3 reviews and are **not yet in SA-001**: cases asserting them are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite or `hoa-portal-staging` only. Never production.** "Today" for the overdue warning comes from the **phone's clock** (REQ-015 Out of scope), so the midnight cases set the browser clock (Playwright clock) rather than the server clock (Staging note). Both brands |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
+| Status | **v1.1 in progress** (QA, 2026-11-29): being updated to the current REQ revision and GAP-ANSWERS-TC-12-17. Until v1.1 lands, v1 below stands as approved. **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
 
 **Tags used on cases**
 

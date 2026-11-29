@@ -11,7 +11,7 @@
 | Architecture | SA-001 r3 **Final** (§3, §4.2, §4.3 Flow 1 points 2 and 4, §8.2, R-1, R-16). The S3 follow-ups named in REQ-013's Sol Arch review (`getReceiptUrl`, `issued.pdf` / `void.pdf`, `receiptPdfStatus` on the payment, `pdfStatus`, the sweep job, `rangeEnd`) are **not yet written into SA-001**: cases asserting them are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Signed URLs need the functions' service account to sign blobs (IAM `signBlob`): the 15-minute expiry cases run on staging (Staging note). Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
+| Status | **v1.1 in progress** (QA, 2026-11-29): being updated to the current REQ revision and GAP-ANSWERS-TC-12-17. Until v1.1 lands, v1 below stands as approved. **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
 
 **Tags used on cases**
 

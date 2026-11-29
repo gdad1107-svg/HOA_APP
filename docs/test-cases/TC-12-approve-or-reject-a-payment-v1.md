@@ -11,7 +11,7 @@
 | Architecture | SA-001 **Final** (r3) §3, §4.2, Flow 1, §4.4 item 2, §8.1, R-2, R-11, R-12, R-16; CODING-STANDARDS CS-5, CS-8, CS-9, CS-12; LEARNINGS L-002, L-004. REQ-012's Sol Arch review and REQ-010's split document are not yet in SA-001: cases naming those fields or orders are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Each project keeps its own `counters/or` (separate counters per project); receipt numbers below (OR-00092 …) are fixture values set by the developer script in the test project only. Screenshots are invented images |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
+| Status | **v1.1 in progress** (QA, 2026-11-29): being updated to the current REQ revision and GAP-ANSWERS-TC-12-17. Until v1.1 lands, v1 below stands as approved. **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
 
 **Tags used on cases**
 

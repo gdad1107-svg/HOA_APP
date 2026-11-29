@@ -11,7 +11,7 @@
 | Architecture | SA-001 r3 **Final** (§3 `voidReceipt`, §4.2, Flow 1 point 2, §4.4 item 12, R-1, R-11). S3 follow-ups from REQ-014's review not yet written into SA-001 (`voidPeriod`, `voidedByName`, the closed-period check, `void.pdf`, recalculation from scratch) are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Month-boundary cases need a controllable server clock (Staging note). Both brands |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
+| Status | **v1.1 in progress** (QA, 2026-11-29): being updated to the current REQ revision and GAP-ANSWERS-TC-12-17. Until v1.1 lands, v1 below stands as approved. **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
 
 **Tags used on cases**
 
