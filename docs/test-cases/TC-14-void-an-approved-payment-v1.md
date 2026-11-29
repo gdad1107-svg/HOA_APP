@@ -1,24 +1,28 @@
-# TC-14: Void an approved payment (v1)
+# TC-14: Void an approved payment (v1.1)
 
 | | |
 |---|---|
-| Enhancement / fix | Enhancement: new feature (treasurer voids an approved payment with a reason; balance recalculated; receipt kept, stamped and never reused; void counted in the month it is made) |
-| Source | [REQ-014 Void an approved payment](../requirements/REQ-014-void-an-approved-payment.md), **Approved** 2026-11-28 (r6), Option A. Decisions 7 (reinstating a mistaken void) and 8 (board notified of every void) are **open** |
-| Depends on / precedent | [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) (approval transaction, self-decision refusal, stale-screen messages, `paymentRefs`), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt files, `getReceiptUrl`, `pdfStatus`), [REQ-009](../requirements/REQ-009-statement-of-account.md) (oldest-first ledger, void not counted), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) (reference reservation messages), [REQ-011](../requirements/REQ-011-in-app-notifications.md) (one notification per linked person), [REQ-006](../requirements/REQ-006-activity-log.md) (`payment.voided`, reasons never in the log), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) (`openBills`, balance tile), [REQ-023](../requirements/REQ-023-collections-by-month.md) and [REQ-024](../requirements/REQ-024-fund-summary-and-close-month.md) (C1: minus line in the month of the void; R2 screens) |
+| Enhancement / fix | Enhancement: new feature (treasurer voids an approved payment with a reason; balance recalculated; receipt kept, stamped and never reused; void counted in the month it is made). **v1.1 adds** (REQ-014 r7 to r9): the household paid-total design (bills never written; balance and `openBills` recalculated), reason-length copy and counter, the "Payment voided" notification rows and routes including "made before you joined", the board notice of every void (decision 8), the developer reinstatement script (decision 7 (a)), the same-treasurer retry toast, the statement note's condition, void-file states and the treasurer's two files, the submitter note, voids on a deactivated household, the credit toast, and the activity-log rule (who and when, pointing to the payment, never the reason) |
+| Source | [REQ-014 Void an approved payment](../requirements/REQ-014-void-an-approved-payment.md), **r9**. r6 was **approved** by the owner on 2026-11-28 ("Approve all as shown"), Option A. r7 answers TC-14 gaps G-1 to G-12 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md)); r8 aligns the activity log to REQ-006; r9 records owner decisions **7 (a)** (`reinstatePayment` developer script) and **8 (yes)** (board notified of every void), approved 2026-11-28 ("Approve all") |
+| Version | **v1.1** (file name unchanged) |
+| Depends on / precedent | [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) r8 (approval transaction, self-decision refusal, stale-screen messages, read-only review of a voided payment, `paymentRefs` freed only on rejection), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) r7 (issued and void files, `getReceiptUrl`, `receiptPdfStatus` / `voidPdfStatus`, "Preparing receipt…", treasurer's two buttons, no "Receipt ready" for the void file), [REQ-009](../requirements/REQ-009-statement-of-account.md) **r3+** (all bills plus one stored paid total, no per-bill paid amounts; the receipts note only once a lot has a void; "Made before you joined" rows), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) (reference reservation messages), [REQ-011](../requirements/REQ-011-in-app-notifications.md) r5 (catalogue rows "Payment voided", "made before you joined", board), [REQ-006](../requirements/REQ-006-activity-log.md) (`payment.voided` sentence "{actor} voided {OR no.} ({amount}, {lot})", reasons never in the log), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) r5 (`openBills`, balance tile, shared row "Void: {reason}"), [REQ-003](../requirements/REQ-003-household-directory.md) r6 (a household can only be deactivated once nobody is linked), [REQ-023](../requirements/REQ-023-collections-by-month.md) and [REQ-024](../requirements/REQ-024-fund-summary-and-close-month.md) (C1: minus line in the month of the void; R2 screens, both still Draft) |
+| Sibling test documents | [TC-06](TC-06-activity-log-v1.md) (TC-06-A22, TC-06-H5: the void sentence and no reason), [TC-09](TC-09-statement-of-account-v1.md) (TC-09-B4, E2, F2), [TC-11](TC-11-in-app-notifications-v1.md) (TC-11-C10: catalogue delivery), [TC-12](TC-12-approve-or-reject-a-payment-v1.md) (TC-12-E5, F9, F12), [TC-13](TC-13-official-receipt-pdf-v1.md) (void-file states), [TC-15](TC-15-homeowner-dashboard-v1.md) (TC-15-D5, L3). Where a sibling owns a behaviour, the case here says "cross-reference" and checks only the void side |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open: the dialog must fit 375 px, TC-14-M3). No defect is open in this area (no code yet) |
-| App version | **Anticipated.** No application code exists; the mock-up has no void. Approved UX: screens 14A–14C of [req-012-017-mockup.html](../mockups/req-012-017-mockup.html). **14A–14C still show the pre-C1 wording** (REQ-014 Sol Arch change 9, not applied): where they disagree with REQ-014 r6, REQ-014 wins |
-| Source files / functions touched (anticipated) | `voidReceipt` callable; `shared/domain/ledger.js` (full recalculation); receipt PDF trigger (void branch, `void.pdf`); `getReceiptUrl` (void version for homeowners); Firestore rules for `payments`, `receipts`, `households`, `bills`, `monthlyTotals`, `paymentRefs`, `notifications`, `auditLog`; treasurer payment detail and void dialog; Dues & Payments payment row; dashboard balance tile |
-| Architecture | SA-001 r3 **Final** (§3 `voidReceipt`, §4.2, Flow 1 point 2, §4.4 item 12, R-1, R-11). S3 follow-ups from REQ-014's review not yet written into SA-001 (`voidPeriod`, `voidedByName`, the closed-period check, `void.pdf`, recalculation from scratch) are tagged **Provisional — SA-001 follow-up** |
-| Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Month-boundary cases need a controllable server clock (Staging note). Both brands |
-| Author / date | QA, 2026-11-28 |
-| Status | **v1.1 in progress** (QA, 2026-11-29): being updated to the current REQ revision and GAP-ANSWERS-TC-12-17. Until v1.1 lands, v1 below stands as approved. **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
+| App version | **Anticipated.** No application code exists; the mock-up has no void. Approved UX: screens 14A–14C of [req-012-017-mockup.html](../mockups/req-012-017-mockup.html). **14A–14C still show the pre-C1 wording** (REQ-014 Sol Arch change 9, not applied) and none of the r7 copy: where they disagree with REQ-014 r9, REQ-014 wins |
+| Source files / functions touched (anticipated) | `voidReceipt` callable; `shared/domain/ledger.js` (recalculates `balanceCentavos` and `openBills` from all bills and the new `paidCentavos`; bills are read, never written); receipt PDF trigger (void branch, `void.pdf`, `voidPdfStatus`); `getReceiptUrl` (void version only for homeowners; refuses while preparing or failed); **`reinstatePayment` developer script** (v1.1); REQ-011 notify helper (member, "made before you joined" and board rows); Firestore rules for `payments`, `receipts`, `households`, `bills`, `monthlyTotals`, `paymentRefs`, `notifications`, `auditLog`; treasurer payment detail, void dialog and the two file buttons; Dues & Payments payment row and statement note; dashboard balance tile and recent payments; board Activity log route |
+| Architecture | SA-001 r3 **Final** (§3 `voidReceipt`, §4.2 `receipts.voided`, `voidReason`, `households.paidCentavos` and `balanceCentavos`, Flow 1 point 2, §4.4 item 12, R-1, R-11). Re-checked 2026-11-29: SA-001 still does **not** carry `voidPeriod`, `voidedByName`, the closed-period check (nor the closed flag's field name), `void.pdf` / `voidPdfStatus` / `receiptPdfStatus` reset, `openBills`, `reinstatePayment` / `reinstatedFrom`, or the board notice. Cases asserting those keep **Provisional — SA-001 follow-up** |
+| Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Month-boundary cases need a controllable server clock (Staging note). The reinstatement script runs only against the emulator or staging. Both brands |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
+| Status | **Draft v1.1, for owner approval** (QA, 2026-11-29). History: v1 (against REQ-014 r6) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
 
-- **Provisional — SA-001 follow-up**: asserts a design detail from REQ-014's Sol Arch review not yet in SA-001.
-- **Blocked — decision 7** / **Blocked — decision 8**: owner decisions added after approval, still open. **Blocked — D5**: the accountant's answer on "stamp VOID, keep the number". **Blocked — R2**: needs a screen from story 23 or 24.
-- **Gap G-n**: expected result depends on a requirement gap (listed at the end).
-- **Staging note**: controllable server clock, admin SDK reads, two sessions at once, seeded closed month.
+- **Provisional — SA-001 follow-up**: asserts a design detail from REQ-014's Sol Arch review not yet in SA-001 (re-checked in v1.1, see Architecture row).
+- **Blocked — D5**: the accountant's answer on "stamp VOID, keep the number" (go-live only, not the build). **Blocked — R2**: needs a screen from story 23 or 24. (v1's *Blocked — decision 7* and *Blocked — decision 8* are retired: both decisions are approved.)
+- **NG-n** (v1.1): one named part of the expected result depends on a new gap for the BA (listed at the end); everything else in the case is runnable. (v1's *Gap G-n* tags are all resolved, see the change log.)
+- **(v1.1: …)** in the Tags line: the case is new in v1.1, or its expected result changed in v1.1, with the source (r7 G-n, r8, r9 decision).
+- **Retired in v1.1**: kept for the record with the reason; the id is never reused.
+- **Staging note**: controllable server clock, admin SDK reads, two sessions at once, seeded closed month, script run.
 
 ---
 
@@ -26,76 +30,95 @@
 
 | Role | In this feature |
 |---|---|
-| **Treasurer** (`treasurer`) | The only role that voids, and not their own household's payment (decision 4). Sees the conflict, failure and own-household messages. Downloads either receipt file |
-| **Second treasurer** | Voids the first treasurer's household payments; the "two treasurers at once" partner |
-| **Homeowner, member of the household** | Reads "Void" and the reason on payment history; gets the bell notification; downloads the stamped receipt; sees the balance go back up |
-| **New owner after a sale** | Sees pre-link voided payments as date, amount, status only (reason: Gap G-8) |
-| **Admin office staff**, **board**, **guard** | Can't void. Board: in-app notice of every void only if decision 8 is accepted |
-| **Developer** | Reinstates a mistaken void with `reinstatePayment`, only if decision 7 (a) is accepted |
+| **Treasurer** (`treasurer`) | The only role that voids, and not a payment of their own household (decision 4) or one they submitted (G-9). Sees the success, credit, conflict, failure, own-household and submitter messages. Downloads "Receipt PDF (void copy)" or "Original as issued". Sees "Reinstated from {OR no.}" on a reinstated payment and approves it normally |
+| **Second treasurer** | Voids the first treasurer's household payments; the "two treasurers at once" partner; sees the conflict naming the voider |
+| **Homeowner, linked when the payment was submitted** (or its submitter) | Reads "Void: {reason}" on payment history and the dashboard; gets "Payment voided: {amount}, {OR no.}. Reason: {reason}."; downloads the stamped receipt once ready; sees the balance go back up and the statement note |
+| **Homeowner linked after the payment was submitted** (v1.1) | Gets "A payment of {amount} made before you joined was voided. Your balance is updated."; sees "Void · Made before you joined" with no reason and no receipt number; no receipt download |
+| **Board** (`board`) (v1.1) | Can't void. Gets "Payment voided by {name}: {amount}, {OR no.}, {lot}." for **every** void (decision 8), which opens the Activity log filtered to Payments. Reads the activity log entry |
+| **Admin office staff**, **guard** | Can't void; no board notice |
+| **Developer** (v1.1) | Runs `reinstatePayment` on the board's written request (decision 7 (a)): a new pending payment linked by `reinstatedFrom` |
 
 ### Test fixtures (invented; QE maps them to `.env`)
 
 | Fixture | Lot | Members | Starting state |
 |---|---|---|---|
-| **HH-A** "ZZ Test Household A" | Blk 2 Lot 7 | U-ANA, U-CARLO (both linked) | R-93: ₱1,800.00 approved Manila today, reference "9000000000093"; balance ₱0.00 |
+| **HH-A** "ZZ Test Household A" | Blk 2 Lot 7 | U-ANA, U-CARLO (both linked before R-93 was submitted) | R-93: ₱1,800.00 approved Manila today, reference "9000000000093", submitted Manila today − 1 by U-CARLO; balance ₱0.00 |
 | **HH-A2** (variant of HH-A) | Blk 2 Lot 7 | as HH-A | R-93 and a later R-94 (₱1,800.00), each covering one month |
 | **HH-B** "ZZ Test Household B" | Blk 4 Lot 12 | U-JUAN | Paid ₱2,000.00 against ₱1,800.00 (₱200.00 credit), then a ₱1,800.00 bill: ₱1,600.00 due |
 | **HH-C** "ZZ Test Household C" | Blk 6 Lot 4 | U-ROBERTO | Partial ₱1,000.00 approved against October |
 | **HH-K** "ZZ Test Household K" | Blk 8 Lot 8 | U-KAREN | Large credit: ₱5,000.00 overpaid; one ₱1,800.00 receipt to void |
-| **HH-T** "ZZ Test Household T" | Blk 9 Lot 3 | S-TREAS-HO | Treasurer's own household, one approved payment |
-| **HH-M** "ZZ Test Household M" | Blk 5 Lot 1 | U-MARIA | Untouched; checks that other households don't change |
+| **HH-K0** (v1.1) "ZZ Test Household K0" | Blk 8 Lot 9 | U-KAREN-2 | Credit of exactly ₱1,800.00; the ₱1,800.00 receipt R-98 to void (result ₱0.00) |
+| **HH-P** (v1.1) "ZZ Test Household P" | Blk 7 Lot 1 | U-PEDRO | No bills yet; paid ₱1,800.00 ahead (R-97), so ₱1,800.00 credit |
+| **HH-J** (v1.1) "ZZ Test Household J" | Blk 7 Lot 2 | U-JOY | Opening credit ₱500.00 (REQ-008), one bill corrected by −₱200.00 (REQ-046), two approved payments |
+| **HH-D** (v1.1) "ZZ Test Household D" | Blk 3 Lot 5 | nobody (removed before deactivation, REQ-003 r6) | R-96 ₱1,800.00 approved, then household deactivated |
+| **HH-R** (v1.1) "ZZ Test Household R" | Blk 5 Lot 3 | U-RITA | One rejected payment, never a void |
+| **HH-S** (v1.1) "ZZ Test Household S" | Blk 4 Lot 1 | U-SARA | R-99 submitted by S-TREAS-2 while a member, approved by S-TREAS; S-TREAS-2 since removed from HH-S |
+| **HH-T** "ZZ Test Household T" | Blk 9 Lot 3 | S-TREAS-HO | Treasurer's own household, one approved payment (submitted by S-TREAS-HO) |
+| **HH-M** "ZZ Test Household M" | Blk 5 Lot 1 | U-MARIA | Untouched, never voided; checks that other households don't change |
 
 | Account | Who |
 |---|---|
 | S-TREAS | ZZ Liza Santos, treasurer, no household |
-| S-TREAS-2 | ZZ Mark Treasurer, treasurer, no household |
+| S-TREAS-2 | ZZ Mark Treasurer, treasurer, no household now (formerly HH-S) |
 | S-TREAS-HO | Treasurer and member of HH-T |
 | S-ADMIN, S-BOARD, S-BOARD-2, S-GUARD | ZZ Paolo Admin, ZZ Rosa Board, ZZ Second Board, guard |
-| U-BEN | New owner of HH-A, linked after the sale |
+| S-BOARD-X (v1.1) | ZZ Former Board, board role removed before the void |
+| U-BEN | ZZ Ben Cruz, linked to HH-A **after** R-93 was submitted (the REQ's "joined after" member; also stands in for a new owner after a sale) |
+| DEV | The developer running `reinstatePayment` (staging service account) |
 
 Reasons are invented ("ZZ Duplicate of R-90"). Receipt numbers below are written R-93, R-94 for the fixture's numbers; the real prefix comes from the series fixture. "Today" is built from **local Manila today**; dates in the REQ (Nov 28, Dec 3, 2026) show the arithmetic.
 
 ### Round-trip register
 
-Treasurer voids → household, statement, receipt files, totals and log change. One row per field or status value.
+Treasurer voids → household, board, statement, receipt files, totals and log change; developer reinstates → treasurer approves. One row per field or status value. **(v1.1)** marks a row added or changed for r7–r9.
 
 | # | Field / status | Written where, by whom | Read back where, by whom | Cases |
 |---|---|---|---|---|
-| 1 | `payments.status = voided` | `voidReceipt`, treasurer pressing "Void payment" | Treasurer payment detail "Void"; household payment history "Void" (Dues & Payments, dashboard recent payments) | A1, A2, P2 |
-| 2 | `voidReason` | `voidReceipt` from the dialog | Household history "Void: {reason}"; the notification; the PDF stamp; treasurer detail. **Never** in `auditLog` | A2, A6, E1, A8 |
-| 3 | `voidedBy`, `voidedByName`, `voidedAt` | `voidReceipt` | `voidedByName`: the second treasurer's conflict message. `voidedAt`: PDF stamp date, "Voided {date}" marker (REQ-023, R2). `voidedBy`: audit entry actor | H2, E8, A8 |
+| 1 | `payments.status = voided` | `voidReceipt`, treasurer pressing "Void payment" | Treasurer payment detail "Void"; REQ-012 read-only review "Void · {OR no.} · by {name} on {date}: {reason}" (v1.1); household payment history and dashboard recent payments | A1, A2, P2, P6 |
+| 2 | `voidReason` (v1.1: trimmed, 5–200) | `voidReceipt` from the dialog | Household history and dashboard "Void: {reason}" (**except** "Made before you joined" rows: "Void" only); member notification; PDF stamp; treasurer detail. **Never** in `auditLog` or the board notice | A2, A6, A13, A18, E1, E10, C18 |
+| 3 | `voidedBy`, `voidedByName`, `voidedAt` | `voidReceipt` | `voidedByName`: the second treasurer's conflict message and the board notice "{name}" (v1.1). `voidedAt`: PDF stamp date, "Voided {date}" marker (REQ-023, R2). `voidedBy`: audit entry actor | H2, A12, E8, A8 |
 | 4 | `receipts.voided`, `voidReason`, `voidedAt`, `voidedBy`; number and snapshot unchanged | `voidReceipt` | Receipt PDF trigger (void branch); staff | A9, E2 |
-| 5 | `receipts.voidPeriod` (`YYYY-MM`, Manila) | `voidReceipt` | REQ-023 collections (R2); proven at data level in R1 | G1, G2 |
-| 6 | Storage `void.pdf` (beside the kept `issued.pdf`) | Receipt PDF trigger | Homeowner via `getReceiptUrl` (void version); treasurer either | E1–E7 |
-| 7 | Bills' paid amounts (recalculated) | `voidReceipt` via `ledger.js` | Statement periods (REQ-009), oldest-first. **Conflict:** REQ-009 r3 says per-bill paid amounts are not stored (Gap G-1) | F2, F9 |
-| 8 | `households.balanceCentavos`, `paidCentavos`, `openBills` | `voidReceipt` | Statement balance, dashboard tile and overdue warning, toast | A3, A4, F8, P1 |
-| 9 | `households.pendingCentavos` (must **not** change) | — | Dashboard "awaiting approval" | A11 |
-| 10 | `monthlyTotals/{voidPeriod}.duesCentavos` (−amount) | `voidReceipt` | REQ-023/024 (R2); proven at data level in R1 | G1, G3 |
-| 11 | `paymentRefs/{ref}` (kept) | — (never deleted by a void) | `submitPayment`: "This reference number was already submitted on {date}…" | K1, K2 |
-| 12 | Notification, one per linked member | `voidReceipt` | Each member's bell "Payment voided: {amount}, {OR no.}. Reason: {reason}." | A6, A7 |
-| 13 | Board notification (decision 8) | `voidReceipt`, only if accepted | Each board member's bell | A12 |
-| 14 | `auditLog` `payment.voided` (ids only) | `voidReceipt` | Board, treasurer: activity log (REQ-006) "{staff} voided OR-nnnnn" | A8 |
-| 15 | `payments.reinstatedFrom` (decision 7 (a)) | `reinstatePayment` developer script | Treasurer: Approvals shows the new pending payment | N1–N3 |
+| 5 | `receipts.voidPeriod` (`YYYY-MM`, Manila) | `voidReceipt` | REQ-023 collections (R2); proven at data level in R1 | G1, G2, H9 |
+| 6 | Storage `void.pdf` (beside the kept `issued.pdf`) | Receipt PDF trigger | Homeowner (linked at submission) via `getReceiptUrl`; treasurer "Receipt PDF (void copy)" and "Original as issued" (v1.1, G-7) | E1–E5, E7 |
+| 7 | ~~Bills' paid amounts (recalculated)~~ — **Retired in v1.1** | — | **Retired:** REQ-014 r7 (G-1) and REQ-009 r3: bills carry no paid amount and are never written by a void. Replaced by rows 7a and 8 | — |
+| 7a | **Bills: read only, never written** (v1.1) | Nobody (the void reads them) | Each bill's paid amount is derived by `ledger.js` from bills and `paidCentavos` on the statement (REQ-009), oldest first. Proven by F12 (no write) and F2 (oldest-first) | F2, F12 |
+| 8 | `households.paidCentavos` (down by the amount), `balanceCentavos`, `openBills` (recalculated) (v1.1) | `voidReceipt` via `ledger.js` | Statement balance and periods, dashboard tile and overdue warning, success or credit toast | A3, A4, F6, F8, F11, F13, P1 |
+| 9 | `households.pendingCentavos` (must **not** change) | — | Dashboard "awaiting approval" | A11, H13 |
+| 10 | `monthlyTotals/{voidPeriod}.duesCentavos` (−amount) | `voidReceipt` | REQ-023/024 (R2); proven at data level in R1 | G1, G3, G4 |
+| 11 | `paymentRefs/{ref}` (kept) | — (never deleted by a void) | `submitPayment`: "This reference number was already submitted on {date}…" | K1, K2, K4 |
+| 12 | Notification "Payment voided", one per person linked when the payment was submitted (or its submitter), id `payvoid_{paymentId}_{uid}` (v1.1) | `voidReceipt` | That person's bell "Payment voided: {amount}, {OR no.}. Reason: {reason}."; opens Dues & Payments | A6, A7, P4 |
+| 12a | Notification "Payment voided (joined after it was made)" (v1.1) | `voidReceipt` | Each person linked after the submission: "A payment of {amount} made before you joined was voided. Your balance is updated."; opens Dues & Payments | A13 |
+| 13 | Board notification, one per board member (v1.1: unconditional, decision 8) | `voidReceipt` | Each board member's bell "Payment voided by {name}: {amount}, {OR no.}, {lot}."; opens Activity log, type Payments | A12, A14, A15, A16 |
+| 14 | `auditLog` `payment.voided` (ids; who and when; points to the payment) (v1.1, r8) | `voidReceipt` | Board, treasurer: activity log "{actor} voided {OR no.} ({amount}, {lot})" (REQ-006, TC-06-A22) | A8, A18 |
+| 15 | `payments.receiptPdfStatus` back to `preparing`; `receipts.voidPdfStatus` (v1.1) | `voidReceipt` (reset), PDF trigger (ready / failed) | Homeowner row: disabled "Preparing receipt…", then "Receipt PDF"; failure message | E6, E11, E12, E13, E14 |
+| 16 | Statement note "Receipts show how a payment was applied on the day it was issued." (derived: lot has ≥ 1 voided payment) (v1.1) | Nobody (derived) | Every member's statement on Dues & Payments; staff statement | F4, F17, F18 |
+| 17 | `payments.reinstatedFrom` on a new **pending** payment (v1.1: unconditional, decision 7 (a)) | `reinstatePayment` developer script | Treasurer: Approvals and review show "Reinstated from {OR no.}". Household: NG-4 | N1, N4 |
+| 18 | Reinstated payment's own receipt (new number) (v1.1) | `decidePayment` on approval | Treasurer and household like any receipt; the voided number stays void | N2, N6 |
 
-No read-back cell is empty.
+No read-back cell is empty. Row 17's household side is NG-4 (not "deliberately not shown" until the BA says so).
 
 ### Status enumeration: "Only approved payments can be voided"
 
-One row per status a payment can hold; columns are what the treasurer sees and what the server does.
+One row per status a payment can hold; columns are what the treasurer sees and what the server does. **(v1.1)** marks rows changed or added.
 
 | Prior status | "Void" shown? | Server on `voidReceipt` | Cases |
 |---|---|---|---|
 | **pending** | No | Refused, nothing changes | D1 |
+| **pending**, reinstated (`reinstatedFrom` set) (v1.1) | No (it's pending) | Refused as pending | N1, D1 |
 | **rejected** | No | Refused, nothing changes | D2 |
 | **approved** (another household) | **Yes** | Voids | A1 |
-| **approved**, caller's own household | No; note "This is your own household's payment. Another treasurer must void it." | Refused | J5, J6 |
-| **approved**, caller is the submitter | No (Gap G-9: which note) | Refused | J7 |
-| **approved**, household deactivated | Gap G-10 | Gap G-10 | D5 |
-| **approved**, receipt PDF still preparing or failed | Yes | Voids; void file made from the snapshot | E9 |
+| **approved**, caller's own household | No; "This is your own household's payment. Another treasurer must void it." | Refused | J5, J6 |
+| **approved**, caller is the submitter, no longer a member (v1.1) | No; "You submitted this payment. Another treasurer must void it." | Refused | J11, J7 |
+| **approved**, caller is the submitter **and** still a member (v1.1) | No; which note is NG-7 | Refused | J10 |
+| **approved**, household deactivated (v1.1, G-10) | Yes | Voids as usual | D5, D6 |
+| **approved**, receipt PDF still preparing or failed | Yes | Voids; void file made from the snapshot | E9, E14 |
+| **approved**, receipt dated in a closed month (v1.1) | Yes | Voids; closed month unchanged | G4 |
+| **approved**, the void's own period closes before commit (v1.1) | Yes | Refused "Couldn't void. Try again."; retry lands in the new month | G5, G7 |
+| **approved**, a reinstated payment after its approval (v1.1) | Yes | Voids like any approved payment | N10 |
 | **voided**, by someone else, screen stale | Stale screen still shows Void | Refused: "{OR no.} was already voided by {name}. Nothing was changed." | H2, H7 |
-| **voided**, same treasurer retrying | n/a | "Already voided", writes nothing (copy: Gap G-4) | H3 |
-| **voided** (fresh screen) | No | Refused | D3 |
-| **reinstated** (new pending linked by `reinstatedFrom`) | No (it's pending) | Refused as pending | N1 |
+| **voided**, same treasurer retrying (v1.1, G-4) | n/a (or stale tab) | Returns the original result, writes nothing; screen shows the success toast | H3, H8, H9, H10 |
+| **voided** (fresh screen) | No | Refused (conflict for another treasurer) | D3 |
+| **voided**, then reinstated (v1.1) | No | Stays voided, number kept | N5 |
 
 ---
 
@@ -103,78 +126,94 @@ One row per status a payment can hold; columns are what the treasurer sees and w
 
 ### 1. Smoke
 
-Adds a control on an existing treasurer screen. **Smoke additions for QE:**
+Adds a control on an existing treasurer screen, and (v1.1) a board-visible entry point. **Smoke additions for QE:**
 
-1. The treasurer opens an approved fixture payment's detail and sees **"Void"**; pressing it opens the dialog with the reason box and "Void payment" disabled (no page error). Cancel closes it.
-2. A homeowner's Dues & Payments shows a fixture **voided** payment with the pill "Void" and its reason.
+1. The treasurer opens an approved fixture payment's detail and sees **"Void"**; pressing it opens the dialog with the reason box, the counter "0/200" and "Void payment" disabled (no page error). Cancel closes it.
+2. A homeowner's Dues & Payments shows a fixture **voided** payment as "Void: {reason}".
+3. **(v1.1)** A board member's bell shows a fixture "Payment voided by …" notice; tapping it opens the Activity log filtered to Payments (no no-access page).
+4. **(v1.1)** On a voided fixture payment the treasurer sees both "Receipt PDF (void copy)" and "Original as issued".
 
 ### 2. Acceptance
 
-| REQ-014 scenario | Cases |
+| REQ-014 r9 scenario | Cases |
 |---|---|
-| Void a payment approved by mistake | A1–A8, A5 |
-| Board members are told of every void (decision 8) | A12 (Blocked — decision 8) |
+| Void a payment approved by mistake | A1–A8, A18 |
+| A member who joined after the payment is told without the details (G-3, G-8) | A13, E10, E16 |
+| The void leaves a credit (G-11) | F6, F19 |
+| Board members are told of every void (decision 8) | A12, A14, A15 |
 | The number is never reused | B1, B2 |
-| A voided receipt is marked | E1, E2, E3 |
+| A mistaken void is reinstated by the developer (decision 7 (a)) | N1, N2, N4, N5 |
+| A voided receipt is marked | E1, E2, E3, E4 |
+| While the stamped file is being made (G-6) | E6, E7, E12 |
 | Voiding needs a reason | C2, C3 |
+| The reason must be 5 to 200 characters (G-2) | C4, C5, C6, C7, C14, C16 |
 | The dialog says what will happen | C1, C9 |
 | Pressing twice voids once | H1 |
+| A dropped connection does not void twice (G-4) | H3, H10 |
 | Two treasurers void the same receipt | H2 |
 | Only approved payments can be voided | D1, D2, D3 |
 | The reference number stays used | K1, K2 |
 | A void with a later payment already on the account | F1–F4 |
+| The statement note shows only once the lot has a void (G-5) | F17 |
 | Voiding an overpayment whose credit was already used | F5 |
 | The treasurer role is removed while the receipt is open | H6 |
 | A void at the month boundary | G5 |
 | Admin office staff and board members can't void | J1, J2 |
 | The treasurer can't void their own household's payment | J5, J6 |
+| The treasurer can't void a payment they submitted (G-9) | J11, J7 |
+| A payment from a deactivated household can be voided (G-10) | D5 |
 | A void counts in the month it is made | G1, G2 |
 | Voiding a receipt from a closed month | G4 |
 | The save fails | L1, L2 |
 
+Every r9 scenario maps to at least one case. Data-changes rules without a scenario are covered too: bills never written (F12), `paidCentavos` (F11), `openBills` (F13), `receiptPdfStatus` reset (E13), notification ids (H10), audit without reason (A18).
+
 ### 3. Regression
 
-- **Ledger (`shared/domain/ledger.js`).** A void recalculates every bill of the household from scratch. Any change to the shared rule moves REQ-009's statement, REQ-012's allocation, REQ-015's overdue warning and REQ-018's delinquency (R2). Re-run TC-09 (statement periods, credit, "void payments are not counted"), TC-12 (partial and multi-month allocation) and TC-15's overdue cases after the void lands. **Top risk:** the per-bill paid amounts REQ-014 rewrites are said by REQ-009 r3 not to exist (G-1); whichever is built, the statement and the stored balance must agree after a void (F9).
-- **Receipt files and `getReceiptUrl` (TC-13).** A void adds the second file and switches what homeowners get. Re-run TC-13's D-block (file states) and F-block (access) with a voided receipt in the fixture.
-- **Gap-free numbering (TC-12, TC-13-H2).** A void must not touch `counters/or`.
-- **Reference reservation (TC-10, TC-12).** A rejection deletes `paymentRefs`; a void must not. Re-run TC-12's "rejected reference can be submitted again" to prove the two paths stay distinct.
-- **Notifications (TC-11)**: per-member fan-out; removed members get none (REQ-011 decision 3).
-- **Monthly totals and C1** feed R2's collections and month close: data-level cases in R1; REQ-023/024 test plans will reuse G-block fixtures.
-- **Treasurer-who-is-a-homeowner switch (TC-02)**: the own-household rule now exists on two actions.
+- **Ledger (`shared/domain/ledger.js`) and `openBills`.** A void lowers `paidCentavos` and recalculates `balanceCentavos` and `openBills` from **all** bills. The same helper and fields are written by `decidePayment` (REQ-012), the billing run (REQ-008) and bill corrections (REQ-046), and read by REQ-009's statement, REQ-015's tile and overdue warning and REQ-018 (R2). Re-run TC-09 (B4, E2, F2; credit; opening credit), TC-12 (partial and multi-month approval, F12 void-and-approve), TC-15 (D5, L3 overdue) and TC-08's `openBills` cases after the void lands. **Top risk (v1.1):** two writers recalculating `openBills` and the balance on the same household at once (void + billing run, void + approval, two voids) or a retry that lands after midnight; any of them leaving the stored figures out of step with a fresh recalculation, or moving a total twice (H9–H12, F13, P5).
+- **Receipt files and `getReceiptUrl` (TC-13).** A void adds the second file, resets `receiptPdfStatus` and switches what homeowners get. Re-run TC-13's file-state and access blocks with a voided receipt in the fixture, including the late issued render (E14) and "Receipt ready" not sent for the void file (E15).
+- **Gap-free numbering (TC-12, TC-13-H2).** A void must not touch `counters/or`; a reinstated payment takes a new number (N2).
+- **Reference reservation (TC-10, TC-12-E5).** A rejection deletes `paymentRefs`; a void must not; a reinstatement reuses the reference as an exception (NG-1). Re-run TC-12's "rejected reference can be submitted again" to prove the paths stay distinct.
+- **Notifications (TC-11-C10)**: per-person fan-out with the "made before you joined" split (REQ-011 r5), the new board row, deterministic ids; removed members and removed board members get none.
+- **Activity log (TC-06-A22, H5)**: the void sentence and no reason.
+- **Monthly totals and C1** feed R2's collections and month close: data-level cases in R1 (G-block); REQ-023/024 test plans will reuse G-block fixtures.
+- **REQ-012 stale screens (TC-12-F9)**: "This payment was approved and then voided by {name}"; and the read-only review (P6).
+- **Treasurer-who-is-a-homeowner switch (TC-02)**: the own-household rule now exists on two actions, plus the submitter rule.
+- **Deactivated households (TC-03 block H)**: voids still work after deactivation (D5).
 
-**Existing specs and screens QE should re-run:** `smoke.spec.js` (SMK-admin-* for Approvals and the payment detail, SMK-owner-* for Dues & Payments), `navigation.spec.js` NAV-06 (Escape on modals: the void dialog is an exception once text is typed) and NAV-07/NAV-08 (375 px, DEF-001); TC-09, TC-10, TC-12, TC-13, TC-15 once written.
+**Existing specs and screens QE should re-run:** `smoke.spec.js` (SMK-admin-* for Approvals and the payment detail, SMK-owner-* for Dues & Payments, plus the new board-bell item), `navigation.spec.js` NAV-06 (Escape on modals: the void dialog is an exception once text is typed) and NAV-07/NAV-08 (375 px, DEF-001); TC-06, TC-08, TC-09, TC-10, TC-11, TC-12, TC-13, TC-15 once written.
 
-**Not affected:** sign-in (TC-01), directory and import (TC-03), invitations (TC-04), announcements (TC-16, TC-17), billing run generation (REQ-008) other than reading recalculated bills.
+**Not affected:** sign-in (TC-01), directory search and import (TC-03 except block H), invitations (TC-04), privacy notice (TC-05), dues settings (TC-07), announcements (TC-16, TC-17), billing run generation (REQ-008) other than concurrent `openBills` writes (H11).
 
 ### Known failure patterns, checked
 
 | Pattern | Applies? | Cases |
 |---|---|---|
-| Copy promises what the code doesn't do | Yes: "balance is back to {amount}", "goes back up by", "kept and never reused", "Nothing was changed" | A4, C1, B1, H2, L2 |
-| A value written for one role, never shown back | Yes: reason, `voidedByName`, `voidPeriod`, board notice | Register; A2, H2, G1, A12 |
-| Status-gated rule checked for one transition only | Yes: pending, rejected, voided, own household, submitter, deactivated | Status enumeration; D-block, J5–J7 |
-| Same concept, different word on another screen | Yes: "Void" vs "Voided" vs "reverse/delete"; notification copy vs REQ-011 catalogue | M10, P4 |
-| Dates computed in UTC where the user means local | Yes, sharply: `voidPeriod` near midnight Manila (16:00 UTC) and year end | G2, G6 |
-| A derived figure doesn't refresh after a related write | Yes: balance, `openBills` overdue warning, dashboard tile, statement periods | A3, F8, H4, P1 |
-| Zero and "not set" look the same | Yes: balance ₱0.00 vs credit after a void; empty reason vs whitespace | F6, C8 |
-| A write silently refused by security rules | Yes: client writes to `payments`, `receipts`, totals | J8, J9 |
-| Double-tap / two devices create duplicates | Yes: double press, two treasurers, retry after drop | H1, H2, H3 |
-| Stale reference | Yes: stale screen after another's void; role removed; month closed mid-save | H6, H7, G5 |
+| Copy promises what the code doesn't do | Yes: "balance is back to {amount}", "now has {amount} credit", "goes back up by", "kept and never reused", "Nothing was changed", "Your balance is updated", retry toast | A4, F6, F15, C1, B1, H2, L2, A13, H14 |
+| A value written for one role, never shown back | Yes: reason, `voidedByName`, `voidPeriod`, board notice, `reinstatedFrom` | Register; A2, H2, A12, G1, N4 (household side NG-4) |
+| Status-gated rule checked for one transition only | Yes: pending, reinstated pending, rejected, voided, own household, submitter (two rows), deactivated, closed months | Status enumeration; D-block, J5–J11, G4, G5 |
+| Same concept, different word on another screen | Yes: "Void" vs "Voided" vs "reverse/delete"; REQ-011 catalogue vs REQ-014 copy; REQ-012 review line | M10, A6, P6 |
+| Dates computed in UTC where the user means local | Yes, sharply: `voidPeriod` near midnight Manila (16:00 UTC), year end, retry after midnight, stamp date | G2, G6, H9, E8 |
+| A derived figure doesn't refresh after a related write | Yes: balance, `openBills`, dashboard tile, statement note, "Preparing receipt…" to "Receipt PDF" | A3, F8, F13, F17, H4, E12, P1 |
+| Zero and "not set" look the same | Yes: ₱0.00 after a void vs credit vs no bills; empty reason vs whitespace | F15, F16, F6, C8, C18 |
+| A write silently refused by security rules | Yes: client writes to `payments`, `receipts`, totals, notifications, `auditLog`, `reinstatedFrom` | J8, J9, J12 |
+| Double-tap / two devices create duplicates | Yes: double press, two treasurers, two tabs, retry, script run twice | H1, H2, H8, H3, H10, N7 |
+| Stale reference | Yes: stale screen after another's void; role removed; month closed mid-save; issued render after void; member removed during void | H6, H7, G5, E14, H15 |
 | Backdrop click loses work or leaves stale state | Yes: the reason dialog | C9, C10 |
 | A modal appearing mid-flow blocks the next action | Low: the treasurer view gets no pop-up (REQ-017) | M11 |
 | Assumed SDK/network behaviour baked into a case | Yes: dropped connection during a callable | L1, H3 (assumption marked) |
-| Data leaking across households or roles | Yes: reason shown to a new owner; other households untouched | E10, F10 |
+| Data leaking across households or roles | Yes: reason and receipt shown to a later-linked member; other households untouched; board notice text | A13, E10, E16, F10, A15 |
 
 ### Scenario list by mandatory type
 
-- **Negative**: void of pending, rejected, voided; own household; submitter; admin, board, guard, homeowner; direct client writes; blank, short, long reason; resubmitting the reference; role removed; closed period. D1–D3, J-block, C2, C4, C7, C12, K1, H6, G5.
-- **Boundary**: reason 4/5/200/201 characters; void at 23:59:59 vs 00:00:00 Manila; Dec 31 vs Jan 1; credit already used; still in credit after a void; same-month void; void of the only and of the last payment. C4–C7, G2, G3, G6, F5, F6, F7.
-- **Usability**: dialog states the money effect, labelled reason box with counter and hint, focus in and back, pill not colour alone, 375 px dialog, Void away from other buttons, errors keep the typed reason. C-block, M-block, L1.
-- **Navigation**: Approvals → payment detail → Void → back to the same detail; Cancel; Escape with and without typing; refresh after void; non-treasurers can't reach the dialog; homeowner from the notification to Dues & Payments. M6–M9, P6.
+- **Negative**: void of pending, reinstated-pending, rejected, voided; own household; submitter; admin, board, guard, homeowner; direct client writes (incl. notifications, audit, `reinstatedFrom`); blank, short, long reason; resubmitting the reference (also after reinstatement); role removed; closed period; void-file failure; script on a non-voided payment. D1–D3, J-block, C2, C4, C7, C12, K1, K4, H6, G5, E11, N8.
+- **Boundary**: reason 4/5/200/201 characters, trimmed spaces, paste over 200, non-Latin characters; void at 23:59:59 vs 00:00:00 Manila; retry across midnight; Dec 31 vs Jan 1; credit already used; still in credit; exactly ₱0.00; no bills; same-month void; void of the only and of the last payment. C4–C7, C17, C18, C20, G2, G3, G6, H9, F5, F6, F15, F16.
+- **Usability**: dialog states the money effect, labelled reason box with "{n}/200" counter, hint and "Write at least 5 characters." announced, focus in and back, pill not colour alone, 375 px dialog, Void away from other buttons, errors keep the typed reason, two distinguishable file buttons. C-block, M-block, L1, G7.
+- **Navigation**: treasurer to the payment detail → Void → back to the same detail (path itself: NG-10); Cancel; Escape with and without typing; refresh after void; non-treasurers can't reach the dialog; homeowner from the notification to Dues & Payments; board from the notice to the Activity log (Payments). M6–M9, P4, A14.
 
 ---
 
-## A. Void a payment (happy path)
+## A. Void a payment (happy path, notifications, log)
 
 #### TC-14-A1: Voiding an approved payment marks it "Void" in the treasurer's payment detail
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
@@ -188,7 +227,7 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner (U-CARLO, HH-A). **Tags:** —
 - **Setup:** A1.
-- **Expected:** On Dues & Payments the payment reads "Void" and "Void: ZZ Duplicate of R-90"; the amount is struck through and still readable.
+- **Expected:** On Dues & Payments the payment reads "Void: ZZ Duplicate of R-90"; the amount is struck through and still readable.
 - **Don't assert:** strike-through style details.
 
 #### TC-14-A3: The household's balance goes back up by the voided amount
@@ -210,11 +249,11 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** "Voiding…", disabled, until the result returns; Cancel can't undo a save in flight.
 - **Don't assert:** spinner.
 
-#### TC-14-A6: Every linked member of the household gets the void notification
+#### TC-14-A6: Every person linked when the payment was submitted gets "Payment voided"
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowners U-ANA and U-CARLO. **Tags:** Gap G-3
-- **Expected:** Each bell shows "Payment voided: ₱1,800.00, R-93. Reason: ZZ Duplicate of R-90."; one notification per person (two documents); reading one doesn't mark the other's read.
-- **Don't assert:** exact wording until G-3 (REQ-011's catalogue has no void row).
+**Role:** Homeowners U-ANA and U-CARLO. **Tags:** (v1.1: G-3 answered, r7; REQ-011 r5 catalogue) · cross-reference TC-11-C10
+- **Expected:** Each bell shows "Payment voided: ₱1,800.00, R-93. Reason: ZZ Duplicate of R-90."; one notification per person (two documents, ids `payvoid_{paymentId}_{uid}`); reading one doesn't mark the other's read.
+- **Don't assert:** the bell's badge styling.
 
 #### TC-14-A7: People not linked to the household at the void get no notification
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
@@ -223,11 +262,11 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** Only current members are notified; U-ANA and U-MARIA get nothing.
 - **Don't assert:** —
 
-#### TC-14-A8: The activity log records who voided which receipt and when, without the reason
+#### TC-14-A8: The activity log records who voided which receipt and when, pointing to the payment
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Board (S-BOARD) reads; treasurer acted. **Tags:** —
-- **Expected:** One `payment.voided` entry with the actor, receipt number, payment and household ids and time; the activity log shows "ZZ Liza Santos voided R-93"; the reason text appears nowhere in `auditLog`.
-- **Don't assert:** entry layout on the log page.
+**Role:** Board (S-BOARD) reads; treasurer acted. **Tags:** (v1.1: r8, REQ-006 sentence) · cross-reference TC-06-A22
+- **Expected:** One `payment.voided` entry with the actor, time and ids that point to R-93's payment, receipt and household; the Activity log (type Payments) shows "ZZ Liza Santos voided R-93 (₱1,800.00, Blk 2 Lot 7)".
+- **Don't assert:** entry layout on the log page; whether names are stored or looked up (REQ-006's rule).
 
 #### TC-14-A9: The receipt record is marked voided while its number and snapshot stay the same
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
@@ -249,11 +288,53 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** Dashboard still shows "₱500.00 awaiting approval"; `pendingCentavos` unchanged.
 - **Don't assert:** —
 
-#### TC-14-A12: Every board member is told of every void
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-BOARD, S-BOARD-2. **Tags:** Blocked — decision 8
-- **Expected (if decision 8 accepted):** Each board bell shows "Payment voided by ZZ Liza Santos: ₱1,800.00, R-93, Blk 2 Lot 7."; no board notification if decision 8 is declined.
-- **Don't assert:** until decision 8.
+#### TC-14-A12: Every board member is told of every void, naming the treasurer who voided
+**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-BOARD, S-BOARD-2. **Tags:** (v1.1: decision 8 approved, r9; was Blocked, P2) · Provisional — SA-001 follow-up
+- **Action:** S-TREAS voids R-93; then S-TREAS-2 voids R-94 (HH-A2).
+- **Expected:** Each board bell shows "Payment voided by ZZ Liza Santos: ₱1,800.00, R-93, Blk 2 Lot 7." and then "Payment voided by ZZ Mark Treasurer: ₱1,800.00, R-94, Blk 2 Lot 7."; one per board member per void. The board notice carries no reason.
+- **Don't assert:** order in the bell list.
+
+#### TC-14-A13: A member linked after the payment was submitted gets the "made before you joined" notice, without receipt number or reason
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-BEN (linked to HH-A after R-93 was submitted). **Tags:** (v1.1, new: r7 G-3, G-8; REQ-011 r5)
+- **Action:** S-TREAS voids R-93.
+- **Expected:** U-BEN's bell shows "A payment of ₱1,800.00 made before you joined was voided. Your balance is updated."; the text has no "R-93" and no reason; U-BEN gets no "Payment voided: …" notice. U-ANA and U-CARLO get the full notice (A6).
+- **Don't assert:** —
+
+#### TC-14-A14: Tapping the board notice opens the Activity log filtered to Payments
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Role:** S-BOARD. **Tags:** (v1.1, new: r7 G-3, decision 8)
+- **Setup:** A12.
+- **Expected:** The Activity log opens with type Payments selected and the void entry visible; the Activity log menu item is highlighted; no payment screen and no no-access page opens.
+- **Don't assert:** route code.
+
+#### TC-14-A15: Only board members get the board notice
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-ADMIN, S-GUARD, S-TREAS-2, U-MARIA. **Tags:** (v1.1, new: decision 8)
+- **Action:** S-TREAS voids R-93.
+- **Expected:** None of these accounts gets "Payment voided by …"; S-TREAS gets no notice of her own void.
+- **Don't assert:** —
+
+#### TC-14-A16: A former board member gets no board notice
+**Priority** P3 · **Type** Security (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-BOARD-X (board role removed). **Tags:** (v1.1, new: decision 8; REQ-011 removed staff)
+- **Expected:** After a void, S-BOARD-X has no "Payment voided by …" notice; current board members do.
+- **Don't assert:** —
+
+#### TC-14-A17: A refused void sends no notification of any kind
+**Priority** P2 · **Type** Negative (copy honesty) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-ADMIN (refused), S-TREAS on a pending payment (refused); homeowners and board read. **Tags:** (v1.1, new: decision 8)
+- **Action:** Attempt J1's and D1's refused voids.
+- **Expected:** No member, "made before you joined" or board notification exists for those payments; no audit entry.
+- **Don't assert:** —
+
+#### TC-14-A18: The void reason never appears in the activity log
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Board and treasurer read; data check. **Tags:** (v1.1, new: r8, split from A8) · cross-reference TC-06-H5 · Staging note: admin SDK read of `auditLog`
+- **Action:** Void with the distinctive reason "ZZ reason marker 7731".
+- **Expected:** No `auditLog` document contains "ZZ reason marker 7731" in any field; the Activity log page doesn't show it; the reason is still on the payment (A2).
+- **Don't assert:** —
 
 ## B. Number never reused
 
@@ -298,12 +379,12 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** "The homeowner sees this reason. Don't include other people's names or account numbers." is visible and tied to the box (`aria-describedby`).
 - **Don't assert:** —
 
-#### TC-14-C4: A reason of 1–4 characters
+#### TC-14-C4: A reason of exactly 4 characters keeps "Void payment" disabled
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** Gap G-2
-- **Action:** Type "Dup".
-- **Expected (pending G-2):** "Void payment" stays disabled, or a message says the minimum; never a server refusal shown as "Couldn't void".
-- **Don't assert:** which, until G-2.
+**Role:** Treasurer. **Tags:** (v1.1: G-2 answered, r7)
+- **Action:** Type "Dupl" (4 characters).
+- **Expected:** "Void payment" stays disabled; nothing can be sent.
+- **Don't assert:** the message timing (C14).
 
 #### TC-14-C5: A reason of exactly 5 characters is accepted
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
@@ -318,11 +399,12 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** Saved; the homeowner's history, the notification and the PDF stamp show all 200 characters (wrapped, not cut).
 - **Don't assert:** wrap points.
 
-#### TC-14-C7: A reason over 200 characters can't be entered or saved
+#### TC-14-C7: Typing a 201st character is not accepted and the counter stays at "200/200"
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** Gap G-2
-- **Expected:** The counter shows 200 as the limit; a 201st character is not accepted (or a message shows, G-2); no save.
-- **Don't assert:** the message text.
+**Role:** Treasurer. **Tags:** (v1.1: G-2 answered, r7)
+- **Action:** With 200 characters in the box, type one more.
+- **Expected:** The box still holds 200 characters; the counter reads "200/200"; no message is needed and nothing is saved by the keystroke.
+- **Don't assert:** —
 
 #### TC-14-C8: A reason of only spaces counts as blank
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -363,6 +445,55 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** History, bell and PDF show the literal characters; nothing renders bold; no script runs.
 - **Don't assert:** —
 
+#### TC-14-C14: "Write at least 5 characters." shows on leaving the box with 1–4 characters, not while typing
+**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new: r7 G-2)
+- **Action:** Type "Dup"; check before leaving the box; then Tab out.
+- **Expected:** No message while typing; after leaving the box "Write at least 5 characters." shows under it; "Void payment" stays disabled.
+- **Don't assert:** message colour.
+
+#### TC-14-C15: The message clears and "Void payment" enables once the reason reaches 5 characters
+**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new: r7 G-2)
+- **Setup:** C14 (message showing).
+- **Action:** Return to the box and type "li" (now "Dupli").
+- **Expected:** "Void payment" enables; the message is gone (at the latest on leaving the box again).
+- **Don't assert:** whether it clears on the 5th keystroke or on blur.
+
+#### TC-14-C16: The counter reads "{n}/200" and follows the typing
+**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new: r7 G-2)
+- **Expected:** "0/200" on open; "5/200" after "Dupli"; "200/200" at the limit.
+- **Don't assert:** whether the counter counts trimmed or raw characters (C18 asserts only the button and server).
+
+#### TC-14-C17: Pasting more than 200 characters leaves at most 200 in the box
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** (v1.1, new: r7 G-2)
+- **Action:** Paste a 250-character reason; void if enabled.
+- **Expected:** The box holds at most 200 characters and the counter never exceeds "200/200"; if voided, the saved reason is ≤ 200 characters and the server accepts it.
+- **Don't assert:** whether the paste is cut or refused.
+
+#### TC-14-C18: Leading and trailing spaces don't count toward the 5, and the saved reason is trimmed
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** (v1.1, new: r7 Data "after trimming")
+- **Action:** Type "  Dup  " (3 characters inside spaces); then "  Dupli  " and void.
+- **Expected:** First: "Void payment" stays disabled (the server would refuse it too). Second: saved; history reads "Void: Dupli" with no surrounding spaces.
+- **Don't assert:** —
+
+#### TC-14-C19: Leaving the box empty: whether the length message shows
+**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new) · NG-6
+- **Action:** Focus the empty box, then Tab out.
+- **Expected:** "Void payment" stays disabled and the privacy hint stays visible. Whether "Write at least 5 characters." shows for 0 characters is NG-6.
+- **Don't assert:** the message for an empty box until NG-6.
+
+#### TC-14-C20: Screen and server count non-Latin characters the same way
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** (v1.1, new: r7 G-2)
+- **Action:** Try a 5-character reason "Niño!" and a reason of 199 Latin characters plus one emoji.
+- **Expected:** Whenever "Void payment" is enabled, the server accepts the reason; whenever the server would refuse, the button is disabled. No "Couldn't void" for a reason the screen allowed.
+- **Don't assert:** whether an emoji counts as one or two characters.
+
 ## D. Status gating
 
 #### TC-14-D1: A pending payment has no "Void", and the server refuses to void it
@@ -377,11 +508,11 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** No "Void"; refused; status and reason unchanged; its reference stays free (not re-reserved).
 - **Don't assert:** —
 
-#### TC-14-D3: A voided payment has no "Void", and a second void is refused
+#### TC-14-D3: A voided payment has no "Void", and another treasurer's direct void gets the conflict
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer (a fresh screen). **Tags:** —
-- **Expected:** No "Void"; `voidReceipt` returns already voided; balance did not go up a second time.
-- **Don't assert:** —
+**Role:** S-TREAS-2 (a fresh screen) after S-TREAS voided. **Tags:** (v1.1: r7 G-4, only a different treasurer gets the conflict)
+- **Expected:** No "Void" on the detail; a direct `voidReceipt` call returns the conflict naming ZZ Liza Santos; nothing written; balance did not go up a second time.
+- **Don't assert:** error code.
 
 #### TC-14-D4: An approved payment from another household shows "Void" at the bottom of the detail
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
@@ -389,12 +520,20 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** "Void" is the last control on the page, separated from other buttons.
 - **Don't assert:** pixel spacing.
 
-#### TC-14-D5: Voiding a payment from a deactivated household
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Gap G-10
-- **Setup:** HH-A deactivated (REQ-003) after R-93 was approved.
-- **Expected (pending G-10):** Allowed (as REQ-012 allows approval) or refused with a message; balance consistent with whichever.
-- **Don't assert:** until G-10.
+#### TC-14-D5: A payment from a deactivated household is voided as usual
+**Priority** P2 · **Type** Negative (state) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** (v1.1: G-10 answered, r7; P3 → P2)
+- **Setup:** HH-D: R-96 approved, nobody linked, household deactivated (REQ-003 r6).
+- **Action:** Void R-96.
+- **Expected:** Saved; HH-D's balance goes back up by ₱1,800.00; R-96 reads "Void"; the toast states the new balance.
+- **Don't assert:** how the treasurer navigates to the payment (NG-10).
+
+#### TC-14-D6: A void on a deactivated household notifies no homeowner and still notifies the board
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-BOARD, S-BOARD-2 read. **Tags:** (v1.1, new: r7 G-10, decision 8)
+- **Setup:** D5.
+- **Expected:** No member notification for R-96 (nobody is linked); each board member gets "Payment voided by ZZ Liza Santos: ₱1,800.00, R-96, Blk 3 Lot 5."
+- **Don't assert:** —
 
 ## E. Voided receipt files
 
@@ -410,17 +549,18 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** Number, dates, received-from, amounts, lines, balance line and signature match the issued file's text exactly; only the stamp is added.
 - **Don't assert:** —
 
-#### TC-14-E3: The treasurer can still download the original as issued, without the stamp
+#### TC-14-E3: "Original as issued" gives the treasurer the unstamped file
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up · Gap G-7
-- **Expected:** A way to get the issued file (same hash as before the void); it has no "VOID" text.
-- **Don't assert:** how the choice is offered (G-7).
+**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up · (v1.1: G-7 answered, r7)
+- **Setup:** R-93 voided; both files ready.
+- **Expected:** The payment detail shows "Original as issued"; it returns the issued file (same hash as before the void) with no "VOID" text.
+- **Don't assert:** button order.
 
-#### TC-14-E4: The treasurer can also get the void version
+#### TC-14-E4: "Receipt PDF (void copy)" gives the treasurer the stamped file
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** Gap G-7
-- **Expected:** The same stamped file the household gets.
-- **Don't assert:** control wording.
+**Role:** Treasurer. **Tags:** (v1.1: G-7 answered, r7)
+- **Expected:** "Receipt PDF (void copy)" sits beside "Original as issued" and returns the same stamped file the household gets.
+- **Don't assert:** —
 
 #### TC-14-E5: The issued file is not overwritten by the void
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
@@ -428,18 +568,18 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** `issued.pdf` keeps its generation and hash; `void.pdf` is a new object.
 - **Don't assert:** —
 
-#### TC-14-E6: While the void file is being made, the household sees a defined state
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** Gap G-6 · Staging note: pause render
-- **Expected (pending G-6):** The row shows "Void" and a disabled preparing state (or no button); it never offers the unstamped file.
-- **Don't assert:** copy until G-6.
+#### TC-14-E6: While the void copy is being made, the household sees "Void" and a disabled "Preparing receipt…"
+**Priority** P2 · **Type** Negative (state) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: G-6 answered, r7; REQ-013 G-9) · Staging note: pause render
+- **Expected:** The row shows "Void" and a disabled "Preparing receipt…" in place of "Receipt PDF"; the unstamped file is never offered.
+- **Don't assert:** —
 
 #### TC-14-E7: A homeowner can never get the unstamped file after a void
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO, U-ANA). **Tags:** Provisional — SA-001 follow-up
-- **Action:** Call `getReceiptUrl` for R-93 before `void.pdf` is ready and after; ask for the issued version explicitly if the call takes a parameter.
-- **Expected:** Never a link to `issued.pdf`; before the void file is ready, a refusal or "not ready" (G-6).
-- **Don't assert:** the message.
+**Role:** Homeowner (U-CARLO, U-ANA). **Tags:** Provisional — SA-001 follow-up · (v1.1: G-6 answered, r7)
+- **Action:** Call `getReceiptUrl` for R-93 while `void.pdf` is preparing, after it failed, and after it is ready; ask for the issued version explicitly if the call takes a parameter.
+- **Expected:** Preparing and failed: refused, with no fallback to `issued.pdf`. Ready: the void version only. Never a link to `issued.pdf`.
+- **Don't assert:** the refusal's error code.
 
 #### TC-14-E8: The stamp's date is the Manila date of the void
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
@@ -456,12 +596,58 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** `void.pdf` is made from the snapshot; the household gets the stamped file; the sweep job may still make `issued.pdf` for the treasurer.
 - **Don't assert:** order of the two renders.
 
-#### TC-14-E10: A new owner sees a pre-link voided payment as date, amount and status only
+#### TC-14-E10: A member linked after the payment sees it as "Void · Made before you joined", with no reason and no receipt number
 **Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN. **Tags:** Gap G-8
+**Role:** U-BEN. **Tags:** (v1.1: G-8 answered, r7; REQ-009 and REQ-015 rows)
 - **Setup:** R-93 (submitted before U-BEN linked) voided.
-- **Expected:** Row shows date, amount, "Void"; no receipt; whether "Void: {reason}" shows is pending G-8.
-- **Don't assert:** the reason's visibility until G-8.
+- **Expected:** On Dues & Payments and the dashboard's recent payments the row reads date, amount, "Void · Made before you joined"; no reason text, no "R-93", no "Receipt PDF".
+- **Don't assert:** —
+
+#### TC-14-E11: When the void copy fails, the household is told and offered no file
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1, new: r7 G-6; REQ-013 G-9) · Staging note: force void render failure
+- **Expected:** "R-93 is void, but the void copy of the receipt isn't ready yet. Try again later, or contact the admin office."; no download button offers either file.
+- **Don't assert:** where on the row the message sits.
+
+#### TC-14-E12: When the void copy becomes ready, "Receipt PDF" appears without a reload
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO) with Dues & Payments open. **Tags:** (v1.1, new: r7 G-6; REQ-013 scenario)
+- **Setup:** E6 (preparing); release the render.
+- **Expected:** "Preparing receipt…" turns into "Receipt PDF" through the payment listener; pressing it returns the stamped file.
+- **Don't assert:** delay.
+
+#### TC-14-E13: The void transaction resets the payment's receipt status to "preparing"
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (data check). **Tags:** (v1.1, new: r7 Data "Receipt files") · Provisional — SA-001 follow-up · Staging note: admin SDK; pause render
+- **Expected:** Right after the void commits, `payments/{id}.receiptPdfStatus` = `preparing` and the receipt's void-file status starts at `preparing`; `issued.pdf`'s own status is unchanged.
+- **Don't assert:** field names beyond REQ-013's.
+
+#### TC-14-E14: An issued-file render finishing after the void doesn't make the homeowner's status read ready
+**Priority** P2 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1, new: REQ-013 "mirrors the file homeowners get") · Provisional — SA-001 follow-up · Staging note: hold the issued render until after the void, keep the void render paused
+- **Action:** Approve R-93, void it while `issued.pdf` is still rendering, then let the issued render finish.
+- **Expected:** `receiptPdfStatus` still mirrors the void file (`preparing`); the row still shows "Preparing receipt…"; no "Receipt PDF" leads to the unstamped file.
+- **Don't assert:** —
+
+#### TC-14-E15: No "Receipt ready" notification is sent for the void copy
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-ANA, U-CARLO. **Tags:** (v1.1, new: REQ-013 G-1)
+- **Setup:** Void R-93; let `void.pdf` become ready.
+- **Expected:** No new "Receipt ready" notification for R-93; members have only "Payment voided".
+- **Don't assert:** —
+
+#### TC-14-E16: A member linked after the payment can't get the voided receipt in any form
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** U-BEN. **Tags:** (v1.1, new: r7 G-8; REQ-013 G-6)
+- **Action:** Call `getReceiptUrl` for R-93 as U-BEN, before and after `void.pdf` is ready.
+- **Expected:** Refused both times; no file (the receipt carries the previous payer's name).
+- **Don't assert:** error code.
+
+#### TC-14-E17: The treasurer's file buttons while the void copy is preparing or failed
+**Priority** P3 · **Type** Negative (state) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** (v1.1, new) · NG-5 · Staging note: pause, then fail the void render
+- **Expected:** "Original as issued" still returns the issued file; the treasurer is never given a broken or missing void copy as if ready. What "Receipt PDF (void copy)" shows meanwhile is NG-5.
+- **Don't assert:** the void-copy button state until NG-5.
 
 ## F. Balance recalculation
 
@@ -475,9 +661,9 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 
 #### TC-14-F2: After the void, the remaining payment covers the oldest bill
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (statement). **Tags:** Gap G-1
+**Role:** Homeowner (statement). **Tags:** (v1.1: G-1 answered, r7: derived from the paid total)
 - **Setup:** F1.
-- **Expected:** Statement shows October "Paid" and November unpaid (or overdue by date); never November paid while October is unpaid.
+- **Expected:** Statement shows October "Paid" and November unpaid (or overdue by date); never November paid while October is unpaid. The split is worked out from the bills and `paidCentavos`, not read from the bills.
 - **Don't assert:** status words beyond REQ-009's.
 
 #### TC-14-F3: The later receipt's file is unchanged
@@ -486,11 +672,12 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** R-94 still reads "Association dues · November 2026"; same hash as before the void.
 - **Don't assert:** —
 
-#### TC-14-F4: The statement explains that receipts show how a payment was applied on the day it was issued
+#### TC-14-F4: Once the lot has a void, the statement notes that receipts show how a payment was applied on the day it was issued
 **Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Gap G-5
-- **Expected:** "Receipts show how a payment was applied on the day it was issued." on the statement (when it shows: G-5).
-- **Don't assert:** placement.
+**Role:** Homeowner (U-CARLO); staff statement. **Tags:** (v1.1: G-5 answered, r7; REQ-009 scenario)
+- **Setup:** F1.
+- **Expected:** "Receipts show how a payment was applied on the day it was issued." shows above the Payments list, for the homeowner and on the staff statement.
+- **Don't assert:** styling.
 
 #### TC-14-F5: Voiding an overpayment whose credit was already used
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
@@ -500,12 +687,12 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** Balance ₱3,600.00; no credit shown.
 - **Don't assert:** —
 
-#### TC-14-F6: A void that leaves the household still in credit shows the credit, not a due amount
+#### TC-14-F6: A void that leaves the household still in credit shows the credit, in the toast and on the screens
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer; homeowner (U-KAREN). **Tags:** Gap G-11
-- **Setup:** HH-K has ₱5,000.00 credit made of several receipts; void a ₱1,800.00 one.
-- **Expected:** Statement "₱3,200.00 credit"; dashboard "₱0.00" with "₱3,200.00 credit"; the toast and dialog wording for a credit result pending G-11.
-- **Don't assert:** toast text until G-11.
+**Role:** Treasurer; homeowner (U-KAREN). **Tags:** (v1.1: G-11 answered, r7)
+- **Setup:** HH-K has ₱5,000.00 credit made of several receipts; void a ₱1,800.00 one (R-95).
+- **Expected:** Toast "R-95 is void. Blk 8 Lot 8 now has ₱3,200.00 credit."; statement "₱3,200.00 credit"; dashboard "₱0.00" with "₱3,200.00 credit".
+- **Don't assert:** toast duration.
 
 #### TC-14-F7: Voiding a partial payment restores the full bill
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
@@ -516,7 +703,7 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 
 #### TC-14-F8: The overdue warning reflects the void at once
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-CARLO). **Tags:** —
+**Role:** Homeowner (U-CARLO). **Tags:** cross-reference TC-15-L3
 - **Setup:** R-93 paid a bill whose due date has passed.
 - **Action:** Void R-93; open the dashboard.
 - **Expected:** "1 month overdue · ₱1,800.00" appears (from the recalculated `openBills`), with no billing run.
@@ -524,15 +711,82 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 
 #### TC-14-F9: After any void, the statement's worked-out balance equals the stored balance
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** none (data check over F1–F7). **Tags:** Gap G-1 · Staging note: admin SDK
-- **Expected:** For every household touched, `ledger.js` over bills and remaining approved payments equals `balanceCentavos`; `openBills` matches the unpaid periods; no "mismatch" report (REQ-009).
-- **Don't assert:** which fields hold per-bill amounts (G-1).
+**Role:** none (data check over F1–F7, F14–F16). **Tags:** (v1.1: G-1 answered, r7) · Staging note: admin SDK
+- **Expected:** For every household touched, `ledger.js` over its bills and `paidCentavos` gives `balanceCentavos`; `paidCentavos` equals the sum of its remaining approved dues payments; `openBills` matches the unpaid periods; no "mismatch" report (REQ-009).
+- **Don't assert:** —
 
 #### TC-14-F10: A void changes no other household
 **Priority** P1 · **Type** Security (data integrity) · **Layer** TBD — QE · **Writes** No
 **Role:** none. **Tags:** —
 - **Expected:** HH-M's bills, totals and notifications are byte-for-byte unchanged across the run.
 - **Lane:** exclusive — asserts that nothing else changed.
+
+#### TC-14-F11: A void lowers the household's paid total by exactly the payment's amount
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (data check). **Tags:** (v1.1, new: r7 G-1) · Staging note: admin SDK
+- **Action:** Void R-93 (₱1,800.00).
+- **Expected:** `households/HH-A.paidCentavos` is 180000 lower than before; `billedCentavos` unchanged.
+- **Don't assert:** —
+
+#### TC-14-F12: A void writes no bill document
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (data check). **Tags:** (v1.1, new: r7 G-1, "Bills: read only, never written") · Staging note: admin SDK
+- **Action:** Record every HH-A2 bill's update time; void R-93.
+- **Expected:** Every bill's update time and content are unchanged.
+- **Don't assert:** —
+
+#### TC-14-F13: `openBills` after a void equals a fresh recalculation from all bills and the new paid total
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (data check). **Tags:** (v1.1, new: r7 G-1) · Provisional — SA-001 follow-up (`openBills`) · Staging note: admin SDK
+- **Setup:** HH-A2; void R-93.
+- **Expected:** `openBills` lists the period(s) left unpaid by oldest-first allocation (here November, ₱1,800.00 outstanding) with their due dates, and equals `ledger.js` run over the bills and new `paidCentavos`; never "October open, November paid".
+- **Don't assert:** array order beyond oldest first.
+
+#### TC-14-F14: A void on a lot with an opening credit and a corrected bill still gives the ledger's balance
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; homeowner (U-JOY). **Tags:** (v1.1, new: r7 G-1; REQ-009 r3 ledger rules)
+- **Setup:** HH-J.
+- **Action:** Void one of its two payments.
+- **Expected:** Stored balance and statement both equal billed (after the −₱200.00 correction) − opening credit − remaining paid total; the toast states that figure (or the credit wording if negative).
+- **Don't assert:** the computed figure as a fixed constant (derive it from the fixture).
+
+#### TC-14-F15: A void that leaves exactly ₱0.00 uses the "balance is back to" toast, not the credit one
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; homeowner (U-KAREN-2). **Tags:** (v1.1, new: r7 G-11)
+- **Setup:** HH-K0, credit exactly ₱1,800.00.
+- **Action:** Void R-98 (₱1,800.00).
+- **Expected:** "R-98 is void. Blk 8 Lot 9's balance is back to ₱0.00."; no "credit" in the toast; statement and tile show ₱0.00 with no credit line.
+- **Don't assert:** —
+
+#### TC-14-F16: Voiding the only payment of a lot with no bills leaves ₱0.00, not a credit and not a due amount
+**Priority** P2 · **Type** Boundary (zero vs not set) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; homeowner (U-PEDRO). **Tags:** (v1.1, new: REQ-015 G-4)
+- **Setup:** HH-P: no bills, R-97 ₱1,800.00 paid ahead (credit).
+- **Action:** Void R-97.
+- **Expected:** Stored balance 0; the dashboard tile shows its "No dues billed yet" state (credit no longer wins); the toast reads "… balance is back to ₱0.00."
+- **Don't assert:** —
+
+#### TC-14-F17: The statement note is not shown on a lot that has never had a void
+**Priority** P2 · **Type** UI/UX (negative) · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-MARIA). **Tags:** (v1.1, new: r7 G-5)
+- **Setup:** HH-M, approved payments, never voided.
+- **Expected:** "Receipts show how a payment was applied on the day it was issued." is not on Dues & Payments.
+- **Don't assert:** —
+
+#### TC-14-F18: A rejected payment alone doesn't bring up the statement note
+**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-RITA). **Tags:** (v1.1, new: r7 G-5)
+- **Setup:** HH-R (one rejected payment, no void).
+- **Expected:** The note is not shown.
+- **Don't assert:** —
+
+#### TC-14-F19: When the lot is in credit, the dialog still says "goes back up by {amount}"
+**Priority** P3 · **Type** UI/UX (copy) · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new: r7 G-11)
+- **Setup:** HH-K.
+- **Action:** Press "Void" on R-95.
+- **Expected:** "The balance of Blk 8 Lot 8 goes back up by ₱1,800.00." (unchanged wording); no credit wording in the dialog.
+- **Don't assert:** —
 
 ## G. Which month a void counts in (decision 5, C1)
 
@@ -559,10 +813,10 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 
 #### TC-14-G4: A receipt from a closed month can be voided without reopening it
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Blocked — R2 (month closing, story 24) · Staging note: seed a closed `monthlyTotals/2026-10`
+**Role:** Treasurer. **Tags:** (v1.1: runnable at data level in R1; was Blocked — R2) · Provisional — SA-001 follow-up (closed flag) · Staging note: seed a closed `monthlyTotals/2026-10`; controllable server clock
 - **Setup:** October 2026 seeded closed with Dues ₱30,600.00; R-90 dated Oct 12; clock Nov 8.
-- **Expected:** Void saved; October still ₱30,600.00 and closed; November down by ₱1,800.00.
-- **Don't assert:** R2 screens.
+- **Expected:** Void saved; `monthlyTotals/2026-10` unchanged in every field and still closed; `monthlyTotals/2026-11.duesCentavos` down by 180000; `voidPeriod` 2026-11.
+- **Don't assert:** R2 screens (Blocked — R2).
 
 #### TC-14-G5: A void whose month closes while it is saving is refused, and the retry counts in the new month
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
@@ -576,12 +830,19 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** Jan 1, 2027 00:00:05 Manila → `voidPeriod` 2027-01; Dec 31, 2026 23:59:55 → 2026-12.
 - **Don't assert:** —
 
-## H. Concurrency and stale screens
+#### TC-14-G7: After the closed-period refusal the dialog stays open with the typed reason
+**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new: REQ-014 UX "failure with typed reason kept") · Staging note: as G5
+- **Setup:** G5's first attempt.
+- **Expected:** "Couldn't void. Try again." shows; the dialog is still open with "ZZ Duplicate of R-90" in the box; "Void payment" is enabled for the retry.
+- **Don't assert:** —
+
+## H. Concurrency, retries and stale screens
 
 #### TC-14-H1: Pressing "Void payment" twice voids once
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
-- **Expected:** One void; balance up by ₱1,800.00 once; one notification per member; one audit entry; one `monthlyTotals` decrement.
+- **Expected:** One void; balance up by ₱1,800.00 once; one notification per member; one board notice per board member; one audit entry; one `monthlyTotals` decrement.
 - **Don't assert:** —
 
 #### TC-14-H2: When two treasurers void the same receipt, the second is told who did it
@@ -590,24 +851,24 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 - **Expected:** One void. The second sees "R-93 was already voided by ZZ Liza Santos. Nothing was changed." (or the other name if Mark won); totals moved once.
 - **Don't assert:** which treasurer wins.
 
-#### TC-14-H3: The same treasurer retrying after a dropped connection doesn't void twice
+#### TC-14-H3: The same treasurer retrying after a dropped connection sees the success toast, and nothing is written twice
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Gap G-4 · Assumption: the callable's reply is lost after commit
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.1: G-4 answered, r7) · Assumption: the callable's reply is lost after commit
 - **Setup:** First call committed, reply dropped.
 - **Action:** Press "Void payment" again.
-- **Expected:** Nothing written a second time; the message is pending G-4 (success toast as in REQ-012's retry, or "already voided by ZZ Liza Santos").
-- **Don't assert:** copy until G-4.
+- **Expected:** "R-93 is void. Blk 2 Lot 7's balance is back to ₱1,800.00." (not the conflict); balance went up by ₱1,800.00 once; nothing written by the second call.
+- **Don't assert:** —
 
 #### TC-14-H4: A homeowner with Dues & Payments open sees the void without reloading
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-CARLO) with the page open; treasurer voids. **Tags:** —
+**Role:** Homeowner (U-CARLO) with the page open; treasurer voids. **Tags:** cross-reference TC-09-F2
 - **Expected:** Balance and the row update through the household listener; "Receipt PDF" then gives the void version.
 - **Don't assert:** delay.
 
 #### TC-14-H5: A void and an approval for the same household at the same moment both land correctly
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS voids R-93; S-TREAS-2 approves a new HH-A payment. **Tags:** Staging note: two sessions
-- **Expected:** Final balance and bills equal a fresh recalculation over the remaining approved payments; `pendingCentavos` down only by the approved one.
+**Role:** S-TREAS voids R-93; S-TREAS-2 approves a new HH-A payment. **Tags:** (v1.1: `openBills` instead of bills, r7 G-1) · cross-reference TC-12-F12 · Staging note: two sessions
+- **Expected:** Final `paidCentavos` = before − R-93 + the new payment; `balanceCentavos` and `openBills` equal a fresh recalculation over the bills and that paid total; `pendingCentavos` down only by the approved one.
 - **Don't assert:** order of commit.
 
 #### TC-14-H6: A treasurer whose role was removed while the receipt was open is refused
@@ -622,6 +883,59 @@ Adds a control on an existing treasurer screen. **Smoke additions for QE:**
 **Role:** S-TREAS-2 with R-93 open from before S-TREAS voided it. **Tags:** —
 - **Expected:** "R-93 was already voided by ZZ Liza Santos. Nothing was changed."; the screen then shows "Void".
 - **Don't assert:** —
+
+#### TC-14-H8: The same treasurer voiding again from a second, stale tab sees the success toast, not the conflict
+**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS in two tabs. **Tags:** (v1.1, new: r7 G-4) · Staging note: two tabs, same account
+- **Action:** Void R-93 in tab 1; in tab 2 (still showing "Void") type a reason and press "Void payment".
+- **Expected:** Tab 2 shows "R-93 is void. Blk 2 Lot 7's balance is back to ₱1,800.00."; the stored reason is tab 1's; nothing written by tab 2.
+- **Don't assert:** —
+
+#### TC-14-H9: A retry after midnight doesn't move the void into the new month
+**Priority** P1 · **Type** Boundary (idempotency) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS. **Tags:** (v1.1, new: r7 G-4 with decision 5) · Staging note: controllable server clock; reply dropped
+- **Setup:** First void commits at Nov 30 23:59:58 Manila; reply lost.
+- **Action:** Retry at Dec 1 00:00:10 Manila.
+- **Expected:** Success toast; `voidPeriod` stays 2026-11; `monthlyTotals/2026-11` decremented once; `monthlyTotals/2026-12` untouched; `voidedAt` unchanged.
+- **Don't assert:** —
+
+#### TC-14-H10: A retry creates no second member notification, board notice or audit entry
+**Priority** P1 · **Type** Concurrency (idempotency) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS; U-ANA, U-CARLO, U-BEN, S-BOARD read. **Tags:** (v1.1, new: r7 G-4, deterministic ids) · Staging note: reply dropped
+- **Action:** H3's retry.
+- **Expected:** Exactly one notification per member (including U-BEN's "made before you joined" one), one per board member, and one `payment.voided` entry; read state of an already-read notification is not reset.
+- **Don't assert:** —
+
+#### TC-14-H11: A void and a billing run on the same household at once leave the balance and `openBills` right
+**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS voids R-93 while the billing run bills December for HH-A. **Tags:** (v1.1, new: r7 G-1; REQ-015 `openBills` writers) · Staging note: run both at once
+- **Expected:** `billedCentavos` includes December once; `paidCentavos` is lower by R-93 once; `balanceCentavos` and `openBills` equal a fresh recalculation over all bills (December included) and the new paid total.
+- **Don't assert:** which commits first.
+
+#### TC-14-H12: Two treasurers voiding two different receipts of one household at once both land
+**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS voids R-93; S-TREAS-2 voids R-94 (HH-A2). **Tags:** (v1.1, new: Sol Arch "voids queue on households") · Staging note: two sessions
+- **Expected:** Both voided; `paidCentavos` down by ₱3,600.00; balance ₱3,600.00; `openBills` lists both months; two `monthlyTotals` decrements; each treasurer sees their own success toast.
+- **Don't assert:** which balance each toast shows (each states its own transaction's result).
+
+#### TC-14-H13: A void while a homeowner submits a payment leaves "awaiting approval" raised by the new payment only
+**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS voids R-93; U-ANA submits ₱500.00 at the same moment. **Tags:** (v1.1, new) · Staging note: two sessions
+- **Expected:** `pendingCentavos` = before + 50000; the void didn't touch it; balance reflects the void only.
+- **Don't assert:** —
+
+#### TC-14-H14: A retry after the balance changed again: what the toast states
+**Priority** P3 · **Type** UI/UX (copy honesty) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS; S-TREAS-2 approves a new HH-A payment in between. **Tags:** (v1.1, new: r7 G-4) · NG-8 · Staging note: reply dropped
+- **Action:** Void (reply lost); S-TREAS-2 approves a ₱1,800.00 HH-A payment; S-TREAS retries.
+- **Expected:** Success toast; nothing written by the retry. Whether the toast states the balance just after the void (₱1,800.00) or the current one (₱0.00) is NG-8.
+- **Don't assert:** the figure until NG-8.
+
+#### TC-14-H15: A member removed at the same moment as the void ends up with no void notification
+**Priority** P3 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-ANA removed by staff while S-TREAS voids R-93. **Tags:** (v1.1, new: REQ-011 removal clean-up) · Staging note: two sessions
+- **Expected:** Within a minute U-ANA has no "Payment voided" notification for R-93 (either never written or cleaned up); U-CARLO has his.
+- **Don't assert:** which path removed it.
 
 ## J. Roles and rules
 
@@ -654,6 +968,7 @@ All J cases assert the refusal explicitly.
 #### TC-14-J5: The treasurer's own household's payment shows the note instead of "Void"
 **Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
 **Role:** S-TREAS-HO, treasurer view. **Tags:** —
+- **Setup:** An HH-T payment submitted by U-other or seeded without S-TREAS-HO as submitter (so only the own-household rule applies).
 - **Expected:** "This is your own household's payment. Another treasurer must void it." in place of "Void", same position.
 - **Don't assert:** —
 
@@ -666,9 +981,10 @@ All J cases assert the refusal explicitly.
 
 #### TC-14-J7: The server refuses a void by the payment's submitter
 **Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** A treasurer who submitted the payment while a member and has since been removed from that household. **Tags:** Gap G-9 · Staging note: seed `submittedBy`
-- **Expected:** Refused; which note the screen shows is G-9.
-- **Don't assert:** the note.
+**Role:** S-TREAS-2 (submitted R-99 while a member of HH-S, since removed). **Tags:** (v1.1: G-9 answered, r7; screen note moved to J11) · Staging note: seed `submittedBy`
+- **Action:** Call `voidReceipt` for R-99 directly.
+- **Expected:** Refused; nothing changes. S-TREAS can void it.
+- **Don't assert:** error code.
 
 #### TC-14-J8: No client can set a payment to voided
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
@@ -681,6 +997,25 @@ All J cases assert the refusal explicitly.
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
 **Role:** S-TREAS. **Tags:** —
 - **Expected:** Writes to `receipts`, `bills`, `households` totals and `monthlyTotals` refused.
+- **Don't assert:** —
+
+#### TC-14-J10: A treasurer who submitted the payment and is still a member: refused, with one note
+**Priority** P3 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-HO, on an HH-T payment they submitted. **Tags:** (v1.1, new) · NG-7
+- **Expected:** No "Void"; exactly one note in its place; a direct `voidReceipt` call is refused. Which of the two notes shows is NG-7.
+- **Don't assert:** the note's text until NG-7.
+
+#### TC-14-J11: The submitter sees "You submitted this payment. Another treasurer must void it." instead of "Void"
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
+**Role:** S-TREAS-2, on R-99 (HH-S). **Tags:** (v1.1, new: r7 G-9)
+- **Expected:** The note sits where "Void" would be; no "Void" button; nothing else shifts.
+- **Don't assert:** —
+
+#### TC-14-J12: No client can write void notifications, void audit entries or a `reinstatedFrom` link
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS, U-CARLO. **Tags:** (v1.1, new: decisions 7 (a) and 8)
+- **Action:** Client create of a `notifications` document with id `payvoid_{paymentId}_{uid}`; client create of an `auditLog` `payment.voided` entry; client create or update of a payment with `reinstatedFrom`.
+- **Expected:** All refused; nothing written.
 - **Don't assert:** —
 
 ## K. The reference number stays used
@@ -704,6 +1039,14 @@ All J cases assert the refusal explicitly.
 **Role:** U-MARIA. **Tags:** —
 - **Expected:** Refused with REQ-010's other-household message, which shows no date, lot or status.
 - **Don't assert:** —
+
+#### TC-14-K4: After a reinstatement, a homeowner still can't submit the reference again
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1, new: decision 7 (a), "recorded exception" is the script's only) · NG-1 (the message's date only)
+- **Setup:** N1 (reinstated pending payment with "9000000000093").
+- **Action:** Submit a payment with reference "9000000000093".
+- **Expected:** Refused with REQ-010's same-household message; no third payment created.
+- **Don't assert:** which payment the message's date belongs to (NG-1).
 
 ## L. Save failures
 
@@ -733,11 +1076,11 @@ All J cases assert the refusal explicitly.
 - **Expected:** On open, focus in the dialog (heading or reason box); Tab stays inside; after Cancel focus is on "Void"; after a void, on the payment's status or heading.
 - **Don't assert:** —
 
-#### TC-14-M2: The reason box has a visible label and a character counter
+#### TC-14-M2: The reason box has a visible label and a "{n}/200" counter
 **Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** —
-- **Expected:** Label "Reason"; a counter announcing characters used of 200.
-- **Don't assert:** counter format.
+**Role:** Treasurer. **Tags:** (v1.1: counter format from r7 G-2)
+- **Expected:** Label "Reason"; a counter in the form "{n}/200" that a screen reader can reach.
+- **Don't assert:** how often the counter is announced.
 
 #### TC-14-M3: The dialog fits 375 px with both buttons reachable
 **Priority** P2 · **Type** Responsive · **Layer** TBD — QE · **Writes** No
@@ -759,9 +1102,9 @@ All J cases assert the refusal explicitly.
 
 #### TC-14-M6: After a void the treasurer stays on the payment detail showing "Void"
 **Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** —
-- **Expected:** No jump to another payment (unlike "Approve and next"); Back returns to the list it came from.
-- **Don't assert:** —
+**Role:** Treasurer. **Tags:** NG-10 (which list "Back" returns to)
+- **Expected:** No jump to another payment (unlike "Approve and next"); Back returns to the screen the treasurer opened the payment from.
+- **Don't assert:** the source screen's name until NG-10.
 
 #### TC-14-M7: Refreshing after a void shows "Void", not "Void" offered again
 **Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
@@ -784,8 +1127,8 @@ All J cases assert the refusal explicitly.
 
 #### TC-14-M10: Every screen uses "Void", never "delete" or "reverse"
 **Priority** P3 · **Type** UI/UX (consistency) · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer and homeowner. **Tags:** —
-- **Expected:** Dialog, toast, pill, history, notification and stamp say "Void"/"voided"; none says "delete", "deleted", "reverse" or "cancelled".
+**Role:** Treasurer, homeowner, board. **Tags:** —
+- **Expected:** Dialog, toast, pill, history, notifications (member, "made before you joined", board), file buttons and stamp say "Void"/"voided"; none says "delete", "deleted", "reverse" or "cancelled".
 - **Don't assert:** —
 
 #### TC-14-M11: No announcement pop-up interrupts the treasurer view mid-void
@@ -794,57 +1137,148 @@ All J cases assert the refusal explicitly.
 - **Expected:** In the treasurer view no pop-up appears while voiding (REQ-017 "Staff are not interrupted").
 - **Don't assert:** —
 
-## N. Reinstating a mistaken void (decision 7, open)
+#### TC-14-M12: "Write at least 5 characters." is tied to the box and announced
+**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer with a screen reader. **Tags:** (v1.1, new: r7 G-2; WCAG 3.3.1)
+- **Setup:** C14.
+- **Expected:** The message is referenced by the box (`aria-describedby`) and announced when it appears; the box is marked invalid while it shows.
+- **Don't assert:** the exact ARIA technique beyond that.
+
+#### TC-14-M13: The treasurer's two file buttons are told apart by text and are large enough
+**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new: r7 G-7)
+- **Expected:** "Receipt PDF (void copy)" and "Original as issued" are separate controls with those accessible names, each ≥ 44 × 44 px, usable at 375 px.
+- **Don't assert:** order.
+
+## N. Reinstating a mistaken void (decision 7 (a), approved)
 
 #### TC-14-N1: The reinstatement script creates a new pending payment linked to the voided one
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
-**Role:** Developer script; treasurer reads. **Tags:** Blocked — decision 7 · Staging note: script run
-- **Expected (if decision 7 (a)):** A new pending payment with `reinstatedFrom` = the voided payment, same reference (recorded exception), same amount; it appears in Approvals; R-93 stays void.
-- **Don't assert:** until decision 7.
+**Role:** DEV runs the script; treasurer reads. **Tags:** (v1.1: decision 7 (a) approved, r9; was Blocked) · Provisional — SA-001 follow-up · Staging note: script run
+- **Setup:** R-93 voided.
+- **Action:** Run `reinstatePayment` for R-93.
+- **Expected:** One new payment: status pending, ₱1,800.00, HH-A, reference "9000000000093", `reinstatedFrom` = R-93's payment; it appears in the treasurer's Approvals.
+- **Don't assert:** the new payment's screenshot handling.
 
 #### TC-14-N2: The reinstated payment gets a new receipt number when approved
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Blocked — decision 7
-- **Expected:** Approval issues the next number; R-93 is never reused.
-- **Don't assert:** until decision 7.
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.1: decision 7 (a) approved, r9; was Blocked)
+- **Action:** Approve N1's payment.
+- **Expected:** It gets the next number from `counters/or` (not R-93); R-93 still exists as voided; the run stays gap-free.
+- **Don't assert:** —
 
-#### TC-14-N3: Without the script, a homeowner can't get a voided reference reinstated through the app
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner, treasurer. **Tags:** Blocked — decision 7
-- **Expected:** No screen offers undo; resubmission refused (K1).
-- **Don't assert:** until decision 7.
+#### TC-14-N3: No screen offers to undo a void
+**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer, homeowner, board. **Tags:** (v1.1: decision 3 with 7 (a): reinstatement is script-only; was Blocked)
+- **Expected:** No "Undo", "Unvoid" or "Reinstate" control on any treasurer, homeowner or board screen; resubmitting the reference stays refused (K1).
+- **Don't assert:** —
+
+#### TC-14-N4: The treasurer sees "Reinstated from {OR no.}" on the reinstated payment
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new: r9 scenario)
+- **Setup:** N1.
+- **Expected:** The payment in Approvals and on its review reads "Reinstated from R-93".
+- **Don't assert:** placement.
+
+#### TC-14-N5: Reinstating leaves the voided receipt, its month totals and the balance untouched
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (data check). **Tags:** (v1.1, new: r9 "OR-00093 stays void") · Staging note: admin SDK
+- **Setup:** N1.
+- **Expected:** R-93's payment and receipt still voided with the same `voidReason`, `voidedAt`, `voidPeriod`; `monthlyTotals` unchanged; `households.paidCentavos` and `balanceCentavos` unchanged (a pending payment never changes the balance); `counters/or` unchanged.
+- **Don't assert:** `pendingCentavos` (NG-2).
+
+#### TC-14-N6: Approving the reinstated payment lowers the balance and counts in the approval month
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; homeowner reads. **Tags:** (v1.1, new: r9)
+- **Setup:** N1; approve it in a later month than R-93's void.
+- **Expected:** `paidCentavos` up by 180000; balance and `openBills` recalculated; `monthlyTotals/{approval month}.duesCentavos` up by 180000; the void's minus line stays in its own month.
+- **Don't assert:** —
+
+#### TC-14-N7: Running the script twice for the same void creates one pending payment
+**Priority** P1 · **Type** Concurrency (idempotency) · **Layer** TBD — QE · **Writes** Yes
+**Role:** DEV. **Tags:** (v1.1, new: decision 7 (a)) · NG-3 · Staging note: script run twice, and twice at once
+- **Expected:** Exactly one payment with `reinstatedFrom` = R-93's payment in both runs. What the second run reports is NG-3.
+- **Don't assert:** the script's output until NG-3.
+
+#### TC-14-N8: The script refuses a payment that isn't voided
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** DEV. **Tags:** (v1.1, new: decision 7 (a) "linked to the voided one") · NG-3
+- **Action:** Run `reinstatePayment` for an approved, a pending and a rejected payment.
+- **Expected:** No new payment for any of them.
+- **Don't assert:** the refusal text until NG-3.
+
+#### TC-14-N9: Rejecting a reinstated payment: what happens to the reference reservation
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer rejects N1's payment; homeowner then submits "9000000000093". **Tags:** (v1.1, new) · NG-1
+- **Expected:** The reinstated payment reads "Rejected: {reason}"; R-93 stays voided. Whether the reference becomes free (REQ-012 frees it "only if it still points at this payment") is NG-1.
+- **Don't assert:** the resubmission outcome until NG-1.
+
+#### TC-14-N10: A reinstated payment, once approved, can be voided like any other
+**Priority** P3 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-2. **Tags:** (v1.1, new: status enumeration)
+- **Setup:** N2.
+- **Expected:** "Void" shown; voiding it works as A1; R-93 is unaffected.
+- **Don't assert:** —
+
+#### TC-14-N11: A reinstated payment's effect on "awaiting approval"
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1, new) · NG-2
+- **Setup:** N1; then approve it.
+- **Expected:** After approval, `pendingCentavos` is back to its value before the script ran (never negative). Whether the script adds ₱1,800.00 to it meanwhile is NG-2.
+- **Don't assert:** the value between script and approval until NG-2.
+
+#### TC-14-N12: What the household sees of a reinstated payment
+**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Role:** U-CARLO, U-BEN. **Tags:** (v1.1, new) · NG-4
+- **Setup:** N1.
+- **Expected:** R-93 still reads "Void: ZZ Duplicate of R-90" (U-BEN: "Void · Made before you joined"). Whether the new payment shows as "Pending approval", with any "Reinstated" marker, and whether anyone is notified is NG-4.
+- **Don't assert:** the new row until NG-4.
+
+#### TC-14-N13: A treasurer who is a member of the household can't approve the reinstated payment
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-HO, for a reinstated HH-T payment. **Tags:** (v1.1, new: REQ-012 decision 3 applies to every pending payment)
+- **Expected:** The own-household note instead of Approve; `decidePayment` refused; S-TREAS can approve it.
+- **Don't assert:** —
 
 ## P. Integration
 
 #### TC-14-P1: The dashboard balance tile shows the new balance after a void
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** Cross-reference TC-15
+**Role:** Homeowner (U-CARLO). **Tags:** cross-reference TC-15
 - **Expected:** "₱1,800.00" and its due date; equal to the statement.
 - **Don't assert:** —
 
-#### TC-14-P2: The dashboard's recent payments show the voided payment as "Void"
+#### TC-14-P2: The dashboard's recent payments show the voided payment as "Void: {reason}"
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Cross-reference TC-15 · Gap G-12
-- **Expected:** The shared payment row shows "Void" (REQ-015's copy lists no "Void" status: G-12).
+**Role:** Homeowner (U-CARLO). **Tags:** cross-reference TC-15-D5 · (v1.1: G-12 answered, r7; REQ-015 r5)
+- **Expected:** The shared payment row reads "Void: ZZ Duplicate of R-90", the same as on Dues & Payments.
 - **Don't assert:** —
 
 #### TC-14-P3: The statement doesn't count the voided payment
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Cross-reference TC-09
+**Role:** Homeowner. **Tags:** cross-reference TC-09-B4
 - **Expected:** REQ-009's "Rejected and void payments are not counted" holds with a real void.
 - **Don't assert:** —
 
-#### TC-14-P4: The void notification opens Dues & Payments
+#### TC-14-P4: The member's void notification opens Dues & Payments
 **Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Gap G-3
-- **Expected:** Tapping it opens Dues & Payments with the voided payment visible.
+**Role:** Homeowner (U-CARLO; U-BEN for the "made before you joined" one). **Tags:** (v1.1: G-3 answered, r7)
+- **Expected:** Tapping either notice opens Dues & Payments with the voided payment visible and the Dues & Payments tab highlighted.
 - **Don't assert:** route code.
 
 #### TC-14-P5: Nightly reconciliation finds no drift after voids
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** none (job). **Tags:** Staging note: run the job
-- **Expected:** The reconciliation job (R-11) reports no difference in balances, `pendingCentavos`, bills or `monthlyTotals` for households and months touched by voids.
+**Role:** none (job). **Tags:** (v1.1: no per-bill amounts to recount, r7 G-1) · Staging note: run the job
+- **Expected:** The reconciliation job (R-11) reports no difference in `paidCentavos`, balances, `openBills`, `pendingCentavos` or `monthlyTotals` for households and months touched by voids (including H11, H12 and N6).
 - **Don't assert:** job schedule.
+
+#### TC-14-P6: REQ-012's read-only review of a voided payment shows the void line
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1, new: REQ-012 G-18) · cross-reference TC-12
+- **Setup:** A1.
+- **Action:** Open R-93's payment on REQ-012's review route.
+- **Expected:** "Void · R-93 · by ZZ Liza Santos on {date}: ZZ Duplicate of R-90" and "Back to payments to approve"; no Approve, Reject or Void.
+- **Don't assert:** —
 
 ## X. Exploratory charters
 
@@ -858,54 +1292,128 @@ All J cases assert the refusal explicitly.
 **Role:** Treasurer. **Tags:** —
 - **Charter:** Use NVDA or VoiceOver, keyboard only, and a 375 px phone with the on-screen keyboard; paste long and odd reasons. Time-box 15 min.
 
+#### TC-14-X3: 15 minutes on voids around midnight, closed months and a reinstatement
+**Priority** P3 · **Type** Exploratory · **Layer** TBD — QE · **Writes** Yes
+**Role:** Two treasurers, developer script. **Tags:** (v1.1, new) · Staging note: controllable server clock; seeded closed month
+- **Charter:** Move the clock across month and year ends while voiding, retrying, closing a seeded month and reinstating; after each step compare `voidPeriod`, `monthlyTotals`, balances and notifications. Time-box 15 min.
+
 ---
 
 ## Cases that hinge on open decisions or later releases
 
 | Open item | Who decides | Cases |
 |---|---|---|
-| Decision 7: reinstating a mistaken void | Owner | N1, N2, N3 |
-| Decision 8: board notified of every void | Owner | A12 |
 | D5 (decision 6): BIR accepts "stamp VOID, keep the number" | HOA board with its accountant | E1 (go-live only) |
 | Accountant accepts C1 (void counts in the month made) | Treasurer with the accountant | G-block runs as approved; a change reopens it |
-| Second treasurer named | HOA board | J5, J6 need S-TREAS as a second fixture; in production, HH-T's payments can't be voided without one |
-| Month closing (story 24, R2) | — | G4 (seeded), G5 |
+| Second treasurer named (REQ-012 decision 7 (a): must be named before go-live) | HOA board | J5, J6, J7, N13 need a second treasurer fixture; in production, HH-T's payments can't be voided without one |
+| Month closing (story 24, R2) | — | G4 and G5 run on seeded closed months; R2 screens Blocked — R2 |
 | S3 follow-ups not yet in SA-001 | Sol Arch | Every case tagged Provisional — SA-001 follow-up |
+| New gaps NG-1 to NG-10 | BA | Cases tagged NG-n (one named part each) |
+
+*Decisions 7 and 8 are approved (r9) and no longer listed.*
+
+## v1.1 change log (for QE)
+
+Source moved from REQ-014 **r6** to **r9** (r7: answers to G-1 to G-12; r8: activity log aligned to REQ-006; r9: decisions 7 (a) and 8 approved). v1 was approved but **not yet QE-triaged**, so every case, new or changed, carries `**Layer** TBD — QE`.
+
+**Retired (0 cases, 1 register row):** no case is contradicted outright. Register **row 7** "Bills' paid amounts (recalculated)" is struck through: REQ-014 r7 / REQ-009 r3 store no per-bill paid amount and a void never writes a bill. Replaced by rows 7a and 8 and cases F11–F13.
+
+**Changed: gap answered, gap tag removed (16):**
+- G-1 paid-total design: **F2** (oldest-first derived from the total), **F9** (ledger over bills and `paidCentavos`)
+- G-2 reason length: **C4** (now exactly 4 characters, disabled), **C7** (201st character not accepted, "200/200")
+- G-3 catalogue and routes: **A6** (exact text, recipients linked at submission), **P4** (opens Dues & Payments, both variants)
+- G-4 same-treasurer retry: **H3** (success toast, not conflict)
+- G-5 note condition: **F4** (shown once the lot has a void)
+- G-6 void-file states: **E6** ("Preparing receipt…"), **E7** (refused while preparing or failed, no fallback)
+- G-7 treasurer's files: **E3** ("Original as issued"), **E4** ("Receipt PDF (void copy)")
+- G-8 joined-later rows: **E10** (no reason, no receipt number)
+- G-9 submitter: **J7** (server refusal only; the note is now J11)
+- G-10 deactivated household: **D5** (voided as usual; P3 → P2)
+- G-11 credit: **F6** (credit toast)
+- G-12 dashboard row: **P2** ("Void: {reason}")
+
+**Changed: decision approved, block removed (4):** **A12** (decision 8; P2 → P1; both voiders named), **N1**, **N2**, **N3** (decision 7 (a); N3 now "no screen offers undo").
+
+**Changed for another r7–r9 reason (6):** **A8** (r8: who, when, points to the payment; REQ-006 sentence; the reason check split out to A18) · **D3** (only another treasurer gets the conflict) · **G4** (runnable at data level on a seeded closed month; Provisional tag for the closed flag) · **H5** and **P5** (`openBills` and `paidCentavos`, no per-bill amounts) · **M2** (counter "{n}/200"). Minor wording only (no behaviour change): A2 ("Void: {reason}"), H1 (board notice counted once), J5 (setup isolates the own-household rule), M6 (NG-10 tag), M10 (board and file-button copy).
+
+**Priority changes:** A12 P2 → P1; D5 P3 → P2.
+
+**Provisional — SA-001 follow-up re-checked:** SA-001 r3 Final still lacks `voidPeriod`, `voidedByName`, the closed-period check, `void.pdf` / void-file status, `openBills`, `reinstatePayment` and the board notice. Kept on A10, E1, E3, E5, E7, G1, G5; added on A12, E13, E14, F13, G4, N1. `households.paidCentavos` **is** in SA-001, so F11 is not provisional.
+
+**New (57), Layer `TBD — QE`:**
+- **A13–A18** (6): "made before you joined" notice, board route, board-only recipients, former board member, no notice on a refused void, reason never in the log.
+- **C14–C20** (7): length message on blur, message clears, counter, paste over 200, trimming, empty-box message (NG-6), non-Latin characters.
+- **D6** (1): deactivated household notifies board only.
+- **E11–E17** (7): void-copy failure message, ready without reload, `receiptPdfStatus` reset, late issued render, no "Receipt ready", joined-later member gets no receipt, treasurer buttons meanwhile (NG-5).
+- **F11–F19** (9): `paidCentavos`, bills never written, `openBills`, opening credit and correction, exactly ₱0.00, no bills, note absent (never voided; rejected only), dialog wording in credit.
+- **G7** (1): reason kept after the closed-period refusal.
+- **H8–H15** (8): same treasurer second tab, retry across midnight, retry writes no duplicates, void + billing run, two voids of one household, void + submission, retry toast figure (NG-8), member removed during the void.
+- **J10–J12** (3): submitter-and-member (NG-7), submitter note, no client writes of notifications / audit / `reinstatedFrom`.
+- **K4** (1): reference still refused after reinstatement.
+- **M12, M13** (2): length message announced, two file buttons.
+- **N4–N13** (10): "Reinstated from" marker, original untouched, approval effects, script twice (NG-3), non-voided refused (NG-3), rejecting a reinstated payment (NG-1), void again, "awaiting approval" (NG-2), household view (NG-4), own-household rule on the reinstated payment.
+- **P6** (1): REQ-012 review line.
+- **X3** (1): midnight, closed months and reinstatement charter.
+
+**Fixtures added:** HH-K0, HH-P, HH-J, HH-D, HH-R, HH-S; S-BOARD-X; DEV; U-BEN redefined as "linked after R-93 was submitted". `COVERAGE-MAP.md` is QE's to update.
+
+**Smoke:** two items added (board bell → Activity log; treasurer's two file buttons).
 
 ## Coverage summary
 
-| Block | Scope | Cases | P1 |
-|---|---|---|---|
-| A | Void, happy path | 12 | 9 |
-| B | Number never reused | 3 | 2 |
-| C | Dialog and reason | 13 | 4 |
-| D | Status gating | 5 | 3 |
-| E | Voided receipt files | 10 | 5 |
-| F | Balance recalculation | 10 | 7 |
-| G | Month of the void | 6 | 2 |
-| H | Concurrency, stale screens | 7 | 4 |
-| J | Roles and rules | 9 | 7 |
-| K | Reference stays used | 3 | 2 |
-| L | Save failures | 3 | 2 |
-| M | Navigation, usability | 11 | 0 |
-| N | Reinstating (blocked) | 3 | 0 |
-| P | Integration | 5 | 2 |
-| X | Exploratory | 2 | 0 |
-| **Total** | | **102** | **49** |
+| Block | Scope | Cases | P1 | New in v1.1 | Retired | NG-tagged |
+|---|---|---|---|---|---|---|
+| A | Void, notifications, log | 18 | 12 | 6 | 0 | 0 |
+| B | Number never reused | 3 | 2 | 0 | 0 | 0 |
+| C | Dialog and reason | 20 | 4 | 7 | 0 | 1 |
+| D | Status gating, deactivated | 6 | 3 | 1 | 0 | 0 |
+| E | Voided receipt files | 17 | 6 | 7 | 0 | 1 |
+| F | Balance recalculation | 19 | 10 | 9 | 0 | 0 |
+| G | Month of the void | 7 | 2 | 1 | 0 | 0 |
+| H | Concurrency, retries, stale screens | 15 | 8 | 8 | 0 | 1 |
+| J | Roles and rules | 12 | 8 | 3 | 0 | 1 |
+| K | Reference stays used | 4 | 2 | 1 | 0 | 1 |
+| L | Save failures | 3 | 2 | 0 | 0 | 0 |
+| M | Navigation, usability | 13 | 0 | 2 | 0 | 1 |
+| N | Reinstating (decision 7 (a)) | 13 | 2 | 10 | 0 | 5 |
+| P | Integration | 6 | 2 | 1 | 0 | 0 |
+| X | Exploratory | 3 | 0 | 1 | 0 | 0 |
+| **Total** | | **159** | **63** | **57** | **0** | **11** |
+
+v1 had 102 cases (49 P1). v1.1: 102 + 57 new = **159 cases**, **63 P1** (49 from v1, A12 raised, 13 new: A13, A18, E16, F11, F12, F13, H9, H10, H11, H12, J12, N5, N7). No case is blocked by an owner decision; E1 waits on D5 for go-live only. Every Gherkin scenario in REQ-014 r9 maps to at least one case. Every mandatory type is covered: negative (D, J, C2/C4/C7/C12, K1/K4, H6, G5, E11, N8), boundary (C4–C7, C17–C20, G2/G3/G6, H9, F5/F6/F15/F16), usability (C, M, L1, G7), navigation (M6–M9, P4, A14).
 
 ## Requirement gaps for the BA
 
+### G-1 to G-12 (raised in v1): all answered by REQ-014 r7
+
+| # | Gap (v1) | r7 answer |
+|---|---|---|
+| G-1 | Per-bill paid amounts vs REQ-009 r3 | Household paid-total design; bills never written; balance and `openBills` recalculated |
+| G-2 | Reason-length copy | Disabled under 5; "Write at least 5 characters." on leaving the box; "{n}/200"; input stops at 200 |
+| G-3 | No "Payment voided" catalogue row | Three rows (members, joined after, board) with routes; REQ-011 r5 carries them |
+| G-4 | Retry by the same treasurer | Success toast; only someone else gets the conflict |
+| G-5 | When the statement note shows | Only once the lot has a voided payment |
+| G-6 | Void file preparing or failed | "Preparing receipt…", failure message, refusal with no fallback |
+| G-7 | Treasurer's choice of file | "Receipt PDF (void copy)" and "Original as issued" |
+| G-8 | Reason shown to a later-linked member | No: "Void · Made before you joined", no reason, no receipt number |
+| G-9 | Submitter note | "You submitted this payment. Another treasurer must void it." |
+| G-10 | Deactivated household | Voided as usual |
+| G-11 | Toast when still in credit | "{OR no.} is void. {lot} now has {amount} credit." |
+| G-12 | Dashboard row | "Void: {reason}" |
+
+### New gaps found in REQ-014 r9 (v1.1)
+
+Cases citing these assert only what holds under every reading.
+
 | # | Gap | Where it bites |
 |---|---|---|
-| G-1 | REQ-014 (and REQ-012) rewrite each bill's `paidCentavos`; REQ-009 r3 says per-bill paid amounts are **not stored** (one `households.paidCentavos` plus a prefix sum). Which design is built? The test asserts the observable result either way, but data-level cases need the answer | F2, F9, register row 7 |
-| G-2 | Reason 5–200 characters is in Data changes only: no copy for 1–4 characters or for reaching 200, and whether "Void payment" stays disabled under 5 | C4, C7 |
-| G-3 | REQ-011's catalogue (the copy of record for notifications) has no "Payment voided" row, and the board notice (decision 8) isn't there either; the route it opens isn't stated | A6, A12, P4 |
-| G-4 | A retry by the same treasurer after a dropped reply: Data changes says "returns 'already voided' and writes nothing", but REQ-012's equivalent shows the success message. Which does the treasurer see, and does the conflict copy then name themselves? | H3 |
-| G-5 | When does the statement show "Receipts show how a payment was applied on the day it was issued."? Always, or only once a household has a void? | F4 |
-| G-6 | What a homeowner sees while `void.pdf` is preparing or failed, and confirmation that `getReceiptUrl` refuses rather than serving `issued.pdf` (shared with TC-13 G-9) | E6, E7 |
-| G-7 | How the treasurer chooses between the issued and the void file (two buttons? labels?) | E3, E4 |
-| G-8 | A new owner seeing a pre-link voided payment: does "Void: {reason}" show? The reason is free text about the previous owner's payment | E10 |
-| G-9 | The submitter refusal has no on-screen note (only the own-household note exists), for a treasurer who submitted while a member and was then removed | J7 |
-| G-10 | Voiding a payment of a deactivated household: REQ-012 says approval proceeds "because the money arrived"; REQ-014 is silent | D5 |
-| G-11 | The toast "{lot}'s balance is back to {balance}" and the dialog "goes back up by" when the result is still a credit: what does {balance} read ("₱3,200.00 credit"?) | F6 |
-| G-12 | REQ-015's recent-payments copy lists no "Void" status; confirm the shared row shows "Void" and the reason on the dashboard | P2 |
+| NG-1 | **Reinstatement and the reference reservation.** The reinstated payment reuses the reference "as a recorded exception". Does `paymentRefs/{ref}` get repointed to the new payment? If so, rejecting the reinstated payment frees the reference (REQ-012 deletes it "only if it still points at this payment"), and money already known to be in doubt can be submitted again; if not, which payment does the "already submitted on {date}" message date from? | N9, K4 |
+| NG-2 | **Reinstated payment's data:** is it added to `pendingCentavos` ("awaiting approval"), and who is its submitter (`submittedBy`: the original submitter, the developer, none)? The submitter decides the self-decision refusal and which members get the full vs "made before you joined" approval notice | N5, N11 |
+| NG-3 | **Reinstatement script safety:** what happens when it is run twice for the same void (or twice at once), or for a payment that isn't voided; and is the run recorded in the activity log with the board request it cites (REQ-002's `setRole` script records both; REQ-014 and REQ-006 have no code for it) | N7, N8 |
+| NG-4 | **What the household sees of a reinstated payment:** a "Pending approval" row, a "Reinstated" marker, any notification to members or the board? REQ-014's Data row names only the treasurer as reader of `reinstatedFrom` | N12, register row 17 |
+| NG-5 | **Treasurer's file buttons while the void copy is preparing or failed.** REQ-013's scenario assumes both files are ready; the homeowner states are defined, the treasurer's aren't | E17 |
+| NG-6 | **Empty reason box on leaving it:** does "Write at least 5 characters." show for 0 characters, or only for 1–4? (The blank scenario mentions only the disabled button and the hint) | C19 |
+| NG-7 | **Submitter who is also still a member** of the household: which note replaces "Void" ("own household" or "You submitted this payment")? | J10 |
+| NG-8 | **Retry toast figure.** Data changes: a repeat "returns the original result (the balance after the void)". If another write changed the balance between the void and the retry, that toast states a balance no longer true (copy-honesty pattern). Stored original, or the current balance? | H14 |
+| NG-9 | **REQ-011 r5 still makes the board row conditional** ("only if REQ-014 decision 8 is approved", in the catalogue and scenario G-2). Decision 8 is approved (r9); REQ-011 should be aligned | A12, TC-11-C10 |
+| NG-10 | **How the treasurer reaches an approved payment's detail.** Approvals lists pending payments only; REQ-009's staff statement says a treasurer has "no way to change a payment" from it; REQ-012 mentions opening a payment "from the payment history" without naming a staff screen. Where is "Void" reached from (including a deactivated household's payment), and where does "Back" return? | Smoke item 1, M6, D5 |
