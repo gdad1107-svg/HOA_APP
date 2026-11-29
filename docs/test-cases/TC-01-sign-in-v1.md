@@ -1,20 +1,20 @@
-# TC-01: Sign in to the portal (v1.2)
+# TC-01: Sign in to the portal (v1.3)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: new sign-in, account creation, password reset, sign-out and the "not linked" screen. Replaces the mock-up's open role switch and "Viewing as" picker |
-| Source | [REQ-001 Sign in to the portal](../requirements/REQ-001-sign-in.md), **r4**, approved by the owner 2026-11-28 ("Approve r4"): answers QA's gaps G-1 to G-21 and adds owner decisions 3–5. Option A: email and password, or Google |
+| Source | [REQ-001 Sign in to the portal](../requirements/REQ-001-sign-in.md), **r5** (2026-11-28). r4 was approved by the owner 2026-11-28 ("Approve r4"): answers QA's gaps G-1 to G-21 and adds owner decisions 3–5. Option A: email and password, or Google. **r5** is the S1 follow-up from approved REQ-005 (TC-05 gaps G-1, G-10, G-16; see [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md)): the `users` rule gains one `privacyAck`-only update clause and a treasurer read; the page order after sign-in is "What's your name?" → privacy notice → landing; the verification banner shows on the signed-in notice page; the 15-second limit covers the notice's "Continue". r5 adds no Gherkin scenario and changes no approved behaviour |
 | Feature area | `AU` sign-in & roles |
-| Related requirements | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) roles (staff landing, no-access page, stale staff role) · [REQ-003](../requirements/REQ-003-household-directory.md) directory (reads `users` name and email) · [REQ-004](../requirements/REQ-004-invite-and-link.md) invites (where "Create account" lands; invite code kept through sign-in; membership removal) |
+| Related requirements | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) roles (staff landing, no-access page, stale staff role) · [REQ-003](../requirements/REQ-003-household-directory.md) directory (reads `users` name and email) · [REQ-004](../requirements/REQ-004-invite-and-link.md) invites (where "Create account" lands; invite code kept through sign-in; membership removal) · **(v1.3)** [REQ-005](../requirements/REQ-005-privacy-notice.md) privacy notice (the gate between "What's your name?" and every landing; writes `users/{uid}.privacyAck`; the treasurer reads `users`). [TC-05](TC-05-privacy-notice-v1.md) owns the notice itself; TC-01 owns the `users` rule, the page order and the banner |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open): no viewport meta, so phones never get the phone layout. Sign-in is the first page every homeowner sees on a phone, so block O re-checks it |
 | App version | **Anticipated.** Planned ahead of the build. Today `main` holds only the browser mock-ups (`index.html`, `gentri-heights/index.html`), which have no sign-in |
 | Mockup | Screens 1A, 1D–1M of [req-001-004-access-mockup.html](../mockups/req-001-004-access-mockup.html) (r4: 1G is now the single "Enter your invite code" page; new 1H sign-in states, 1I in-app browser, 1J create-account field errors, 1K "What's your name?", 1L verification banner, 1M guard holding page), plus 2C "no access" and 4B / 4C. 1B and 1C are the rejected options and are not tested. The published claude.ai copy has not been republished with r4 yet; the repo copy is the reference |
-| Architecture | **Provisional.** [SA-001](../architecture/SA-001-hoa-portal-firebase-architecture.md) **r3** (`e28d9bc`) §3, §4.2, §8.1–§8.4, §9, §10, §11.2 and [ADR-004](../architecture/adr/ADR-004-roles-and-household-linking.md) / ADR-005 are **Draft** on branch `docs/sa-001-architecture`. REQ-001 r4's Sol Arch review adds rules and settings SA-001 doesn't carry yet: the `users` rule (create only; fields `name`, `email`, `createdAt`; name 1–80 characters and trimmed; **no update in R1**; `phone` dropped), refreshing the account once on every open, `GUARD_ROLE_ENABLED`, and "one account per email address". Every case tagged *(provisional: …)* names what it depends on and is re-checked when SA-001 is approved |
+| Architecture | **Provisional.** [SA-001](../architecture/SA-001-hoa-portal-firebase-architecture.md) **r3** (`e28d9bc`) §3, §4.2, §8.1–§8.4, §9, §10, §11.2 and [ADR-004](../architecture/adr/ADR-004-roles-and-household-linking.md) / ADR-005 are **Draft** on branch `docs/sa-001-architecture`. REQ-001 r4's Sol Arch review adds rules and settings SA-001 doesn't carry yet: the `users` rule (create only; fields `name`, `email`, `createdAt`; name 1–80 characters and trimmed; **no update in R1**; `phone` dropped), refreshing the account once on every open, `GUARD_ROLE_ENABLED`, and "one account per email address". Every case tagged *(provisional: …)* names what it depends on and is re-checked when SA-001 is approved. **(v1.3)** SA-001 r3 and ADR-001 to ADR-005 are now **Final** (2026-11-28). The sweep of the *(provisional)* tags against Final SA-001 is **not** part of v1.3 (follow-up). REQ-001 r5 adds the `privacyAck` update clause and the treasurer read to the `users` rule; Sol Arch is to record both on `USERS` in SA-001 §4.2 |
 | Source files / functions touched (anticipated, per SA-001 §9) | `web/src/main.js` (boot, auth listener, role router), the sign-in / create-account / reset / not-linked views, the route guard, `firestore.rules` (`users/{uid}`, `members` self-read, deny by default), Firebase Auth project settings (§8.4). No Cloud Function is added by REQ-001 |
 | Environment | Firebase **Emulator Suite** (Auth + Firestore) by default. **Emulator gaps** (Sol Arch review, 2026-11-28): the Auth emulator does not copy console settings; it has **email enumeration protection off** unless the seed turns it on (R9), **does not enforce the password policy**, may not reproduce the **Google takeover** of an unverified account, and does not model **token expiry** realistically. Cases that depend on those say **Env: staging only** and run on **`hoa-portal-staging`**. Block R inspects production projects **read-only, in the console, by the owner**. No sign-ins and no test data ever go to production |
 | Author / date | QA, 2026-11-28 |
-| Revision | **v1**, 2026-11-28: first version, approved by the owner ("Approve, send gaps"), gaps G-1 to G-14 sent to the BA. **v1.1**, 2026-11-28: Sol Arch and QA peer reviews applied (emulator limits and staging-only cases; Gmail-only Google takeover; stale token after disabling; `members` self-read; `users` rule matrix; sign-up write failure and email case; App Check and account-linking settings; XSS through the name; full per-case format; disposable fixtures; split cases; status enumeration per staff role; gaps G-15 to G-21), approved ("Approve and merge"); QE triaged it the same day. **v1.2**, 2026-11-28: aligned to **REQ-001 r4** (owner: "Yes, write v1.2"). The 16 blocked cases now have expected results; changed cases follow r4's wording; about 90 new cases cover r4's new scenarios; QE's findings for QA answered. See **v1.2 change log** near the end |
-| Status | **v1.3 in progress (QA, 2026-11-29): aligning to REQ-001 r5.** Until v1.3 is approved, v1.2 stands. Previously: v1, v1.1 and **v1.2 approved** by the owner, 2026-11-28 (v1.2: "Approve and merge"); QE triaged v1.1. New cases carried Layer `TBD — QE`; changed cases keep QE's layer unless the change log says otherwise. QE re-triages only the delta. **QE triaged the v1.2 delta on 2026-11-28** (71 new cases given a layer, F12 and Q6 moved; see QE triage) |
+| Revision | **v1**, 2026-11-28: first version, approved by the owner ("Approve, send gaps"), gaps G-1 to G-14 sent to the BA. **v1.1**, 2026-11-28: Sol Arch and QA peer reviews applied (emulator limits and staging-only cases; Gmail-only Google takeover; stale token after disabling; `members` self-read; `users` rule matrix; sign-up write failure and email case; App Check and account-linking settings; XSS through the name; full per-case format; disposable fixtures; split cases; status enumeration per staff role; gaps G-15 to G-21), approved ("Approve and merge"); QE triaged it the same day. **v1.2**, 2026-11-28: aligned to **REQ-001 r4** (owner: "Yes, write v1.2"). The 16 blocked cases now have expected results; changed cases follow r4's wording; about 90 new cases cover r4's new scenarios; QE's findings for QA answered. See **v1.2 change log** near the end. **v1.3**, 2026-11-29: aligned to **REQ-001 r5**: 16 new cases (the `privacyAck`-only update and the treasurer read on `users`; the page order through the privacy notice; the banner on the notice page; the notice's 15-second limit), 9 changed cases, fixtures carry a current acknowledgement, gap G-22 answered, new gap G-24. See **v1.3 change log** near the end |
+| Status | **Draft v1.3, for owner approval** (QA, 2026-11-29). Until it is approved, v1.2 stands. New v1.3 cases carry Layer `TBD — QE`; changed cases keep QE's layer unless the v1.3 change log says otherwise. Previously: v1, v1.1 and **v1.2 approved** by the owner, 2026-11-28 (v1.2: "Approve and merge"); QE triaged v1.1. New cases carried Layer `TBD — QE`; changed cases keep QE's layer unless the change log says otherwise. QE re-triages only the delta. **QE triaged the v1.2 delta on 2026-11-28** (71 new cases given a layer, F12 and Q6 moved; see QE triage) |
 
 ## Roles and what crosses between them
 
@@ -24,9 +24,10 @@ REQ-001 is about one person proving who they are, but several values it writes a
 
 | Field / value | Written where, by whom | Read back where, by whom | Case |
 |---|---|---|---|
-| `users/{uid}.name`, email path | "Create an account" form, by the person; trimmed, 1–80 characters (r4) | Dashboard greeting "Welcome back, {first word}" (the person); household detail "People with portal access" (admin office, REQ-004 4E); directory (REQ-003) | F8, F32, A3, A5–A7, Q9, G16, Q10 |
+| `users/{uid}.name`, email path | "Create an account" form, by the person; trimmed, 1–80 characters (r4) | Dashboard greeting "Welcome back, {first word}" (the person); household detail "People with portal access" (admin office, REQ-004 4E; **treasurer, r5**, REQ-005 member row); directory (REQ-003) | F8, F32, A3, A5–A7, Q9, G16, Q10, J33 |
 | `users/{uid}.name`, Google path | The Google profile name, cut to 80 and trimmed (r4, G-2); if Google has none, the "What's your name?" page (1K). Written once, never overwritten by later Google changes | Same readers as above | F28–F31, F12, F24 |
-| `users/{uid}.email` | The app, from the **Auth account's** email, never the typed value (rule: `email == request.auth.token.email`); typed emails are trimmed first (r4, G-4) | Household detail (admin office, REQ-004 4E); directory (REQ-003) | F8, F9, F10, J14 |
+| `users/{uid}.email` | The app, from the **Auth account's** email, never the typed value (rule: `email == request.auth.token.email`); typed emails are trimmed first (r4, G-4) | Household detail (admin office, REQ-004 4E; treasurer, r5); directory (REQ-003). Never changed after create: the r5 update clause admits `privacyAck` only | F8, F9, F10, J14, J33 |
+| **(v1.3)** `users/{uid}.privacyAck` `{seq, label, at}` | The person, on the signed-in privacy notice page (REQ-005), through the **one update clause** r5 adds: the update touches `privacyAck` alone, by the owner of the uid, current notice `seq`, matching `label`, `at` = server time. **Never in the create** (create keeps `name`, `email`, `createdAt`) | The person: account menu "You read this on {date}" (TC-05). Admin office and treasurer: the directory member row "read / not read yet" (TC-05). The route guard: shows the notice when it is missing or older than the last material version (Q14–Q18) | J28–J32, Q14–Q18; shape refusals in TC-05 (block M) |
 | Signed-in email shown on "Enter your invite code", "What's your name?" and the guard holding page | Firebase Auth (the account's email, not `users.email`) | The person: "Signed in as {email}" under the form | I4, F24, Q6 |
 | `users/{uid}.phone` | **Not collected** (r4, G-3). The household's mobile is the office-entered `householdContacts.contactMobile` (REQ-003) | — | J11 (a `phone` field is refused) |
 | `users/{uid}.createdAt` | The app at account creation; must equal server time *(provisional: Sol Arch to add to SA-001 §4.2)* | **Deliberately not shown** in R1 | J15 |
@@ -49,7 +50,8 @@ The route guard is a status-gated rule: what the person sees depends on the stat
 | Signed out, opened a portal link first | Sign-in page, then the page asked for after sign-in (REQ-002's access check still applies) | r4 "Signing in from a link…" | M3, M12, M13 |
 | No household, no role: just created, reloaded, next day, or opened a household address | **"Enter your invite code"**, with the not-linked line above the code field (r4, G-18: one page) | "Your account isn't linked to a household yet. Enter the invite code from the admin office." | F2, I1, I3, I5, I6, M15 |
 | No household, no role, signed in from an invitation link | REQ-004's lot confirmation (4C) | r4 "A not-linked person who signs in from a link" | Q7, Q8 |
-| No stored name (Google profile with no name, or the record failed to save and the name is lost) | **"What's your name?"** (1K), then the next row that applies | "What's your name?" | F12, F22, F31 |
+| No stored name (Google profile with no name, or the record failed to save and the name is lost) | **"What's your name?"** (1K), then the next row that applies | "What's your name?" | F12, F22, F31, F36 |
+| **(v1.3, r5)** No acknowledgement of the current privacy notice (missing, or older than the last material version) | **Privacy notice (REQ-005)**, after "What's your name?" if that row applies and **before every row below** (invite code, lot confirmation, dashboard, the page asked for, staff view, guard holding page). The person record is created first if missing (create-if-missing runs before the gate) | REQ-005 copy (TC-05) | Q14–Q18, F36; the notice's own cases: TC-05 |
 | Linked to one household | That household's dashboard, or the page asked for | "Welcome back, {first word}" (or "Welcome back" with no name) · header lot label | A1, A2, A5–A7, B1 |
 | Staff: treasurer, admin office or board only | Staff dashboard (REQ-002) | REQ-002 | Q4 |
 | Staff role and a household | Staff view with the REQ-002 view switch | REQ-002 2B | Q5 |
@@ -65,6 +67,8 @@ The route guard is a status-gated rule: what the person sees depends on the stat
 
 Email-verified has two values. Google accounts normally arrive verified; F14 asserts `emailVerified` on staging rather than assuming it.
 
+**(v1.3)** The privacy row is a gate in front of the rows below it, not a landing of its own. Every row from "No household, no role" down assumes the account has acknowledged the current notice; the shared fixtures do (see Test data). The unverified banner row also covers the signed-in notice page (F34), but not the signed-out notice view (F35).
+
 ## Test plan
 
 ### 1. Smoke
@@ -77,7 +81,7 @@ Email-verified has two values. Google accounts normally arrive verified; F14 ass
 
 ### 2. Acceptance
 
-Every Gherkin scenario in REQ-001 r4 has at least one case.
+Every Gherkin scenario in REQ-001 r4 has at least one case. r5 adds no Gherkin scenario; its "Follow-up from REQ-005" lines are traced in the r5 rows at the end of the table.
 
 | # | Gherkin scenario (REQ-001 r4) | Cases |
 |---|---|---|
@@ -134,6 +138,11 @@ Every Gherkin scenario in REQ-001 r4 has at least one case.
 | Background | Email enumeration protection on; password policy Require (enforcement and force upgrade), min 8 | R1, R2, R9 (and C5, G9 prove them at the server) |
 | UX/UI notes | Accessibility, where errors go, when fields are checked, forms, consistency, mobile-first, states, verification banner, Google window, safe actions, roles | N1–N21, O1–O5, D15, D16, P1–P7, F33, E16, F25 |
 | Copy of record | Every line | N19 (static strings), plus the case for each message |
+| r5-1 | `users` rule: create unchanged; one update clause, `privacyAck` alone, by the owner of the uid; name and email can't change | J28, J29, J30, J31, J32, J17, J13, J14 |
+| r5-2 | `users` read: the person, the admin office **and the treasurer** | J33, J34 (treasurer reads, never writes); J16, J23 unchanged |
+| r5-3 | Order after sign-in: "What's your name?" → privacy notice → the page asked for, "Enter your invite code", or the dashboard; create-if-missing before the gate | Q14, Q15, Q16, Q17, Q18, F36, F2, F13, F22, F24, Q7, Q8 |
+| r5-4 | Banner on the signed-in notice page; none on the signed-out notice view | F34, F35 |
+| r5-5 | The 15-second limit covers the notice's "Continue" (REQ-005's own message) | Q19 (TC-05-Q8 owns the copy) |
 
 ### 3. Regression
 
@@ -147,7 +156,9 @@ What else could break, and why:
 - **The route guard is shared by every screen of every role.** A guard bug leaks data on every page (J1, J2, I5, K3, M1, M11). It depends on an own-uid `members` query that rules must allow (J4).
 - **Invite code kept through sign-in (REQ-004).** Sign-in changes can drop the `sessionStorage` code (Q7, Q8); "Copy link" in an in-app browser must carry it too (D21).
 - **r4 adds three more shared pieces.** The person record must exist before `redeemInvite` (REQ-004 follow-up; F20), so a sign-up failure now blocks linking unless the app repairs it. The route guard keeps the asked-for page (M3, M13), which every later requirement's email links rely on. And a guard account now has a landing of its own (Q6, Q13), which REQ-002's view switch must not undo.
-- **`users` can no longer be updated in R1** (r4 rule). Anything later that wants "edit my name" needs a rules change; J17 proves the refusal today.
+- **`users` takes exactly one update in R1** (r4 made it create-only; **r5** adds the `privacyAck`-only clause). The clause is the riskiest line in the rule: a `hasOnly` written loosely would let a person add `role` or change `email` alongside the acknowledgement. J29 and J30 prove it doesn't; J17 proves a plain name edit is still refused. Anything later that wants "edit my name" needs a rules change.
+- **(v1.3) Every signed-in route now passes through the privacy gate** (r5 page order). Every landing case in blocks A, B, I, M and Q assumes the account has acknowledged the current notice. If the seed loses `privacyAck`, or staging publishes a new **material** notice version (REQ-005), those cases fail for the wrong reason, all at once, on the notice page. QE re-seeds the acknowledgement after any staging publish. Signed-in fixtures in TC-02 to TC-04 are exposed the same way.
+- **(v1.3) Create-if-missing now runs before the gate.** A person record that fails to save no longer surfaces on "Enter your invite code" (F11, F21 as written in v1.2) but before the notice; where, and with what message, is gap G-24.
 - **Mock-up `localStorage` state.** The mock-up persists `{S, UI}` including `UI.role`. SA-001 §11.2 says mock-up browser data is never migrated (S1).
 - **Failure patterns** (from `qa.md`), each applied or ruled out:
   - Copy promises what the code doesn't do: E2, F1, F5 prove the email exists, not just the message.
@@ -177,7 +188,8 @@ Listed before the steps, as the owner's rule requires. Each is one behaviour.
 - **Usability:** N1–N21, D19–D23.
 - **Navigation:** M1–M20, K2, K3, I2, I3, I6, J3, D3, E9, G4, G5, S3.
 - **Role / security:** J1–J27; K4–K7; C5, C6, C13, E3, E4; H2, H3, H6; G16; M13, M14, M18, M19; Q6, Q13; R1–R10.
-- **Integration:** F2, F20, Q1–Q13, E10–E12.
+- **Integration:** F2, F20, Q1–Q13, E10–E12; **(v1.3)** the privacy gate's place in the order (Q14–Q18, F36), its 15-second limit (Q19), the banner on it (F34, F35).
+- **(v1.3) Role / security, r5:** `privacyAck`-only update allowed (J28) and nothing riding with it (J29, J30); not in the create (J31); only on one's own record (J32); treasurer reads (J33) but never writes (J34).
 - **Concurrency:** P1–P7; K8.
 - **Back-compat:** S1, S2–S4.
 - **Responsive:** O1–O5, G17.
@@ -214,6 +226,12 @@ All in the emulator seed or the staging test data. Never a real homeowner, never
 | **U-NEW** | Created by the case. `zz-new-<run id>@<test domain>` | — | F, G, P |
 
 `<test domain>` is a domain the team controls. The Gmail fixtures are the one exception: they are `@gmail.com` accounts the team owns, because Firebase trusts Google as a provider only for Gmail addresses. **Staging note:** Firebase sends verification and reset emails itself, so SA-001 §10's mail allow-list (a check in our mail function) does **not** cover them. On staging, never type an address the team doesn't control. On the emulator, emails are not sent; their links are read from the emulator's out-of-band codes.
+
+**Privacy acknowledgement (v1.3, REQ-001 r5).** Every account fixture that exists before the case runs (U-G, U-P, U-N, U-GM-UV, U-GM-V, U-DOM-UV, U-TR, U-TRH, U-AD, U-BD, U-GD, U-GD-H, U-OLDPW, and every disposable copy of them) carries `privacyAck` for the **current** notice version in the seed, so their landing cases are unchanged by r5. Accounts a case creates (U-NEW, U-GC, U-GN, new emulator Google users) have none, so they see the privacy notice after any "What's your name?" and before their landing. In those cases, "lands on X" or "X opens" means **after acknowledging the notice** (tick the box, press "Continue"). Q14–Q18 test the order itself; TC-05 tests the notice. One new fixture:
+
+| Fixture | Account | Linked to | Used for |
+|---|---|---|---|
+| **U-P-NOACK** "Juan ZZTest" copy | Disposable copy of U-P **without** `privacyAck` | ZZ Test Household B copy | Q17 |
 
 **Writes convention:** **Yes** when the case changes Auth or Firestore state, or makes Firebase create an email (out-of-band code). **No** otherwise.
 
@@ -708,8 +726,8 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 **Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** Yes
 - **Role / setup:** As F1.
 - **Action:** As F1.
-- **Expected:** "Enter your invite code" (REQ-004 4B) opens.
-- **Don't assert:** the not-linked line (I1).
+- **Expected:** After the privacy notice is acknowledged (v1.3, r5 page order), "Enter your invite code" (REQ-004 4B) opens.
+- **Don't assert:** the not-linked line (I1); the notice's content (TC-05); the order itself (Q14).
 
 ### TC-01-F3 — A new account sees no household data on its landing screen
 **Priority** P1 · **Type** Security · **Layer** UI · **Writes** Yes
@@ -767,12 +785,12 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 - **Expected:** The Auth account's email and `users/{uid}.email` have no spaces and match each other.
 - **Don't assert:** letter case (F9).
 
-### TC-01-F11 — If the person record didn't save, "Continue" offline shows the save message within 15 seconds and keeps the code
+### TC-01-F11 — If the person record didn't save, the person is stopped before the privacy notice, with no household data and nothing acknowledged
 **Priority** P2 · **Type** Negative / data integrity · **Layer** API · **Writes** Yes
-- **Role / setup:** New homeowner, U-NEW. Make the `users` write fail after the Auth account is created (go offline between the two calls); stay on "Enter your invite code", still offline, with a code typed.
-- **Action:** Press "Continue".
-- **Expected:** Within 15 seconds: "We couldn't save your details. Check your connection and try again."; the code is still typed; "Continue" can be pressed again.
-- **Don't assert:** the exact second.
+- **Role / setup:** New homeowner, U-NEW. Make the `users` write fail after the Auth account is created (go offline between the two calls), and stay offline.
+- **Action:** Let the app continue after "Create account".
+- **Expected:** **(v1.3, r5)** The person never reaches "Enter your invite code" without a person record: create-if-missing runs before the privacy gate, and the acknowledgement is an update to an existing record. Within 15 seconds a save failure is shown and the person can try again; no `privacyAck`, no `members` doc and no household data exist. (v1.2 expected the failure on "Enter your invite code" with a code typed; r5's order makes that state unreachable from sign-up.)
+- **Don't assert:** which page shows the failure and its wording: **gap G-24**; the exact second.
 
 ### TC-01-F12 — A Google account with no profile name is asked "What's your name?"
 **Priority** P2 · **Type** Boundary (zero vs not set) · **Layer** UI · **Writes** Yes
@@ -785,8 +803,8 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 **Priority** P2 · **Type** Happy path · **Layer** UI · **Writes** Yes
 - **Role / setup:** New homeowner. A new emulator Google user with no account.
 - **Action:** On "Create an account", press "Continue with Google".
-- **Expected:** "Enter your invite code"; no household data.
-- **Don't assert:** the banner (F14).
+- **Expected:** After the privacy notice is acknowledged (v1.3, r5), "Enter your invite code"; no household data.
+- **Don't assert:** the banner (F14); the notice's content (TC-05).
 
 ### TC-01-F14 — A new Google account arrives verified and shows no verification banner
 **Priority** P3 · **Type** UI/UX · **Layer** Manual (staging) · **Writes** Yes
@@ -837,18 +855,18 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 - **Expected:** Refused; the invitation is still unused; no `members` doc created.
 - **Don't assert:** the error text. (TC-04 owns `redeemInvite`; this case proves REQ-001's dependency.)
 
-### TC-01-F21 — Pressing "Continue" again once online creates the record, then checks the code
+### TC-01-F21 — Trying again once online creates the record, then shows the privacy notice
 **Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
-- **Role / setup:** After F11, back online.
-- **Action:** Press "Continue" again.
-- **Expected:** `users/{uid}` now exists with the account's email and the name typed at sign-up; then the code is checked (REQ-004 4C opens for a valid code).
-- **Don't assert:** REQ-004's screens beyond 4C opening.
+- **Role / setup:** After F11, back online, tab still open (the typed name is still in memory).
+- **Action:** Try again from where F11 left the person.
+- **Expected:** `users/{uid}` now exists with the account's email and the name typed at sign-up, and **no** `privacyAck`; then the privacy notice shows (v1.3, r5: create-if-missing before the gate); after acknowledging it, "Enter your invite code". (v1.2 had the code checked straight after the record; r5 puts the notice between.)
+- **Don't assert:** the control that tries again (gap G-24); REQ-004's screens.
 
 ### TC-01-F22 — If the portal was closed before the record saved, the next open asks "What's your name?" first
 **Priority** P2 · **Type** Data integrity / navigation · **Layer** Unit · **Writes** Yes
 - **Role / setup:** New email-and-password account whose `users` write failed; the tab then closed (the typed name is lost).
 - **Action:** Open the portal again, online.
-- **Expected:** "What's your name?" before "Enter your invite code"; after a name is entered, the record exists and the invite-code page opens.
+- **Expected:** "What's your name?" first; after a name is entered, the record exists, then the privacy notice (v1.3, r5), then the invite-code page.
 - **Don't assert:** the banner.
 
 ### TC-01-F23 — A Google sign-up whose record is missing is not asked for a name
@@ -858,11 +876,11 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 - **Expected:** No "What's your name?" page; `users/{uid}` is recreated with the Google profile name and the account email.
 - **Don't assert:** the landing beyond "not the name page".
 
-### TC-01-F24 — Entering a name on "What's your name?" saves it and opens "Enter your invite code"
+### TC-01-F24 — Entering a name on "What's your name?" saves it, then the privacy notice and "Enter your invite code" follow
 **Priority** P2 · **Type** Happy path · **Layer** UI · **Writes** Yes
 - **Role / setup:** As F12.
-- **Action:** Type "Lito ZZTest" and press "Continue".
-- **Expected:** `users/{uid}.name` is "Lito ZZTest"; "Enter your invite code" opens.
+- **Action:** Type "Lito ZZTest" and press "Continue"; acknowledge the notice.
+- **Expected:** `users/{uid}.name` is "Lito ZZTest"; the privacy notice opens next (v1.3, r5); after it, "Enter your invite code".
 - **Don't assert:** the greeting (not linked yet).
 
 ### TC-01-F25 — While saving the name, "Continue" reads "Saving…" and is disabled
@@ -927,6 +945,27 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 - **Action:** Press "Create account".
 - **Expected:** "Creating account…", disabled, until the next page opens or an error shows.
 - **Don't assert:** timing.
+
+### TC-01-F34 — The verification banner shows on the signed-in privacy notice page *(v1.3, REQ-001 r5)*
+**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
+- **Role / setup:** New homeowner, U-NEW right after F1 (unverified, no acknowledgement), on the privacy notice page.
+- **Action:** Look at the page; scroll to the tick box and "Continue" at 375 px.
+- **Expected:** "Check your email to verify your address." with "Send again" directly under the top bar, as on every signed-in page (r5: the signed-in notice page is one of them). The tick box and "Continue" stay reachable; the banner does not cover the notice's sticky footer.
+- **Don't assert:** the notice's content (TC-05); "Send again" (F5, F17).
+
+### TC-01-F35 — The signed-out privacy notice view has no verification banner *(v1.3, REQ-001 r5)*
+**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** An unverified account (U-NEW after F1), signed out, on the sign-in page.
+- **Action:** Open the privacy notice from the sign-in page's link.
+- **Expected:** The notice shows with no verification banner (r5: the signed-out view has none).
+- **Don't assert:** the notice's content or its buttons (TC-05).
+
+### TC-01-F36 — A linked homeowner whose name was lost is asked for it, then lands on the page asked for *(v1.3, answers G-22)*
+**Priority** P3 · **Type** Navigation / data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Role / setup:** Homeowner. A disposable copy of U-P (linked to a Household B copy) with its `users` doc deleted and no name in memory; signed out; the portal address of that household's Dues & Payments page.
+- **Action:** Open the address; sign in with email and password; enter "Juan ZZTest" on "What's your name?"; acknowledge the privacy notice.
+- **Expected:** "What's your name?" → privacy notice → Dues & Payments for that household (r5 order: "the page asked for, or 'Enter your invite code', or the dashboard"). `users/{uid}` holds the new name, the account email and `privacyAck`. With no page asked for, the dashboard instead.
+- **Don't assert:** the page's figures.
 
 ## Block G — Account-creation validation (S7, S8)
 
@@ -1299,7 +1338,7 @@ All of block H is **Env: staging only**. Firebase trusts Google as a provider on
 **Priority** P2 · **Type** Security (rules) · **Layer** API · **Writes** No
 - **Role / setup:** U-P's token; `users/{U-P uid}` exists.
 - **Action:** Update `name` to another valid name.
-- **Expected:** Refused; the doc is unchanged. (v1.1 expected "allowed"; REQ-001 r4 makes `users` create-only in R1.)
+- **Expected:** Refused; the doc is unchanged. (v1.1 expected "allowed"; REQ-001 r4 makes `users` create-only in R1. **v1.3:** r5 adds one update clause, for `privacyAck` alone, so a name edit is still refused; J28–J30 cover the clause.)
 - **Don't assert:** error text.
 
 ### TC-01-J18 — A person cannot delete their own person record
@@ -1374,6 +1413,57 @@ A removed staff member's stale token is covered by **TC-02** (REQ-002 decision 1
 - **Action:** Read a `households` doc, a household sub-record, another person's `members` doc and `staff/{U-TR uid}`.
 - **Expected:** All refused.
 - **Don't assert:** the guard's own `staff` doc (J5's self-read question).
+
+**`users` rule after REQ-001 r5 (v1.3).** The create stays as r4 (J11, J12, J15, J24–J26). One update is allowed: the owner of the uid changing `privacyAck` alone, with the current notice `seq`, the matching `label` and `at` = server time (REQ-005 Data changes). J28–J32 prove that clause from REQ-001's side: what it lets through and what must not ride along with it. The `privacyAck` shape refusals (wrong `seq`, wrong `label`, extra keys, client time) are **TC-05 block M**; QE de-duplicates rather than writing them twice.
+
+### TC-01-J28 — A person can add `privacyAck` to their own record, and nothing else changes *(v1.3, REQ-001 r5)*
+**Priority** P1 · **Type** Security (rules, allowed cell) · **Layer** TBD — QE · **Writes** Yes
+- **Role / setup:** U-N's token; `users/{U-N uid}` exists without `privacyAck`; `config/privacy` with a current `seq` and its `privacyNotices/{seq}`.
+- **Action:** Update `users/{own uid}` setting only `privacyAck: {seq: current, label: that notice's label, at: server time}`. Then, as a second write, move it to a newer current `seq` the same way.
+- **Expected:** Both allowed. `name`, `email` and `createdAt` are byte-for-byte unchanged.
+- **Don't assert:** the stored time's value.
+
+### TC-01-J29 — An update that changes `privacyAck` and the name together is refused *(v1.3, REQ-001 r5)*
+**Priority** P1 · **Type** Security (rules) · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** U-N's token; `users/{U-N uid}` exists.
+- **Action:** One update setting a valid `privacyAck` and `name` to another valid name. Separately, one setting a valid `privacyAck` and `email` to U-P's address.
+- **Expected:** Both refused; the stored doc is unchanged (r5: "Name and email still can't be changed").
+- **Don't assert:** error text.
+
+### TC-01-J30 — An update that adds a role field alongside `privacyAck` is refused *(v1.3, REQ-001 r5)*
+**Priority** P1 · **Type** Security (rules, privilege) · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** U-N's token; `users/{U-N uid}` exists.
+- **Action:** One update setting a valid `privacyAck` and `role: "treasurer"`. Separately, `privacyAck` and `householdId`; and `privacyAck` and `phone`.
+- **Expected:** All refused; no role, household or phone field is stored. (J13 is the same refusal without `privacyAck`.)
+- **Don't assert:** error text.
+
+### TC-01-J31 — Creating a person record that already carries `privacyAck` is refused *(v1.3, REQ-001 r5)*
+**Priority** P2 · **Type** Security (rules) · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** A new account's token.
+- **Action:** Create `users/{own uid}` with `name`, `email`, `createdAt` and a valid `privacyAck`.
+- **Expected:** Refused; no document exists afterwards (r5: the create keeps exactly `name`, `email`, `createdAt`; `privacyAck` is not allowed in the create). May duplicate a TC-05 block M case: QE keeps one.
+- **Don't assert:** error text.
+
+### TC-01-J32 — A person cannot write `privacyAck` on someone else's record *(v1.3, REQ-001 r5)*
+**Priority** P1 · **Type** Security (rules) · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** U-G's token; U-P's `users` doc exists. Separately, the treasurer U-TR's and the admin office U-AD's tokens.
+- **Action:** Each updates `users/{U-P uid}` setting only a valid `privacyAck`.
+- **Expected:** All refused; U-P's doc unchanged (r5: "the owner of the uid may update the record"). Nobody acknowledges for someone else, staff included.
+- **Don't assert:** error text.
+
+### TC-01-J33 — The treasurer can read a person record *(v1.3, REQ-001 r5)*
+**Priority** P2 · **Type** Security (rules, allowed cell) · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** Treasurer, U-TR's token; U-P's `users` doc.
+- **Action:** Read `users/{U-P uid}`.
+- **Expected:** Allowed (r5: read by "the person, the admin office and the treasurer"; REQ-005 needs it for the "read / not read yet" status). J23's guard and board refusals are unchanged. Likely the same test as TC-05-M5: QE keeps one.
+- **Don't assert:** which screen uses it (TC-05).
+
+### TC-01-J34 — The treasurer can read person records but not change them *(v1.3, REQ-001 r5)*
+**Priority** P2 · **Type** Security (rules) · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** Treasurer, U-TR's token; U-P's `users` doc.
+- **Action:** Update `users/{U-P uid}.name`; delete it; create `users/{U-P uid}` over it.
+- **Expected:** All refused; U-P's doc unchanged. The r5 read grant carries no write.
+- **Don't assert:** error text.
 
 ## Block K — Signing out (S12)
 
@@ -1880,14 +1970,14 @@ Role for this block: **anyone, signed out**, unless stated.
 ### TC-01-Q7 — An invite link's code survives Google sign-in
 **Priority** P1 · **Type** Integration · **Layer** UI · **Writes** Yes
 - **Role / setup:** New homeowner (a new emulator Google user); a REQ-004 invite link `…/join#<code>` for a test household.
-- **Action:** Open the link signed out; press "Continue with Google"; complete the popup.
-- **Expected:** The confirm-lot screen (4C) opens with the code filled in, without typing it.
+- **Action:** Open the link signed out; press "Continue with Google"; complete the popup; acknowledge the privacy notice (v1.3, r5).
+- **Expected:** The confirm-lot screen (4C) opens with the code filled in, without typing it. (That the code survives the notice step in particular: Q18.)
 - **Don't assert:** redeeming (TC-04).
 
 ### TC-01-Q8 — An invite link's code survives creating an account by email
 **Priority** P1 · **Type** Integration · **Layer** UI · **Writes** Yes
 - **Role / setup:** New homeowner, U-NEW; an invite link as Q7.
-- **Action:** Open the link signed out; "Create an account" by email.
+- **Action:** Open the link signed out; "Create an account" by email; acknowledge the privacy notice (v1.3, r5).
 - **Expected:** 4C opens with the code filled in.
 - **Don't assert:** redeeming (TC-04).
 
@@ -1921,6 +2011,50 @@ Cross-reference only: owned by **TC-02** (REQ-002 decision 1, "at once"; ADR-004
 - **Action:** Sign in.
 - **Expected:** Household G's dashboard with the homeowner menu; no gate menu, no guard holding page, no "Guard" in any view switch.
 - **Don't assert:** the dashboard figures.
+
+**Privacy gate in the order (v1.3, REQ-001 r5).** r5 fixes the order after sign-in: "What's your name?" (only when needed) → privacy notice (REQ-005) → the page asked for, "Enter your invite code", or the dashboard. Q14–Q18 prove the order and that nothing carried through sign-in is lost at the gate. The notice's own behaviour (tick box, copy, versions, re-showing) is TC-05.
+
+### TC-01-Q14 — A new email account sees the privacy notice after "Create account" and before "Enter your invite code" *(v1.3, REQ-001 r5)*
+**Priority** P1 · **Type** Integration (page order) · **Layer** TBD — QE · **Writes** Yes
+- **Role / setup:** New homeowner, U-NEW, no invite link.
+- **Action:** Create an account by email; note each page in turn; acknowledge the notice.
+- **Expected:** Privacy notice first, with no "What's your name?" page (the name was typed at sign-up), no household data and no menu; after "Continue", "Enter your invite code". Reloading on the notice keeps the notice (the record has no `privacyAck` yet).
+- **Don't assert:** the notice's wording (TC-05).
+
+### TC-01-Q15 — A Google account with no name is asked "What's your name?" before the privacy notice *(v1.3, REQ-001 r5)*
+**Priority** P2 · **Type** Integration (page order) · **Layer** TBD — QE · **Writes** Yes
+- **Role / setup:** New homeowner, U-GN.
+- **Action:** Sign up with Google; note each page in turn.
+- **Expected:** "What's your name?" → privacy notice → "Enter your invite code". The notice never shows before the name is saved.
+- **Don't assert:** the name rules (F24–F27).
+
+### TC-01-Q16 — A missing person record is recreated before the privacy notice, and the acknowledgement lands on it *(v1.3, REQ-001 r5)*
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Role / setup:** U-GC's account (Google profile name "Carlo ZZTest") with its `users` doc deleted, so no `privacyAck` either.
+- **Action:** Sign in with Google; acknowledge the notice; read `users/{uid}`.
+- **Expected:** No "What's your name?" page; the record is recreated **before** the notice shows (r5: create-if-missing runs before the gate); afterwards exactly one `users/{uid}` holds `name` "Carlo ZZTest", the account's email, `createdAt` and `privacyAck`. TC-05-C12 asks the same question from REQ-005's side.
+- **Don't assert:** the landing after the notice (not linked: F23).
+
+### TC-01-Q17 — After a deep link, a person who hasn't acknowledged sees the notice, then the page asked for *(v1.3, REQ-001 r5)*
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+- **Role / setup:** Homeowner, U-P-NOACK, signed out; the portal address of its household's Dues & Payments page.
+- **Action:** Open the address; sign in; acknowledge the notice.
+- **Expected:** Sign-in → privacy notice → Dues & Payments for that household. The asked-for route is kept in memory through the notice, never in the page address (M19's rule), and the notice page's address carries no return route.
+- **Don't assert:** the page's figures.
+
+### TC-01-Q18 — An invite link's code survives the privacy notice *(v1.3, REQ-001 r5)*
+**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+- **Role / setup:** New homeowner (a new emulator Google user with a profile name); a REQ-004 invite link `…/join#<code>` for a test household.
+- **Action:** Open the link signed out; "Continue with Google"; on the notice, reload once, then acknowledge.
+- **Expected:** After the notice, the confirm-lot screen (4C) opens with the code filled in, without typing it, both with and without the reload on the notice. (`sessionStorage` keeps the code for the tab; the notice must not clear it.)
+- **Don't assert:** redeeming (TC-04).
+
+### TC-01-Q19 — The privacy notice's "Continue" gives up after 15 seconds, like REQ-001's other saves *(v1.3, REQ-001 r5)*
+**Priority** P3 · **Type** Negative (offline) · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** New homeowner past "Create account", on the notice; the `privacyAck` write held offline (the Firestore write waits rather than fails).
+- **Action:** Tick the box and press "Continue".
+- **Expected:** Within 15 seconds the page stops "Saving…", shows REQ-005's save message and enables "Continue" again (r5: the 15-second limit applies with REQ-005's own message). The same give-up as F11 and F26. Back online, pressing "Continue" again leaves exactly one acknowledgement.
+- **Don't assert:** the message wording (TC-05-Q8); the exact second.
 
 ## Block R — Project settings (go-live checklist) *(provisional: SA-001 §8.4, §8.3, ADR-005)*
 
@@ -2084,8 +2218,14 @@ These check settings, not code. Each runs on **`hoa-portal-staging`** and on the
 
 | # | Gap | Cases affected |
 |---|---|---|
-| G-22 | **A linked homeowner whose person record went missing and whose name is lost.** r4 sends them to "What's your name?". After it, do they land on the page they asked for, or the dashboard? | F22 (variant) |
+| G-22 | **A linked homeowner whose person record went missing and whose name is lost.** r4 sends them to "What's your name?". After it, do they land on the page they asked for, or the dashboard? **Answered by r5** (v1.3): the order is "What's your name?" → privacy notice → the page asked for, "Enter your invite code", or the dashboard | F36 (new) |
 | G-23 | **The in-app notice on the create-account page.** r4 puts it "above Continue with Google" on the sign-in page. The create-account page has the same button: does the notice show there too? QA expects yes | D19 (variant) |
+
+**New gap from v1.3** (REQ-001 r5):
+
+| # | Gap | Cases affected |
+|---|---|---|
+| G-24 | **Where a failed person-record save now shows, and with what words.** r4 put the failure on "Enter your invite code" ("We couldn't save your details. Check your connection and try again.", with the code kept). r5 runs create-if-missing **before** the privacy gate, so a new account whose record didn't save can't reach that page: the gate needs the record. Which page shows the failure (the notice page itself, or a step before it), with which copy (REQ-001's line or REQ-005's), and which control tries again? QA's suggestion: keep REQ-001's line, shown on the notice page in place of the tick box until the record exists | F11, F21 |
 
 ## Open with Sol Arch (not BA gaps)
 
@@ -2098,7 +2238,7 @@ These check settings, not code. Each runs on **`hoa-portal-staging`** and on the
 | Branding while signed out | Still open | M2, J10 |
 | iPhone Safari deleting the session after 7 days | Still an SA-001 risk to add | T4 |
 | Forcing a token refresh at boot | **Answered by r4:** the app refreshes the account once on every open | D12, F6 |
-| `users` create-only, name 1–80 trimmed, no `phone`, no update in R1 | From r4's Sol Arch review; SA-001 §4.2 to follow | J11, J17, J24–J26 |
+| `users` create-only, name 1–80 trimmed, no `phone`, no update in R1 | From r4's Sol Arch review; SA-001 §4.2 to follow. **r5:** one `privacyAck`-only update clause and a treasurer read, also to be recorded on `USERS` in §4.2 (REQ-001 r5 "SA-001 §4.2 follow-up") | J11, J17, J24–J26, J28–J34 |
 | Letters vs bytes for "80 characters" | Settled by rules tests (r4) | J26 |
 | `redeemInvite` refuses without a `users` record | REQ-004 follow-up | F20 |
 | `GUARD_ROLE_ENABLED` and `setRole` refusing the guard role | REQ-002 follow-up; TC-02 owns `setRole` | R10, Q6 |
@@ -2126,35 +2266,61 @@ These check settings, not code. Each runs on **`hoa-portal-staging`** and on the
 
 **Fixtures added:** U-GD-H, U-GC, U-GN, U-OLDPW; U-GM-V now linked to Household F. `COVERAGE-MAP.md` is QE's to update.
 
+## v1.3 change log (for QE)
+
+Aligned to **REQ-001 r5** (2026-11-28, the S1 follow-up from approved REQ-005; TC-05 gaps G-1, G-10, G-16). Every change since r4 was read: the Revision row, "Follow-up from REQ-005 (r5)", the Data table's `users` row and the Name rule's r5 clause. The "size re-done with mock-up reuse" note changes no behaviour.
+
+**New cases (Layer `TBD — QE`), 16:** F34, F35, F36; J28–J34; Q14–Q19.
+
+| What r5 changed | New cases | Changed cases |
+|---|---|---|
+| `users` rule: one update clause, `privacyAck` alone, owner of the uid only; create unchanged | J28 (allowed), J29, J30 (nothing rides with it), J31 (not in the create), J32 (only one's own) | J17 (a plain name edit is still refused; note added) |
+| `users` read: the treasurer added | J33 (allowed), J34 (read only) | none (J23's guard and board refusals stand) |
+| Order: "What's your name?" → privacy notice → landing; create-if-missing before the gate | Q14, Q15, Q16, Q17, Q18; F36 (answers G-22) | F2, F13, F22, F24, Q7, Q8: the landing now follows the notice. **F11, F21: reworked**, because a new account whose record didn't save can no longer reach "Enter your invite code"; where the failure shows is the new gap **G-24** |
+| Banner on the signed-in notice page; none on the signed-out view | F34, F35 | none (F15, F19 stand) |
+| 15-second limit on the notice's "Continue" | Q19 | none |
+
+**Changed cases, 9:** F2, F11, F13, F21, F22, F24, J17, Q7, Q8. All keep QE's layer. **Re-check F11 and F21:** both stay API, but their expected results now say only what holds under every answer to G-24; don't automate the page or the wording until the BA answers. Nothing was retired.
+
+**Register and enumeration:** a `privacyAck` row in the round-trip register; the treasurer added as a reader of `users` name and email; a privacy-gate row in the status enumeration, in front of every landing row.
+
+**Fixtures:** every existing account fixture now carries a current `privacyAck` in the seed (Test data). New fixture **U-P-NOACK** (Q17).
+
+**Cross-plan (QE de-duplicates; no second test):** J31 and TC-05 block M (create with `privacyAck`); J33 and TC-05-M5 (treasurer read); Q16 and TC-05-C12 (order with create-if-missing); Q19 and TC-05-Q8 (offline "Continue"). TC-01 keeps the `users` rule and the order; TC-05 keeps the notice.
+
+**Not in v1.3 (follow-up):** re-checking every *(provisional: SA-001 …)* tag now that SA-001 r3 is Final.
+
 ## Coverage summary
 
 "Blocked" cases have no expected result until what they name is settled. "New" cases carry Layer `TBD — QE`.
 
-| Block | Scenario | Cases | P1 | Blocked | New in v1.2 |
-|---|---|---|---|---|---|
-| A | Sign in with Google | 7 | 2 | 0 | 3 |
-| B | Sign in with email and password | 1 | 1 | 0 | 0 |
-| C | Wrong credentials and sign-in field checks | 16 | 3 | 0 | 3 |
-| D | Refusals, Google states, in-app browsers | 24 | 1 | 0 | 12 |
-| E | Password reset | 16 | 6 | 0 | 6 |
-| F | Creating an account, names, banner | 33 | 7 | 0 | 19 |
-| G | Account-creation validation | 21 | 5 | 0 | 5 |
-| H | Google and existing password accounts | 8 | 3 | 0 | 2 |
-| I | Signed in, not linked | 6 | 2 | 0 | 1 |
-| J | Access control and rules | 27 | 15 | 1 | 4 |
-| K | Signing out | 8 | 5 | 0 | 0 |
-| L | Staying signed in | 2 | 1 | 0 | 0 |
-| M | Navigation, deep links, carried email | 20 | 2 | 0 | 9 |
-| N | Usability and accessibility | 21 | 0 | 0 | 2 |
-| O | Phones (DEF-001) | 5 | 1 | 0 | 0 |
-| P | Double taps and two sessions | 7 | 1 | 0 | 1 |
-| Q | Integration | 12 | 2 | 0 | 1 |
-| R | Project settings (provisional) | 10 | 5 | 0 | 1 |
-| S | Back-compat and older passwords | 4 | 0 | 0 | 2 |
-| T | Exploratory charters | 4 | 0 | 0 | 0 |
-| **Total** | | **252** | **62** | **1** | **71** |
+"Gap" counts cases whose expected result is partly held back by an open BA gap (v1.3: F11, F21 on G-24); they still run on the part that holds.
 
-Every Gherkin scenario in REQ-001 r4 (S1–S50) has at least one runnable case (Acceptance table). Every mandatory type is covered: negative (C, D, E, G, J), boundary (A5–A7, C10, C11, C15, F30–F32, G6, G10, G15, G21, J25, L1), usability (N, D19–D23), navigation (M, K2, I2, J3).
+| Block | Scenario | Cases | P1 | Blocked | Gap | New in v1.2 | New in v1.3 |
+|---|---|---|---|---|---|---|---|
+| A | Sign in with Google | 7 | 2 | 0 | 0 | 3 | 0 |
+| B | Sign in with email and password | 1 | 1 | 0 | 0 | 0 | 0 |
+| C | Wrong credentials and sign-in field checks | 16 | 3 | 0 | 0 | 3 | 0 |
+| D | Refusals, Google states, in-app browsers | 24 | 1 | 0 | 0 | 12 | 0 |
+| E | Password reset | 16 | 6 | 0 | 0 | 6 | 0 |
+| F | Creating an account, names, banner | 36 | 7 | 0 | 2 | 19 | 3 |
+| G | Account-creation validation | 21 | 5 | 0 | 0 | 5 | 0 |
+| H | Google and existing password accounts | 8 | 3 | 0 | 0 | 2 | 0 |
+| I | Signed in, not linked | 6 | 2 | 0 | 0 | 1 | 0 |
+| J | Access control and rules | 34 | 19 | 1 | 0 | 4 | 7 |
+| K | Signing out | 8 | 5 | 0 | 0 | 0 | 0 |
+| L | Staying signed in | 2 | 1 | 0 | 0 | 0 | 0 |
+| M | Navigation, deep links, carried email | 20 | 2 | 0 | 0 | 9 | 0 |
+| N | Usability and accessibility | 21 | 0 | 0 | 0 | 2 | 0 |
+| O | Phones (DEF-001) | 5 | 1 | 0 | 0 | 0 | 0 |
+| P | Double taps and two sessions | 7 | 1 | 0 | 0 | 1 | 0 |
+| Q | Integration, privacy gate order | 18 | 4 | 0 | 0 | 1 | 6 |
+| R | Project settings (provisional) | 10 | 5 | 0 | 0 | 1 | 0 |
+| S | Back-compat and older passwords | 4 | 0 | 0 | 0 | 2 | 0 |
+| T | Exploratory charters | 4 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | **268** | **68** | **1** | **2** | **71** | **16** |
+
+Every Gherkin scenario in REQ-001 r4 (S1–S50) has at least one runnable case (Acceptance table); r5 adds no scenario, and each of its follow-up lines is traced in rows r5-1 to r5-5. Every mandatory type is covered: negative (C, D, E, G, J), boundary (A5–A7, C10, C11, C15, F30–F32, G6, G10, G15, G21, J25, L1), usability (N, D19–D23), navigation (M, K2, I2, J3).
 
 ---
 
