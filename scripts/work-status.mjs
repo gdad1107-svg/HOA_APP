@@ -13,6 +13,12 @@
 //   node scripts/work-status.mjs --json       JSON on stdout (for the orchestrator)
 //   node scripts/work-status.mjs --out FILE   also write the Markdown report to FILE
 //   node scripts/work-status.mjs --stale-days 3   days without a commit before a branch is "stale"
+//   node scripts/work-status.mjs --board-html     the release / sprint board as an HTML fragment
+//                                                 for the visualize show_widget tool
+//   node scripts/work-status.mjs --board-html --hold "reason"
+//                                                 mark the build bucket "on hold" with that reason
+//                                                 (the owner's development hold lives in project
+//                                                 memory, which this script cannot read)
 //
 // It never writes to git, never fetches, never pushes. `gh` is optional: without it
 // (or without auth) PR columns are left blank and the report says so.
@@ -29,6 +35,8 @@ const opt = (name, fallback) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 const AS_JSON = args.includes('--json');
+const BOARD_HTML = args.includes('--board-html');
+const HOLD = opt('--hold', null);
 const OUT = opt('--out', null);
 const STALE_DAYS = Number(opt('--stale-days', 3));
 
@@ -204,6 +212,17 @@ const REV = String.raw`(?:r\d+|v\d+(?:\.\d+)*)`;
 const LEADING_REVS = new RegExp(String.raw`^${REV}(?:\s*(?:,|and|&)\s*${REV})*\s+`, 'i');
 const isApproved = (s) => /^(final|approved|accepted)\b/i.test(strip(s ?? '').replace(LEADING_REVS, ''));
 const firstToken = (s) => (s ? s.split(/[.:—–(]/)[0].trim() : null);
+// Highest revision number written as rN in a piece of text (a Revision or Source row).
+// The highest, not the last: REQ-004's Revision row mentions r4 last but goes to r6.
+const maxRev = (s) => Math.max(0, ...[...(s ?? '').matchAll(/\br(\d+)\b/g)].map((m) => Number(m[1])));
+// A "## Sol Arch review" section that holds a verdict. Every REQ has the heading; one
+// that is not reviewed yet says "Not yet done" and lists questions.
+function hasSolArchVerdict(text) {
+  const m = /^##\s+Sol Arch review\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m.exec(text);
+  if (!m) return false;
+  const body = strip(m[1]);
+  return !/^\W*not yet done/i.test(body) && /\bverdict\b/i.test(body);
+}
 function tableRows(text, heading) {
   const i = text.search(new RegExp(`^##\\s+${heading}`, 'mi'));
   if (i < 0) return [];
@@ -249,11 +268,18 @@ const tcDocs = all.filter((d) => d.kind === 'TC').map((d) => {
   const source = sourceRow && /\b(?:REQ|DEF)-\d{3}(?:\s*(?:to|–|—|-)\s*(?:(?:REQ|DEF)-)?\d{3}\b)?/i.exec(sourceRow)?.[0];
   const head = d.text.split('\n').slice(0, 25).join('\n');
   const status = field(d.text, 'Status');
-  const tbdIn = (text) => (text.match(/\*\*Layer\*\*\s*TBD/gi) || []).length;
+  // A case's own "**Layer** TBD — QE" line; a mention quoted in backticks ("every new case
+  // carries `**Layer** TBD — QE`") describes the convention and is not a case.
+  const tbdIn = (text) => (text.match(/(?<!`)\*\*Layer\*\*\s*TBD/gi) || []).length;
   // Gates (approved, triaged) are judged on main's copy; work on a branch is only "in progress"
   const mainText = d.onMain ? BLOBS.get(d.main) ?? git('show', `${MAIN}:${d.path}`) : null;
   return {
     ...d, sources: idsIn(source ?? head), status, approved: isApproved(status), tbd: tbdIn(d.text),
+    // the requirement revision the plan was written against: highest rN in its Source row
+    // ("r5; r6 and r7 applied after approval" → 7)
+    sourceRev: maxRev(sourceRow),
+    // judged on main's copy like the other gates: an update on a branch isn't in yet
+    sourceRevOnMain: mainText ? maxRev(field(mainText, 'Source(?: REQ or DEF)?')) : 0,
     approvedOnMain: mainText ? isApproved(field(mainText, 'Status')) : false,
     tbdOnMain: mainText ? tbdIn(mainText) : null,
     cases: (d.text.match(/^#{2,4}\s+TC-/gm) || []).length,
@@ -261,6 +287,34 @@ const tcDocs = all.filter((d) => d.kind === 'TC').map((d) => {
 });
 
 const coverage = tryGit('show', `${MAIN}:docs/test-cases/COVERAGE-MAP.md`) ?? '';
+
+// ---------- releases and sprints (docs/backlog/RELEASE-PLAN.md on main) ----------
+// Rows like "| S2 | R1 | 005–011, 046 | …"; the release cell may carry a name
+// ("R1 Pay dues online"), usually only on a release's first row.
+const SPRINTS = [];
+const SPRINT_OF = {};
+{
+  const plan = tryGit('show', `${MAIN}:docs/backlog/RELEASE-PLAN.md`) ?? '';
+  const names = {};
+  for (const line of plan.split('\n')) {
+    const m = /^\|\s*(S\d+)\s*\|\s*(R\d+)([^|]*)\|\s*([^|]+)\|/.exec(line);
+    if (!m) continue;
+    const [, sprint, release, rawName, reqCell] = m;
+    const name = strip(rawName).trim();
+    if (name) names[release] = name;
+    const reqs = [];
+    for (const part of reqCell.split(',')) {
+      const r = /(\d{3})\s*(?:[–—-]\s*(\d{3}))?/.exec(part);
+      if (!r) continue;
+      const a = Number(r[1]), z = Number(r[2] ?? r[1]);
+      for (let n = a; n <= z; n++) reqs.push(`REQ-${pad(n)}`);
+    }
+    // a row's own name wins (R3 is "Community services" on S5, "Records and reports" on S6);
+    // a row without one inherits the release's last name
+    SPRINTS.push({ sprint, release, reqs, releaseName: name || names[release] || '' });
+    for (const id of reqs) SPRINT_OF[id] = { sprint, release };
+  }
+}
 
 // ---------- requirements ----------
 
@@ -284,12 +338,17 @@ const requirements = reqDocs.map((d) => {
   const deps = [...idsIn(field(d.text, 'Depends on') ?? '')].filter((x) => x !== d.id);
   const decisions = tableRows(d.text, 'Decisions for the owner');
   const saReviewed = /sol arch reviewed/i.test(status) || all.some((x) => x.id === `REVIEW-${d.id}`)
-    || saDocs.some((x) => x.id.startsWith('CIA') && x.text.includes(d.id));
+    || saDocs.some((x) => x.id.startsWith('CIA') && x.text.includes(d.id)) || hasSolArchVerdict(d.text);
   const tc = tcDocs.filter((t) => t.sources.has(d.id));
   const tcApproved = tc.some((t) => t.approved);
   // QE starts only from a plan the owner approved that has landed on main
   const tcReady = tc.filter((t) => t.approvedOnMain);
   const qeTriaged = tcReady.length > 0 && tcReady.every((t) => t.tbdOnMain === 0);
+  // A plan written against an older revision may miss rules added since. Only a plan
+  // that names its revision is checked (sourceRev 0 = unknown, not "behind").
+  const reqRev = maxRev(field(d.text, 'Revision'));
+  const planRev = (t) => (t.onMain ? t.sourceRevOnMain : t.sourceRev);
+  const behind = tc.filter((t) => planRev(t) > 0 && reqRev > planRev(t));
   const branchesFor = linkedBranches(d.id);
   const buildBranches = branchesFor.filter((b) => b.files.some(isCode));
   const merged = mergedCodeOnMain(d.id);
@@ -300,6 +359,7 @@ const requirements = reqDocs.map((d) => {
     ['Owner approval', approved, 'owner'],
     ['QA test plan', tc.length > 0, 'qa'],
     ['Test plan needs owner approval and merge', tcReady.length > 0, 'owner'],
+    ['Test plan behind requirement', behind.length === 0, 'qa'],
     ['QE triage', qeTriaged, 'qe'],
     ['Dev build', buildBranches.length > 0 || merged, 'dev'],
     ['Merged to main', merged, 'dev'],
@@ -327,11 +387,14 @@ const requirements = reqDocs.map((d) => {
   const unapprovedDeps = deps.filter((x) => { const r = reqDocs.find((q) => q.id === x); return !r || !isApproved(field(r.text, 'Status')); });
   if (buildBranches.length && unapprovedDeps.length) flags.push(`Build depends on unapproved ${unapprovedDeps.join(', ')}`);
   if (approved && tc.length === 0) flags.push('Approved but QA has no test plan yet');
+  for (const t of behind) flags.push(`${t.id} written against r${planRev(t)}, ${d.id} now r${reqRev}, QA to check`
+    + (t.changedOn.length && t.sourceRev >= reqRev ? ` (update to r${t.sourceRev} on ${t.changedOn.join(', ')}, not merged)` : ''));
   if (approved && draftArch.length && !merged) flags.push(`Relies on architecture not yet approved: ${draftArch.join(', ')} (Dev builds only from an approved design)`);
   if (tc.length && !tcApproved && buildBranches.length) flags.push('Test-case document not yet approved by the owner');
 
   return {
-    id: d.id, title: d.title, status: firstToken(status), statusFull: status, approved, deps,
+    id: d.id, title: d.title, status: firstToken(status), statusFull: status, approved, deps, revision: reqRev,
+    release: SPRINT_OF[d.id]?.release ?? null, sprint: SPRINT_OF[d.id]?.sprint ?? null,
     decisions: decisions.map((r) => r[1] ?? r[0]), stage, next, steps: steps.map(([n, done]) => ({ step: n, done: !!done })),
     branch: d.branch, onMain: d.onMain, branches: branchesFor.map((b) => b.name), testCases: tc.map((t) => t.id), flags,
     done: stage === 'Done',
@@ -400,6 +463,54 @@ const branchReport = branches.filter((b) => b.name !== MAIN).map((b) => {
   };
 });
 
+// ---------- release / sprint board ----------
+// One row per sprint, requirements counted by bucket in pipeline order.
+const BUCKETS = [
+  { key: 'sa', label: 'Awaiting Sol Arch review' },
+  { key: 'owner', label: 'Awaiting owner approval' },
+  { key: 'plan', label: 'Test plan / QE triage' },
+  { key: 'build', label: 'Ready to build' },
+  { key: 'done', label: 'Merged' },
+];
+function bucketOf(stage) {
+  if (stage === 'Drafted' || stage === 'Sol Arch review') return 'sa';
+  if (stage === 'Owner approval' || stage === 'Test plan needs owner approval and merge') return 'owner';
+  if (stage === 'QA test plan' || stage === 'Test plan behind requirement' || stage === 'QE triage') return 'plan';
+  if (stage.startsWith('Dev build')) return 'build';
+  return 'done';
+}
+// "005–011, 046": consecutive REQ numbers collapsed into ranges
+function idRanges(ids) {
+  const nums = ids.map((x) => Number(x.slice(4))).sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < nums.length; i++) {
+    let j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    out.push(i === j ? pad(nums[i]) : `${pad(nums[i])}–${pad(nums[j])}`);
+    i = j;
+  }
+  return out.join(', ');
+}
+const SHORT = { sa: 'awaiting Sol Arch', owner: 'awaiting owner', plan: 'test plan', build: 'ready to build', done: 'merged' };
+function boardRow(sprint, release, releaseName, reqs) {
+  const counts = Object.fromEntries(BUCKETS.map((b) => [b.key, 0]));
+  const groups = {};
+  let behind = 0;
+  for (const q of reqs) {
+    const k = bucketOf(q.stage);
+    counts[k]++;
+    (groups[k] ??= []).push(q.id);
+    if (q.stage === 'Test plan behind requirement') behind++;
+  }
+  const note = BUCKETS.filter((b) => groups[b.key]).map((b) => `${idRanges(groups[b.key])} ${SHORT[b.key]}`).join('; ')
+    + (behind ? ` (${behind} plan${behind > 1 ? 's' : ''} behind the requirement)` : '');
+  return { release, releaseName, sprint, total: reqs.length, counts, note, reqs: reqs.map((q) => q.id) };
+}
+const reqById = Object.fromEntries(requirements.map((q) => [q.id, q]));
+const board = SPRINTS.map((s) => boardRow(s.sprint, s.release, s.releaseName, s.reqs.map((id) => reqById[id]).filter(Boolean)));
+const unplanned = requirements.filter((q) => !q.sprint);
+if (unplanned.length) board.push(boardRow('—', '—', 'Not in the release plan', unplanned));
+
 // uncommitted edits in the main checkout (nobody should be editing there)
 const mainDirty = (mainStatus ?? '').split('\n').filter(Boolean); // fetched with the worktrees above
 
@@ -407,7 +518,7 @@ const report = {
   generatedAt: new Date(NOW).toISOString(), root: ROOT, main: MAIN, prNote,
   localMainBehind: localBehind,
   mainDirty: mainDirty.map((l) => l.slice(3)),
-  requirements, defects, architecture, branches: branchReport,
+  board, requirements, defects, architecture, branches: branchReport,
   testCases: tcDocs.map((t) => ({ id: t.id, title: t.title, sources: [...t.sources], cases: t.cases, layerTbd: t.tbd, onMain: t.onMain })),
 };
 
@@ -425,6 +536,15 @@ function markdown(r) {
   if (r.prNote) L.push(`> ${r.prNote}`, '');
   if (r.localMainBehind) L.push(`> Local ${LOCAL_MAIN} is ${r.localMainBehind} commit(s) behind ${r.main}; compared against ${r.main}. Pull ${LOCAL_MAIN} before branching.`, '');
   if (r.mainDirty.length) L.push(`> **Warning:** ${r.mainDirty.length} uncommitted file(s) in the ${r.main} checkout. Nobody should edit on ${r.main}.`, '');
+
+  if (r.board.length) {
+    L.push('## Board', '', '| Release | Sprint | REQs | Sol Arch | Owner | Test plan | Build | Merged | Where it stands |', '|---|---|---|---|---|---|---|---|---|');
+    for (const b of r.board) {
+      const c = b.counts;
+      L.push(`| ${b.release} | ${b.sprint} | ${b.total} | ${c.sa || '·'} | ${c.owner || '·'} | ${c.plan || '·'} | ${c.build || '·'} | ${c.done || '·'} | ${cell(b.note)} |`);
+    }
+    L.push('');
+  }
 
   const ownerItems = [
     ...openReq.filter((x) => x.next === 'owner').map((x) => `${x.id} ${x.title}: ${x.stage}`),
@@ -474,6 +594,59 @@ function markdown(r) {
   return L.join('\n');
 }
 
+// The board as an HTML fragment for the visualize show_widget tool: KPI row, legend, one
+// row per sprint with a stacked bar. Sequential blues (early stage light, late dark);
+// hard-coded hex because the widget's canvas-free bars still need fixed shades.
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const SHADE = {
+  sa: ['#cfe0f5', '#0c3a70'], owner: ['#8fb9ea', '#0c3a70'], plan: ['#3d82d4', '#ffffff'],
+  build: ['#174f94', '#ffffff'], done: ['#0b2e5c', '#ffffff'],
+};
+function boardHtml(r, hold) {
+  const total = r.board.reduce((n, b) => n + b.total, 0);
+  const sum = (k) => r.board.reduce((n, b) => n + b.counts[k], 0);
+  const max = Math.max(1, ...r.board.map((b) => b.total));
+  const label = (b) => b.key === 'build' && hold ? `${b.label} (on hold)` : b.label;
+  const used = BUCKETS.filter((b) => sum(b.key) > 0);
+  const summary = `Status board of ${total} requirements across ${r.board.length} sprints: `
+    + used.map((b) => { const l = label(b); return `${sum(b.key)} ${l[0].toLowerCase()}${l.slice(1)}`; }).join(', ') + '.';
+  const kpis = [`<div class="kpi"><div class="l">Requirements</div><div class="v">${total}</div></div>`,
+    ...used.map((b) => `<div class="kpi"><div class="l">${esc(label(b))}</div><div class="v">${sum(b.key)}</div></div>`)];
+  const legend = used.map((b) => `<span><i class="sw" style="background:${SHADE[b.key][0]}"></i>${esc(label(b))}</span>`);
+  let prev = '';
+  const rows = r.board.map((b) => {
+    const segs = BUCKETS.filter((k) => b.counts[k.key] > 0).map((k) => {
+      const [bg, fg] = SHADE[k.key];
+      return `<div class="seg" style="flex:0 0 calc(${(b.counts[k.key] / max * 100).toFixed(2)}% - 2px);background:${bg};color:${fg}" title="${esc(label(k))}: ${b.counts[k.key]}">${b.counts[k.key]}</div>`;
+    }).join('');
+    const rel = b.release !== prev ? `<span title="${esc(b.releaseName)}">${esc(b.release)}</span>` : '';
+    prev = b.release;
+    return `<div class="row"><div class="rel">${rel}</div><div class="spr">${esc(b.sprint)}</div><div class="bar">${segs}</div><div class="st">${esc(b.note)}</div></div>`;
+  }).join('\n');
+  return `<h2 class="sr-only">${esc(summary)}</h2>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:0 0 1.25rem}
+.kpi{background:var(--bg-neutral);border-radius:var(--radius);padding:.75rem 1rem}
+.kpi .l{font-size:12px;color:var(--text-secondary)}
+.kpi .v{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:40px 36px minmax(0,1fr) 190px;gap:10px;align-items:center;padding:7px 0;border-top:.5px solid var(--border)}
+.rel{font-size:12px;color:var(--text-muted)}
+.spr{font-size:14px;font-weight:500}
+.bar{display:flex;height:26px;gap:2px}
+.seg{display:flex;align-items:center;justify-content:center;font-size:12px;font-variant-numeric:tabular-nums;border-radius:2px}
+.st{font-size:12px;color:var(--text-secondary);line-height:1.4}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--text-secondary);margin:0 0 .75rem}
+.leg span{display:flex;align-items:center;gap:5px}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+</style>
+<div style="padding:.5rem 0">
+<div class="kpis">${kpis.join('')}</div>
+<div class="leg">${legend.join('')}</div>
+${rows}
+<p style="font-size:12px;color:var(--text-muted);margin:.75rem 0 0">${hold ? `<i class="ti ti-player-pause" aria-hidden="true" style="vertical-align:-2px"></i> ${esc(hold)} · ` : ''}From the status scanner, ${esc(r.generatedAt.slice(0, 16).replace('T', ' '))} UTC. Bars are scaled to the largest sprint.</p>
+</div>`;
+}
+
 const md = markdown(report);
 if (OUT) { const p = resolve(process.cwd(), OUT); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, md + '\n'); }
-process.stdout.write(AS_JSON ? JSON.stringify(report, null, 2) + '\n' : md + '\n');
+process.stdout.write((BOARD_HTML ? boardHtml(report, HOLD) : AS_JSON ? JSON.stringify(report, null, 2) : md) + '\n');
