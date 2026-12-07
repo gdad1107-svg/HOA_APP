@@ -11,7 +11,7 @@
 | Source files / functions touched (anticipated) | Callable `decidePayment` (steps `assertCanDecide`, `resolveRepeat`, `allocate`, `buildReceipt`, `applyTotals`); `shared/domain/ledger.js` `allocate()` (run twice: paid total before and after); `counters/or`; `receipts/{orNo}`; `monthlyTotals/{period}` (read for `closed`; written on approve only); `households` (`paidCentavos`, `balanceCentavos`, `pendingCentavos`, `openBills`); bills **read only**; `paymentRefs` delete on reject; `notify()`; `auditLog`; Firestore rules for `payments`, `paymentPrivate`, `receipts`, `counters`, `paymentRefs`, `monthlyTotals`; Storage read of `proofs/…` for treasurers; the Approvals list and badge count query, review route `#/approvals/payments/{id}` (pending and read-only), reject dialog (`sessionStorage` for a typed reason), the "Needs another treasurer" working-day helper |
 | Architecture | SA-001 **Final** (r6; content unchanged since r3 for this area) §3, §4.2, Flow 1, §4.4 item 2, §8.1, R-2, R-11, R-12, R-16; CODING-STANDARDS CS-5, CS-8, CS-9, CS-12; LEARNINGS L-002, L-004. **SA-001 already carries:** `payments` `status` / `orNo` / `decidedBy` / `decidedAt` / `reason`, `decidePayment(…, seenUpdatedAt)`, `receipts` (number, payment, household, amount), `paymentRefs`, `households.paidCentavos` / `balanceCentavos`, `monthlyTotals.duesCentavos` / `closed`. **Not yet in SA-001** (cases say **Provisional — SA-001 follow-up: {item}**): `decidedByName` / `voidedByName`; REQ-012's check order (SA-001 Flow 1 refuses anything not pending before any repeat check); `paymentRefs` deleted on reject; the receipt snapshot fields (lines, balance after, received-from, approved by, issue date); `pendingCentavos`; `openBills`. SA-001's Storage row still lists "that household, admin, treasurer" for `proofs/…`, against decision 6 (B8, B17) |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Each project keeps its own `counters/or` (separate counters per project); receipt numbers below (OR-00092 …) are fixture values set by the developer script in the test project only. Screenshots are invented images |
-| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1); QA, 2026-12-07 (v1.1 review fixes: peer review and Sol Arch review, see Reviews (v1.1)) |
 | Status | **Draft v1.1, for owner approval** (QA, 2026-11-29). History: v1 (against REQ-012 r4–r6) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
@@ -20,7 +20,10 @@
 - **Blocked — DPO**: decision 6 (screenshots to the uploader and treasurer-role holders only) awaits the DPO. The case stays in the plan; QE must not automate its expected result until confirmed.
 - **NG-n** (v1.1): one named part of the expected result depends on a new gap for the BA (listed at the end). Everything else in the case is runnable.
 - **(v1.1: …)**: the case is new or changed in v1.1, with the REQ revision and gap or decision behind it. See the v1.1 change log.
-- **Staging note**: special set-up (two treasurer sessions, parallel callers, dropped replies, controllable clock, Admin SDK reads and seeds).
+- **Staging note**: special set-up (two treasurer sessions, parallel callers, dropped replies, a controllable **browser** clock, Admin SDK reads and seeds).
+- **Emulator only** (v1.1 review, Sol Arch S-MF-3): needs the **server** clock set or a fault injected mid-transaction, which can't be done on `hoa-portal-staging`. Depends on Dev providing an injectable server clock and a fault-injection hook in `decidePayment` (SA-001 follow-up for CODING-STANDARDS). Never runs against real today.
+- **Two time zones** (owner standard, 2026-11-30): a date-dependent case runs with the clock (browser or emulator process) in **Asia/Manila** and again in **UTC** (and, for browser cases, America/Los_Angeles), at fixed seeded instants; the expected result is the same in every zone. No case depends on today's real date.
+- **Cross-reference {TC-n-id}** (v1.1 review): the same scenario is owned by another document; run it once and report it under both ids.
 - **Retired in v1.1**: kept in place, struck through, with the reason; the id is never reused.
 - *v1's "Blocked — decision 7" and "Gap G-n" tags are retired: decision 7 is approved (a) and every G-n is answered.*
 
@@ -54,7 +57,7 @@ Same fixture set as TC-09 to TC-12 ([TC-09 fixtures](TC-09-statement-of-account-
 | **HH-D** | Blk 7 Lot 1 | ZZ Dora Deactivated | (none at approval) | **(v1.1)** U-DORA submitted a pending payment (**PAY-D**), was then removed, and HH-D was deactivated (REQ-004 decision 9 (c): deactivation is refused while anyone is linked) |
 | **HH-MT** (v1.1) | Blk 4 Lot 3 | ZZ Mark Tan | (none at approval) | S-TREAS-2 submitted ₱1,800.00 (**PAY-M**) while a member, then was removed from HH-MT |
 
-Staff: **S-TREAS** ZZ Liza Santos, **S-TREAS-2** ZZ Mark Tan, **S-TREAS-HO** ZZ Carmela Cruz (member of HH-F), **S-TREAS-REMOVED** (role removed mid-case), **S-ADMIN** ZZ Paolo Aquino, **S-BOARD**, **S-GUARD**. `counters/or`: prefix "OR-", width 5, next 93 (last issued **OR-00092**). REF-1 `4012883219554` (last 4: 9554). "Today" from local Manila today; dates show the arithmetic (controllable clock). **The REQ's Liza-as-homeowner scenario is played by S-TREAS-HO** (Carmela), so the two treasurer names in conflict messages stay distinct. Calendar used: Nov 27, 2026 and Dec 4, 2026 are Fridays; Dec 29, 2026 is a Tuesday; Jan 1, 2027 is a Friday.
+Staff: **S-TREAS** ZZ Liza Santos, **S-TREAS-2** ZZ Mark Tan, **S-TREAS-HO** ZZ Carmela Cruz (member of HH-F), **S-TREAS-REMOVED** (role removed mid-case), **S-ADMIN** ZZ Paolo Aquino, **S-BOARD**, **S-GUARD**. `counters/or`: prefix "OR-", width 5, next 93 (last issued **OR-00092**). REF-1 `4012883219554` (last 4: 9554). **No case uses today's real date** (owner standard, 2026-11-30): browser-dated cases use a controllable browser clock, server-dated cases an injected emulator clock (Emulator only), and date-dependent cases run in two time zones; dates show the arithmetic. **The REQ's Liza-as-homeowner scenario is played by S-TREAS-HO** (Carmela), so the two treasurer names in conflict messages stay distinct. Calendar used: Nov 27, 2026 and Dec 4, 2026 are Fridays; Dec 29, 2026 is a Tuesday; Jan 1, 2027 is a Friday.
 
 ### Round-trip register
 
@@ -83,24 +86,28 @@ Treasurer decides → household and treasurer read it back. One row per field or
 | 19 | **`voidedByName`** (v1.1, G-6) | `voidReceipt` (REQ-014) | Treasurer: conflict "approved and then voided by {name}"; read-only review "Void · … by {name}" | F9, F17, I8 |
 | 20 | **`payments.kind`** (v1.1, G-7) | `submitPayment` (always `dues` in R1) | Queue and badge list `dues` only; `decidePayment` refuses others; review route shows "This payment can't be found." | H2, H5, I10 |
 | 21 | **Bills** (v1.1, G-2) | **Deliberately never written** by `decidePayment` | n/a: proven by a data check that no bill changes | C23 |
+| 22 | **`paymentRefs/{ref}` kept on approve** (v1.1 review) | `decidePayment` leaves it unchanged | `submitPayment` refuses the same reference again (REQ-010, TC-10-C1) | E4 |
+| 23 | **`paymentRefs/{ref}` kept on void** (v1.1 review) | `voidReceipt` (REQ-014) never deletes it | `submitPayment` refuses the same reference again (TC-10-C5) | E5 |
 
 No read-back cell is empty.
 
 ### Payment status: enumeration for `decidePayment`
 
-Rule under test: a payment can be decided only while `pending` and `kind == dues`; the checks run in the order (1) role / not member / not submitter, (2) same caller's same decision → return the existing result, (3) not pending → conflict with status and name, (4) changed since opened → refuse, (5) decide (approve also refused if the month is closed or the range exhausted). One row per prior state; **refused** cells are cases too. **(v1.1)** marks changed rows or cells.
+Rule under test: a payment can be decided only while `pending` and `kind == dues`; the checks run in the order (1) role / not member / not submitter, (2) same caller's same decision → return the existing result, (3) not pending → conflict with status and name, (4) changed since opened → refuse, (5) decide (approve also refused if the month is closed or the range exhausted). One row per prior state; **refused** cells are cases too, and every refused cell in the approved, rejected and voided rows names its case. **(v1.1)** marks changed rows or cells; the columns were regrouped in the v1.1 review (P-MF-1) so each cell matches its header.
 
-| Prior state ↓ / request → | Approve, by another treasurer | Approve, by the treasurer who already approved it | Reject, by another treasurer | Reject, by the treasurer who already rejected it | Approve or reject by the household's own treasurer / submitter | Approve or reject by admin, board, guard, homeowner, removed treasurer |
-|---|---|---|---|---|---|---|
-| **pending, `kind: dues`** | Approved, next OR (C1–C13) | n/a | Rejected, ref freed (D7–D12) | n/a | **Refused** (G1, G2, G3, G11) | **Refused** (G6–G9) |
-| **pending, changed since the screen loaded** (`seenUpdatedAt` differs) | **Refused** "This payment changed since you opened it. Check it again, then decide.", review reloads (F8) (v1.1) | n/a | **Refused**, same copy (F16) (v1.1) | n/a | Refused (step 1) | Refused (step 1) |
-| **approved** | Conflict "This payment was already approved by {name}. Nothing was changed." (F3) | **Same OR returned, nothing written** (F2, F5) | Conflict, same copy (F3 variant) | Same caller, different decision: "You already approved this payment as OR-00093. Nothing was changed." (F1) | Refused (step 1 first) | Refused |
-| **rejected** | Conflict "This payment was rejected by {name} while you had it open. Nothing was changed." (F4) | n/a | Conflict (F4 variant) | **Same result returned, nothing written** (F5 variant) | Refused | Refused |
-| **voided** (REQ-014) (v1.1) | Conflict "This payment was approved and then voided by {name}. Nothing was changed." (F9) | Same conflict, **not** the success toast (status is no longer `approved`) (F17) | Same conflict (F9 variant) | n/a | Refused | Refused |
-| **pending, `kind` not `dues`** (seeded) (v1.1) | **Refused**, nothing changes (H2) | n/a | **Refused**, nothing changes (H2) | n/a | Refused | Refused |
-| **pending, household deactivated** (nobody linked, v1.1) | Approved as usual, OR issued, no notification written (H1) | n/a | Rejected as usual (H1 variant; toast NG-4) | n/a | Refused | Refused |
-| **pending, month of approval closed** (`monthlyTotals.closed`) (v1.1) | **Refused** "Couldn't approve. The month has just closed. Try again." (F13); retry in the new month approved (F14) | n/a | **Rejected as usual**, no monthly total read or written (D23) | n/a | Refused | Refused |
-| **pending, receipt range exhausted** (`rangeEnd`, REQ-013) | **Refused**, nothing written (F11) | n/a | Rejected as usual (F11 variant) | n/a | Refused | Refused |
+| Prior state ↓ / request → | Approve / Reject — other treasurer | Approve / Reject — same decider (same decision \| other decision) | Approve or reject by the household's own treasurer / submitter | Approve or reject by admin, board, guard, homeowner, removed treasurer |
+|---|---|---|---|---|
+| **pending, `kind: dues`** | Approve: approved, next OR (C1–C13) · Reject: rejected, ref freed (D7–D12) | n/a (not yet decided) | **Refused** (G1, G2, G3, G11) | **Refused** (G6–G9) |
+| **pending, changed since the screen loaded** (`seenUpdatedAt` differs) | Approve: **refused** "This payment changed since you opened it. Check it again, then decide.", review reloads (F8) · Reject: **refused**, same copy (F16) (v1.1) | n/a | Refused, step 1 runs first (as G2, G3) | Refused, step 1 runs first (as G6–G9) |
+| **pending, `kind` not `dues`** (seeded) (v1.1) | Approve and reject: **refused**, nothing changes (H2) | n/a | Refused | Refused |
+| **pending, household deactivated** (nobody linked, v1.1) | Approve: approved as usual, OR issued, no notification (H1) · Reject: rejected as usual (H1 variant; toast NG-4) | n/a | Refused | Refused |
+| **pending, month of approval closed** (`monthlyTotals.closed`) (v1.1) | Approve: **refused** "Couldn't approve. The month has just closed. Try again." (F13); retry in the new month approved (F14) · Reject: **rejected as usual**, no monthly total read or written (D23) | n/a | Refused | Refused |
+| **pending, `next == rangeEnd`** (last number in the range) (v1.1 review) | Approve: approved with the last number (F22) · Reject: as usual | n/a | Refused | Refused |
+| **pending, receipt range exhausted** (`next > rangeEnd`, REQ-013) | Approve: **refused**, nothing written (F11) · Reject: rejected as usual (F11 variant) | n/a | Refused | Refused |
+| **pending, approve and reject arrive at once** (v1.1 review) | Exactly one outcome (F20) | n/a | — | — |
+| **approved** | Approve or reject: conflict "This payment was already approved by {name}. Nothing was changed." (F3, F3 variant) | Same (approve): **same OR returned, nothing written** (F2, F5) \| Other (reject): "You already approved this payment as OR-00093. Nothing was changed." (F1) | **Refused** at step 1, before the repeat check (G18; F19 variant: approver since linked to the lot) | **Refused** at step 1 (F19: the approver's role removed, retry gets no success toast; G19) |
+| **rejected** | Approve or reject: conflict "This payment was rejected by {name} while you had it open. Nothing was changed." (F4, F4 variant) | Same (reject): **same result returned, nothing written** (F5 variant) \| Other (approve): **refused**, nothing written (F18; copy NG-6) | **Refused** (G18) | **Refused** (G19) |
+| **voided** (REQ-014) (v1.1) | Approve or reject: conflict "This payment was approved and then voided by {name}. Nothing was changed." (F9, F9 variant) | Original approver, approve: same voided conflict, **not** the success toast (F17) \| Original approver, reject: same voided conflict (F21) | **Refused** (G18) | **Refused** (G19) |
 
 ### Review route: what opens, by state (v1.1, G-18)
 
@@ -143,15 +150,15 @@ Every Gherkin scenario in REQ-012 r8 maps to at least one case. **(v1.1)** marks
 | Nobody who joined after a payment is told it was rejected (v1.1, G-4) | D21 |
 | A partial payment is applied to the oldest bill | C14, C15, C16, C23 |
 | The lot is sold while the payment is pending | H3, B16 |
-| The same treasurer acts on a stale screen | F1 |
+| The same treasurer acts on a stale screen | F1, F18 (v1.1 review) |
 | Pressing Approve twice issues one receipt | F2 |
 | Two treasurers approve the same payment at once | F3, F6 |
-| A payment rejected by someone else while it was open | F4 |
-| A payment voided while it was open (v1.1, G-6) | F9, F17 |
+| A payment rejected by someone else while it was open | F4, F20 (v1.1 review: approve and reject at once) |
+| A payment voided while it was open (v1.1, G-6) | F9, F17, F21 |
 | The payment changed since it was opened (v1.1, G-15) | F8, F16 |
 | Approving at the moment a month closes (v1.1, G-8) | F13, F14 |
 | Rejecting is not affected by a closed month (v1.1, G-8) | D23 |
-| Receipt numbers have no gaps | F7, N1 |
+| Receipt numbers have no gaps | F7, N1, F22 |
 | A dropped connection does not issue a second receipt | F5 |
 | Rejecting needs a reason | D1, D2, D7, D8, D9, D10, D11, D12 |
 | A payment submitted by mistake (v1.1, G-14) | D2, D19, E7 |
@@ -164,7 +171,7 @@ Every Gherkin scenario in REQ-012 r8 maps to at least one case. **(v1.1)** marks
 | The treasurer's own household's payment waits for another treasurer (v1.1, decision 7 (a)) | G10, G5 |
 | The treasurer's own household's payment waits too long (decision 7) | G4, G16 |
 | Working days are Monday to Friday, Manila time (v1.1, G-16) | G4, G12, G13, G14 |
-| The treasurer role is removed while a payment is open | G6, G15 |
+| The treasurer role is removed while a payment is open | G6, G15, F19, G17 |
 | Opening a payment that is no longer pending (v1.1, G-18) | I3, I7, I8, I11, I12 |
 | A payment from a deactivated household | H1 |
 | Only dues payments in R1 (v1.1: reject refused too, G-7) | H2, H5 |
@@ -174,7 +181,7 @@ Every Gherkin scenario in REQ-012 r8 maps to at least one case. **(v1.1)** marks
 | The screenshot won't load | B6, B7 |
 | The save fails | L1 |
 
-Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or non-dues id (I9, I10); "Received from on the receipt" (B15); bills never written and `openBills` recalculated (C23, C24); credit shown in each screen's own copy (C21, C22); reason on the payment summary (D20).
+Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or non-dues id (I9, I10); "Balance now" in credit (B18, NG-3); decided payments refused at check 1 for non-deciders (G18, G19); "Received from on the receipt" (B15); bills never written and `openBills` recalculated (C23, C24); credit shown in each screen's own copy (C21, C22); reason on the payment summary (D20).
 
 ### 3. Regression
 
@@ -184,7 +191,7 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 - **`paymentRefs`** delete on reject is the other half of REQ-010's reservation; re-run TC-10 block C, especially C4 (reuse after reject) and C5 (void stays used).
 - **Notifications** (TC-11 C4, C5, D1, G3 and REQ-011 r5's pre-join rows): approval and rejection go to current members only; members linked after submission get the variant or nothing. TC-13's "Receipt ready" recipient rule is the same split (H6).
 - **"Made before you joined"** (REQ-009 r5, REQ-010 decision 3 (b), REQ-015 r5): the reason now lives on `payments/{id}`, readable by every member, and the screen hides it on pre-join rows. Re-run TC-09's pre-join row cases and TC-15's shared payment row.
-- **Roles (TC-02)**: Approvals hidden for admin and board; `decidePayment` and rules refuse them; stale-token removal (L-004); the no-access page within a minute (G15).
+- **Roles (TC-02)**: Approvals hidden for admin and board; `decidePayment` and rules refuse them; stale-token removal (L-004: G6, F19, G17); the no-access page within a minute (G15, cross-reference TC-02-I3).
 - **Activity log (TC-06)**: new actions `payment.approved` / `payment.rejected`, ids only, no reason.
 - **Household deactivation (TC-03 block H, TC-04 J19–J20)**: decision 9 (c) means a deactivated household has nobody linked, so a decision on its pending payment notifies nobody (H1, NG-4).
 - **Shared reject dialog**: "the same reject dialog shape later serves bookings and vehicles", and REQ-014's void dialog reuses it. The mock-up's vehicle rejection (VEH-02) uses the existing modal; if Dev builds a shared component, re-run VEH-02, NAV-06 and TC-14's void dialog cases.
@@ -200,23 +207,23 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 |---|---|---|
 | Copy promises what the code doesn't do | Yes: "Receipt OR-00093 issued", "{lot} has been notified in the portal" (false for a household with nobody linked: NG-4), "Nothing was changed", "Nothing was approved", "Nothing was rejected", "Your balance is updated" | C2, D12, F1, L1, L2, H1, H4 |
 | A value written for one role, never shown back | Yes: `decidedByName`, `voidedByName`, reason, `orNo`, `monthlyTotals`, `qrUploadId`, `receivedFromName`, `updatedAt` | Register rows 4, 5, 10, 15, 16, 17, 19 |
-| Status-gated rule checked for one transition only | Yes, the core rule; v1.1 adds voided-by-the-same-approver and changed-since-opened for reject | Enumeration table; F-block, H-block, F16, F17 |
+| Status-gated rule checked for one transition only | Yes, the core rule; v1.1 adds voided-by-the-same-approver (approve and reject), changed-since-opened for reject, a decider reversing her own decision, and check 1 before check 2 | Enumeration table; F-block, H-block, F16, F17, F18, F19, F21, G18, G19 |
 | Same concept, different word on another screen | Yes: "Rejected: {reason}" on history, dashboard and read-only review; notification "wasn't approved" (REQ-011 catalogue); credit in each screen's copy of record | M1, M3, C21, C22 |
-| Dates computed in UTC where the user means local | Yes: approval month for monthly totals, the third working day from 12:00 AM Manila, date submitted | C13, F15, G4, G12, G13, G14 |
+| Dates computed in UTC where the user means local | Yes: approval month for monthly totals, the third working day from 12:00 AM Manila, date submitted. Every such case runs in two time zones (owner standard) | C13, F13, F14, F15, D23, G4, G12, G13, G14 |
 | A derived figure doesn't refresh after a related write | Yes: menu badge (count query, not live), queue, household balance, `openBills`, pending note, "Also awaiting approval" | A6, A9, C5, C12, C24, B12 |
 | Zero and "not set" look the same | Yes: empty queue vs failed load; credit vs ₱0.00; "Also awaiting approval" hidden at ₱0.00 | A4, A7, C17, C21, C22, B1 |
-| A write silently refused by security rules | Yes: assert every refusal | G-block, H2, N2 |
-| Double-tap / two devices create duplicates | Yes, the core risk (R-2) | F2, F3, F5, F6, F7 |
-| Stale reference | Yes: decided or voided by another while open; changed since opened; role removed; household deactivated; sold while pending | F1, F4, F8, F9, F16, F17, G6, H1, H3 |
+| A write silently refused by security rules | Yes: assert every refusal | G-block, H2, N2, G17 |
+| Double-tap / two devices create duplicates | Yes, the core risk (R-2); F6 and F7 carry the CS-8 negative control | F2, F3, F5, F6, F7, F20 |
+| Stale reference | Yes: decided or voided by another while open; changed since opened; role removed (incl. a still-valid token); household deactivated; sold while pending | F1, F4, F8, F9, F16, F17, F18, F19, F21, G6, G17, H1, H3 |
 | Backdrop click loses work or leaves stale state | Yes: reject dialog; failed reject keeps the reason | D13, D14, L2 |
 | A modal appearing mid-flow blocks the next action | Yes: important announcement pop-up during review | K7 |
 | Assumed SDK/network behaviour baked into a case | Yes: dropped connection, `sessionStorage` across app switch, badge refresh timing | F5, D15, A9 (assumptions marked) |
-| Data leaking across households or roles | Yes: screenshot to admin and non-uploading members; "ref …" and OR number to a member who joined later; reason in the log | B8, B9, B17, C10, H4, H6, D21, D22 |
+| Data leaking across households or roles | Yes: screenshot to admin, non-uploading members and a removed treasurer; "ref …" and OR number to a member who joined later; reason in the log; the reason readable through the SDK by a later member (NG-7) | B8, B9, B17, G17, C10, H4, H6, D21, D22 |
 
 ### Scenario list by mandatory type
 
-- **Negative**: own household, own submission, admin, board, guard, homeowner, removed role, signed out; not pending (approved, rejected, voided); changed since opened (approve and reject); non-dues kind (approve and reject, not listed); closed month; exhausted range; reject without a reason; "Other" empty; direct client writes; unknown id; load failure; reject failure. G-block, F-block, H2, H5, D1, D3, N2, I9, I10, A7, L2.
-- **Boundary**: first and last receipt in a range; 200 approvals gap-free; reason 200 vs 201 characters; the marker at 11:59:59 PM Tuesday vs 12:00 AM Wednesday Manila, a weekend submission, a holiday and the year end; approval at 23:59:59 vs 00:00:00 Manila on the last day of the month; partial, exact, over-payment and a second partial allocation; last pending payment approved; only undecidable payments left; "Also awaiting approval" at ₱0.00. F7, F11, D5, G4, G12, G13, G14, F15, C14–C17, C28, A8, C27, B1, B12.
+- **Negative**: own household, own submission, admin, board, guard, homeowner, removed role, signed out; not pending (approved, rejected, voided); changed since opened (approve and reject); non-dues kind (approve and reject, not listed); closed month; exhausted range; reject without a reason; "Other" empty; direct client writes (households, notifications, audit log, `paymentPrivate`, decision fields, screenshots); unknown id; load failure; reject failure; a decider reversing her own decision; a removed treasurer with a valid token. G-block, F-block (incl. F9, F13, F18, F19, F21), H2, H5, D1, D3, N2, I9, I10, A7, L2, G17–G19.
+- **Boundary**: first and last receipt in a range (`next == rangeEnd` succeeds, F22; past it refused, F11); approve and reject at the same instant (F20); 200 approvals gap-free; reason 200 vs 201 characters; the marker at 11:59:59 PM Tuesday vs 12:00 AM Wednesday Manila, a weekend submission, a holiday and the year end; approval at 23:59:59 vs 00:00:00 Manila on the last day of the month; partial, exact, over-payment and a second partial allocation; last pending payment approved; only undecidable payments left; "Also awaiting approval" at ₱0.00. F7, F11, D5, G4, G12, G13, G14, F15, C14–C17, C28, A8, C27, B1, B12.
 - **Usability**: cards at 375 px with one Review button; screenshot above details on phone, side by side on desktop; Approve and Reject within thumb reach and ≥ 44 px; alt text; full-size screenshot by keyboard; "Copy" as a real button; reject dialog focus in and back; live-region toast; in-flight labels announced; stable layout; error messages that say what to do. K-block, A7, L1, L2.
 - **Navigation**: Approvals from the menu with the badge; review route with the payment id and reload; Back to the list; after approve the next decidable payment opens; after the last, the list or the empty state; read-only review of decided payments with "Back to payments to approve"; unknown id; admin and board can't reach Approvals by URL; role removed → no-access page; treasurer-who-is-homeowner switch; notification "payment submitted" lands here. I-block, C3, C25–C27, G15.
 
@@ -407,7 +414,7 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-B15: The review shows "Received from on the receipt" from the name copied at submission
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** (v1.1: r8, REQ-013 decision 8 (a))
+**Role:** Treasurer. **Tags:** (v1.1: r8, REQ-013 decision 8 (a)) · Provisional — SA-001 follow-up: `paymentPrivate.receivedFromName`
 - **Setup:** PAY-1; `paymentPrivate/PAY-1.receivedFromName` "ZZ Carlo Reyes"; U-CARLO-2 submitted it (so the submitter's name differs).
 - **Expected:** "Received from on the receipt: ZZ Carlo Reyes", not U-CARLO-2's account name.
 - **Don't assert:** —
@@ -421,9 +428,17 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-B17: A household member who didn't upload the screenshot can't open it
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-CARLO-2 (member of HH-P; U-CARLO uploaded). **Tags:** (v1.1: decision 6, a v1 omission) · Blocked — DPO · cross-reference TC-10 (REQ-010 owns the Storage rule)
+**Role:** U-CARLO-2 (member of HH-P; U-CARLO uploaded). **Tags:** (v1.1: decision 6, a v1 omission) · Blocked — DPO · Cross-reference TC-10-K3 (REQ-010 owns the Storage rule; run once, report both)
 - **Expected:** Storage refuses U-CARLO-2's read of `proofs/HH-P/{PAY-1}.jpg`; U-CARLO's own read is allowed.
 - **Don't assert:** the household screen (TC-09, TC-10).
+
+#### TC-12-B18: "Balance now" for a lot in credit doesn't read as money owed
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1 review, peer should-fix) · NG-3
+- **Setup:** HH-P with `balanceCentavos` −180000 (₱1,800.00 credit after C17) and a new pending ₱1,800.00 payment.
+- **Action:** Open the new payment.
+- **Expected:** "Balance now" is shown and does not read "₱1,800.00" as an amount owed (no bare positive figure); the review still offers Approve and Reject.
+- **Don't assert:** the wording for credit ("₱0.00" plus "₱1,800.00 credit", "₱1,800.00 credit" or "−₱1,800.00"): NG-3.
 
 ## C. Approve
 
@@ -462,12 +477,12 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 #### TC-12-C6: One receipt record is created with the approved fields
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** none (Admin SDK read). **Tags:** Provisional — SA-001 follow-up: receipt snapshot fields (issue date, lines, balance after, approved by) (v1.1: narrowed)
-- **Expected:** `receipts/OR-00093` with payment PAY-1, household HH-P, amount 180000, payment date Nov 27, 2026, issue date today (Manila), lines applied, balance after 0, approved by S-TREAS; `counters/or.next` = 94.
+- **Expected:** `receipts/OR-00093` with payment PAY-1, household HH-P, amount 180000, payment date Nov 27, 2026, issue date = the server clock's Manila date at approval, lines applied, balance after 0, approved by S-TREAS; `counters/or.next` = 94.
 - **Don't assert:** field names beyond these.
 
 #### TC-12-C7: The receipt's received-from is the name copied at submission
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** none. **Tags:** —
+**Role:** none. **Tags:** Provisional — SA-001 follow-up: `paymentPrivate.receivedFromName`, receipt snapshot (v1.1 review: tag added)
 - **Expected:** `receipts/OR-00093` received-from equals `paymentPrivate/PAY-1.receivedFromName` ("ZZ Carlo Reyes"), never the submitter's account name.
 - **Don't assert:** —
 
@@ -504,8 +519,8 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-C13: The month's dues collected rise in the approval month, Manila
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** none (data). **Tags:** (v1.1: Provisional tag dropped; SA-001 carries `monthlyTotals.duesCentavos` and Flow 1's update)
-- **Setup:** PAY-1 dated paid Nov 27; approved Dec 3, 2026.
+**Role:** none (data). **Tags:** (v1.1: Provisional tag dropped; SA-001 carries `monthlyTotals.duesCentavos` and Flow 1's update) · Emulator only (v1.1 review: needs the server date) · Two time zones (emulator process in Asia/Manila and in UTC)
+- **Setup:** PAY-1 dated paid Nov 27; injected server clock Dec 3, 2026, 10:00 AM Manila.
 - **Expected:** `monthlyTotals/2026-12.duesCentavos` rises by 180000; November's does not.
 - **Don't assert:** —
 
@@ -671,7 +686,7 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-D9: Rejection leaves the balance unchanged and lowers the awaiting amount
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-CARLO. **Tags:** —
+**Role:** U-CARLO. **Tags:** Provisional — SA-001 follow-up: `pendingCentavos` (v1.1 review: tag added)
 - **Expected:** Balance still ₱1,800.00; awaiting amount down by ₱1,800.00; `paidCentavos` unchanged.
 - **Don't assert:** —
 
@@ -752,16 +767,16 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 - **Expected:** U-BEN has no notification for this payment; U-ANA has the usual "wasn't approved" notification.
 - **Don't assert:** —
 
-#### TC-12-D22: The reason is not shown on a "Made before you joined" row
-**Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-BEN. **Tags:** (v1.1: r7, G-1; REQ-009 r5 owns the row)
+#### TC-12-D22: The reason is not shown on screen on a "Made before you joined" row
+**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-BEN. **Tags:** (v1.1: r7, G-1; REQ-009 r5 owns the row; v1.1 review: retyped from Security, it is a screen-only rule) · NG-7 · Cross-reference TC-09's pre-join row cases
 - **Setup:** As D21, after the rejection.
 - **Expected:** U-BEN's payment history shows the payment as rejected and "Made before you joined", with no reason text and no reference ending.
-- **Don't assert:** the row wording (TC-09).
+- **Don't assert:** the row wording (TC-09); that U-BEN can't read `payments/{id}.reason` through the SDK: he can, by design (REQ-010 decision 7, NG-7).
 
 #### TC-12-D23: Rejecting in a closed month works as usual and writes no monthly total
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-8) · Staging note: controllable clock Dec 1, 2026; `monthlyTotals/2026-11.closed` and `monthlyTotals/2026-12.closed` seeded true in two runs
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-8) · Emulator only (v1.1 review, S-MF-3) · Two time zones (emulator process in Asia/Manila and in UTC) · Staging note: injected server clock Dec 1, 2026, 9:00 AM Manila; `monthlyTotals/2026-11.closed` and `monthlyTotals/2026-12.closed` seeded true in two runs
 - **Action:** Reject PAY-1.
 - **Expected:** Rejected with the usual toast; no `monthlyTotals` document changes in either run.
 - **Don't assert:** —
@@ -858,17 +873,19 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
 **Role:** S-TREAS and S-TREAS-2, scripted, 10 calls. **Tags:** Staging note: parallel callers
 - **Expected:** One receipt, counter +1, one set of notifications; every other call returns either the same OR (same caller) or the conflict (other caller).
+- **Negative control (CS-8, v1.1 review):** the same run against a build with the status check disabled must produce **more than one** receipt; if it doesn't, the test can't detect the defect and is not valid.
 - **Don't assert:** which call wins.
 
 #### TC-12-F7: 200 approvals by two treasurers, some at once, run OR-00093 to OR-00292 with no gaps
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** S-TREAS and S-TREAS-2, scripted. **Tags:** Staging note: 200 pending payments seeded; bursts of parallel calls
 - **Expected:** Exactly 200 receipts numbered OR-00093…OR-00292, none skipped or repeated; `counters/or.next` = 293; each receipt matches one payment.
+- **Negative control (CS-8, v1.1 review):** the same run against a build with the status check disabled must produce **more than one** receipt for at least one payment (or a repeated number); otherwise the run can't detect the defect.
 - **Don't assert:** which payment got which number.
 
 #### TC-12-F8: Approving a payment changed since the screen loaded is refused and the review reloads
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** (v1.1: G-15) · Staging note: `payments/PAY-1.updatedAt` changed by the Admin SDK after the review loaded, status left `pending`
+**Role:** Treasurer. **Tags:** (v1.1: G-15) · Provisional — SA-001 follow-up: `payments.updatedAt` (v1.1 review) · Staging note: `payments/PAY-1.updatedAt` changed by the Admin SDK after the review loaded, status left `pending`
 - **Action:** Press "Approve".
 - **Expected:** "This payment changed since you opened it. Check it again, then decide."; the review reloads with the current record; nothing approved, no receipt number issued, `counters/or.next` unchanged.
 - **Don't assert:** —
@@ -886,7 +903,7 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-F11: An approval when the receipt range has run out is refused and writes nothing
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Staging note: `rangeEnd` = 93, `next` = 94
+**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up: `counters/or.rangeEnd` (v1.1 review) · Staging note: `rangeEnd` = 93, `next` = 94
 - **Expected:** The approval is refused (REQ-013 message); the payment stays pending; the counter unchanged. A rejection still works.
 - **Don't assert:** the message (TC-13).
 
@@ -898,14 +915,14 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-F13: An approval while its month is closed is refused with "The month has just closed"
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-8; replaces F10) · Staging note: controllable clock Nov 30, 2026 23:59:59 Manila; `monthlyTotals/2026-11.closed` set true before the transaction commits
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-8; replaces F10) · Emulator only (v1.1 review, S-MF-3) · Two time zones (emulator process in Asia/Manila and in UTC) · Staging note: injected server clock Nov 30, 2026 23:59:59 Manila (15:59:59 UTC); `monthlyTotals/2026-11.closed` set true by the fault-injection hook after the transaction reads the period and before it commits
 - **Action:** Press "Approve" on PAY-1.
 - **Expected:** "Couldn't approve. The month has just closed. Try again."; PAY-1 still pending; no receipt number used (`counters/or.next` unchanged); no `monthlyTotals` change.
 - **Don't assert:** —
 
 #### TC-12-F14: Pressing "Approve" again after the closed-month refusal approves it in the new month
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-8; replaces F10) · Staging note: clock moved to Dec 1, 2026 00:00:05 Manila before the retry
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-8; replaces F10) · Emulator only (v1.1 review, S-MF-3) · Two time zones (emulator process in Asia/Manila and in UTC) · Staging note: injected server clock moved to Dec 1, 2026 00:00:05 Manila (Nov 30, 16:00:05 UTC) before the retry
 - **Setup:** As F13, after the refusal.
 - **Action:** Press "Approve" again (same screen).
 - **Expected:** Approved as OR-00093 (the refusal used no number); `monthlyTotals/2026-12.duesCentavos` rises by 180000; November's is unchanged.
@@ -913,13 +930,13 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-F15: An approval at 23:59:59 counts in November, at 00:00:00 Manila in December
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** (v1.1: split from F10) · Staging note: controllable clock; neither month closed
+**Role:** Treasurer. **Tags:** (v1.1: split from F10) · Emulator only (v1.1 review, S-MF-3) · Two time zones (emulator process in Asia/Manila and in UTC) · Staging note: injected server clock; neither month closed
 - **Expected:** Approved at Nov 30, 2026 23:59:59 Manila → counted in `monthlyTotals/2026-11`; another approved at Dec 1, 2026 00:00:00 Manila (Nov 30, 16:00 UTC) → `2026-12`.
 - **Don't assert:** —
 
 #### TC-12-F16: Rejecting a payment changed since the screen loaded is refused the same way
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-15) · NG-5 · Staging note: `updatedAt` changed by the Admin SDK after load
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-15) · NG-5 · Provisional — SA-001 follow-up: `payments.updatedAt` (v1.1 review) · Staging note: `updatedAt` changed by the Admin SDK after load
 - **Action:** Pick "Screenshot is unreadable" and press "Reject payment".
 - **Expected:** "This payment changed since you opened it. Check it again, then decide."; PAY-1 still pending; reservation still exists; no notification.
 - **Don't assert:** whether the dialog and the picked reason survive the review's reload (NG-5).
@@ -929,6 +946,41 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 **Role:** S-TREAS approved PAY-1 (OR-00093); S-TREAS-2 voided it; S-TREAS approves again from a stale screen or a retry. **Tags:** (v1.1: r7, G-6; enumeration "voided × same approver") · Provisional — SA-001 follow-up: check order, `voidedByName`
 - **Expected:** "This payment was approved and then voided by ZZ Mark Tan. Nothing was changed."; **not** the "Approved. Receipt OR-00093 issued…" toast; no new receipt.
 - **Don't assert:** —
+
+#### TC-12-F18: A treasurer who rejected a payment can't approve it from a stale screen
+**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS on laptop and phone. **Tags:** (v1.1 review, P-MF-1: enumeration "rejected × same decider, other decision") · NG-6 · Staging note: two sessions · Provisional — SA-001 follow-up: check order
+- **Setup:** S-TREAS rejected PAY-1 on her laptop ("Amount does not match the screenshot"); her phone still shows it pending.
+- **Action:** Press "Approve" on the phone.
+- **Expected:** Refused; PAY-1 status still `rejected`; no receipt number issued (`counters/or.next` unchanged); no `paymentRefs` reservation recreated; no notification and no activity-log entry written.
+- **Don't assert:** the message wording (NG-6).
+
+#### TC-12-F19: The role check runs before the repeat check: a former treasurer's retry gets no success toast
+**Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS. **Tags:** (v1.1 review, Sol Arch S-MF-2) · Provisional — SA-001 follow-up: check order · Staging note: callable reply dropped after commit, then role change before the retry
+- **Setup:** S-TREAS approved PAY-1 as OR-00093 (reply lost); her treasurer role is then removed (REQ-002). **Variant:** instead of losing the role, she is linked to HH-P as a member.
+- **Action:** She presses "Approve" again (retry).
+- **Expected:** Refused at check 1; she does **not** see "Approved. Receipt OR-00093 issued to Blk 5 Lot 1."; nothing written (no second receipt, no notification, no log entry). Main case: "You no longer have the treasurer role, so nothing was changed." (as G6).
+- **Don't assert:** the message in the variant (no copy of record for "now a member of an already-decided payment's household").
+
+#### TC-12-F20: Approve and reject arriving at the same moment give exactly one outcome
+**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS approves, S-TREAS-2 rejects PAY-1, scripted to arrive together. **Tags:** (v1.1 review, peer should-fix) · Staging note: parallel callers; repeat 20 times
+- **Expected:** Exactly one decision stands each time. **If reject wins:** status `rejected`, no receipt, `counters/or.next` unchanged, `paymentRefs/4012883219554` deleted, the approver gets the "rejected by ZZ Mark Tan while you had it open" conflict. **If approve wins:** status `approved`, one receipt, reservation kept, the reject is refused with the "already approved by ZZ Liza Santos" conflict. Never both a receipt and a deleted reservation.
+- **Don't assert:** which wins.
+
+#### TC-12-F21: The treasurer who approved a payment, after someone else voided it, can't reject it either
+**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS approved PAY-1 (OR-00093); S-TREAS-2 voided it; S-TREAS presses "Reject" on a stale screen. **Tags:** (v1.1 review, P-MF-1: enumeration "voided × original approver, reject"; F17 variant) · Provisional — SA-001 follow-up: check order, `voidedByName`
+- **Expected:** "This payment was approved and then voided by ZZ Mark Tan. Nothing was changed."; status still voided; reservation kept; no notification.
+- **Don't assert:** —
+
+#### TC-12-F22: The last number in the receipt range is issued
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** (v1.1 review, peer should-fix) · Provisional — SA-001 follow-up: `counters/or.rangeEnd` · Staging note: `rangeEnd` = 93, `next` = 93
+- **Action:** Approve PAY-1.
+- **Expected:** Approved as OR-00093; `counters/or.next` = 94. The next approval is then refused (F11).
+- **Don't assert:** any range warning on the toast (TC-13).
 
 ## G. Self-approval and roles
 
@@ -948,14 +1000,15 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-G3: The server refuses a decision by the payment's submitter even after leaving the lot
 **Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS-HO, who submitted PAY-F and was then removed from HH-F. **Tags:** —
-- **Expected:** Refused (submitter check).
-- **Don't assert:** —
+**Role:** S-TREAS-2, scripted (submitted PAY-M for HH-MT while a member, since removed from HH-MT). **Tags:** (v1.1 review, P-MF-2: re-pointed from S-TREAS-HO / PAY-F, whose removal from HH-F broke A10, C25, C27, G1 and G10) · Provisional — SA-001 follow-up: `payments.submittedBy`
+- **Action:** Call `decidePayment` approve on PAY-M; then call it with reject and a reason.
+- **Expected:** Both refused (submitter check); PAY-M still pending; no receipt number used (`counters/or.next` unchanged); its `paymentRefs` reservation kept; no notification or log entry.
+- **Don't assert:** — (the screen note: G11)
 
 #### TC-12-G4: A treasurer's own-household payment is marked "Needs another treasurer" from the third working day
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Any treasurer (S-TREAS). **Tags:** (v1.1: G-16; decision 7 (a)) · Staging note: controllable clock
-- **Setup:** PAY-F submitted at 4:00 PM on Friday, Dec 4, 2026, Manila time.
+**Role:** Any treasurer (S-TREAS). **Tags:** (v1.1: G-16; decision 7 (a)) · Staging note: controllable browser clock, set to each instant · Two time zones (browser in Asia/Manila, UTC and America/Los_Angeles; same result)
+- **Setup:** PAY-F `submittedAt` seeded at 4:00 PM on Friday, Dec 4, 2026, Manila time (08:00 UTC).
 - **Expected:** Not marked on Monday Dec 7 or Tuesday Dec 8, 2026; marked "Needs another treasurer" on Wednesday Dec 9, 2026.
 - **Don't assert:** —
 
@@ -1001,44 +1054,67 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-G11: A treasurer opening a payment they submitted sees "You submitted this payment" instead of the buttons
 **Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
-**Role:** S-TREAS-2 (submitted PAY-M for HH-MT, since removed from HH-MT). **Tags:** (v1.1: r7, TC-14 G-9)
+**Role:** S-TREAS-2 (submitted PAY-M for HH-MT, since removed from HH-MT). **Tags:** (v1.1: r7, TC-14 G-9) · Provisional — SA-001 follow-up: `payments.submittedBy`
 - **Action:** Open PAY-M.
 - **Expected:** No Approve or Reject; "You submitted this payment. Another treasurer must decide it." in the same space.
 - **Don't assert:** — (server refusal: G3)
 
 #### TC-12-G12: The marker appears at 12:00 AM Manila on the third working day, not at UTC midnight
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-16) · Staging note: controllable clock
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-16; v1.1 review: UTC arithmetic corrected) · Staging note: controllable browser clock · Two time zones (browser in Asia/Manila, UTC and America/Los_Angeles; same result)
 - **Setup:** As G4.
-- **Expected:** Not marked at Tuesday Dec 8, 2026 11:59:59 PM Manila; marked at Wednesday Dec 9, 2026 12:00:00 AM Manila (Dec 8, 16:00 UTC). Not marked at Dec 8, 23:59 UTC if that were used instead of Manila.
+- **Expected:** Not marked at Tuesday Dec 8, 2026 11:59:59 PM Manila (15:59:59 UTC); marked at Wednesday Dec 9, 2026 12:00:00 AM Manila (Dec 8, 16:00 UTC), and still marked at Dec 9, 7:59 AM Manila (Dec 8, 23:59 UTC). A UTC-midnight version wrongly shows no marker until 8:00 AM Manila on Dec 9 (Dec 9, 00:00 UTC).
 - **Don't assert:** —
 
 #### TC-12-G13: A payment submitted on a Saturday is marked from the Wednesday after
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-16) · Staging note: controllable clock
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-16) · Staging note: controllable browser clock · Two time zones (browser in Asia/Manila, UTC and America/Los_Angeles; same result)
 - **Setup:** PAY-F submitted Saturday Dec 5, 2026, 10:00 AM Manila.
 - **Expected:** Not marked on Tuesday Dec 8; marked from 12:00 AM Wednesday Dec 9, 2026 (weekend days don't count).
 - **Don't assert:** —
 
 #### TC-12-G14: Public holidays count as working days in R1, across the year end
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-16) · Staging note: controllable clock
-- **Setup:** PAY-F submitted Tuesday Dec 29, 2026.
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-16) · Staging note: controllable browser clock · Two time zones (browser in Asia/Manila, UTC and America/Los_Angeles; same result)
+- **Setup:** PAY-F submitted Tuesday Dec 29, 2026, 10:00 AM Manila.
 - **Expected:** Marked from 12:00 AM Friday Jan 1, 2027 (Dec 30 and Jan 1 are holidays but still count: Dec 30, Dec 31, Jan 1); not marked on Thursday Dec 31, 2026.
 - **Don't assert:** —
 
 #### TC-12-G15: After a role removal the Approvals page turns into the no-access page within a minute
 **Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
-**Role:** S-TREAS-REMOVED with Approvals open. **Tags:** (v1.1: r7, G-17; REQ-002 owns the mechanism) · Staging note: role removed by `setRole` while the page is open, online
+**Role:** S-TREAS-REMOVED with Approvals open. **Tags:** (v1.1: r7, G-17; REQ-002 owns the mechanism) · Cross-reference TC-02-I3 (run once, report both) · Staging note: role removed by `setRole` while the page is open, online
 - **Expected:** Within 60 seconds the page shows "You don't have access to this page"; Approvals leaves the menu.
 - **Don't assert:** the exact second.
 
 #### TC-12-G16: An old payment from a household with no treasurer in it is not marked
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-16)
-- **Setup:** PAY-1 (HH-P, no treasurer member) pending since Friday Dec 4, 2026; clock Thursday Dec 10.
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-16) · Staging note: controllable browser clock · Two time zones (browser in Asia/Manila and UTC)
+- **Setup:** PAY-1 (HH-P, no treasurer member) pending since Friday Dec 4, 2026; clock Thursday Dec 10, 2026, 10:00 AM Manila.
 - **Expected:** No "Needs another treasurer" marker on PAY-1 (the marker is for a treasurer's own household only).
 - **Don't assert:** any other age indicator.
+
+#### TC-12-G17: A removed treasurer with a still-valid ID token can't read the screenshot or `paymentPrivate`
+**Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
+**Role:** S-TREAS-REMOVED. **Tags:** (v1.1 review, Sol Arch should-fix; L-004) · Provisional — SA-001 follow-up: screenshot Storage rule, `paymentPrivate` · Staging note: role removed by `setRole`, token not refreshed (still within its hour)
+- **Action:** With the old token, read `proofs/HH-P/{PAY-1}.jpg` and `paymentPrivate/PAY-1`.
+- **Expected:** Both refused (rules re-check `staff/{uid}`, not only the token claim).
+- **Don't assert:** — (the generic stale-token check for other collections: TC-02)
+
+#### TC-12-G18: The household's own treasurer or the submitter is refused on an approved, rejected or voided payment
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-HO (HH-F) and S-TREAS-2 (submitter of PAY-M), scripted. **Tags:** (v1.1 review, S-MF-2: refused cells of the enumeration) · Provisional — SA-001 follow-up: check order
+- **Setup:** Three runs: PAY-F (and PAY-M) approved by S-TREAS as OR-00093; rejected by S-TREAS; approved then voided by S-TREAS.
+- **Action:** Call `decidePayment` approve, then reject, on each.
+- **Expected:** Every call refused at check 1 (own household / submitter), not a conflict or a repeat result; nothing written; status unchanged.
+- **Don't assert:** the message.
+
+#### TC-12-G19: Admin, board, guard, homeowner and a removed treasurer are refused on an approved, rejected or voided payment
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-ADMIN, S-BOARD, S-GUARD, U-CARLO, S-TREAS-REMOVED (old token), scripted. **Tags:** (v1.1 review, S-MF-2: refused cells of the enumeration) · Provisional — SA-001 follow-up: check order
+- **Setup:** PAY-1 approved (OR-00093), then a run with it rejected, then a run with it voided.
+- **Action:** Each caller calls `decidePayment` approve and reject.
+- **Expected:** Every call refused at check 1; none receives the conflict text with the decider's name or the receipt number; nothing written.
+- **Don't assert:** the message.
 
 ## H. Special payments
 
@@ -1051,13 +1127,13 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-H2: A payment whose kind isn't dues is refused for approve and for reject
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer, scripted. **Tags:** (v1.1: G-7) · Staging note: `kind: amenityFee` payment seeded
+**Role:** Treasurer, scripted. **Tags:** (v1.1: G-7) · Provisional — SA-001 follow-up: `payments.kind` · Staging note: `kind: amenityFee` payment seeded
 - **Expected:** Approve refused and reject refused; no number used; reservation, status and totals unchanged.
 - **Don't assert:** the refusal text (a data error for the developer; no copy of record).
 
 #### TC-12-H3: A lot sold while the payment was pending names the earlier owner on the receipt
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer; Admin office changes the owner. **Tags:** —
+**Role:** Treasurer; Admin office changes the owner. **Tags:** Provisional — SA-001 follow-up: `paymentPrivate.receivedFromName`, receipt snapshot (v1.1 review: tag added)
 - **Setup:** Owner on file "ZZ Ana Reyes" at submission; changed to "ZZ Ben Torres" before approval.
 - **Action:** Approve as OR-00093.
 - **Expected:** `receipts/OR-00093` received-from "ZZ Ana Reyes"; the receipt shows "Received from: ZZ Ana Reyes · Blk 2 Lot 7" (TC-13).
@@ -1154,7 +1230,7 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 #### TC-12-I10: A non-dues payment's review address shows "This payment can't be found."
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** (v1.1: r7, G-7, G-18) · Staging note: `kind: amenityFee` payment seeded
+**Role:** Treasurer. **Tags:** (v1.1: r7, G-7, G-18) · Provisional — SA-001 follow-up: `payments.kind` · Staging note: `kind: amenityFee` payment seeded
 - **Action:** Open its review address.
 - **Expected:** "This payment can't be found." with the back link; no Approve or Reject.
 - **Don't assert:** —
@@ -1274,22 +1350,30 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 - **Expected:** Every number from the series start to `counters/or.next − 1` has exactly one receipt; every approved payment has one; no rejected payment has one.
 - **Don't assert:** —
 
-#### TC-12-N2: No client can write payments, receipts, counters or reservations, treasurer included
+#### TC-12-N2: No client can write the decision's documents, treasurer included
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS, S-ADMIN, U-CARLO. **Tags:** Provisional — SA-001 follow-up: client-write denial for `receipts`, `counters` and `paymentRefs` documents (SA-001 states it for status, `orNo` and totals) (v1.1: narrowed)
-- **Action:** Set a payment's status; create `receipts/OR-99999`; change `counters/or.next`; delete `paymentRefs/…`; edit `monthlyTotals`.
-- **Expected:** All refused.
+**Role:** S-TREAS, S-ADMIN, U-CARLO, U-CARLO-2 (direct SDK writes). **Tags:** Provisional — SA-001 follow-up: `paymentPrivate`, `paymentRefs` and the screenshot's create-only Storage rule only (v1.1 review, S-MF-1: narrowed again; `receipts` and `counters` are covered by SA-001's deny-by-default with only `decidePayment` writing them, and households by SA-001 §3 "Clients never write households")
+- **Action:** Each of these as each role:
+  - set a payment's `status`; U-CARLO sets `reason`, `decidedBy` or `decidedByName` on his own payment PAY-1
+  - create `receipts/OR-99999`; change `counters/or.next`
+  - delete `paymentRefs/…`; edit `monthlyTotals`
+  - U-CARLO writes `households/HH-P` `paidCentavos`, `balanceCentavos`, `pendingCentavos` or `openBills`
+  - U-CARLO creates a notification addressed to U-CARLO-2
+  - write an `auditLog` entry
+  - write `paymentPrivate/PAY-1`
+  - U-CARLO overwrites, then deletes, `proofs/HH-P/{PAY-1}.jpg` after submission (cross-reference TC-10-J8)
+- **Expected:** Every write refused; each target re-read afterwards is unchanged.
 - **Don't assert:** —
 
 #### TC-12-N3: Household totals reconcile after the approve and reject cases
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
 **Role:** none. **Tags:** Provisional — SA-001 follow-up: `pendingCentavos` (v1.1: tag added)
-- **Expected:** For each fixture household, `paidCentavos` = Σ approved non-void dues payments; `pendingCentavos` = Σ pending; `balanceCentavos` = billed − paid − opening credit.
+- **Expected:** For each fixture household, `paidCentavos` = Σ approved non-void dues payments; `pendingCentavos` = Σ pending; `balanceCentavos` = Σ every bill line of the household, **including** the opening balance's "Balance before {first period}" line (REQ-008 decision 3) − (`paidCentavos` + opening credit, which joins the payment pool, REQ-009 r3). (v1.1 review: v1's "billed − paid − opening credit" left out the opening line.)
 - **Don't assert:** —
 
 #### TC-12-N4: The decision transaction writes all or nothing
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Staging note: fault injected in the notification or log write
+**Role:** Treasurer. **Tags:** Emulator only (v1.1 review, S-MF-3: needs Dev's fault-injection hook) · Staging note: fault injected in the notification or log write
 - **Expected:** With a failure mid-transaction, no receipt, no counter change, no status change, no totals change, no reservation delete, no notification.
 - **Don't assert:** —
 
@@ -1318,15 +1402,16 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 | Open item | Who decides | Cases |
 |---|---|---|
 | Decision 2: the board names a second treasurer before go-live (now **required** under decision 7 (a)) | HOA board | Process only; G5 and the F-block assume two treasurers |
-| Decision 6 DPO confirmation (screenshot access) | DPO | B8, B17 |
+| Decision 6 DPO confirmation (screenshot access); REQ-010 decision 7 (pre-join data readable through the SDK) DPO confirmation | DPO | B8, B17; D22 (NG-7) |
 | D5 (BIR receipt vs invoice): the title, not the numbering | Accountant via the board | None here (TC-13) |
-| SA-001 follow-up (`decidedByName` / `voidedByName`, check order, `paymentRefs` delete, receipt snapshot fields, `pendingCentavos`, `openBills`, client-write denial for receipts / counters / reservations) | Sol Arch | Every case tagged Provisional |
-| New gaps NG-1 to NG-5 | BA | As tagged (only the named part waits) |
+| SA-001 follow-up (see Reviews (v1.1) for Sol Arch's list) | Sol Arch | Every case tagged Provisional |
+| Dev test hooks: an injectable server clock and a fault-injection hook in `decidePayment` (CODING-STANDARDS follow-up) | Sol Arch / Dev | Every case tagged Emulator only: C13, D23, F13, F14, F15, N4 |
+| New gaps NG-1 to NG-7 | BA | As tagged (only the named part waits) |
 | *Closed in v1.1:* decision 7 (approved (a), 2026-11-28); G-1 to G-18 (REQ-012 r7) | — | — |
 
 ## v1.1 change log (for QE)
 
-Source moved from REQ-012 **r4–r6** to **r8** (r7: TC-12 G-1 to G-18 and TC-14 G-9 answered; r8: decision 7 approved (a), own-household waiting scenario, "Received from on the receipt" from REQ-013 decision 8 (a)). Related REQs read: REQ-009 r3/r5 (no per-bill paid amounts; pre-join rows), REQ-010 r8/r9 (`reason` on the summary, `updatedAt`), REQ-011 r5 (catalogue and pre-join rows), REQ-013 decision 8 (a), REQ-004 decision 9 (c). v1 was not QE-triaged, so **every case, new or changed, carries `**Layer** TBD — QE`**.
+Source moved from REQ-012 **r4–r6** to **r8** (r7: TC-12 G-1 to G-18 and TC-14 G-9 answered; r8: decision 7 approved (a), own-household waiting scenario, "Received from on the receipt" from REQ-013 decision 8 (a)). Related REQs read: REQ-009 r3/r5 (no per-bill paid amounts; pre-join rows), REQ-010 r8/r9 (`reason` on the summary, `updatedAt`, decision 7), REQ-011 r5 (catalogue and pre-join rows), REQ-013 decision 8 (a), REQ-004 decision 9 (c), REQ-008 decision 3 (opening line). v1 was not QE-triaged, so **every case, new or changed, carries `**Layer** TBD — QE`**.
 
 **Retired (1), id kept, never reused:**
 - **F10** "An approval at the month boundary counts in the Manila month; a closed month is refused": mixed three behaviours and asserted only "Try again" (v1 G-8). Replaced by F13, F14, F15.
@@ -1359,27 +1444,78 @@ Source moved from REQ-012 **r4–r6** to **r8** (r7: TC-12 G-1 to G-18 and TC-14
 
 **Smoke:** unchanged.
 
+### Review fixes (2026-12-07)
+
+Applied after the two reviews below. Ids for new cases were given by the coordinator (F18, F19, F20) or taken above the block's maximum; none reused.
+
+**New (9), Layer `TBD — QE`:** B18 ("Balance now" in credit, NG-3 placeholder) · F18 (decider reverses her own rejection, NG-6) · F19 (check 1 before check 2: no success toast after role removal or linking) · F20 (approve and reject at the same instant) · F21 (original approver rejects a voided payment; F17 variant) · F22 (`next == rangeEnd` issues the last number) · G17 (removed treasurer with a valid token can't read the screenshot or `paymentPrivate`) · G18, G19 (refused cells of the approved, rejected and voided rows). New P1: F18, F19, F20, G17.
+
+**Changed (v1 cases, not already in the lists above)** (8): G3 (re-pointed to S-TREAS-2 / PAY-M; approve **and** reject refused, reservation kept) · F6, F7 (CS-8 negative control) · F11 (Provisional `rangeEnd`) · N4 (Emulator only) · C7, H3 (Provisional `receivedFromName`) · D9 (Provisional `pendingCentavos`).
+
+**Changed again (already v1.1 changes or new):** N2 (six more client writes, tag narrowed) · N3 (formula includes the opening "Balance before…" line) · C13, F13, F14, F15, D23 (Emulator only, injected server clock, two time zones; "controllable clock" staging note removed) · G4, G12, G13, G14, G16 (browser clock, two time zones; G12's UTC arithmetic corrected) · D22 (retyped UI/UX; NG-7) · F8, F16, H2, I10, G11, B15 (Provisional tags) · B17, G15 (cross-references to TC-10-K3, TC-02-I3).
+
+**Plan sections:** enumeration columns regrouped (P-MF-1) and every refused cell in the approved, rejected and voided rows names a case; new rows for `next == rangeEnd` and simultaneous approve/reject; register rows 22, 23 (reservation kept on approve and on void); Acceptance, failure patterns and mandatory types updated (F9, F13 under Negative); tag legend gains Emulator only, Two time zones and Cross-reference.
+
+**Cross-references (no second test; run once, report both):** B17 ≡ TC-10-K3 · G15 ≡ TC-02-I3 · N2's screenshot overwrite/delete ≡ TC-10-J8 · D22 with TC-09's pre-join rows · H6 with TC-13's "Receipt ready" recipients.
+
+## Reviews (v1.1)
+
+**Peer review: Pass with must-fix (independent QA, 2026-11-29).** All applied.
+
+| Item | Applied |
+|---|---|
+| P-MF-1 Enumeration columns mismatched; add F18 (decider reverses her rejection, NG-6) and the voided × original approver × reject cell | Applied: columns regrouped; F18, F21; NG-6 |
+| P-MF-2 G3 removed S-TREAS-HO from HH-F, breaking A10, C25, C27, G1, G10; "Refused" for which action | Applied: re-pointed to S-TREAS-2 / PAY-M, approve and reject both refused |
+| G12 UTC arithmetic wrong | Applied (Dec 8, 23:59 UTC = Dec 9, 7:59 AM Manila, marked; UTC-midnight version late until 8:00 AM Manila) |
+| F20 approve and reject at once | Applied |
+| NG-3 placeholder case | Applied: B18 |
+| F6, F7 CS-8 negative control | Applied |
+| `next == rangeEnd` succeeds | Applied: F22 |
+| N3 formula vs REQ-008 opening line | Applied |
+| D22 screen-only; raise NG-7 | Applied |
+| Register row 11: kept on approve and void | Applied: rows 22, 23 |
+| Mandatory types: F13, F9 under Negative | Applied |
+
+**Sol Arch review: Pass with must-fix (2026-11-29).** All applied.
+
+| Item | Applied |
+|---|---|
+| S-MF-1 N2: households totals, notifications to others, `auditLog`, `paymentPrivate`, decision fields on own payment, screenshot overwrite/delete; narrow the tag | Applied |
+| S-MF-2 F19 (check 1 before check 2); a case id in every refused cell of the approved, rejected, voided rows | Applied: F19, G18, G19 |
+| S-MF-3 Emulator only for F13, F14, F15, D23, N4; injectable server clock and fault injection; G4, G12–G14 keep the browser clock | Applied (C13 also marked: it needs the server date) |
+| Provisional tags where SA-001 lacks the item (H2, I10, G3, G11, B15, C7, H3, F11, F8, D9) | Applied (F16, F22 also tagged for the same fields) |
+| Removed treasurer with a valid token reads screenshot / `paymentPrivate` (L-004) | Applied: G17 |
+
+**Owner standards (2026-11-30), applied:** every date-dependent case names two or more time zones and seeds fixed instants (C13, D23, F13–F15, G4, G12–G14, G16); scenarios owned elsewhere are cross-referenced, not repeated (see Cross-references above).
+
+**SA-001 follow-ups raised by Sol Arch** (architecture document changes, not plan changes; the Provisional tags lift when these land):
+- The screenshot Storage rule: uploader and treasurer-role holders only, create-only (SA-001's Storage row still says "that household, admin, treasurer").
+- Flow 1: the actor (treasurer only, not "Treasurer or Admin"), REQ-012's check order (role → repeat → not pending → changed since opened → decide), and member notifications written in the same transaction.
+- §4.2 data model fields: `payments` `kind`, `submittedBy`, `updatedAt`, `decidedByName`, `voidedByName`; `paymentPrivate`; the receipt snapshot (issue date, lines, balance after, received-from, approved by); `counters/or` `prefix`, `width`, `rangeEnd`; `households` `pendingCentavos`, `openBills`; `paymentRefs` deleted on reject, kept on void.
+- An explicit functions-only list of collections (no client writes).
+- An injectable server clock (and a fault-injection hook) in CODING-STANDARDS.
+
 ## Coverage summary
 
 | Block | Scope | Cases (live) | P1 | New in v1.1 | Changed in v1.1 | Retired |
 |---|---|---|---|---|---|---|
 | A | Queue | 11 | 5 | 3 | 4 | 0 |
-| B | Review screen | 17 | 11 | 7 | 2 | 0 |
-| C | Approve | 28 | 19 | 8 | 9 | 0 |
-| D | Reject | 23 | 13 | 5 | 3 | 0 |
+| B | Review screen | 18 | 11 | 8 | 2 | 0 |
+| C | Approve | 28 | 19 | 8 | 10 | 0 |
+| D | Reject | 23 | 13 | 5 | 4 | 0 |
 | E | Reference freed or kept | 7 | 5 | 1 | 2 | 0 |
-| F | Repeats, stale screens, concurrency | 16 | 8 | 5 | 6 | 1 |
-| G | Self-approval and roles | 16 | 9 | 6 | 3 | 0 |
-| H | Special payments | 7 | 6 | 3 | 3 | 0 |
+| F | Repeats, stale screens, concurrency | 21 | 11 | 10 | 9 | 1 |
+| G | Self-approval and roles | 19 | 10 | 9 | 4 | 0 |
+| H | Special payments | 7 | 6 | 3 | 4 | 0 |
 | I | Navigation, read-only review | 12 | 2 | 6 | 1 | 0 |
 | K | Usability, WCAG 2.2 AA, 375 px | 9 | 1 | 1 | 0 | 0 |
 | L | Errors | 2 | 2 | 0 | 1 | 0 |
 | M | Copy consistency | 3 | 0 | 1 | 1 | 0 |
-| N | Data integrity, rules | 5 | 3 | 0 | 2 | 0 |
+| N | Data integrity, rules | 5 | 3 | 0 | 3 | 0 |
 | X | Exploratory | 2 | 0 | 0 | 0 | 0 |
-| **Total** | | **158** | **84** | **46** | **37** | **1** |
+| **Total** | | **167** | **88** | **55** | **45** | **1** |
 
-v1 had 113 cases (64 P1). v1.1: 113 − 1 retired + 46 new = **158 live cases** (159 ids), **84 P1** (64 from v1 + 3 raised + 17 new; F10 was P2). Every Gherkin scenario in REQ-012 r8 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (G, H2, H5, F, D1, D3, I9, I10, A7, L), boundary (F7, F11, F13–F15, D5, G4, G12–G14, C14–C17, C27, C28, A8, A10, B12), usability (K, A7, L1, L2), navigation (I, C3, C25–C27, G15).
+"Changed in v1.1" counts v1 cases whose text changed in v1.1 (including the review fixes); new cases are counted only as new. v1 had 113 cases (64 P1). v1.1: 113 − 1 retired + 55 new = **167 live cases** (168 ids), **88 P1** (64 from v1 + 3 raised + 21 new; F10 was P2). Every Gherkin scenario in REQ-012 r8 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (G, H2, H5, F incl. F9, F13, F18, F19, F21, D1, D3, I9, I10, A7, L), boundary (F7, F11, F13–F15, F20, F22, D5, G4, G12–G14, C14–C17, C27, C28, A8, A10, B12, B18), usability (K, A7, L1, L2), navigation (I, C3, C25–C27, G15).
 
 ## Requirement gaps for the BA
 
@@ -1419,3 +1555,5 @@ Cases citing these assert only what holds under every reading.
 | NG-3 | **"Balance now" when the lot is in credit.** The review has no copy for a negative `balanceCentavos` (REQ-012 r7 G-5 lists the statement, dashboard and receipt wordings only). "₱0.00" plus "₱x credit", "₱x credit", or "−₱x"? This matters most when the treasurer is deciding whether a payment overpays | B1, B11 (no case asserts the credit case yet) |
 | NG-4 | **Reject toast for a household with nobody linked.** "Payment rejected. {lot} has been notified in the portal." is false when no member is linked: every deactivated household under REQ-004 decision 9 (c), and any lot whose members were all removed, while REQ-012 says such payments are still decided. Copy for this case, or should the toast drop the claim? | H1, D12 |
 | NG-5 | **Changed-since-opened on reject.** "The review reloads", but the reject dialog and a typed reason (kept in `sessionStorage`): does the dialog stay open with the reason after the reload, or close with the reason kept for a second try, or cleared? | F16 |
+| NG-6 | **A decider who changes her own decision.** No copy for a treasurer who rejected a payment and then presses Approve on a stale screen. The opposite direction has copy ("You already approved this payment as {OR no.}. Nothing was changed."), this one has none. Check 3's "This payment was rejected by {name} while you had it open" would name herself. Copy, e.g. "You already rejected this payment. Nothing was changed."? (v1.1 review) | F18 |
+| NG-7 | **Privacy risk: the reason is hidden on screen only.** A member linked after a rejected payment (D21, D22) can still read `payments/{id}.reason` through the SDK, because the reason now lives on the household-readable summary (G-1). REQ-010 decision 7 accepted pre-join `refLast4`, `submittedBy` and `reason` in the SDK, with the DPO still to confirm. Please record in REQ-012 that this is covered by REQ-010 decision 7, and keep it on the DPO's list; "Other" reasons are free text and may name people despite the hint (v1.1 review) | D22, D21 |
