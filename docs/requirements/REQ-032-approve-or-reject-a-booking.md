@@ -229,7 +229,7 @@ Feature: Booking approval
 
 ## Sol Arch review
 
-*Sol Arch, 2026-11-29, draft.* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet, so the only code read is the mock-up. Read:
+*Sol Arch, 2026-11-29. Owner approved 2026-12-07: "Approve and merge".* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet, so the only code read is the mock-up. Read:
 - **Architecture:** SA-001 Final r6 §3 (`decideBooking`, scheduler jobs in `Asia/Manila`), §4.3 Flow 2, §4.4 item 2, §8.1, §8.3 (alerts), R-7, R-12 and R-15. ADR-004.
 - **Standards and lessons:** CODING-STANDARDS (CS) 4, 5, 8, 9, 12, 14 and 15. LEARNINGS L-002, L-006 and L-007, plus L-008 and L-009 (branch `docs/sa-review-046-s4`).
 - **Approved REQs:** REQ-002 (role table), REQ-003 (who reads `households`), REQ-006, REQ-011 (catalogue, deterministic ids), REQ-012 (check order, own-household refusal), REQ-025 (the pending-approvals count).

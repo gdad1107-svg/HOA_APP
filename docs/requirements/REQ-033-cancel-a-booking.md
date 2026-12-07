@@ -183,7 +183,7 @@ The booking is never deleted (CS-15): payments and the activity log point at it.
 
 ## Sol Arch review
 
-*Sol Arch, 2026-11-29, draft.* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet, so the only code read is the mock-up. Read:
+*Sol Arch, 2026-11-29. Owner approved 2026-12-07: "Approve and merge".* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet, so the only code read is the mock-up. Read:
 - **Architecture:** SA-001 Final r6 §3, §4.3 Flow 2 ("Cancel, reject and admin delete must all delete the lock in the same transaction"), §11.2 (deletes don't cascade). ADR-004.
 - **Standards and lessons:** CODING-STANDARDS (CS) 5, 8, 12, 14 and 15. LEARNINGS L-002 and L-006, plus L-008 (branch `docs/sa-review-046-s4`).
 - **Approved REQs:** REQ-012 (check order; check 4 "a guard for later writers, for example REQ-031's amenity fees"), REQ-011.

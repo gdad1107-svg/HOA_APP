@@ -173,7 +173,7 @@ Feature: Booking pause for overdue accounts
 
 ## Sol Arch review
 
-*Sol Arch, 2026-11-29, draft.* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet, so the only code read is the mock-up. Read:
+*Sol Arch, 2026-11-29. Owner approved 2026-12-07: "Approve and merge".* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet, so the only code read is the mock-up. Read:
 - **Architecture:** SA-001 Final r6 §3, §4.2 (`households.standing`, `overdueCount`, `config/settings`), §4.3 Flow 2 (line 474) and R-15.
 - **Standards and lessons:** CODING-STANDARDS (CS) 3, 5, 8, 9 and 12. LEARNINGS L-002 and L-006, plus L-009 (branch `docs/sa-review-046-s4`).
 - **Approved REQs:** REQ-004 (`setInviteExpiry`: a callable keeps field-level rules off the shared `config/settings` and writes its audit entry atomically), REQ-007 (`config/settings` has a closed key list), REQ-012 (`pendingCentavos` is the dues pending total), REQ-015 (dashboard overdue alert).

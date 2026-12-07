@@ -274,7 +274,7 @@ Proposed glossary change: **Fee** "counted as collections when its payment is ap
 
 ## Sol Arch review
 
-*Sol Arch, 2026-11-29, draft.* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet (no `web/`, `functions/` or `shared/` folder), so the only code read is the mock-up. Read:
+*Sol Arch, 2026-11-29. Owner approved 2026-12-07: "Approve and merge".* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet (no `web/`, `functions/` or `shared/` folder), so the only code read is the mock-up. Read:
 - **Architecture:** SA-001 Final r6 §3, §4.2 (`AMENITIES`, `BOOKINGS`, `SLOT_LOCKS`, `PAYMENTS`, `RECEIPTS`, `MONTHLY_TOTALS`), §4.3 Flow 2, §4.4 items 2 and 3, §7, R-7, R-11, R-12, R-15 and §11.2. ADR-004 (role claim plus `staff/{uid}`) and ADR-005 (one project per environment).
 - **Standards and lessons:** CODING-STANDARDS (CS) 3, 4, 5, 8, 9, 10, 12, 14 and 15. LEARNINGS L-002, L-006 and L-007, plus L-008 and L-009 from the unmerged branch `docs/sa-review-046-s4`.
 - **Approved REQs and their reviews:** REQ-002, 004, 007, 009, 010, 011, 012, 013, 014 and 015.
