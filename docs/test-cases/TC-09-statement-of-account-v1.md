@@ -11,7 +11,7 @@
 | Architecture | SA-001 **Final** (r3): §4.4 item 1, §4.2, §9, R-11, R-15, R-16. The REQ's Sol Arch review changes the design beyond SA-001 (one stored paid total and no per-bill paid amounts; `paymentPrivate` split). SA-001 has not yet absorbed these follow-ups, so cases that name a field, collection or function from REQ-009's Data changes are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Both brands (Greenfield Homes HOA, Gentri Heights HOA). Error monitoring in the emulator is a stub sink QE can read |
 | Author / date | QA, 2026-11-28 |
-| Status | **Draft v1.1, for owner approval** (2026-11-29). Aligns to REQ-009 r6: every gap G-1 to G-16 resolved to the r5 answer, 45 cases added (new block R, receipts note), 33 changed, 1 retired (H11); see the "v1.1 change log (for QE)". Cases that rest on the DPO's pending confirmation are tagged **Pending DPO**, not blocked. Four new gaps NG-1 to NG-4 for the BA. History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE`. |
+| Status | **Draft v1.1, for owner approval** (2026-11-29; review fixes applied 2026-12-07 after QA peer review "Pass with fixes" and Sol Arch "Supports with fixes"). Aligns to REQ-009 r6: every gap G-1 to G-16 resolved to the r5 answer, 61 cases added (new block R, receipts note), 36 changed, 1 retired (H11); see the "v1.1 change log (for QE)". Cases that rest on the DPO's pending confirmation are tagged **Pending DPO**, not blocked. Seven new gaps NG-1 to NG-7 for the BA (NG-7 also needs an owner decision). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE`. |
 
 **Tags used on cases**
 
@@ -89,10 +89,10 @@ Billing, payment and correction functions write; the homeowner and staff read th
 | 6 | `households.balanceCentavos` | Billing, `decidePayment`, void, `adjustBill` | Homeowner and staff: summary "Balance {amount}" or "{amount} credit"; shown in place of the worked-out figure on a mismatch | B1, B5, F4 |
 | 7 | `households.billedCentavos` | Billing, `adjustBill` | Developer: the mismatch report's figures. **Deliberately not shown** on screen | F4, F5 |
 | 8 | `households.pendingCentavos` | `submitPayment` (REQ-010), `decidePayment` | Homeowner and staff: "{amount} awaiting approval. Your balance updates once the treasurer has checked it." | B2, B3 |
-| 9 | Payment `status` pending / approved / rejected / void | `submitPayment`, `decidePayment`, void | Homeowner and staff: Payments list row status, refreshed with the totals (v1.1, G-4) | E1, E2, E3, F8 |
+| 9 | Payment `status` `pending` / `approved` / `rejected` / `voided` (stored value `voided`, SA-001 §4.2, REQ-014 r7; the screen word is "Void") | `submitPayment`, `decidePayment`, `voidReceipt` (REQ-014) | Homeowner and staff: Payments list row status, refreshed with the totals (v1.1, G-4) | E1, E2, E3, F8 |
 | 10 | Payment `refLast4` | `submitPayment` | Homeowner (submitter, other member) and staff: "ref …9554" in the list. New owner for a payment before joining: **deliberately not shown on screen**; still readable in the summary through the SDK by owner decision 7 (Pending DPO — REQ-010 #7) | E1, E5, I5, J11 |
 | 11 | Payment `orNo` | `decidePayment` | Homeowner and staff: row "Approved · OR-00093" (v1.1, r5 copy). Pre-join row: **deliberately not shown** | E4, E16 |
-| 12 | Rejection or void `reason` on `payments/{id}` **(v1.1, G-1)** | `decidePayment` (REQ-012), void (REQ-014) | Every member: "Rejected: {reason}" / "Void: {reason}"; staff in full (G-14). Pre-join rows: **deliberately not shown** | E2, E3, E16, E17, I5, R2 |
+| 12 | Rejection or void `reason` on `payments/{id}` **(v1.1, G-1)**; for a void, REQ-014 r7 names the field `voidReason` (**NG-5**) | `decidePayment` (REQ-012), `voidReceipt` (REQ-014) | Every member: "Rejected: {reason}" / "Void: {reason}"; staff in full (G-14). Pre-join rows: **deliberately not shown** | E2, E3, E16, E17, I5, R2 |
 | 13 | `members.linkedAt` | `redeemInvite` (REQ-004) | The screen, compared with `submittedAt`, decides "Made before you joined" | E5–E9, E13 |
 | 13a | Payment `submittedBy` **(v1.1, G-2)** | `submitPayment` | The screen: a viewer's own payment is never "before you joined". Not displayed as a name (a uid names nobody, decision 7) | E10, E13 |
 | 13b | Payment date paid (typed by the payer) **(v1.1, G-10)** | `submitPayment` (REQ-010 form) | Homeowner and staff: the row's date; the list is still ordered by `submittedAt` | E1, E8, E18 |
@@ -100,7 +100,7 @@ Billing, payment and correction functions write; the homeowner and staff read th
 | 15 | Mismatch report (household id, both figures) | The statement screen, to error monitoring, only if the difference survives a second refresh (v1.1, G-5) | Developer: error monitoring. **Deliberately not shown** to the homeowner beyond the stored balance | F4, F5, F6, F11 |
 | 16 | Payment `kind` (`dues`, later `amenityFee`) | `submitPayment` (REQ-010; REQ-031 later) | Only `dues` reduces the balance; only `dues` is listed under Payments (v1.1, G-9). Amenity fees are read back wherever REQ-031 decides (R3), deliberately not here | B6, E19 |
 | 17 | Lot label and HOA name | REQ-003 (`households`), brand config | Homeowner: sub-heading; staff: heading "Blk 3 Lot 9"; PDF header and file name. Never in the staff route (opaque id, G-15) | H1, I1, I8 |
-| 18 | "Lot has at least one voided payment" (derived from payment `status`) **(v1.1, S3 BA)** | Void function (REQ-014) | Homeowner and staff: receipts note "Receipts show how a payment was applied on the day it was issued." above Payments | R1–R6 |
+| 18 | "Lot has at least one voided payment" (derived from payment `status == 'voided'`; **no data path yet, NG-7**: Sol Arch recommends `households/{id}.voidedCount` kept by `voidReceipt`) **(v1.1, S3 BA)** | Void function (REQ-014) | Homeowner and staff: receipts note "Receipts show how a payment was applied on the day it was issued." above Payments | R1–R6 |
 
 No read-back cell is empty.
 
@@ -137,7 +137,7 @@ Statuses are also recomputed at 12:00 AM Manila on a page left open, with no rea
 | pending (dues) | No | "{date paid} · {amount} · ref …{last 4} · Pending approval" | "… · Pending approval · Made before you joined" | Counted in "{amount} awaiting approval" | No | B2, E1 |
 | approved (dues) | Yes, oldest bill first | "… · Approved · {OR no.}" | "… · Approved · Made before you joined", no OR | No | No | A1, E4, E5 |
 | rejected | No | "… · Rejected: {reason}" (every member, G-1) | "… · Rejected · Made before you joined", no reason | No | **No** (R3) | B4, E3, E17 |
-| void | No (no longer) | "… · Void: {reason}" | "… · Void · Made before you joined", no reason, no OR | No | **Yes**, once the lot has any void | B4, E2, E16, R2 |
+| `voided` (screen word "Void") | No (no longer) | "… · Void: {reason}" (reason field: NG-5) | "… · Void · Made before you joined", no reason, no OR | No | **Yes**, once the lot has any `voided` payment (data path: NG-7) | B4, E2, E16, R2 |
 | approved, `kind` not `dues` (seeded) | **No** | **Not listed** (G-9) | Not listed | No | n/a | B6, E19 |
 
 ### Row kinds on the statement (v1.1)
@@ -227,7 +227,8 @@ What else could break, and why:
   - **Payments query adds `kind == 'dues'`** and a new index (`householdId, kind, submittedAt desc`): a missing index fails the whole list. Re-run E11, E14 and REQ-015's recent-payments list (shared payment-row component), which must apply the same G-2 and G-10 rules.
   - **Refresh on every totals snapshot** re-reads bills, corrections and the first page of payments: the cost per approval grows (Sol Arch R-11 cost estimate), and a race can cause a false mismatch report (F6, F11). The midnight timer reuses `dates.js` (REQ-004 expiry, REQ-010 90-day limit).
   - **`billAdjustments`** is REQ-046's collection (no plan yet, referenced by name only); its household-visible fields and rules are read here (C5, C9, J12, J13).
-  - **Receipts note** (TC-14 G-5) depends on the void status written by REQ-014; TC-13 receipts must not change.
+  - **Receipts note** (TC-14 G-5) depends on the `voided` status written by REQ-014; TC-13 receipts must not change. If NG-7 is answered with `voidedCount`, `voidReceipt` gains a write (re-run TC-14's void cases).
+  - **Read budget** (SA-001 §7, R-11, review): F13–F15 pin reads per open and per refresh; a regression that re-reads on every household field change shows up there first.
 
 **Existing specs and screens QE should re-run:** `tests/specs/ui/smoke.spec.js` (SMK-owner-dues or its successor, SMK-admin-homeowners), `tests/specs/ui/navigation.spec.js` NAV-03 (one `aria-current`), NAV-05 (important announcement pop-up must not block the statement), NAV-07 / NAV-08 (375 px, DEF-001); TC-02 block B and D (household isolation); TC-03 household detail; TC-04 blocks K and M. v1.1 adds: the reason cases of TC-10, TC-12 and TC-14; TC-11's payment notification text.
 
@@ -241,17 +242,16 @@ What else could break, and why:
 | A value written for one role, never shown back | Yes: correction reason, rejection reason, `orNo`, monthly dues sub-heading | Register rows 2, 11, 12, 14 |
 | Status-gated rule checked for one transition only | Yes: every period status and every payment status | Enumeration tables; A-block, B4, B6 |
 | Same concept, different word on another screen | Yes: "Partly paid" vs mock-up "Partial"; "awaiting approval" on dashboard and here; "Balance" vs "Amount due"; v1.1: rejection reason text vs the bell, "Void" vs REQ-014. Credit wording differs from the tile and receipt **by decision** (G-7), so S1 compares amounts, not words | N1, N2, N4, N5, S1 |
-| Dates computed in UTC where the user means local | Yes: overdue at Manila midnight, "As of" date, PDF file name | D1–D6, H6 |
+| Dates computed in UTC where the user means local | Yes: overdue at Manila midnight, "As of" date, PDF file name; v1.1: the listed date cases run in Asia/Manila and in UTC (D-block note) | D1–D13, H1, H6, H15 |
 | A derived figure doesn't refresh after a related write | Yes: live balance after approval, void, correction, billing run; v1.1: cards, payment rows and the receipts note refresh with the totals; statuses at midnight | F1–F3, F6, F8–F10, R5, D7 |
-| Zero and "not set" look the same | Yes: no bills vs ₱0.00 paid up; ₱0.00 vs credit; loading must not show ₱0.00 | K1, K2, B7, K5 |
+| Zero and "not set" look the same | Yes: no bills vs ₱0.00 paid up; ₱0.00 vs credit; loading must not show ₱0.00; v1.1: no payments yet vs payments not loaded; no void ever vs a void on a later page | K1, K2, B7, K5, E12, R1, R4 |
 | A write silently refused by security rules | Yes: no client writes; cross-household reads | J4, J1 |
 | Double-tap / two devices create duplicates | Only the PDF button (no writes) | H7 |
-| Stale reference | Yes: payment approved, voided or bill corrected while the page is open | F1, F2, F3 |
+| Stale reference | Yes: payment approved, voided or bill corrected while the page is open; v1.1: with the older lists expanded; member removed while the page is open | F1, F2, F3, F16, F17, K10 |
 | Backdrop click loses work or leaves stale state | No modal holds input on this page. Not applicable | — |
 | A modal appearing mid-flow blocks the next action | Yes: important announcement pop-up (REQ-017) over Dues & Payments | L7 |
-| Assumed SDK/network behaviour baked into a case | Yes: offline behaviour of the live listener; PDF on low-end phones | K4, H9 (assumptions marked) |
+| Assumed SDK/network behaviour baked into a case | Yes: offline behaviour of the live listener; PDF on low-end phones; v1.1: listener failure asserts outcomes (no figures, no retry loop), not SDK internals | K4, K9, H9 (assumptions marked) |
 | Data leaking across households or roles | Yes, the core risk: other lots, board, guard, previous owner's details, PDF contents; v1.1: reasons and receipt numbers on pre-join rows, the treasurer's correction note, another lot's corrections | J-block, E-block, E16, E17, H5, H13, J12, J13 |
-| Zero and "not set" (v1.1) | No payments yet vs payments not loaded; no void ever vs void on a later page | E12, R1, R4 |
 
 ### Scenario list by mandatory type
 
@@ -260,6 +260,7 @@ What else could break, and why:
 - **Usability**: balance first, status words not colour alone, tabular right-aligned amounts, skeletons not ₱0.00, error that says what to do, PDF button full-width, 375 px with no sideways scroll, screen reader order, tap targets. M-block, K5.
 - **Navigation**: homeowner menu to Dues & Payments and back; staff directory to household to Statement and back; deep link and reload; board and guard by URL; notification "statement ready" lands here; treasurer-who-is-homeowner switch. L-block.
 - **v1.1 additions.** Negative: pre-join rows never carry a reason or receipt number (E16, E17); a re-linked member's exception covers only her own payments (E13); amenity fees not listed (E19); rejected-only lot shows no receipts note (R3); treasurer has no payment control (I9); member can't read the correction note or another lot's corrections (J12, J13); homeowner on the staff route for their own lot refused (L6). Boundary: 10 / 11 / 14 / 25 payments (E11, E14); 11 or 12 periods plus an opening line (G6, G8); opening line plus 20 periods (G7); the four summary wordings (A10–A13); a void only on an older page (R4); midnight with a page open (D7, D10). Usability: "Show older payments" keyboard and focus (M10), long reasons at 375 px (M11), "Loading…" in flight (E15). Navigation: `#/dues` and `#/homeowners/{householdId}/statement` deep links and reload (L8, L9), opaque id (I8).
+- **Review-round additions.** Negative: listener failure and removal while open (K9, K10), non-totals household edit (F15), failed next page (E20), no `paymentPrivate` read (J14), no `overdueCount` read (S4). Boundary: two midnights, resume after sleep, PDF after midnight, "As of" at midnight (D11–D13, H15); read budget (F13, F14); expanded lists during a refresh (F16, F17). Usability: screen-reader order of correction lines and the receipts note (M12). Navigation: unchanged.
 
 ---
 
@@ -393,8 +394,8 @@ What else could break, and why:
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner (U-CARLO). **Tags:** —
 - **Setup:** HH-P balance ₱1,800.00; one ₱1,800.00 payment rejected; another ₱1,800.00 payment approved then voided (seeded or through REQ-012 and REQ-014).
-- **Expected:** Balance ₱1,800.00; both payments are listed under Payments with "Rejected" and "Void".
-- **Don't assert:** row order.
+- **Expected:** Balance ₱1,800.00.
+- **Don't assert:** the Payments rows (E2 and E3 own them; v1.1 review: each behaviour tested once).
 
 #### TC-09-B5: Paying more than billed shows credit, not a negative balance
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
@@ -487,8 +488,8 @@ What else could break, and why:
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner (U-CARLO). **Tags:** Blocked — REQ-046 draft
 - **Setup:** A correction with reason "Waived by the board" and note "ZZ Board resolution 2026-07".
-- **Expected:** The homeowner's statement shows the reason only; the note text appears nowhere on the page, the PDF or the page's network responses (the statement reads household-visible fields only, v1.1: G-8; rule-level refusal is J12).
-- **Don't assert:** —
+- **Expected:** The homeowner's statement on screen shows the reason only; the note text appears nowhere on the page.
+- **Don't assert:** the PDF (H5) or the reads (J12); each is tested once there (v1.1 review).
 
 #### TC-09-C9: Two corrections on one bill are listed one line each, in the order made
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
@@ -505,6 +506,8 @@ What else could break, and why:
 - **Don't assert:** the report's event name; whether the two lines still show.
 
 ## D. Dates and overdue (Asia/Manila)
+
+**Block note (v1.1, owner's standing practice on dates):** D1–D3, D6, D7, D10, H1 and H6 each run twice: with the test process and browser in **Asia/Manila**, and in **UTC**. Expected results do not change between the two. The date rules take "today" as a value passed in; the controllable clock is for browser cases only. No case depends on the real current date.
 
 #### TC-09-D1: At 11:59 PM Manila on the due date the period reads "Unpaid"
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
@@ -579,6 +582,29 @@ What else could break, and why:
 - **Action:** Pass Dec 1, 2026 00:00 Manila without a reload.
 - **Expected:** November 2026 still reads "Paid"; the summary still reads "Balance ₱0.00 · Nothing overdue".
 - **Don't assert:** —
+
+#### TC-09-D11: The midnight timer re-arms: a page open across two midnights flips both times
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: Sol Arch review, G-5) · Sol Arch to confirm · Staging note: controllable clock advanced while the page is open
+- **Setup:** HH-P December 2026 due Dec 31, 2026, unpaid. Open the page Dec 30, 2026 23:58 Manila.
+- **Action:** Advance past Dec 31, 2026 00:00 (the first midnight: nothing is due yet) and then past Jan 1, 2027 00:00 (the second), without a reload.
+- **Expected:** After the first midnight December still reads "Unpaid"; after the second it reads "Overdue" and the summary "1 period overdue", proving the timer re-armed after firing once.
+- **Don't assert:** —
+
+#### TC-09-D12: A phone that slept, or a background tab, past midnight recomputes on resume
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: Sol Arch review, G-5) · Sol Arch to confirm · Staging note: page hidden (`visibilitychange`) or device asleep while the clock passes midnight; one run on a real phone
+- **Setup:** As D7 (December 2026 unpaid; page opened Dec 31, 2026 23:58 Manila).
+- **Action:** Hide the tab or lock the phone; resume at Jan 1, 2027 00:10 Manila without a reload.
+- **Expected:** On resume, December 2026 reads "Overdue" and the summary "1 period overdue", even if the timer did not fire while hidden.
+- **Don't assert:** whether the recompute happens before or on the first paint after resume.
+
+#### TC-09-D13: The midnight timer moves the on-screen "As of" date
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: Sol Arch review) · Gap NG-3 (Sol Arch recommends this; the REQ does not yet say it) · Staging note: as D7
+- **Setup:** As D7.
+- **Expected:** After midnight passes, the screen reads "As of Jan 1, 2027", matching the recomputed statuses.
+- **Don't assert:** until the BA confirms NG-3.
 ## E. Payments list and privacy after a sale
 
 #### TC-09-E1: A pending payment row shows the date paid, amount, last four of the reference and status
@@ -590,7 +616,7 @@ What else could break, and why:
 
 #### TC-09-E2: A void payment is listed as "Void: {reason}"
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO-2, the member who did not submit). **Tags:** (v1.1: r5 copy, S3 BA; reason on the payment summary, G-1)
+**Role:** Homeowner (U-CARLO-2, the member who did not submit). **Tags:** (v1.1: r5 copy, S3 BA; reason on the payment summary, G-1) · Gap NG-5 (which field holds the void reason; the on-screen text is asserted)
 - **Setup:** U-CARLO's approved ₱1,800.00 HH-P payment voided (REQ-014) with reason "Duplicate of OR-00090".
 - **Expected:** Its row reads "{date paid} · ₱1,800.00 · ref …9554 · Void: Duplicate of OR-00090", and it is still listed.
 - **Don't assert:** the receipt number of the voided payment on the row (the copy shows the reason only).
@@ -686,11 +712,11 @@ What else could break, and why:
 - **Setup:** HH-LONG with 25 dues payments.
 - **Action:** Press "Show older payments" twice quickly.
 - **Expected:** The button reads "Loading…" while the next page loads and does not start a second load; exactly 20 distinct rows show afterwards, with no duplicates.
-- **Don't assert:** load time. What a failed load shows is NG-4.
+- **Don't assert:** load time. A failed load is E20.
 
 #### TC-09-E16: A pre-join void row reads "Void · Made before you joined" with no reason or receipt number
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** New owner (U-BEN). **Tags:** (v1.1: r5, S3 BA) · Pending DPO — REQ-010 #3(b)
+**Role:** New owner (U-BEN). **Tags:** (v1.1: r5, S3 BA) · Pending DPO — REQ-010 #3(b) · Pending DPO — REQ-010 #7 · Gap NG-5 (void reason field name)
 - **Setup:** U-ANA's approved HH-A payment (OR-00090 in the fixture) was voided with "Duplicate of OR-00090" before U-BEN linked.
 - **Expected:** U-BEN's row reads "{date paid} · ₱1,800.00 · Void · Made before you joined"; the reason text, the receipt number and the reference ending appear nowhere in the row.
 - **Don't assert:** that the reason is absent from the SDK summary (it is present by decision 7; J11).
@@ -716,6 +742,14 @@ What else could break, and why:
 - **Expected:** "Payments" lists the two dues payments only; the ₱500.00 fee appears nowhere on the statement; paging counts dues payments only (with 10 dues payments and the fee, no "Show older payments").
 - **Don't assert:** where REQ-031 lists the fee (R3).
 
+#### TC-09-E20: A failed "Show older payments" load is caught, keeps the rows shown and lets the homeowner retry
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-ROBERTO). **Tags:** (v1.1 review: NG-4 narrowed) · Gap NG-4 (the message's copy only) · Staging note: the next-page query forced to fail; error-monitoring sink readable
+- **Setup:** HH-L with 14 dues payments; the first 10 shown.
+- **Action:** Press "Show older payments" while the next-page read fails; then restore it and press again.
+- **Expected:** The error is caught (no unhandled promise rejection in the console); the 10 rows already shown stay; the button leaves "Loading…" and works again; the second press shows the other 4. One error report reaches error monitoring with no name, lot label, email or reference number.
+- **Don't assert:** the message's wording (NG-4).
+
 ## F. Live balance and the mismatch report
 
 #### TC-09-F1: An approval made while the page is open updates the summary without a reload
@@ -728,7 +762,7 @@ What else could break, and why:
 
 #### TC-09-F2: A void made while the page is open raises the balance without a reload
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-CARLO); Treasurer (S-TREAS). **Tags:** Staging note: two sessions
+**Role:** Homeowner (U-CARLO); Treasurer (S-TREAS). **Tags:** Staging note: two sessions · Gap NG-5 (void reason field name)
 - **Setup:** HH-P balance ₱0.00 after an approved ₱1,800.00 payment; page open.
 - **Action:** S-TREAS voids it (REQ-014).
 - **Expected (v1.1: G-5):** Without a reload, the summary reads "Balance ₱1,800.00", the period the payment had paid no longer reads "Paid", and the payment's row reads "Void: {reason}".
@@ -809,6 +843,45 @@ What else could break, and why:
 **Role:** Homeowner (U-CARLO). **Tags:** (v1.1: r5, G-4/G-5) · Provisional — SA-001 follow-up
 - **Expected:** With Dues & Payments open, exactly one live listener is active (on `households/{HH-P id}`); bills, corrections and payments are fetched as one-time reads.
 - **Don't assert:** SDK internals beyond listener count.
+
+#### TC-09-F13: The first open reads every bill, every correction, 10 payments and the totals once each
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-ROBERTO). **Tags:** (v1.1: Sol Arch review, SA-001 §7 read budget, R-11) · Provisional — SA-001 follow-up · Staging note: emulator read counts
+- **Setup:** HH-L with 20 bills, 2 corrections (REQ-046 seeded) and 14 dues payments.
+- **Expected:** Opening Dues & Payments reads 20 `bills`, 2 `billAdjustments`, 10 `payments` and 1 `households` document, each document once; no read of the other 4 payments until "Show older payments".
+- **Don't assert:** the void-detection read (NG-7 decides it).
+
+#### TC-09-F14: One totals change triggers exactly one refresh
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-ROBERTO); Treasurer (S-TREAS). **Tags:** (v1.1: Sol Arch review, SA-001 §7) · Sol Arch to confirm · Staging note: two sessions; emulator read counts
+- **Setup:** As F13, page open and settled.
+- **Action:** S-TREAS approves one pending payment (one write to the totals).
+- **Expected:** Exactly one refresh runs: the bills, corrections and first page of payments are each re-read once (no second round unless a mismatch needs confirming, F11).
+- **Don't assert:** timing.
+
+#### TC-09-F15: A change to a household field outside the totals causes no full re-read and no mismatch report
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-ROBERTO); Admin office (S-ADMIN). **Tags:** (v1.1: Sol Arch review, SA-001 §7, R-11) · Sol Arch to confirm · Staging note: emulator read counts; error-monitoring sink readable
+- **Setup:** As F13, page open and settled.
+- **Action:** S-ADMIN edits HH-L's display name (REQ-003); separately, `memberCount` changes (a member linked through REQ-004).
+- **Expected:** The listener fires, but no bills, corrections or payments are re-read and no mismatch report is sent; the figures on screen are unchanged.
+- **Don't assert:** whether the sub-heading's lot label re-renders.
+
+#### TC-09-F16: A refresh with the payments list expanded leaves no duplicate, skipped or stale row
+**Priority** P2 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-ROBERTO); second member; Treasurer (S-TREAS). **Tags:** (v1.1: both reviews) · Gap NG-6 (whether the list stays expanded) · Sol Arch to confirm · Staging note: two or three sessions
+- **Setup:** HH-L with 20 dues payments; U-ROBERTO has pressed "Show older payments" so 20 rows show.
+- **Action:** Run separately: (a) another member of HH-L submits a payment; (b) S-TREAS approves a pending payment on the first page; (c) S-TREAS voids a payment that is on the second page.
+- **Expected:** After each refresh, no payment shows twice, none is skipped, and no row shows a status older than the stored one (in (c) the voided row reads "Void: {reason}" if shown, never "Approved").
+- **Don't assert:** whether the list is still expanded or collapses to the first 10 (NG-6).
+
+#### TC-09-F17: A refresh with earlier periods expanded leaves no duplicate, skipped or stale period
+**Priority** P2 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-LONG); Treasurer (S-TREAS). **Tags:** (v1.1: both reviews) · Gap NG-6 (whether the periods stay expanded) · Sol Arch to confirm · Staging note: two sessions
+- **Setup:** HH-LONG with 20 periods; "Show earlier periods (8)" pressed, so 20 show.
+- **Action:** S-TREAS approves a payment that pays the oldest unpaid period (hidden-by-default part).
+- **Expected:** Each of the 20 periods appears once, with the new status ("Paid") on the oldest one; the summary matches.
+- **Don't assert:** whether the earlier periods stay expanded (NG-6).
 
 ## G. Older periods on request
 
@@ -942,8 +1015,8 @@ What else could break, and why:
 #### TC-09-H10: The PDF library is not part of the first page load
 **Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner. **Tags:** —
-- **Expected:** Opening Dues & Payments fetches no PDF library or font file; pressing "Download PDF" fetches them once.
-- **Don't assert:** bundle sizes.
+- **Expected:** Opening Dues & Payments fetches no PDF library or font file; pressing "Download PDF" fetches them once, **from the app's own origin** (no CDN host, unlike the mock-up's jsPDF 2.5.1) (v1.1, Sol Arch review).
+- **Don't assert:** bundle sizes; what happens during the build (H16).
 
 #### ~~TC-09-H11: A new owner's PDF does not show earlier payments' details~~ — Retired in v1.1
 **Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
@@ -968,6 +1041,21 @@ What else could break, and why:
 - **Setup:** As C5 (December 2026 ₱1,800.00 corrected by −₱200.00, "Wrong rate"), nothing paid.
 - **Expected:** The PDF's December 2026 row and the balance agree with the screen (₱1,600.00 left counted in the balance).
 - **Don't assert:** whether the PDF prints the correction line, or prints "Billed" as the original or the corrected amount (NG-2).
+
+#### TC-09-H15: A PDF downloaded after midnight from a page opened before it carries the new date
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: both reviews) · Staging note: controllable clock advanced while the page is open
+- **Setup:** Page opened Dec 31, 2026 23:58 Manila; December 2026 unpaid.
+- **Action:** After Jan 1, 2027 00:00 Manila, press "Download PDF" without a reload.
+- **Expected:** The file is named "Statement-Blk-5-Lot-1-2027-01-01.pdf"; the PDF reads "As of Jan 1, 2027" and shows December 2026 as "Overdue".
+- **Don't assert:** the on-screen "As of" line (D13, NG-3).
+
+#### TC-09-H16: Building the PDF makes no Firestore read and no request beyond the app's own library and font
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-ROBERTO). **Tags:** (v1.1: Sol Arch review) · Staging note: network log and emulator read counts
+- **Action:** With the statement loaded, press "Download PDF".
+- **Expected:** Between the press and the download, the only network requests are the same-origin library and font files (first press only); no Firestore read and no other host is contacted. The PDF is built from the data already on the page.
+- **Don't assert:** request timing.
 
 ## I. Staff view
 
@@ -1130,6 +1218,14 @@ All J cases assert the refusal explicitly ("nothing showed" is not proof).
 - **Expected:** Both refused; a query filtered on HH-M is allowed.
 - **Don't assert:** error code text.
 
+#### TC-09-J14: A member's statement never reads `paymentPrivate`, so no full reference reaches the client
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO, the submitter; U-CARLO-2). **Tags:** (v1.1: Sol Arch review) · Provisional — SA-001 follow-up · Staging note: emulator request log / network inspection
+- **Setup:** HH-P with payments using REF-1 (full number `4012883219554`).
+- **Action:** Open Dues & Payments, press "Show older payments", download the PDF.
+- **Expected:** No read of any `paymentPrivate` document is made by the statement, even for the submitter; the string "4012883219554" (or "4012 8832 1955 4") appears in no response the page receives.
+- **Don't assert:** reads made by other screens (REQ-010's own payment detail).
+
 ## K. Empty, loading and error states
 
 #### TC-09-K1: Nothing billed yet shows the empty message and ₱0.00
@@ -1186,6 +1282,20 @@ All J cases assert the refusal explicitly ("nothing showed" is not proof).
 - **Setup:** HH-Z, no bills; saved rate ₱1,800.00.
 - **Expected:** "Blk 8 Lot 2 · Monthly dues ₱1,800.00, due on the last day of each month" alongside the "No bills yet…" empty message (K1).
 - **Don't assert:** —
+
+#### TC-09-K9: A failing totals listener shows the load error, no figures and no retry loop
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: Sol Arch review; variant of K3) · Staging note: the `households/{id}` listener forced to error
+- **Expected:** "We couldn't load your statement. Check your connection and try again." with "Try again"; no balance, period or payment figure shows; the page does not re-subscribe in a loop (one listener attempt until "Try again" is pressed); no unhandled promise rejection in the console.
+- **Don't assert:** SDK retry internals.
+
+#### TC-09-K10: A member removed while the page is open stops seeing the lot's figures
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO-2); Admin office (S-ADMIN) removes. **Tags:** (v1.1: Sol Arch review) · Staging note: two sessions
+- **Setup:** U-CARLO-2 has HH-P's statement open.
+- **Action:** S-ADMIN removes U-CARLO-2 from HH-P (REQ-004); the listener receives permission-denied; then a payment is approved for HH-P.
+- **Expected:** After permission-denied, the page shows no HH-P figures (the old figures are cleared, not left on screen) and does not show the approval; no retry loop; no unhandled promise rejection.
+- **Don't assert:** which screen replaces it (not-linked screen or the load error), or how fast (TC-04 Gap G-26).
 
 ## L. Navigation
 
@@ -1318,6 +1428,13 @@ All J cases assert the refusal explicitly ("nothing showed" is not proof).
 - **Expected:** At 375 px every line wraps, nothing is cut off, and `document.scrollingElement.scrollWidth` ≤ the viewport width; the status word stays readable beside or below the amount.
 - **Don't assert:** where lines break.
 
+#### TC-09-M12: Correction lines and the receipts note are read in the right order by a screen reader
+**Priority** P2 · **Type** Usability (WCAG 2.2 AA) · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (screen reader). **Tags:** (v1.1: review) · Blocked — REQ-046 draft (correction half only)
+- **Setup:** December 2026 with two corrections (as C9); HH-P with a voided payment (receipts note shown).
+- **Expected:** Each correction line sits inside its period's `li` (cards) or table row (from 760 px), so it is read with that period, after its billed amount; the receipts note is read after the "Payments" heading's region starts and before the first payment row, not inside a row; neither is conveyed by colour alone (WCAG 1.3.1, 1.3.2).
+- **Don't assert:** the exact markup inside the `li` or row.
+
 ## N. Copy consistency
 
 #### TC-09-N1: "Partly paid" is used everywhere; "Partial" never appears
@@ -1340,7 +1457,7 @@ All J cases assert the refusal explicitly ("nothing showed" is not proof).
 
 #### TC-09-N4: A rejection or void reason reads the same on the statement as in the member's notification
 **Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO-2). **Tags:** (v1.1: r5, G-1)
+**Role:** Homeowner (U-CARLO-2). **Tags:** (v1.1: r5, G-1) · Gap NG-5 (for the void half: `reason` or `voidReason`)
 - **Setup:** As E3 and E2.
 - **Expected:** The reason text after "Rejected:" and "Void:" is character-for-character the reason in the member's bell notification (REQ-011/REQ-012/REQ-014), from the same `payments/{id}.reason`.
 - **Don't assert:** the notification's surrounding sentence.
@@ -1357,14 +1474,14 @@ The note's copy: "Receipts show how a payment was applied on the day it was issu
 
 #### TC-09-R1: A lot that has never had a void shows no receipts note
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-BEN). **Tags:** (v1.1: r5, S3 BA)
-- **Setup:** HH-A with approved and pending payments, none ever voided.
+**Role:** Homeowner (U-BEN). **Tags:** (v1.1: r5, S3 BA) · Gap NG-7 (no data path yet tells the page the lot has a void)
+- **Setup:** HH-A with approved and pending payments, none ever `voided`.
 - **Expected:** "Receipts show how a payment was applied on the day it was issued." does not appear anywhere on the statement.
 - **Don't assert:** —
 
 #### TC-09-R2: After a void, the note shows above Payments and the row reads "Void: {reason}"
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-BEN); Treasurer (S-TREAS) voids. **Tags:** (v1.1: r5, S3 BA)
+**Role:** Homeowner (U-BEN); Treasurer (S-TREAS) voids. **Tags:** (v1.1: r5, S3 BA) · Gap NG-5 (void reason field name). Note: the row follows the copy of record (REQ-009 line 376, "ref …{last 4}" included), not the r5 scenario (line 309), which omits the reference ending
 - **Setup:** HH-A with an approved ₱1,800.00 payment by U-BEN; no void yet.
 - **Action:** S-TREAS voids it (REQ-014) with "Duplicate of OR-00090"; U-BEN reopens Dues & Payments.
 - **Expected:** The receipts note shows directly above the Payments list; the payment's row reads "{date paid} · ₱1,800.00 · ref …{last 4} · Void: Duplicate of OR-00090".
@@ -1379,14 +1496,14 @@ The note's copy: "Receipts show how a payment was applied on the day it was issu
 
 #### TC-09-R4: A void that is not on the first page of payments still shows the note
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-ROBERTO). **Tags:** (v1.1: r5, S3 BA; "once the lot has at least one voided payment" is lot-wide)
+**Role:** Homeowner (U-ROBERTO). **Tags:** (v1.1: r5, S3 BA; "once the lot has at least one voided payment" is lot-wide) · Gap NG-7 (the first page of payments can't see a void on page 2; no data path defined)
 - **Setup:** HH-L with 14 dues payments; only the oldest (11th or later by submission) is void.
 - **Expected:** The receipts note shows on first open, before "Show older payments" is pressed.
 - **Don't assert:** how the page learns of the void (query choice).
 
 #### TC-09-R5: A void made while the page is open brings up the note without a reload
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-CARLO); Treasurer (S-TREAS). **Tags:** (v1.1: r5, S3 BA, G-4/G-5) · Sol Arch to confirm · Staging note: two sessions at once
+**Role:** Homeowner (U-CARLO); Treasurer (S-TREAS). **Tags:** (v1.1: r5, S3 BA, G-4/G-5) · Sol Arch to confirm · Gap NG-7 (data path for "lot has a void") · Staging note: two sessions at once
 - **Setup:** HH-P with an approved payment, no void ever; page open with no note.
 - **Action:** S-TREAS voids the payment.
 - **Expected:** Without a reload, the receipts note appears above Payments, in the same refresh that changes the summary and the row to "Void: {reason}".
@@ -1404,7 +1521,7 @@ The note's copy: "Receipts show how a payment was applied on the day it was issu
 #### TC-09-S1: The dashboard balance equals the statement balance for every fixture household
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner (each fixture). **Tags:** Depends on REQ-015 (S3) · (v1.1: G-7)
-- **Expected:** For every fixture household, the dashboard's balance tile and awaiting amount equal the statement's summary **in amount**.
+- **Expected:** For every fixture household, the dashboard's balance tile and awaiting amount equal the statement's summary **in amount**, and the dashboard's overdue count equals the statement's (both from the shared aging rule, `aging.js`) (v1.1, Sol Arch review).
 - **Don't assert:** the credit wording: the statement reads "{amount} credit" while the tile keeps its own approved copy (G-7).
 
 #### TC-09-S2: Bills created before this feature (opening balance import, first run) render
@@ -1416,8 +1533,15 @@ The note's copy: "Receipts show how a payment was applied on the day it was issu
 
 #### TC-09-S3: Stored totals reconcile with the bills and approved payments
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** none (data check after the other blocks). **Tags:** Provisional — SA-001 follow-up
-- **Expected:** For every fixture household, `billedCentavos` = Σ(amount + adjusted) of `kind: dues` and `opening` bills; `paidCentavos` = Σ approved, non-void dues payments; `balanceCentavos` = billed − paid − opening credit; `pendingCentavos` = Σ pending payments.
+**Role:** none (data check after the other blocks). **Tags:** Provisional — SA-001 follow-up · Gap NG-1 (the `pendingCentavos` part)
+- **Expected:** For every fixture household, `billedCentavos` = Σ(amount + adjusted) of `kind: dues` and `opening` bills; `paidCentavos` = Σ approved (not `voided`) dues payments; `balanceCentavos` = billed − paid − opening credit; `pendingCentavos` = Σ pending **dues** payments (v1.1: Sol Arch's view, NG-1).
+- **Don't assert:** —
+
+#### TC-09-S4: No screen reads a stored overdue count
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-ROBERTO); none (code-level check). **Tags:** (v1.1: Sol Arch review; RELEASE-PLAN conflict C4) · Provisional — SA-001 follow-up
+- **Setup:** HH-L with an `overdueCount` field seeded on `households/{id}` by the Admin SDK at a wrong value (for example 7) while three periods are overdue.
+- **Expected:** The statement and the dashboard both show "3 periods overdue"; nothing in the app reads `overdueCount` (the count is worked out when read).
 - **Don't assert:** —
 
 ## X. Exploratory charters
@@ -1438,12 +1562,13 @@ The note's copy: "Receipts show how a payment was applied on the day it was issu
 
 | Open item | Who decides | Cases |
 |---|---|---|
-| REQ-046 not approved (correction lines, `billAdjustments`, "Correct this bill" on the staff view). REQ-046 has no test plan yet; it is referenced by name only | Owner | C5–C10, F10, H14, I4, I10, J12, J13 |
+| REQ-046 not approved (correction lines, `billAdjustments`, "Correct this bill" on the staff view). REQ-046 has no test plan yet; it is referenced by name only | Owner | C5–C10, F10, H14, I4, I10, J12, J13, M12 (correction half) |
 | DPO confirmation of decision 5 / REQ-010 decision 3 (b) (**Pending DPO, not blocking**) | DPO | E5, E9, E13, E16, E17 |
-| DPO confirmation of REQ-010 decision 7 (summary keeps `refLast4`, `submittedBy`, `reason`) (**Pending DPO, not blocking**) | DPO | J11 |
-| Sol Arch to confirm REQ-009 r5's refresh and midnight-timer rule | Sol Arch | D7, D9, F3, F6, F9–F11, R5 |
-| SA-001 follow-up (one stored paid total, `paymentPrivate`, `kind` index, `billAdjustments`, indexes) | Sol Arch | C10, D9, E19, F4, F5, F12, G5, J2–J5, J10–J13, S3 |
-| New gaps NG-1 to NG-4 | BA | H14 (NG-2), D7 (NG-3 part), E15 (NG-4 part) |
+| DPO confirmation of REQ-010 decision 7 (summary keeps `refLast4`, `submittedBy`, `reason`) (**Pending DPO, not blocking**) | DPO | J11, E16 |
+| Sol Arch to confirm REQ-009 r5's refresh and midnight-timer rule | Sol Arch | D7, D9, D11, D12, F3, F6, F9–F11, F14–F17, R5 |
+| SA-001 follow-up (one stored paid total, `paymentPrivate`, `kind` index, `billAdjustments`, indexes, read budget) | Sol Arch | C10, D9, E19, F4, F5, F12, F13, G5, J2–J5, J10–J14, S3, S4 |
+| NG-7 data path for "the lot has a void" (`voidedCount` recommended) | Owner, then BA and Sol Arch | R1, R4, R5 |
+| New gaps NG-1 to NG-7 | BA | S3 (NG-1), H14 (NG-2), D13 (NG-3), E20 (NG-4 copy only), E2, E16, F2, N4, R2 (NG-5), F16, F17 (NG-6), R1, R4, R5 (NG-7) |
 
 ## Coverage summary
 
@@ -1452,27 +1577,27 @@ The note's copy: "Receipts show how a payment was applied on the day it was issu
 | A | Ledger: allocation, period status, summary wording | 14 | 5 |
 | B | Balance, pending, rejected, void, credit, amenity | 9 | 6 |
 | C | Opening balance, opening credit, corrections | 10 | 7 |
-| D | Dates and overdue (Manila), midnight with the page open | 10 | 3 |
-| E | Payments list, paging, reasons, privacy after a sale | 19 | 7 |
-| F | Live refresh, mismatch report | 12 | 4 |
+| D | Dates and overdue (Manila and UTC), midnight with the page open | 13 | 3 |
+| E | Payments list, paging, reasons, privacy after a sale | 20 | 7 |
+| F | Live refresh, read budget, expanded lists, mismatch report | 17 | 4 |
 | G | Older periods on request, opening line counting | 9 | 3 |
-| H | PDF (H11 retired, not counted) | 13 | 7 |
+| H | PDF (H11 retired, not counted) | 15 | 7 |
 | I | Staff view | 10 | 4 |
-| J | Roles, rules, data leaks | 13 | 10 |
-| K | Empty, loading, error, sub-heading | 8 | 3 |
+| J | Roles, rules, data leaks | 14 | 11 |
+| K | Empty, loading, error, listener failure, sub-heading | 10 | 4 |
 | L | Navigation | 9 | 1 |
-| M | Usability, WCAG 2.2 AA, responsive | 11 | 2 |
+| M | Usability, WCAG 2.2 AA, responsive | 12 | 2 |
 | N | Copy consistency | 5 | 0 |
 | R | Receipts note and void rows (new in v1.1) | 6 | 0 |
-| S | Back-compat, data integrity | 3 | 1 |
+| S | Back-compat, data integrity | 4 | 1 |
 | X | Exploratory | 2 | 0 |
-| **Total** | | **163** active (164 ids, 1 retired) | **63** |
+| **Total** | | **179** active (180 ids, 1 retired) | **65** |
 
-v1 had 119 cases and 55 P1s. v1.1: +45 new (8 P1), 1 retired (P2), so 163 active and 63 P1.
+v1 had 119 cases and 55 P1s. v1.1: +61 new (10 P1), 1 retired (P2), so 179 active and 65 P1.
 
 ## v1.1 change log (for QE)
 
-Source moved from REQ-009 **r4** to **r6** (r5: gap answers G-1 to G-16 and the S3 BA's requests: void note only once a lot has a void, "Rejected: / Void: {reason}" rows; r6: REQ-010 decision 7 approved, DPO to confirm). Gap log: GAP-ANSWERS-TC-05-11, section TC-09.
+Source moved from REQ-009 **r4** to **r6** (r5: gap answers G-1 to G-16 and the S3 BA's requests: void note only once a lot has a void, "Rejected: / Void: {reason}" rows; r6: REQ-010 decision 7 approved, DPO to confirm). Gap log: GAP-ANSWERS-TC-05-11, section TC-09. Review round (2026-12-07): QA peer review "Pass with fixes", Sol Arch "Supports with fixes"; all must-fix and should-fix items applied (marked "v1.1 review" or "Sol Arch review" in the cases).
 
 **Layers.** This plan has **never been QE-triaged**, so every case (new, changed and untouched) carries `**Layer** TBD — QE`.
 
@@ -1480,20 +1605,25 @@ Source moved from REQ-009 **r4** to **r6** (r5: gap answers G-1 to G-16 and the 
 - **H11** "A new owner's PDF does not show earlier payments' details": its premise (the PDF might list payments) is answered by G-12 (the PDF lists no payments). Replaced by H13.
 
 **Changed: expected result now follows the r5 answer (gap hold removed):**
-- G-1 reason on the payment summary: E3, E2 (also r5 "Void: {reason}" copy) · G-2 own payments: E10 (P3 → P2) · G-3 paging and empty copy: E11 (now 14 payments, "Show older payments"), E12 (P3 → P2), L2 · G-4 rows refresh with the totals: B9, F1 · G-5 refresh and midnight: D7 (P3 → P2), F2, F3, F6 · G-6 summary wording: A10 (title and setup rewritten: singular), D2 · G-7 credit wording: B5, S1 (amounts, not words) · G-8 correction lines: C5, C9 (one line per correction, P3 → P2), C8 (note absent from network responses too) · G-9 dues-only: B6 (list half moved to E19) · G-10 date paid: E1 · G-11 opening line counts: G1 (now "no opening line") · G-12 PDF: H5 (no person's name) · G-13: I4 (rewritten: "Correct this bill" shown; payment half moved to I9) · G-14: I5 (treasurer only; admin office moved to I7) · G-15 routes: J1, L6 (no-access page, P3 → P2) · G-16 / decision 7: J11 (rewritten, **Pending DPO — REQ-010 #7**).
+- G-1 reason on the payment summary: E3, E2 (also r5 "Void: {reason}" copy) · G-2 own payments: E10 (P3 → P2) · G-3 paging and empty copy: E11 (now 14 payments, "Show older payments"), E12 (P3 → P2), L2 · G-4 rows refresh with the totals: B9, F1 · G-5 refresh and midnight: D7 (P3 → P2), F2, F3, F6 · G-6 summary wording: A10 (title and setup rewritten: singular), D2 · G-7 credit wording: B5, S1 (amounts, not words) · G-8 correction lines: C5, C9 (one line per correction, P3 → P2), C8 · G-9 dues-only: B6 (list half moved to E19) · G-10 date paid: E1 · G-11 opening line counts: G1 (now "no opening line") · G-12 PDF: H5 (no person's name) · G-13: I4 (rewritten: "Correct this bill" shown; payment half moved to I9) · G-14: I5 (treasurer only; admin office moved to I7) · G-15 routes: J1, L6 (no-access page, P3 → P2) · G-16 / decision 7: J11 (rewritten, **Pending DPO — REQ-010 #7**).
 
 **Changed for another r5 reason:** E4 ("Approved · OR-…" order) · E5 (no receipt number; date paid; DPO tag) · E8 (submitter is now U-BEN-2 so the G-2 exception can't mask the rule) · E9 (DPO tag only: "Blocked — DPO" → **Pending DPO — REQ-010 #3(b)**, not blocking) · K6 (rate is the latest bill's amount, r5 TC-07 G-3).
 
-**33 changed ids in all:** A10, B5, B6, B9, C5, C8, C9, D2, D7, E1, E2, E3, E4, E5, E8, E9, E10, E11, E12, F1, F2, F3, F6, G1, H5, I4, I5, J1, J11, K6, L2, L6, S1. Note-only (expected result unchanged): N3 (date paid is not "received"), X1 (charter widened to paging, receipts note, midnight). The tag list at the top adds Pending DPO — REQ-010 #7, "(v1.1: G-n)", Gap NG-n and Sol Arch to confirm.
+**Changed in the review round (v1 cases):** B4 (payments-listed clause dropped; E2, E3 own it) · C8 (trimmed to the screen; H5 has the PDF, J12 the reads) · H10 (library and font from the app's own origin, no CDN) · S1 (also compares the overdue count from `aging.js`) · S3 (`pendingCentavos` = pending **dues** only, NG-1; `voided` value). Also NG-5 tags on E2 and F2.
 
-**Priority changes:** C9, D7, E10, E12, L6 P3 → P2 (now defined by an approved scenario or rule). No case moved to or from P1.
+**36 changed v1 ids in all:** A10, B4, B5, B6, B9, C5, C8, C9, D2, D7, E1, E2, E3, E4, E5, E8, E9, E10, E11, E12, F1, F2, F3, F6, G1, H5, H10, I4, I5, J1, J11, K6, L2, L6, S1, S3. Note-only (expected result unchanged): N3 (date paid is not "received"), X1 (charter widened to paging, receipts note, midnight). New cases revised in the review round (still counted as new): E15 (failure now E20), E16 (+ Pending DPO — REQ-010 #7, NG-5), N4 (NG-5), R1, R4, R5 (NG-7), R2 (NG-5; note that "ref …{last 4}" follows the copy of record, REQ-009 line 376, not scenario line 309).
 
-**New (45), Layer `TBD — QE`:**
-- A11–A14 summary wording outline (G-6), opening credit never overdue · C10 correction lines vs `adjustedCentavos` · D9, D10 midnight timer (no reads; paid stays paid) · E13–E19 re-linked exception scope, paging boundaries, "Loading…", pre-join void and rejected rows (P1), order by submission vs date paid, amenity fee not listed · F8–F12 row refresh with the summary (P1), billing and correction while open, mid-read race, single listener · G6–G9 opening line in "last 12" (G7 P1) · H13 (P1) PDF lists no payments, H14 corrected period on the PDF (NG-2) · I7–I10 admin office sold lot, opaque route, treasurer has no payment control (P1), admin office has no "Correct this bill" · J12, J13 (P1) correction note and another lot's corrections refused · K7, K8 sub-heading with a changing rate / no bills · L8, L9 staff and homeowner deep links · M10, M11 "Show older payments" keyboard; long rows at 375 px · N4, N5 reason and "Void" wording · **New block R1–R6** receipts note (S3 BA, TC-14 G-5).
+**Field value:** the stored void status is `voided` (SA-001 §4.2, REQ-014 r7) in the register, status table and S3; the on-screen word stays "Void". Pattern table: the two "Zero and not set" rows merged. D-block note: D1–D3, D6, D7, D10, H1 and H6 run in Asia/Manila and in UTC.
 
-**New P1s (8):** E16, E17, F8, G7, H13, I9, J12, J13.
+**Priority changes:** C9, D7, E10, E12, L6 P3 → P2 (now defined by an approved scenario or rule). No v1 case moved to or from P1.
 
-**Register and tables:** round-trip rows 2 (split into 2 and 2a), 9–12, 13a, 13b, 14–18 updated or added; new "Summary wording" and "Row kinds" enumerations; the payment status table now shows both row forms (in full / pre-join) and the receipts note column.
+**New (61), Layer `TBD — QE`:**
+- *r5 alignment (45):* A11–A14 summary wording outline (G-6), opening credit never overdue · C10 correction lines vs `adjustedCentavos` · D9, D10 midnight timer (no reads; paid stays paid) · E13–E19 re-linked exception scope, paging boundaries, "Loading…", pre-join void and rejected rows (P1), order by submission vs date paid, amenity fee not listed · F8–F12 row refresh with the summary (P1), billing and correction while open, mid-read race, single listener · G6–G9 opening line in "last 12" (G7 P1) · H13 (P1) PDF lists no payments, H14 corrected period on the PDF (NG-2) · I7–I10 admin office sold lot, opaque route, treasurer has no payment control (P1), admin office has no "Correct this bill" · J12, J13 (P1) correction note and another lot's corrections refused · K7, K8 sub-heading with a changing rate / no bills · L8, L9 staff and homeowner deep links · M10, M11 "Show older payments" keyboard; long rows at 375 px · N4, N5 reason and "Void" wording · **block R1–R6** receipts note (S3 BA, TC-14 G-5).
+- *Review round (16):* D11 timer re-arms over two midnights · D12 sleeping phone or background tab recomputes on resume · D13 on-screen "As of" moves at midnight (NG-3) · E20 failed "Show older payments" load is caught (NG-4 copy only) · F13 first-open read budget · F14 one totals change = one refresh · F15 non-totals household edit = no re-read, no report · F16 refresh with payments expanded (NG-6) · F17 refresh with periods expanded (NG-6) · H15 PDF after midnight carries the new date · H16 PDF build makes no Firestore read or foreign request · J14 (P1) the statement never reads `paymentPrivate` · K9 totals listener fails · K10 (P1) member removed while the page is open · M12 screen-reader order of correction lines and the receipts note · S4 nothing reads `overdueCount`.
+
+**New P1s (10):** E16, E17, F8, G7, H13, I9, J12, J13, J14, K10.
+
+**Register and tables:** round-trip rows 2 (split into 2 and 2a), 9–12, 13a, 13b, 14–18 updated or added (row 9 and 12 now name `voided` and NG-5; row 18 names NG-7); "Summary wording" and "Row kinds" enumerations; the payment status table shows both row forms (in full / pre-join), the `voided` value and the receipts note column.
 
 ## Requirement gaps for the BA
 
@@ -1501,14 +1631,14 @@ Source moved from REQ-009 **r4** to **r6** (r5: gap answers G-1 to G-16 and the 
 
 | # | Gap (v1) | Where it bit | Answered (rule in brief) |
 |---|---|---|---|
-| G-1 | Where the rejection reason lives | E3; TC-12 | **Answered:** on `payments/{id}.reason` (household-visible, REQ-010 r8), so every member sees "Rejected: / Void: {reason}"; hidden on pre-join rows. E2, E3, E17, N4 |
+| G-1 | Where the rejection reason lives | E3; TC-12 | **Answered:** on `payments/{id}.reason` (household-visible, REQ-010 r8), so every member sees "Rejected: / Void: {reason}"; hidden on pre-join rows. E2, E3, E17, N4. (For voids the field name conflicts with REQ-014: NG-5) |
 | G-2 | "Before you joined" exception for own payments | E10 | **Answered:** never applied to payments the viewer submitted (`submittedBy`). E10, E13 |
-| G-3 | Paging control and empty copy | E11, E12 | **Answered:** "Show older payments" (10 more, "Loading…"); "No payments yet. Payments you submit appear here." E11, E12, E14, E15, M10 |
+| G-3 | Paging control and empty copy | E11, E12 | **Answered:** "Show older payments" (10 more, "Loading…"); "No payments yet. Payments you submit appear here." E11, E12, E14, E15, E20, M10 |
 | G-4 | Row stays "pending" after approval | B9, F1 | **Answered:** a totals change re-reads the first page of payments; the row updates with the summary. B9, F8 |
-| G-5 | Bills read once; false mismatch; midnight | D7, F2, F3, F6 | **Answered:** the same refresh re-reads bills and corrections; a mismatch is reported only if it survives a second refresh; a timer recomputes statuses at Manila midnight with no reads (Sol Arch to confirm). D7, D9, D10, F2, F3, F6, F9–F11 |
+| G-5 | Bills read once; false mismatch; midnight | D7, F2, F3, F6 | **Answered:** the same refresh re-reads bills and corrections; a mismatch is reported only if it survives a second refresh; a timer recomputes statuses at Manila midnight with no reads (Sol Arch to confirm). D7, D9–D12, F2, F3, F6, F9–F11, F14 |
 | G-6 | "1 periods"; does the opening line count | A10, D2 | **Answered:** singular; "periods" counts months only; the opening line is "an earlier balance". A10–A14, D2 |
 | G-7 | Credit wording | B5 | **Answered:** the statement keeps "{amount} credit"; tile and receipt keep their own approved copy. B5, S1 |
-| G-8 | Correction lines | C5, C9 | **Answered:** one "Corrected: {signed amount} ({reason})" line per correction from `billAdjustments`, in the order made; a sum mismatch is reported. C5, C9, C10, F10, J12, J13 |
+| G-8 | Correction lines | C5, C9 | **Answered:** one "Corrected: {signed amount} ({reason})" line per correction from `billAdjustments`, in the order made; a sum mismatch is reported. C5, C9, C10, F10, J12, J13, M12 |
 | G-9 | Amenity fee in the dues list | B6 | **Answered:** the dues list queries `kind == dues` only. B6, E19 |
 | G-10 | Row date | E1 | **Answered:** date paid; list still ordered by submission. E1, E18 |
 | G-11 | Opening line in "last 12" | G1 | **Answered:** counts as one line, and in "Show earlier periods (n)". G1, G6–G9 |
@@ -1516,13 +1646,16 @@ Source moved from REQ-009 **r4** to **r6** (r5: gap answers G-1 to G-16 and the 
 | G-13 | "Correct this bill" vs read-only staff view | I4 | **Answered:** treasurer sees "Correct this bill" (REQ-046); nobody changes a payment from the statement. I4, I9, I10 |
 | G-14 | Staff and a sold lot | I5 | **Answered:** full details within their role, no label. I5, I7, R6 |
 | G-15 | Route shapes | J1, L6 | **Answered:** `#/dues` and `#/homeowners/{householdId}/statement` (opaque id); a homeowner on the staff route, even for their own lot, gets "You don't have access to this page". J1, L6, L8, L9, I8 |
-| G-16 | Pre-join `refLast4` / `submittedBy` in the SDK | J11 | **Answered:** REQ-010 owner decision 7, approved: accept (DPO to confirm). J11 tagged Pending DPO — REQ-010 #7 |
+| G-16 | Pre-join `refLast4` / `submittedBy` in the SDK | J11 | **Answered:** REQ-010 owner decision 7, approved: accept (DPO to confirm). J11, E16 tagged Pending DPO — REQ-010 #7 |
 
-### New gaps found in v1.1 (NG-1 to NG-4)
+### New gaps found in v1.1 (NG-1 to NG-7)
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-1 | **Pending amenity fees and the awaiting note.** Only dues payments are listed and counted (G-9), but the "{amount} awaiting approval" note reads `households.pendingCentavos`, which REQ-010 / REQ-031 may also raise for a pending amenity fee (R3). Should the dues statement's note count only pending **dues** payments? Low urgency (R3), but "Your balance updates once the treasurer has checked it" would be untrue for a fee | B3 (R3 follow-up); TC-10 |
+| NG-1 | **Pending amenity fees and the awaiting note.** Only dues payments are listed and counted (G-9), but the "{amount} awaiting approval" note reads `households.pendingCentavos`, which REQ-010 / REQ-031 may also raise for a pending amenity fee (R3). **Sol Arch's view:** `pendingCentavos` is dues-only in R1, and REQ-031 should add its own field. BA to write that into REQ-009 / REQ-010 | S3, B3 (R3 follow-up); TC-10 |
 | NG-2 | **Corrections on the PDF.** G-12 says the PDF lists "every period with billed, paid, status and the balance", and the screen shows correction lines under a period. Does the PDF print the correction lines, and is its "Billed" the original amount (as on screen) or the corrected due amount? Without the lines, a PDF reader sees "Billed ₱1,800.00" for a period that leaves ₱1,600.00 in the balance | H14, H2 |
-| NG-3 | **"As of" at the midnight timer.** Statuses recompute at 12:00 AM Manila on an open page (G-5), but nothing says whether "As of {date}" moves to the new day. If it doesn't, the page shows January's "Overdue" under "As of Dec 31, 2026", and a PDF downloaded then carries the old date | D7, D6, H6 |
-| NG-4 | **"Show older payments" load failure.** The copy covers "Loading…" but has no error state if the next page fails (the load-error copy is for the whole statement). What does the homeowner see, and is the button usable again? | E15, M10 |
+| NG-3 | **On-screen "As of" at the midnight timer** (narrowed in review). A PDF made after midnight takes the new date (H15). For the screen line, **Sol Arch recommends** the timer also moves "As of" to the new day; the REQ does not yet say so. BA to confirm | D13 |
+| NG-4 | **"Show older payments" load failure: copy only** (narrowed in review). The behaviour is now asserted (error caught, rows kept, button usable again, report without personal data: E20); only the message's wording is undefined | E20 |
+| NG-5 | **Void reason field.** REQ-014 r7 stores the void reason as `voidReason`; REQ-009 r5 and REQ-010 r8 say every member reads `payments/{id}.reason`. Which field does the statement read for a void, and is it household-visible? (The stored status value is `voided`, SA-001 §4.2; the plan now uses it) | E2, E16, F2, N4, R2 |
+| NG-6 | **Expanded lists after a refresh.** REQ-009 line 331 says a totals change re-reads "the first page of payments" (and the bills). If "Show older payments" or "Show earlier periods" was expanded, does the list stay expanded (re-reading the extra pages) or collapse? No duplicates, skips or stale rows are asserted either way | F16, F17 |
+| NG-7 | **No data path for "the lot has a void".** The receipts note shows once the lot has any voided payment, but the page reads only the first 10 dues payments, so a void on page 2 is invisible. **Sol Arch recommends** (for the owner): a `voidedCount` field on `households/{id}`, kept by `voidReceipt` and delivered by the existing listener. Alternative: a `limit(1)` query on `payments` where `householdId == X` and `status == 'voided'`, with an index on (householdId, status). Owner to choose; BA to record it in REQ-009 | R1, R4, R5 |
