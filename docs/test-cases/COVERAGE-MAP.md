@@ -48,17 +48,17 @@ collections and notices, accounting, settings and Reset demo data.
 
 ## TC-01 Sign in (REQ-001): planned for the real app
 
-Triaged by QE 2026-11-28 from [TC-01 v1.1](TC-01-sign-in-v1.md) (owner-approved), and re-triaged the same day for **v1.2** (aligned to REQ-001 r4, owner-approved): 71 new rows, F12 and Q6 moved from Unit to UI, 15 rows unblocked, scenario titles refreshed to v1.2's wording. Development is on hold until the owner closes the client deal; triage wrote no test code. Unlike the rows above, these target the **real app** (Firebase Auth + Firestore on the Emulator Suite), which doesn't exist yet, so nothing is automated and every row is **Planned** or **Blocked** on the gap it names. Reasons, locator contract and automation order are in TC-01's **QE triage** section. Unit files are Dev's, under `web/src/` (paths anticipated from SA-001); API specs live in `tests/specs/api/`, staging specs in `tests/specs/staging/`, UI specs in `tests/specs/ui/`. *(staging)* rows run on `hoa-portal-staging`; *(console)* rows are console reads, and on production only the owner does them.
+Triaged by QE 2026-11-28 from [TC-01 v1.1](TC-01-sign-in-v1.md) (owner-approved), and re-triaged the same day for **v1.2** (aligned to REQ-001 r4, owner-approved): 71 new rows, F12 and Q6 moved from Unit to UI, 15 rows unblocked, scenario titles refreshed to v1.2's wording. Re-triaged **2026-12-07** for **v1.3** (aligned to REQ-001 r5, owner-approved "Approve all three"): 20 new rows (Unit 1, API 12, UI 7), J22 unblocked, F11 and F21 re-checked and kept at API, titles of F11, F21, F24 and J17 refreshed, plus one extra Unit row (`TC-01-ROUTE`) for the v1.3 route-order decision table, which has no case id and isn't counted in the 272. Development is on hold until the owner closes the client deal; triage wrote no test code. Unlike the rows above, these target the **real app** (Firebase Auth + Firestore on the Emulator Suite), which doesn't exist yet, so nothing is automated and every row is **Planned** or **Blocked** on the gap it names. Reasons, locator contract and automation order are in TC-01's **QE triage** section. Unit files are Dev's, under `web/src/` (paths anticipated from SA-001); API specs live in `tests/specs/api/`, staging specs in `tests/specs/staging/`, UI specs in `tests/specs/ui/`. *(staging)* rows run on `hoa-portal-staging`; *(console)* rows are console reads, and on production only the owner does them.
 
 | Layer | Cases | Share of automated | Blocked |
 |---|---|---|---|
-| Unit | 47 | 21% | 0 |
-| API | 55 (4 on staging) | 24% | 2 (F20, J22) |
-| UI | 123 | 55% | 0 |
+| Unit | 48 (plus the `TC-01-ROUTE` table row, not counted) | 20% | 0 |
+| API | 67 (4 on staging) | 27% | 1 (F20) |
+| UI | 130 | 53% | 0 |
 | Manual | 27 (15 staging, 6 console) | — | 0 |
-| **Total** | **252** | | **2** |
+| **Total** | **272** | | **1** |
 
-**Gaps:** none. Every case has a layer and a named test or manual run. **Overlaps:** none; where a case's message is the same copy another layer proves (C1's message is C6's mapping), the UI row asserts only what the browser adds. J26 is one API row: its rules test fixes how the page counts 80 characters, and G15's unit test reuses that string (not a second row). **Shape:** UI is well above the 10% target; raised with Sol Arch in TC-01's QE triage, with the cases that could move down.
+**Gaps:** none. Every case has a layer and a named test or manual run. **Overlaps:** none; where a case's message is the same copy another layer proves (C1's message is C6's mapping), the UI row asserts only what the browser adds. J26 is one API row: its rules test fixes how the page counts 80 characters, and G15's unit test reuses that string (not a second row). **v1.3:** F11 and F21 carry a G-24 part not asserted (which page shows the failure, its wording, the retry control). TC-01 owns the `users` rule's variants and the page order, so several TC-05 cases duplicate TC-01 rows: C1 (J28), C14 (J31), C16 (J11), M5 (J33), M7 (J23), M8 (J22 + J20), C12 (Q16), Q14 (Q20), the `name`/`email` half of C15 (J17, J14), the delete half of C11 (J18), and the give-up logic of Q8 (Q19). The TC-05 triage should make those cross-references; the list is in TC-01's v1.3 re-triage note. J29 and TC-05-C9 are left to the TC-05 triage to settle. **Shape:** UI is well above the 10% target; raised with Sol Arch in TC-01's QE triage, with the cases that could move down.
 
 **Effect on the rows above:** when the real app's sign-in gate lands, SMK-\* start from signed-in fixtures, NAV-02 retires, NAV-01 and NAV-04 are re-baselined (NAV-04's meaning moves to TC-01-L2), and VEH-J1 signs both people in. Those rows are left as they are until then.
 
@@ -138,7 +138,7 @@ Triaged by QE 2026-11-28 from [TC-01 v1.1](TC-01-sign-in-v1.md) (owner-approved)
 | TC-01-F8 | The new person record holds the trimmed typed name, the account email and the creation time, nothing else | data integrity | API | account-creation.spec.js::TC-01-F8 | Planned |
 | TC-01-F9 | Signing up with capitals in the email stores the account's email, and the write succeeds | data integrity | API | account-creation.spec.js::TC-01-F9 | Planned |
 | TC-01-F10 | Signing up with spaces around the email stores the account's email without them | boundary | API | account-creation.spec.js::TC-01-F10 | Planned |
-| TC-01-F11 | If the person record didn't save, "Continue" offline shows the save message within 15 seconds and keeps the code | data integrity | API | account-creation.spec.js::TC-01-F11 | Planned |
+| TC-01-F11 | If the person record didn't save, the person is stopped before the privacy notice, with no household data and nothing acknowledged | data integrity | API | account-creation.spec.js::TC-01-F11 | Planned (G-24 part not asserted: which page shows the failure, and its wording) |
 | TC-01-F12 | A Google account with no profile name is asked "What's your name?" | boundary | UI | name-page.spec.js::TC-01-F12 | Planned |
 | TC-01-F13 | "Continue with Google" on the create-account page lands a new person on invite-code entry | happy | UI | create-account.spec.js::TC-01-F13 | Planned |
 | TC-01-F14 | A new Google account arrives verified and shows no verification banner | usability | Manual *(staging)* | Manual: staging Google session::TC-01-F14 | Planned |
@@ -148,10 +148,10 @@ Triaged by QE 2026-11-28 from [TC-01 v1.1](TC-01-sign-in-v1.md) (owner-approved)
 | TC-01-F18 | When Firebase refuses another verification email, the banner says to wait | negative | Unit | auth-messages.test.js::TC-01-F18 | Planned |
 | TC-01-F19 | The banner shows on every signed-in page for an unverified account | usability | UI | verify-banner.spec.js::TC-01-F19 | Planned |
 | TC-01-F20 | A missing person record stops the invite code being used up | data integrity | API | account-creation.spec.js::TC-01-F20 | Blocked on REQ-004 (the r4 follow-up is not in REQ-004 r5) |
-| TC-01-F21 | Pressing "Continue" again once online creates the record, then checks the code | data integrity | API | account-creation.spec.js::TC-01-F21 | Planned |
+| TC-01-F21 | Trying again once online creates the record, then shows the privacy notice | data integrity | API | account-creation.spec.js::TC-01-F21 | Planned (G-24 part not asserted: the control that tries again) |
 | TC-01-F22 | If the portal was closed before the record saved, the next open asks "What's your name?" first | data integrity | Unit | landing.test.js::TC-01-F22 | Planned |
 | TC-01-F23 | A Google sign-up whose record is missing is not asked for a name | data integrity | API | google-account.spec.js::TC-01-F23 | Planned |
-| TC-01-F24 | Entering a name on "What's your name?" saves it and opens "Enter your invite code" | happy | UI | name-page.spec.js::TC-01-F24 | Planned |
+| TC-01-F24 | Entering a name on "What's your name?" saves it, then the privacy notice and "Enter your invite code" follow | happy | UI | name-page.spec.js::TC-01-F24 | Planned |
 | TC-01-F25 | While saving the name, "Continue" reads "Saving…" and is disabled | usability | UI | name-page.spec.js::TC-01-F25 | Planned |
 | TC-01-F26 | If the name doesn't save within 15 seconds, the save message shows and "Continue" works again | negative | Unit | auth-controller.test.js::TC-01-F26 | Planned |
 | TC-01-F27 | The name page applies the same name checks as create-account | negative | Unit | validate.test.js::TC-01-F27 | Planned |
@@ -161,6 +161,10 @@ Triaged by QE 2026-11-28 from [TC-01 v1.1](TC-01-sign-in-v1.md) (owner-approved)
 | TC-01-F31 | A Google profile name of only spaces counts as no name | boundary | Unit | person-name.test.js::TC-01-F31 | Planned |
 | TC-01-F32 | A name typed with spaces around it is stored without them | boundary | Unit | person-name.test.js::TC-01-F32 | Planned |
 | TC-01-F33 | While creating the account, the button reads "Creating account…" and is disabled | usability | UI | create-account.spec.js::TC-01-F33 | Planned |
+| TC-01-F34 | The verification banner shows on the signed-in privacy notice page *(v1.3)* | usability | UI | verify-banner.spec.js::TC-01-F34 | Planned |
+| TC-01-F35 | The signed-out privacy notice view has no verification banner *(v1.3)* | usability | UI | verify-banner.spec.js::TC-01-F35 | Planned |
+| TC-01-F36 | A linked homeowner whose name was lost is asked for it, then lands on the page asked for *(v1.3)* | navigation | UI | privacy-gate-order.spec.js::TC-01-F36 | Planned |
+| TC-01-F37 | If the first save reached the server before "Try again", trying again shows no error *(v1.3)* | data integrity | API | record-retry.spec.js::TC-01-F37 | Planned |
 | TC-01-G1 | Signing up with an email that already has an account shows the message | negative | UI | create-account.spec.js::TC-01-G1 | Planned |
 | TC-01-G2 | After the duplicate-email message, name and email are kept | usability | UI | create-account.spec.js::TC-01-G2 | Planned |
 | TC-01-G3 | The duplicate sign-up creates no second account | data integrity | API | auth-credentials.spec.js::TC-01-G3 | Planned |
@@ -212,17 +216,25 @@ Triaged by QE 2026-11-28 from [TC-01 v1.1](TC-01-sign-in-v1.md) (owner-approved)
 | TC-01-J14 | Setting a different email than the account's is refused | security | API | rules-users.spec.js::TC-01-J14 | Planned |
 | TC-01-J15 | A `createdAt` that isn't the server time is refused | security | API | rules-users.spec.js::TC-01-J15 | Planned |
 | TC-01-J16 | A person can read their own person record | security | API | rules-users.spec.js::TC-01-J16 | Planned |
-| TC-01-J17 | A person cannot update their own person record in R1 | security | API | rules-users.spec.js::TC-01-J17 | Planned |
+| TC-01-J17 | A person cannot change their own name | security | API | rules-users.spec.js::TC-01-J17 | Planned |
 | TC-01-J18 | A person cannot delete their own person record | security | API | rules-users.spec.js::TC-01-J18 | Planned |
 | TC-01-J19 | Nobody signed in as a homeowner can list the people collection | security | API | rules-users.spec.js::TC-01-J19 | Planned |
 | TC-01-J20 | A homeowner cannot read another household's person's record | security | API | rules-users.spec.js::TC-01-J20 | Planned |
 | TC-01-J21 | A homeowner cannot write another person's record | security | API | rules-users.spec.js::TC-01-J21 | Planned |
-| TC-01-J22 | A member of the same household reading your person record | security | API | rules-users.spec.js::TC-01-J22 | Blocked on Sol Arch (SA-001 §8.2) |
+| TC-01-J22 | A member of the same household reading your person record *(v1.3: unblocked; with J20, also proves TC-05-M8)* | security | API | rules-users.spec.js::TC-01-J22 | Planned |
 | TC-01-J23 | A guard or board account cannot read any person record | security | API | rules-users.spec.js::TC-01-J23 | Planned |
 | TC-01-J24 | The rules refuse a name with spaces around it | security | API | rules-users.spec.js::TC-01-J24 | Planned |
 | TC-01-J25 | The rules accept a name of 1 to 80 characters and refuse empty or 81 | boundary | API | rules-users.spec.js::TC-01-J25 | Planned |
 | TC-01-J26 | The page and the rules count "ñ" and an emoji the same way at the 80 limit | boundary | API | rules-users.spec.js::TC-01-J26 | Planned |
 | TC-01-J27 | A guard-only account cannot read household data or anyone else's staff record | security | API | rules-access.spec.js::TC-01-J27 | Planned |
+| TC-01-J28 | A person's first acknowledgement is allowed on a record that has none, and nothing else changes *(v1.3; also proves TC-05-C1)* | security | API | rules-users.spec.js::TC-01-J28 | Planned |
+| TC-01-J29 | A person can move their acknowledgement to a newer notice version *(v1.3)* | security | API | rules-users.spec.js::TC-01-J29 | Planned |
+| TC-01-J30 | An update that adds a household or phone field alongside `privacyAck` is refused *(v1.3)* | security | API | rules-users.spec.js::TC-01-J30 | Planned |
+| TC-01-J31 | Creating a person record that already carries `privacyAck` is refused *(v1.3; also proves TC-05-C14)* | security | API | rules-users.spec.js::TC-01-J31 | Planned |
+| TC-01-J32 | Staff cannot write `privacyAck` on someone else's record *(v1.3)* | security | API | rules-users.spec.js::TC-01-J32 | Planned |
+| TC-01-J33 | The treasurer can read one person record *(v1.3; also proves TC-05-M5)* | security | API | rules-users.spec.js::TC-01-J33 | Planned |
+| TC-01-J34 | The treasurer can read person records but not change them *(v1.3)* | security | API | rules-users.spec.js::TC-01-J34 | Planned |
+| TC-01-J35 | The treasurer can query person records; the board can't *(v1.3)* | security | API | rules-users.spec.js::TC-01-J35 | Planned |
 | TC-01-K1 | "Sign out" lands on the sign-in page | happy | UI | sign-out.spec.js::TC-01-K1 | Planned |
 | TC-01-K2 | Pressing Back after signing out shows the sign-in page | navigation | UI | sign-out.spec.js::TC-01-K2 | Planned |
 | TC-01-K3 | On a phone browser, Back after signing out never shows household data, even briefly | security | UI | sign-out.spec.js::TC-01-K3 | Planned |
@@ -298,6 +310,15 @@ Triaged by QE 2026-11-28 from [TC-01 v1.1](TC-01-sign-in-v1.md) (owner-approved)
 | TC-01-Q10 | A name containing markup shows as plain text to the admin office | security | UI | auth-integration.spec.js::TC-01-Q10 | Planned |
 | TC-01-Q11 | A homeowner whose membership is removed while signed in loses the household on the next read *(provisional: ADR-004 `exists(members/...)`)* | stale reference | UI | auth-integration.spec.js::TC-01-Q11 | Planned |
 | TC-01-Q13 | A guard who is also linked to a household lands on that household's dashboard with no gate menu | integration | Unit | landing.test.js::TC-01-Q13 | Planned |
+| TC-01-Q14 | A new email account sees the privacy notice after "Create account" and before "Enter your invite code" *(v1.3)* | integration | UI | privacy-gate-order.spec.js::TC-01-Q14 | Planned |
+| TC-01-Q15 | A Google account with no name is asked "What's your name?" before the privacy notice *(v1.3)* | integration | UI | privacy-gate-order.spec.js::TC-01-Q15 | Planned |
+| TC-01-Q16 | A missing person record is recreated before the privacy notice, and the acknowledgement lands on it *(v1.3; also proves TC-05-C12)* | data integrity | API | google-account.spec.js::TC-01-Q16 | Planned |
+| TC-01-Q17 | After a deep link, a person who hasn't acknowledged sees the notice, then the page asked for *(v1.3)* | navigation | UI | privacy-gate-order.spec.js::TC-01-Q17 | Planned |
+| TC-01-Q18 | An invite link's code survives the privacy notice *(v1.3)* | integration | UI | privacy-gate-order.spec.js::TC-01-Q18 | Planned |
+| TC-01-Q19 | The privacy notice's "Continue" gives up after 15 seconds, like REQ-001's other saves *(v1.3; the give-up logic; TC-05-Q8 keeps the screen half)* | negative | Unit | privacy-gate.test.js::TC-01-Q19 | Planned |
+| TC-01-Q20 | Back online after the give-up, a second "Continue" counts as success even if the server refuses it *(v1.3; also proves TC-05-Q14)* | data integrity | API | record-retry.spec.js::TC-01-Q20 | Planned |
+| TC-01-Q21 | Two tabs opening with a missing person record end with one record and no error *(v1.3; the create half; the second acknowledgement is TC-05-C13)* | concurrency | API | record-retry.spec.js::TC-01-Q21 | Planned |
+| TC-01-ROUTE | Route order after sign-in: every row of the v1.3 decision table (status enumeration; QA scenario without a case id, not counted in the 272) | navigation | Unit | landing.test.js::TC-01-route-order | Planned |
 | TC-01-R1 | Email enumeration protection is on | security | Manual *(console)* | Manual: console checklist (owner read-only on production)::TC-01-R1 | Planned |
 | TC-01-R2 | The password policy is Require, with force upgrade on sign-in, minimum 8 | security | Manual *(console)* | Manual: console checklist (owner read-only on production)::TC-01-R2 | Planned |
 | TC-01-R3 | Authorised domains list only that project's own domains | security | Manual *(console)* | Manual: console checklist (owner read-only on production)::TC-01-R3 | Planned |
@@ -319,17 +340,18 @@ Triaged by QE 2026-11-28 from [TC-01 v1.1](TC-01-sign-in-v1.md) (owner-approved)
 
 ## TC-02 Roles and permissions (REQ-002): planned for the real app
 
-Triaged by QE 2026-11-28 from [TC-02 v1](TC-02-roles-and-permissions-v1.md) (owner-approved). Like TC-01's rows, these target the **real app** (Firebase Auth, Firestore, Storage and Functions on the Emulator Suite), which doesn't exist yet, so nothing is automated and every row is **Planned** or **Blocked** on the BA gap it names (gaps are numbered as in TC-02's *Requirement gaps for the BA*). Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-02's **QE triage** section. Unit files are Dev's, under `web/src/app/` and `scripts/set-role/` (paths anticipated from SA-001); API specs live in `tests/specs/api/`, UI specs in `tests/specs/ui/`. No row runs on staging. *(forced refresh)* rows force the token refresh on the emulator. Firestore and Storage rules are proven only by these API rows; SonarQube can't read them.
+Triaged by QE 2026-11-28 from [TC-02 v1](TC-02-roles-and-permissions-v1.md) (owner-approved). Like TC-01's rows, these target the **real app** (Firebase Auth, Firestore, Storage and Functions on the Emulator Suite), which doesn't exist yet, so nothing is automated and every row is **Planned** or **Blocked** on the BA gap it names (gaps are numbered as in TC-02's *Requirement gaps for the BA*). Re-triaged **2026-12-07** for **v1.1** (aligned to REQ-002 r4, owner-approved "Approve all three"): A12 and G13 new at Unit, B52 split from B39 at API, 11 changed rows kept their layer and had their titles refreshed, and D5 and C13 became cross-references to TC-04-K2 and M2 (QA's decision, recorded in TC-04's triage). Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-02's **QE triage** section. Unit files are Dev's, under `web/src/app/` and `scripts/set-role/` (paths anticipated from SA-001); API specs live in `tests/specs/api/`, UI specs in `tests/specs/ui/`. No row runs on staging. *(forced refresh)* rows force the token refresh on the emulator. Firestore and Storage rules are proven only by these API rows; SonarQube can't read them.
 
 | Layer | Cases | Share of automated | Blocked |
 |---|---|---|---|
-| Unit | 19 | 11% | 1 |
-| API | 93 | 55% | 28 |
+| Unit | 21 | 12% | 1 |
+| API | 92 | 54% | 28 |
 | UI | 56 (2 forced refresh) | 33% | 4 |
 | Manual | 4 | — | 0 |
-| **Total** | **172** | | **33** |
+| Covered by another plan | 2 (API: D5 → TC-04-K2, C13 → TC-04-M2) | — | — |
+| **Total** | **175** | | **33** |
 
-**Gaps:** none. Every case has a layer and a named test or manual run. **Overlaps:** none by layer. A2, A4, A6 and A8 (Unit, menu model) are contained in A1, A3, A5 and A7 (UI, rendered menu), and D5 may duplicate a TC-04 rules case; both are raised with QA in TC-02's findings. **Shape:** API-heavy, as a rules requirement should be; UI is above the 10% target, mostly menus, the switch and the no-access page.
+**Gaps:** none. Every case has a layer and a named test or manual run. **Overlaps:** none by layer. A2, A4, A6 and A8 (Unit, menu model) are contained in A1, A3, A5 and A7 (UI, rendered menu), as raised with QA in TC-02's findings. D5 and C13 now report TC-04-K2 and M2 (no second test). **v1.1 ownership (TC-02's regression section):** TC-02 owns every role's R1 menu (A1–A12, F3), the board's addresses (G13), and the `auditLog` B rows (B6, B17, B29, B32, B51, B52). The matching rows in TC-06 (P1–P3, C4, D1, D2, D4, D5, D7), TC-08 (K2's menu half) and TC-16 (L1, L2 menu halves, smoke item 3) are cross-references when those plans are triaged. B52 has no twin inside TC-02. **Shape:** API-heavy, as a rules requirement should be; UI is above the 10% target, mostly menus, the switch and the no-access page.
 
 **Effect on the rows above:** NAV-02 and NAV-04 retire in the real app (replaced by TC-02-F\* and TC-02-L3); `SMK-admin-nav` and `SMK-guard-nav` stay for the mock-up only. Those rows are left as they are until then.
 
@@ -337,15 +359,16 @@ Triaged by QE 2026-11-28 from [TC-02 v1](TC-02-roles-and-permissions-v1.md) (own
 |---|---|---|---|---|---|
 | TC-02-A1 | Homeowner sees exactly the R1 homeowner menu | happy | UI | role-menus.spec.js::TC-02-A1 `@smoke` | Planned |
 | TC-02-A2 | Homeowner's menu does not show Homeowners | security | Unit | menu.test.js::TC-02-A2 | Planned |
-| TC-02-A3 | Admin office staff see the R1 admin menu, without Approvals | happy | UI | role-menus.spec.js::TC-02-A3 `@smoke` | Planned |
+| TC-02-A3 | Admin office staff see the R1 admin menu, without Approvals or Collections | happy | UI | role-menus.spec.js::TC-02-A3 `@smoke` | Planned |
 | TC-02-A4 | Admin's menu does not show Accounting | security | Unit | menu.test.js::TC-02-A4 | Planned |
 | TC-02-A5 | Treasurer sees the R1 treasurer menu | happy | UI | role-menus.spec.js::TC-02-A5 `@smoke` | Planned |
 | TC-02-A6 | Treasurer's menu does not show Scan Pass | security | Unit | menu.test.js::TC-02-A6 | Planned |
-| TC-02-A7 | Board member sees only Dashboard in R1 | happy | UI | role-menus.spec.js::TC-02-A7 `@smoke` | Planned |
-| TC-02-A8 | Board member's menu does not show Homeowners | security | Unit | menu.test.js::TC-02-A8 | Planned |
+| TC-02-A7 | Board member sees the R1 board menu | happy | UI | role-menus.spec.js::TC-02-A7 `@smoke` | Planned |
+| TC-02-A8 | Board member's menu shows Activity log and not Homeowners | security | Unit | menu.test.js::TC-02-A8 | Planned |
 | TC-02-A9 | A guard-role account sees no household, money or staff pages in R1 | security | Unit | menu.test.js::TC-02-A9 | Planned |
 | TC-02-A10 | Menus for unreleased features appear for no role | negative | Unit | menu.test.js::TC-02-A10 | Planned |
 | TC-02-A11 | Role names use the same word on every screen | usability | Unit | source-checks.test.js::TC-02-A11 | Blocked on BA gap 7 |
+| TC-02-A12 | No menu lists an item whose screen isn't in the build *(v1.1)* | boundary | Unit | menu.test.js::TC-02-A12 | Planned |
 | TC-02-B1 | ZZ Homeowner A1: Read Household A, allowed | security | API | rules-roles.spec.js::TC-02-B1 | Planned |
 | TC-02-B2 | ZZ Homeowner A1: Read Household B, refused | security | API | rules-roles.spec.js::TC-02-B2 | Planned |
 | TC-02-B3 | ZZ Homeowner A1: List all households (no filter), refused | security | API | rules-roles.spec.js::TC-02-B3 | Planned |
@@ -384,7 +407,7 @@ Triaged by QE 2026-11-28 from [TC-02 v1](TC-02-roles-and-permissions-v1.md) (own
 | TC-02-B36 | ZZ Board D1: Update a payment's `status` directly, refused | security | API | rules-roles.spec.js::TC-02-B36 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-B37 | ZZ Guard G1: Read or list households, refused | security | API | rules-roles.spec.js::TC-02-B37 | Planned |
 | TC-02-B38 | ZZ Guard G1: Read bills or payments of any household, refused | security | API | rules-roles.spec.js::TC-02-B38 | Blocked on BA gap 10 (payments, bills) |
-| TC-02-B39 | ZZ Guard G1: Read `staff` or `auditLog`, refused | security | API | rules-roles.spec.js::TC-02-B39 | Planned |
+| TC-02-B39 | ZZ Guard G1: Read `staff`, refused *(v1.1: the `auditLog` half is B52)* | security | API | rules-roles.spec.js::TC-02-B39 | Planned |
 | TC-02-B40 | ZZ Guard G1: Create an announcement or write settings, refused | security | API | rules-roles.spec.js::TC-02-B40 | Planned |
 | TC-02-B41 | ZZ Guard G1: Read a payment proof in Storage, refused | security | API | storage-roles.spec.js::TC-02-B41 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-B42 | ZZ No Role N1: Read any household, bill or payment, refused | security | API | rules-roles.spec.js::TC-02-B42 | Planned |
@@ -397,6 +420,7 @@ Triaged by QE 2026-11-28 from [TC-02 v1](TC-02-roles-and-permissions-v1.md) (own
 | TC-02-B49 | ZZ Homeowner A1: Read a payment proof file of Household B in Storage, refused | security | API | storage-roles.spec.js::TC-02-B49 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-B50 | Signed out (no auth): Read any R1 collection, including announcements, refused | security | API | rules-roles.spec.js::TC-02-B50 | Planned |
 | TC-02-B51 | Claim hand-set to `treasurer` with no `staff` document (the "nobody edits claims by hand" condition): Read `auditLog`, refused | security | API | rules-stale-role.spec.js::TC-02-B51 | Planned |
+| TC-02-B52 | ZZ Guard G1: Read `auditLog`, refused *(v1.1, split from B39; also proves TC-06-D4)* | security | API | rules-roles.spec.js::TC-02-B52 | Planned |
 | TC-02-C1 | A board member's request to approve a pending payment is refused, and the payment still reads "Pending approval" | security | API | callables-roles.spec.js::TC-02-C1 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-C2 | Board's decide request on an approved payment is refused and changes nothing | security | API | callables-roles.spec.js::TC-02-C2 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-C3 | Board's decide request on a rejected payment is refused and changes nothing | security | API | callables-roles.spec.js::TC-02-C3 | Blocked on BA gap 10 (payments, bills) |
@@ -409,17 +433,17 @@ Triaged by QE 2026-11-28 from [TC-02 v1](TC-02-roles-and-permissions-v1.md) (own
 | TC-02-C10 | A treasurer can approve a pending payment (control) | happy | API | callables-roles.spec.js::TC-02-C10 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-C11 | No client can run `setRole`, whatever its role | security | API | callables-roles.spec.js::TC-02-C11 | Planned |
 | TC-02-C12 | A board member cannot call a household-changing function | security | API | callables-roles.spec.js::TC-02-C12 | Planned |
-| TC-02-C13 | Homeowner, board and guard cannot create invitations | security | API | callables-roles.spec.js::TC-02-C13 | Planned |
+| TC-02-C13 | Homeowner, board and guard cannot create invitations | security | API | rules-invites.spec.js::TC-04-M2 | Covered by TC-04-M2: no new test · Planned |
 | TC-02-C14 | A refused decision consumes no receipt number | data integrity | API | receipt-counter.exclusive.spec.js::TC-02-C14 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-D1 | A homeowner's device cannot read another household's bills | security | API | rules-household-isolation.spec.js::TC-02-D1 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-D2 | A query mixing own and another household's id is refused | security | API | rules-household-isolation.spec.js::TC-02-D2 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-D3 | A query for bills with no household filter is refused | security | API | rules-household-isolation.spec.js::TC-02-D3 | Blocked on BA gap 10 (payments, bills) |
 | TC-02-D4 | A homeowner can read their own household's bills (control) | happy | API | rules-household-isolation.spec.js::TC-02-D4 | Blocked on BA gap 10 (payments, bills) |
-| TC-02-D5 | A homeowner removed from a household is refused on their next read | security | API | rules-household-isolation.spec.js::TC-02-D5 | Planned |
+| TC-02-D5 | A homeowner removed from a household is refused on their next read | security | API | members-remove.spec.js::TC-04-K2 | Covered by TC-04-K2: no new test · Planned |
 | TC-02-D6 | A homeowner's notifications never show staff notifications | security | API | rules-household-isolation.spec.js::TC-02-D6 | Planned |
 | TC-02-E1 | The board's R1 dashboard shows the view-only note | usability | UI | board-view.spec.js::TC-02-E1 | Blocked on BA gap 2 |
 | TC-02-E2 | The board's R1 dashboard has no control that changes a record | security | UI | board-view.spec.js::TC-02-E2 | Planned |
-| TC-02-E3 | (R2) A board member opening Accounting sees collections and expenses | happy | UI | board-view.spec.js::TC-02-E3 | Blocked on BA gap 2 |
+| TC-02-E3 | (R2) A board member opening Accounting sees collections and expenses | happy | UI | board-view.spec.js::TC-02-E3 | Blocked: Accounting is R2; BA gap 2 |
 | TC-02-E4 | (R2) Accounting has no "Save expense", "Delete" or "Approve" control for the board | security | UI | board-view.spec.js::TC-02-E4 | Blocked on BA gap 2 |
 | TC-02-E5 | (R2) A board member's direct request to save an expense is refused | security | API | rules-roles.spec.js::TC-02-E5 | Blocked on BA gap 2 |
 | TC-02-E6 | A board member opening the Settings address sees the no-access page | navigation | Unit | route-access.test.js::TC-02-E6 | Planned |
@@ -447,9 +471,10 @@ Triaged by QE 2026-11-28 from [TC-02 v1](TC-02-roles-and-permissions-v1.md) (own
 | TC-02-G10 | A signed-out visitor opening a staff address sees the sign-in page, not the no-access page | navigation | UI | no-access.spec.js::TC-02-G10 | Planned |
 | TC-02-G11 | No staff menu item is highlighted on the no-access page | navigation | UI | no-access.spec.js::TC-02-G11 | Planned |
 | TC-02-G12 | The no-access page has a real heading and the copy of record | usability | UI | no-access.spec.js::TC-02-G12 | Planned |
+| TC-02-G13 | A board member's new R1 addresses open, and Approvals still doesn't *(v1.1)* | navigation | Unit | route-access.test.js::TC-02-G13 | Planned |
 | TC-02-H1 | After a grant, Settings → Staff lists "ZZ Treasurer T1 · Treasurer" | happy | UI | staff-settings.spec.js::TC-02-H1 | Planned |
 | TC-02-H2 | The grant writes one `staff` record with who granted it and the request it cites *(provisional)* | data integrity | API | set-role-script.spec.js::TC-02-H2 | Planned |
-| TC-02-H3 | The grant writes an activity log entry with ids only | data integrity | API | set-role-script.spec.js::TC-02-H3 | Planned |
+| TC-02-H3 | The grant writes an activity log entry in the audit helper's shape | data integrity | API | set-role-script.spec.js::TC-02-H3 | Planned |
 | TC-02-H4 | The newly granted treasurer sees the treasurer menu next time, without signing out | happy | UI | role-change-live.spec.js::TC-02-H4 | Planned |
 | TC-02-H5 | A grant while the person has the portal open updates their menu without a reload | integration | UI | role-change-live.spec.js::TC-02-H5 | Planned |
 | TC-02-H6 | The script refuses a grant with no board request reference | negative | Unit | set-role.test.js::TC-02-H6 | Planned |
@@ -945,7 +970,7 @@ Reasons, the Unit list for Dev, the locator contract and the automation order ar
 
 ## TC-03 Household directory (REQ-003): planned for the real app
 
-Triaged by QE 2026-11-28 from [TC-03 v1 r3](TC-03-household-directory-v1.md) (owner-approved, on `main`), against REQ-003 r4 and SA-001 r3 (Final). Like the TC-01, TC-02 and TC-04 rows, these target the **real app** (Firebase Auth, Firestore, Functions and Storage on the Emulator Suite), which doesn't exist yet. Nothing is automated. Each row is:
+Triaged by QE 2026-11-28 from [TC-03 v1 r3](TC-03-household-directory-v1.md) (owner-approved, on `main`), against REQ-003 r4 and SA-001 r3 (Final). Re-triaged **2026-12-07** for **v1.1** (aligned to REQ-003 r5 and r6, owner-approved "Approve all three"): 24 new rows (Unit 2, API 18 with 1 on staging, UI 3, 1 covered by TC-04-J22), H19 retired and its row removed, 5 changed rows kept their layer (H14 now scoped against TC-04-J21), and M17's guard pointer moved to TC-02-B52, with its admin-office half blocked on a REQ-003 / REQ-006 conflict. Like the TC-01, TC-02 and TC-04 rows, these target the **real app** (Firebase Auth, Firestore, Functions and Storage on the Emulator Suite), which doesn't exist yet. Nothing is automated. Each row is:
 
 - **Planned**;
 - **Planned (… part not asserted)**: the case cites an open BA gap (NG*n*) only under *Don't assert*, so it runs now without that part;
@@ -957,20 +982,20 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 
 | Layer | Cases | Share of new automated | Blocked | Deferred: Step 2 |
 |---|---|---|---|---|
-| Unit | 103 | 32% | 0 | 0 |
-| API | 128 (1 on staging) | 40% | 0 | 2 |
-| UI | 89 (8 `mobile`, 3 `exclusive`) | 28% | 0 | 0 |
+| Unit | 105 | 31% | 0 | 0 |
+| API | 145 (2 on staging) | 42% | 1 (M17) | 2 |
+| UI | 92 (8 `mobile`, 3 `exclusive`) | 27% | 0 | 0 |
 | Journey | 1 | <1% | 0 | 0 |
 | Manual | 5 | — | 0 | 0 |
 | Blocked, no layer yet | 5 | — | 5 | 0 |
-| Covered by another plan | 19 (2 Unit, 13 API, 4 UI) | — | — | — |
-| **Total** | **350** | | **5** | **2** |
+| Covered by another plan | 20 (2 Unit, 14 API, 4 UI) | — | — | — |
+| **Total** | **373** | | **6** | **2** |
 
-21 Planned rows run without an open part; 5 UI rows fail until DEF-001 is fixed.
+22 Planned rows run with an open part not asserted; 5 UI rows fail until DEF-001 is fixed.
 
 **Gaps:** none. Every case has a layer, a named test or manual run, a cross-reference, or a stated block.
 
-**Overlaps:** none by layer. 19 TC-03 cases are cross-references to TC-02 and TC-04 rows (listed in TC-03's QE triage), and 8 more are scoped to the part those rows don't cover (the scope is in the Scenario column). One possible overlap is left for TC-04's owner: TC-04-S3's "shows Not invited" half is also TC-03-A4 (TC-03 finding, "For QE TC-04").
+**Overlaps:** none by layer. 20 TC-03 cases are cross-references to TC-02 and TC-04 rows (listed in TC-03's QE triage), and 12 more are scoped to the part those rows don't cover (the scope is in the Scenario column). v1.1 adds H28 → TC-04-J22 and scopes H14 (J21), H27 (J23, J24), K49 (J19) and K50 (J20); H26 stays whole (J21 is one person through the button). TC-04's section wasn't edited; its owner can swap any of these, but must not add a second test. One possible overlap is left for TC-04's owner: TC-04-S3's "shows Not invited" half is also TC-03-A4 (TC-03 finding, "For QE TC-04").
 
 **Effect on the rows above:** the mock-up's `SMK-admin-homeowners` (in `SMK-admin-* (11)`) retires with `aHo()` and is replaced by the smoke rows below. It's left as it is until then.
 
@@ -1004,6 +1029,8 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-A13 | A treasurer's import preview and commit calls are allowed | security / role | API | api/households-callables-roles.spec.js::TC-03-A13 | Planned |
 | TC-03-A14 | A treasurer's commit stores the file's households | data integrity | API | api/households-import-commit.spec.js::TC-03-A14 | Planned |
 | TC-03-A15 | Ready, won't be imported and already in the directory add up to the file's data rows | data integrity | Unit | shared/domain/householdPreview.test.js::TC-03-A15 | Planned |
+| TC-03-A16 | Every household the import creates gets an empty billed-through marker *(v1.1)* | data integrity | API | api/households-import-commit.spec.js::TC-03-A16 | Planned |
+| TC-03-A17 | Every household the import creates gets an "active since" time *(v1.1)* | data integrity | API | api/households-import-commit.spec.js::TC-03-A17 | Planned |
 | TC-03-B1 | A 0-byte file is refused with a file message before any preview | negative | Unit | shared/domain/householdCsv.test.js::TC-03-B1 | Planned |
 | TC-03-B2 | A header-only file is refused with a file message, not previewed with zero rows | boundary | Unit | shared/domain/householdCsv.test.js::TC-03-B2 | Planned |
 | TC-03-B3 | A file with one valid row stores one household | boundary | API | api/households-import-commit.spec.js::TC-03-B3 | Planned |
@@ -1121,6 +1148,7 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-D31 | Cancel on the preview marks the run cancelled and deletes its rejected rows at once | data integrity | API | api/households-import-runs.spec.js::TC-03-D31 | Planned |
 | TC-03-D32 | "Choose a different file" cancels the run the same way | data integrity | UI | ui/households-import.spec.js::TC-03-D32 | Planned |
 | TC-03-D33 | The run's progress count rises while it commits | data integrity | API | api/households-import-runs.spec.js::TC-03-D33 | Planned |
+| TC-03-D34 | A re-import that skips an existing household leaves its billing fields alone *(v1.1)* | data integrity | API | api/households-import-commit.spec.js::TC-03-D34 | Planned |
 | TC-03-E1 | The download holds exactly the rejected rows with their reasons | happy path | Unit | shared/domain/rejectedRowsCsv.test.js::TC-03-E1 | Planned |
 | TC-03-E2 | Already-in-directory rows are not in the download | negative | Unit | shared/domain/rejectedRowsCsv.test.js::TC-03-E2 | Planned |
 | TC-03-E3 | Cells starting with "=", "+", "-" or "@" are escaped in the download file | security / role | Unit | shared/domain/rejectedRowsCsv.test.js::TC-03-E3 | Planned |
@@ -1152,6 +1180,9 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-F17 | The form stores normalised block, lot and label | data integrity | API | api/households-create.spec.js::TC-03-F17 | Planned |
 | TC-03-F18 | An 81-character owner name is refused by the server on add | boundary | API | api/households-create.spec.js::TC-03-F18 | Planned (NG15 part not asserted) |
 | TC-03-F19 | The form rejects invalid block and lot values by the import's rule | negative | API | api/households-create.spec.js::TC-03-F19 | Planned |
+| TC-03-F20 | Adding a household sets an empty billed-through marker *(v1.1)* | data integrity | API | api/households-create.spec.js::TC-03-F20 | Planned |
+| TC-03-F21 | Adding a household sets "active since" to the time it was added *(v1.1)* | data integrity | API | api/households-create.spec.js::TC-03-F21 | Planned |
+| TC-03-F22 | A client-sent "active since" is never stored *(v1.1)* | security / data integrity | API | api/households-create.spec.js::TC-03-F22 | Planned |
 | TC-03-G1 | A mobile edit stores the new number on the contact record | happy path | API | api/households-update.spec.js::TC-03-G1 | Planned |
 | TC-03-G2 | The edit writes one activity record with who and when | data integrity | API | api/households-update.spec.js::TC-03-G2 | Planned |
 | TC-03-G3 | The edit's audit record holds ids only | data integrity | API | api/households-update.spec.js::TC-03-G3 | Planned |
@@ -1181,31 +1212,41 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-G27 | A lot change that normalises to the current lot moves nothing | boundary | API | api/households-update.spec.js::TC-03-G27 | Planned (NG6 part not asserted) |
 | TC-03-G28 | An inactive household's edit is saved and it stays inactive | happy path | API | api/households-update.spec.js::TC-03-G28 | Planned |
 | TC-03-G29 | After a lot change the list shows the new label without a reload | ui/ux | UI | ui/households-directory.spec.js::TC-03-G29 | Planned |
+| TC-03-G30 | Edits and lot changes leave the billing fields alone *(v1.1)* | data integrity | API | api/households-update.spec.js::TC-03-G30 | Planned |
+| TC-03-G31 | A refused Deactivate doesn't make another admin's open edit stale *(v1.1)* | stale reference | API | api/households-update.spec.js::TC-03-G31 | Planned |
 | TC-03-H1 | The Deactivate confirm reads the copy of record | ui/ux | UI | ui/household-dialog.spec.js::TC-03-H1 | Planned |
 | TC-03-H2 | Confirming Deactivate stores the household as inactive | happy path | API | api/households-active.spec.js::TC-03-H2 | Planned |
 | TC-03-H3 | A deactivated household's records are kept | data integrity | API | api/households-active.spec.js::TC-03-H3 | Planned |
 | TC-03-H4 | Deactivating stops the household's unused invitation | integration | API | api/invites-redeem.spec.js::TC-04-J13 | Covered by TC-04-J13: no new test · Planned |
 | TC-03-H5 | Deactivate writes one `household.deactivated` record | data integrity | API | api/households-active.spec.js::TC-03-H5 | Planned |
 | TC-03-H6 | After Reactivate the default list includes the household and the Inactive filter doesn't | happy path | API | api/households-active.spec.js::TC-03-H6 | Planned |
-| TC-03-H7 | Reactivate keeps the name, contacts and members | data integrity | API | api/households-active.spec.js::TC-03-H7 | Planned |
+| TC-03-H7 | Reactivate keeps the name and contacts | data integrity | API | api/households-active.spec.js::TC-03-H7 | Planned |
 | TC-03-H8 | Reactivate doesn't bring a cancelled invitation back | integration | API | api/invites-redeem.spec.js::TC-04-J16 | Covered by TC-04-J16: no new test · Blocked on TC-04 G-5 (see TC-03 QE findings) |
 | TC-03-H9 | Double-tapping Deactivate's confirm writes one change | concurrency | Unit | web/src/features/households/household-dialog-controller.test.js::TC-03-H9 | Planned |
 | TC-03-H10 | Deactivate on an inactive household or Reactivate on an active one is refused with no record | negative | API | api/households-active.spec.js::TC-03-H10 | Planned |
 | TC-03-H11 | Deactivating a "Not invited" household changes only its active state | boundary | API | api/households-active.spec.js::TC-03-H11 | Planned |
 | TC-03-H12 | Deactivating an "Invite expired" household keeps the code refused | boundary | API | api/households-active.spec.js::TC-03-H12 | Planned |
 | TC-03-H13 | An inactive household's row offers only Reactivate | ui/ux | UI | ui/households-directory.spec.js::TC-03-H13 | Planned |
-| TC-03-H14 | Deactivating a "Linked" household leaves its member records in place | boundary | API | api/households-active.spec.js::TC-03-H14 | Planned |
+| TC-03-H14 | Deactivating a household with one person linked is refused, and nothing changes *(scope: `updatedAt`, link status and member count unchanged; the refusal, membership, invitation and no audit record are TC-04-J21)* | negative | API | api/households-active.spec.js::TC-03-H14 | Planned |
 | TC-03-H15 | Cancel on the Deactivate confirm leaves the household active | negative | UI | ui/household-dialog.spec.js::TC-03-H15 | Planned |
 | TC-03-H16 | The default list excludes an inactive household and the Inactive filter includes it | integration | API | api/households-queries.spec.js::TC-03-H16 | Planned |
 | TC-03-H17 | After a deactivation the Inactive chip rises by one and All falls by one, without a reload | ui/ux | UI | ui/households-directory.spec.js::TC-03-H17 | Planned |
 | TC-03-H18 | Reactivate writes one `household.reactivated` record | data integrity | API | api/households-active.spec.js::TC-03-H18 | Planned |
-| TC-03-H19 | A reactivated household that still has members gets link status "Linked" | integration | API | api/households-active.spec.js::TC-03-H19 | Planned |
 | TC-03-H20 | A reactivated household with no members gets link status "Not invited" | integration | API | api/households-active.spec.js::TC-03-H20 | Planned |
 | TC-03-H21 | An invitation for an inactive household is refused by the server | security / role | API | api/invites-create.spec.js::TC-04-J17 | Covered by TC-04-J17: no new test · Planned · *provisional* |
 | TC-03-H22 | An inactive household can't be selected for "Invite selected" | negative | UI | ui/households-directory.spec.js::TC-03-H22 | Planned |
 | TC-03-H23 | Undo on the deactivate toast within 10 seconds makes the household active again | happy path | Blocked | — | Blocked on NG8 |
 | TC-03-H24 | Cancel on the Reactivate confirm leaves the household inactive | negative | UI | ui/household-dialog.spec.js::TC-03-H24 | Planned |
 | TC-03-H25 | Deactivate and Reactivate each update the household's last-changed time | data integrity | API | api/households-active.spec.js::TC-03-H25 | Planned |
+| TC-03-H26 | A direct call to deactivate a household with two people linked is refused with no change and no record *(v1.1)* | security / negative | API | api/households-active.spec.js::TC-03-H26 | Planned |
+| TC-03-H27 | A code redeemed while the Deactivate confirm is open still blocks the deactivation *(v1.1; scope: the screen path and message; the server refusal is TC-04-J23, the transaction TC-04-J24)* | stale reference | UI | ui/household-dialog.spec.js::TC-03-H27 | Planned |
+| TC-03-H28 | Once the last person is removed, Deactivate works *(v1.1)* | happy path | API | api/households-deactivate.spec.js::TC-04-J22 | Covered by TC-04-J22: no new test · Planned |
+| TC-03-H29 | After Change of owner leaves no one linked, Deactivate works and stops the new owner's unused invitation *(v1.1)* | integration | API | api/households-active.spec.js::TC-03-H29 | Planned |
+| TC-03-H30 | Deactivate stays visible and enabled while people are linked *(v1.1)* | ui/ux | UI | ui/household-dialog.spec.js::TC-03-H30 | Planned |
+| TC-03-H31 | Reactivate sets "active since" to the time of reactivation *(v1.1)* | data integrity | API | api/households-active.spec.js::TC-03-H31 | Planned (NG16 part not asserted) |
+| TC-03-H32 | The refusal reads the household's members, not its link-status counter *(v1.1)* | data integrity / stale reference | API | api/households-active.spec.js::TC-03-H32 | Planned |
+| TC-03-H33 | A dialog opened while someone was linked doesn't refuse from stale data once they've been removed *(v1.1)* | stale reference | Unit | web/src/features/households/household-dialog-controller.test.js::TC-03-H33 | Planned |
+| TC-03-H34 | Deactivate and Reactivate leave the billed-through marker alone *(v1.1)* | data integrity | API | api/households-active.spec.js::TC-03-H34 | Planned |
 | TC-03-J1 | A search for "blk 4" returns every Block 4 household | happy path | API | api/households-queries.spec.js::TC-03-J1 | Planned |
 | TC-03-J2 | A search for "blk 4" returns no household from Blocks 40 to 49 or Blk 14 | boundary | Unit | shared/domain/householdSearch.test.js::TC-03-J2 | Planned |
 | TC-03-J3 | Typing re-renders only the list, keeping focus and text | usability | UI | ui/households-directory.spec.js::TC-03-J3 | Planned |
@@ -1258,7 +1299,7 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-K27 | Ignored columns are named above the tiles, except our own Row and Reason | ui/ux | UI | ui/households-import.spec.js::TC-03-K27 | Planned |
 | TC-03-K28 | Adding an inactive household's lot shows the inactive duplicate message under Lot | ui/ux | UI | ui/household-dialog.spec.js::TC-03-K28 | Planned |
 | TC-03-K29 | The lot change confirm reads the copy of record | ui/ux | UI | ui/household-dialog.spec.js::TC-03-K29 | Planned |
-| TC-03-K30 | The Reactivate confirm reads the copy of record, with and without linked members | ui/ux | UI | ui/household-dialog.spec.js::TC-03-K30 | Planned (NG2 part not asserted) |
+| TC-03-K30 | The Reactivate confirm reads the copy of record | ui/ux | UI | ui/household-dialog.spec.js::TC-03-K30 | Planned (NG2 part not asserted) |
 | TC-03-K31 | A stale Deactivate or Reactivate says the household is already in that state and refreshes the list | ui/ux | UI | ui/household-dialog.spec.js::TC-03-K31 | Planned |
 | TC-03-K32 | A stale invite on an inactive household reads the copy of record | ui/ux | UI | ui/households-directory.spec.js::TC-03-K32 | Planned |
 | TC-03-K33 | The deactivate and reactivate toasts read the copy of record | ui/ux | UI | ui/households-directory.spec.js::TC-03-K33 | Planned |
@@ -1277,6 +1318,8 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-K46 | After an interrupted import, step 1 shows the stopped message the next time | ui/ux | UI | ui/households-import.spec.js::TC-03-K46 | Planned |
 | TC-03-K47 | Step 1 shows "Your last import" with a download link within 30 days | ui/ux | UI | ui/households-import.spec.js::TC-03-K47 | Planned (NG10 part not asserted) |
 | TC-03-K48 | After 30 days "Your last import" drops the download | ui/ux | UI | ui/households-import.spec.js::TC-03-K48 | Planned (NG10 part not asserted) |
+| TC-03-K49 | With one person linked, Deactivate shows the "Deactivate refused" dialog instead of the confirm *(v1.1; scope: no confirm, one OK button, focus back on Deactivate; the message and "not deactivated" are TC-04-J19)* | ui/ux | UI | ui/household-dialog.spec.js::TC-03-K49 | Planned |
+| TC-03-K50 | The "Deactivate refused" text says "people" for two or more and "person" for one *(v1.1; scope: n = 1 and n = 10; n = 2 is TC-04-J20)* | boundary | Unit | shared/domain/householdMessages.test.js::TC-03-K50 | Planned |
 | TC-03-L1 | Admin reaches Homeowners from the menu with that item highlighted | navigation | UI | ui/households-access.spec.js::TC-03-L1 | Planned |
 | TC-03-L2 | Treasurer reaches Homeowners from the menu | navigation | UI | ui/households-access.spec.js::TC-03-L2 | Planned |
 | TC-03-L3 | "Choose a different file" returns to step 1 | navigation | UI | ui/households-import.spec.js::TC-03-L3 | Planned |
@@ -1312,7 +1355,11 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-M14 | A signed-out request for any household collection is refused | security / role | API | rules-roles.spec.js::TC-02-B50 | Covered by TC-02-B50: no new test · Planned |
 | TC-03-M15 | Board, Guard and Homeowner reads of import runs are refused | security / role | API | api/rules-households.spec.js::TC-03-M15 | Planned |
 | TC-03-M16 | Household audit records are readable by treasurer and board | security / role | API | rules-roles.spec.js::TC-02-B29, TC-02-B32 | Covered by TC-02-B29, B32: no new test · Planned |
-| TC-03-M17 | Admin office staff and guards can't read household audit records *(scope: admin office half; the guard half is TC-02-B39)* | security / role | API | api/rules-households.spec.js::TC-03-M17 | Planned |
+| TC-03-M17 | Admin office staff and guards can't read household audit records *(scope: admin office half; the guard half is TC-02-B52, the homeowner half TC-02-B6)* | security / role | API | api/rules-households.spec.js::TC-03-M17 | Blocked on REQ-003 vs REQ-006 (decision 2 gives the admin office the log; TC-06-D3 expects allowed): see TC-03 v1.1 re-triage, finding 1 |
+| TC-03-M18 | A board member can read the lot list *(v1.1)* | security / role | API | api/rules-households.spec.js::TC-03-M18 | Planned |
+| TC-03-M19 | The treasurer and the admin office can read the lot list *(v1.1)* | security / role | API | api/rules-households.spec.js::TC-03-M19 | Planned |
+| TC-03-M20 | Guards, homeowners and accounts with no role can't read the lot list *(v1.1)* | security / role | API | api/rules-households.spec.js::TC-03-M20 | Planned |
+| TC-03-M21 | Board, Guard and No-role writes to the lot list are refused *(v1.1)* | security / role | API | api/rules-households.spec.js::TC-03-M21 | Planned |
 | TC-03-N1 | No household document holds an email or mobile | data integrity | API | api/households-privacy.spec.js::TC-03-N1 | Planned |
 | TC-03-N2 | A homeowner's own household record carries no contacts | data integrity | API | api/households-privacy.spec.js::TC-03-N2 | Planned |
 | TC-03-N3 | Every mobile is stored in one format | data integrity | Unit | shared/domain/householdFields.test.js::TC-03-N3 | Planned |
@@ -1325,6 +1372,7 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-N10 | Rejected rows are deleted from an import run after 30 days | data integrity | API | api/households-import-runs.spec.js::TC-03-N10 | Planned |
 | TC-03-N11 | Personal data never appears in the address bar | data integrity | UI | ui/households-directory.spec.js::TC-03-N11 | Planned |
 | TC-03-N12 | A homeowner's read of their own household is allowed | security / role | API | rules-roles.spec.js::TC-02-B1 | Covered by TC-02-B1: no new test · Planned |
+| TC-03-N13 | Every household has the billing fields before S2 testing *(v1.1; read-only; staging after the back-fill, and the emulator seed)* | data integrity | API (staging) | staging/households-billing-fields.staging.spec.js::TC-03-N13 | Planned |
 | TC-03-P1 | An invitation for an imported household goes to its contact email | integration | API | api/households-invites.spec.js::TC-03-P1 | Deferred: Step 2 (email provider) |
 | TC-03-P2 | An edited contact email is used by the next invitation | integration | API | api/households-invites.spec.js::TC-03-P2 | Deferred: Step 2 (email provider) |
 | TC-03-P3 | The join screen shows the current owner name after an edit | integration | API | api/invites-redeem.spec.js::TC-04-C15 | Covered by TC-04-C15: no new test · Planned |
