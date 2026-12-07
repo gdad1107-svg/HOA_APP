@@ -12,7 +12,7 @@
 | Source files / functions touched (anticipated) | `decidePayment` (receipt record, snapshot incl. HOA name, payee, approver, `printNotBirNotice`; `counters/or` with `rangeStart`; range check; "nearly used" flag for the toast and the staff-readable banner flag); receipt PDF trigger `onDocumentCreated(receipts/{orNo})`, the void render, and the hourly sweep job; `notify()` for "Receipt ready" (`rcpt_{orNo}_{uid}`); `getReceiptUrl(orNo, variant)` callable (current membership check); `shared/pdf/` layout module (shared with REQ-009); `money.toWords`; Firestore rules for `receipts`, `counters`, `payments`, `paymentPrivate`, `config/settings`, `notifications`; Storage rules for `receipts/`; `config/settings` receipt title (1–60, trimmed), `printNotBirNotice`, `hoaTin`, `hoaAddress`; Dues & Payments payment row (shared with REQ-015), treasurer payment detail and review, Approvals banner, Settings |
 | Architecture | SA-001 r3 **Final** (§3, §4.2, §4.3 Flow 1 points 2 and 4, §8.2, R-1, R-16). Re-checked for v1.1: SA-001 still carries **none** of REQ-013's Sol Arch follow-ups, and two of its lines **conflict** with REQ-013: §4.2 Storage paths lists `receipts/{orNo}.pdf` as readable by "owning household, admin" (REQ-013: `receipts/{orNo}/issued.pdf` and `void.pdf`, no client read), and Flow 1 renders to `receipts/OR-n.pdf`. Cases asserting any of these are tagged **Provisional — SA-001 follow-up**: `getReceiptUrl` and its `variant`, `issued.pdf` / `void.pdf`, `receiptPdfStatus`, `pdfStatus` / `voidPdfStatus`, the sweep job, `rangeEnd` / `rangeStart`, the "nearly used" flags, the snapshot fields, `printNotBirNotice`, the `rcpt_{orNo}_{uid}` id, Storage read refusal. Sol Arch to take these into SA-001 (see "Cases that hinge") |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Signed URLs need the functions' service account to sign blobs (IAM `signBlob`): the 15-minute expiry cases run on staging (Staging note). Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
-| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1 draft); QA, 2026-12-07 (v1.1 revised for the peer and Sol Arch reviews, see Reviews (v1.1)) |
 | Status | **Draft v1.1, for owner approval** (QA, 2026-11-29). History: v1 (against REQ-013 r5) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
@@ -21,9 +21,11 @@
 - **Blocked — D5**: the board's accountant has not answered (decision 2); the build goes ahead, go-live waits. No case's expected result is blocked by D5 in v1.1: A19 tests the switch, and D5 only decides whether it is turned on in production.
 - **NG-n** (v1.1): one part of the expected result depends on a new gap for the BA (listed at the end). The case says which part; everything else in it is runnable.
 - **(v1.1: r6, G-n)** / **(v1.1: r7, decision 8 (a))**: the case is new or changed in v1.1, and the REQ answer it follows. v1's **Gap G-n** tags are all removed: every G-1 to G-11 is answered.
-- **Retired in v1.1**: kept for the record, struck through, with the reason; the id is never reused. (None in v1.1: every v1 case still holds, revised where r6/r7 answered it.)
+- **Retired in v1.1**: kept for the record, struck through, with the reason; the id is never reused. (v1.1: D14 and E11, both new in the v1.1 draft, folded into D13 and E1 after review. No v1 case is retired.)
 - **Staging note**: needs special set-up (controllable server clock, admin SDK or console access to read `receipts`, Storage or logs, two sessions at once, a developer script run, a forced or paused render).
 - **Lane: exclusive**: the case asserts an app-wide figure (an unread badge count).
+- **Two time zones** (v1.1, owner standard 2026-11-30): run the case twice, with the runner in Asia/Manila and in UTC, on the injected clock (see Clock under Test fixtures). **Real-time staging exception**: the case must wait real time on staging (signed-URL expiry only: E1, E2).
+- **Unit-layer candidate** (v1.1, owner standard): the behaviour is a plain rule that Sol Arch proposes to keep in a plain module; a hint for QE only. Layer stays `TBD — QE`.
 
 ---
 
@@ -68,7 +70,7 @@
 
 **Settings fixtures (v1.1):** HOA name "ZZ Villa Verde HOA" and payee "ZZ Villa Verde HOA · GCash" where a case changes them (C5); otherwise the brand under test. TIN "000-000-000-000", address "ZZ Test Address".
 
-Reference numbers are invented test values (digit-only fixtures such as "9000000000001"). Screenshots are a generated placeholder image, never a real transfer. "Today" in every case is built from **local Manila today** in the test; the dates below (Nov 27–28, Dec 10, 2026) show the arithmetic only.
+Reference numbers are invented test values (digit-only fixtures such as "9000000000001"). Screenshots are a generated placeholder image, never a real transfer. **Clock (v1.1, review fix 2; owner standard 2026-11-30).** No case reads today's real date. Every date-dependent case runs on a **fixed, injected clock**: payment submitted 2026-11-27 09:00 Asia/Manila, date paid typed "Nov 27, 2026", approval 2026-11-28 10:00 Asia/Manila (02:00 UTC), unless the case sets its own instant. The server clock (functions, sweep job) and the browser clock are both injected. Cases tagged **Two time zones** run twice, with the test runner's time zone set to **Asia/Manila** and to **UTC**, and must give the same result both times. **Real-time staging exception:** E1 and E2 test the expiry of V4 signed URLs, which Cloud Storage checks against Google's real clock; no fake clock reaches it, so these wait real minutes on staging and assert only "within / past 15 minutes".
 
 ### Round-trip register
 
@@ -87,11 +89,11 @@ Treasurer approves → receipt and file are made → household and treasurer dow
 | 9 | `receipts/{orNo}.pdfPath`, `pdfStatus` (`preparing` / `ready` / `failed`) | Trigger, sweep job | Staff (treasurer payment detail states); the sweep job; the "Receipt ready" sender | D1–D6, K1, K6, K7 |
 | 10 | `payments/{id}.receiptPdfStatus` (mirror) **of the file homeowners get: issued file until a void, then the void file** (v1.1, G-9) | Trigger, sweep job, `voidReceipt` (sets `preparing`) | Homeowner: "Preparing receipt…" / "Receipt PDF" / failed message (issued or void wording) on Dues & Payments and the dashboard (REQ-015) | D1–D3, D10, D13, K2, K4 |
 | 11 | Structured log `receipt.pdf_failed` (`orNo` only) | Trigger, final failure | Developer alert (§8.3); deliberately not shown to any role | D5 |
-| 12 | Signed URL (15 minutes) | `getReceiptUrl` on each press | The caller's browser or PDF viewer; deliberately never logged or stored | E1–E4, E10, E11 |
+| 12 | Signed URL (15 minutes) | `getReceiptUrl` on each press | The caller's browser or PDF viewer; deliberately never logged or stored | E1–E4, E10 |
 | 13 | `members.linkedAt` vs `payments.submittedAt` (decision 5), **and the membership existing now** (v1.1, G-8) | `redeemInvite`, `removeMember` (REQ-004); `submitPayment` (REQ-010) | Dues & Payments row (receipt button or "Made before you joined" **without number, reason or reference**, v1.1 G-6); `getReceiptUrl` refusal "You don't have access to this receipt."; who gets "Receipt ready" | G1–G16, K9, K10 |
 | 14 | **"Receipt ready" notification, id `rcpt_{orNo}_{uid}`** (v1.1, G-1) | Receipt PDF trigger or sweep job, once, when `issued.pdf` first becomes `ready` | Homeowner bell "Receipt {OR no.} is ready to download.", opening Dues & Payments; only members who may download it | K1, K5–K12, J17 |
 | 15 | **95% "nearly used" flag returned with the approval** (v1.1, G-4) | `decidePayment` | The approving treasurer: warning line on that approval's toast | H5, H6, H19, H22–H24, H27 |
-| 16 | **Staff-readable banner flag** (Sol Arch to name it) (v1.1, G-4) | `decidePayment` sets it; the developer script clears it with a new range | Every treasurer: banner above the Approvals list. Homeowners, admin, board: deliberately never | H20, H21, H25, J18 |
+| 16 | **`staffStatus/receiptSeries {nearlyUsed, exhausted, updatedAt}`** (v1.1, G-4; named by Sol Arch in the v1.1 review, not yet in SA-001) | `decidePayment`, in the counter's transaction and only when a value changes; the developer range script resets it. Functions only | Every treasurer: banner above the Approvals list (`exhausted` also lets the banner say numbers have run out, NG-5). Homeowners, admin, board, guard: deliberately never (read refused) | H20, H21, H24, H25, H34, J18 |
 | 17 | Run-out refusal | `decidePayment` | Treasurer: "Receipt numbers have run out. Ask the developer to add the next registered range."; payment stays pending | H3, H26, H28 |
 
 No read-back cell is empty. v1's row 12 (writer missing, G-1) is now row 14 with its writer.
@@ -117,7 +119,7 @@ Treasurer's payment detail: the same states with the number (D9); a void receipt
 | Current member, linked on or before `submittedAt` | Served (A1, F14) | Void file only, refused while preparing or failed (D11, D13) |
 | Current member who submitted it, `linkedAt` after `submittedAt` (re-linked) | Served (G9, G16) | As above |
 | Current member linked after `submittedAt`, not the submitter | Refused (G3, G6, G8) | Refused |
-| Removed person, including the submitter | Refused (G9, G11, G13); a copied link dies within 15 minutes (E11) | Refused |
+| Removed person, including the submitter | Refused (G9, G11, G13); a copied link dies within 15 minutes (E1, second run) | Refused |
 | Member of another household; signed in with no household; signed out | Refused (F1–F3, F9, F10) | Refused |
 | Admin, board, guard | Refused (F6–F8) | Refused |
 | Treasurer (role still valid now) | Served (F4) | Either file by `variant` (D15) |
@@ -135,7 +137,9 @@ Rule under test: sent **once** per eligible member, when `issued.pdf` **first** 
 | `failed` → `ready` (sweep) | One per eligible member, once (K7) |
 | `ready` again (retried trigger, replayed event, sweep racing the trigger) | None extra (K8) |
 | Void: `voidPdfStatus` `preparing` → `ready` / `failed` | None (K12) |
-| `issued.pdf` becomes `ready` after a void was committed | **NG-1** (D17) |
+| `issued.pdf` becomes `ready` after a void was committed | None: no homeowner may download the issued file after a void (D17; NG-1 withdrawn after review) |
+| (v1.1) Crash after the upload, before `ready`; retry or sweep finishes it | One per eligible member, once; file not rewritten (C14) |
+| (v1.1) Impossible: issued `ready` → `preparing` or `failed` | Never happens; the sweep skips a `ready` issued file and never re-renders it (C4, D4, D6) |
 | Member removed, or linked after submission, at the time the file becomes ready | None for that member (K9, K10) |
 
 ---
@@ -161,8 +165,8 @@ Every Gherkin scenario in REQ-013 r7 maps to at least one case. **(v1.1)** rows 
 | Download a receipt | A1–A8 |
 | The lot is sold while the payment is pending | C6 |
 | (v1.1) The treasurer sees the name the receipt will carry (decision 8 (a)) | C9, C10, C11, C12 |
-| Centavos are written out | B2 |
-| (v1.1) Amount in words (G-3), 6 rows | B19 (end to end); rules B6, B14–B18 |
+| Centavos are written out | B2 (rule), B19 (printed) |
+| (v1.1) Amount in words (G-3), 6 rows | ₱1.00, ₱1.25, ₱0.50 → B6; ₱99.00, ₱1,021.00 → B16; ₱100,000.00 → B4; printed on a receipt: B19 (one end-to-end check of the words line) |
 | (v1.1) Members are told when the receipt file is ready (G-1) | K1, K9, J17 |
 | (v1.1) No "ready" notice while the file has failed (G-1) | K6, K7 |
 | One payment covers several months, oldest first | B8 |
@@ -175,7 +179,7 @@ Every Gherkin scenario in REQ-013 r7 maps to at least one case. **(v1.1)** rows 
 | No receipt for a payment that isn't approved | D7, D8 |
 | Another household's receipt | F1, F2, F3 |
 | A new owner after a sale (decision 5), (v1.1) "Made before you joined", no receipt number | G1, G2, G3, G10 |
-| (v1.1) A person removed from the lot loses its receipts, including ones they submitted (G-8) | G11, G13, E11 |
+| (v1.1) A person removed from the lot loses its receipts, including ones they submitted (G-8) | G11, G13, E1 (second run) |
 | The sale rule uses when the payment was submitted | G4 |
 | Receipt numbers run out in a registered range | H3 |
 | The treasurer is warned before the range runs out | H5 |
@@ -207,6 +211,7 @@ What else could break, and why:
 - **Settings (REQ-007 / TC-07).** New switch and title validation; the treasurer-only financial settings boundary (admin office edits non-financial settings only).
 - **Void (REQ-014 / TC-14)** reuses the trigger, the sweep job, `receiptPdfStatus` and `getReceiptUrl`; TC-14's E-block covers the stamp. Run the overlapping cases once (Sibling test documents).
 - **Anything that orders receipts** must sort by number once numbers pass `width` (H31): any staff list or export in the build that shows receipts.
+- **(v1.1) Plain functions (owner standard 2026-11-30; Sol Arch).** The 95% check (in whole numbers, 20 × (next − rangeStart) ≥ 19 × (rangeEnd − rangeStart + 1)), zero-padding to a minimum width, the run-out check and number-order sorting should live in a plain module with no database, DOM or clock read: Sol Arch proposes `shared/domain/receiptSeries.js` with `takeNumber`, `formatOrNo` and `compareOrNo`, plus `money.toWords`; dates come from an injectable clock. Cases B1–B10, B12, B14–B18, H5, H6, H13, H22–H24 (and H31 for `compareOrNo`) are marked **unit-layer candidates** for QE; B19 is deliberately the one end-to-end print check, and B11, B13 cross screens or data. QA sets no layer. A floating-point `0.95 ×` check was checked for a range size where it misjudges the exact boundary: none exists (0.95 is stored a hair low, but the error is smaller than half a unit in the last place, so 0.95 × N rounds back to the exact 19N/20 when that is whole), so no boundary case is added and the whole-number rule is simply stated.
 
 **Existing specs and screens QE should re-run:** `tests/specs/ui/smoke.spec.js` (SMK-owner-* for Dues & Payments, SMK-admin-* for Settings and Approvals), `navigation.spec.js` NAV-07 / NAV-08 (375 px, DEF-001); TC-09, TC-10, TC-11, TC-12, TC-14, TC-15 once their specs exist; TC-04 K-block and L5.
 
@@ -216,11 +221,12 @@ What else could break, and why:
 
 | Pattern | Applies? | Cases |
 |---|---|---|
-| Copy promises what the code doesn't do | Yes: "Receipt PDF" must yield the file; "Preparing receipt…" must become ready without reload; "issued electronically after the treasurer matched…"; **(v1.1)** "Receipt … is ready to download" only when it is; the void row never says "issued, but the file isn't ready"; the 95% banner after run-out (NG-5) | A8, D2, D3, D14, K5, K6, H24 |
+| Copy promises what the code doesn't do | Yes: "Receipt PDF" must yield the file; "Preparing receipt…" must become ready without reload; "issued electronically after the treasurer matched…"; **(v1.1)** "Receipt … is ready to download" only when it is; the void row never says "issued, but the file isn't ready"; the 95% banner after run-out (NG-5) | A8, D2, D3, D13, K5, K6, H24 |
 | A value written for one role, never shown back | Yes: title, switch, TIN, address, received-from (now also on the review), `receiptPdfStatus`, "Receipt ready", the banner flag | Register; A3, A15–A21, C9, D2, K1, H20 |
 | Status-gated rule checked for one transition only | Yes: button by status × file status × sale rule × void; access by caller state; notification by file transition | Status enumerations 1–3; D1–D18, G-block, K5–K12 |
 | Same concept, different word on another screen | Yes: "official receipt", "receipt OR-nnnnn", never "e-receipt"; "Made before you joined" everywhere; review name vs printed name | J10, G10, C12 |
-| Dates computed in UTC where the user means local | Yes: date issued, date of payment, balance-line "as of", link date vs submission | A2, A9, G5 |
+| Dates computed in UTC where the user means local | Yes: date issued, date of payment, balance-line "as of" just after Manila midnight (16:30 UTC the day before), link date vs submission | **A22**, A2, A9, G4–G6 |
+| (v1.1) Tests that read the real date or run in one time zone only (owner standard 2026-11-30) | Yes: every date-dependent case runs on the injected clock, in Asia/Manila and UTC; signed-URL expiry is the stated real-time exception | A1, A2, A9, A22, G4–G6, D6 (two zones); E1, E2 (real time) |
 | A derived figure doesn't refresh after a related write | Yes: button state after the file (or void file) is ready; the banner after a new range; balance-line snapshot | D2, D12, H21, A9 |
 | Zero and "not set" look the same | Yes: TIN unset; switch unset vs `false`; `rangeEnd` unset; "Fully paid" vs credit; **₱0.50 "Zero Pesos"** | A10, A11, A15, A20, H7, B6, B15 |
 | A write silently refused by security rules | Yes: client reads and writes of `receipts`, Storage, `counters/or`, `receivedFromName`, the switch, the title | E7, E8, F11, F12, H9, H18, H32, C13 |
@@ -228,7 +234,7 @@ What else could break, and why:
 | Stale reference | Yes: receipt voided while preparing; person removed with the button open; late render after settings change; sale while pending | D17, G13, C5, C10 |
 | Backdrop click loses work or leaves stale state | No modal holds input here (Settings is a page form; the reject dialog is TC-12's) | n/a |
 | A modal appearing mid-flow blocks the next action | Yes: the important-announcement pop-up (REQ-017) on opening Dues & Payments | J14 |
-| Assumed SDK/network behaviour baked into a case | Yes: signed URL expiry and non-revocability, signBlob, PDF viewers, `pdf-lib` tagging | E1, E11, J5 (assumptions marked) |
+| Assumed SDK/network behaviour baked into a case | Yes: signed URL expiry and non-revocability, signBlob, PDF viewers, `pdf-lib` tagging | E1, J5 (assumptions marked) |
 | Data leaking across households or roles | Yes, the core privacy risk: previous owner's name after a sale; removed person; notification recipients; banner to non-treasurers | F-block, G-block, K9–K11, H25 |
 
 ### Scenario list by mandatory type
@@ -245,17 +251,17 @@ What else could break, and why:
 #### TC-13-A1: Pressing "Receipt PDF" on an approved payment opens a file named after the receipt number
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner (U-CARLO, HH-A). **Tags:** Provisional — SA-001 follow-up
-- **Setup:** U-CARLO submitted ₱1,800.00 on Manila today − 1; S-TREAS approved it today; `receiptPdfStatus` is `ready`.
+- **Setup:** Injected clock: U-CARLO submitted ₱1,800.00 at 2026-11-27 09:00 Asia/Manila; S-TREAS approved it at 2026-11-28 10:00 Asia/Manila; `receiptPdfStatus` is `ready`. (v1.1: fixed clock replaces "Manila today", review fix 2)
 - **Action:** U-CARLO opens Dues & Payments and presses "Receipt PDF" on that payment.
 - **Expected:** A PDF opens or downloads; its file name is `{receipt number}.pdf` (for example `OR-00093.pdf`), the same number shown on the row.
 - **Don't assert:** the exact number (it depends on the counter); whether the browser opens or downloads.
 
 #### TC-13-A2: The receipt shows the title, number, date of payment and date issued
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** —
-- **Setup:** As A1; date paid typed as Manila today − 1; approved Manila today; title setting "Official Receipt".
-- **Action:** Read the PDF text.
-- **Expected:** "Official Receipt", "{title} No. OR-nnnnn", "Date of payment" = the date paid typed, "Date issued" = the Manila approval date, both in "Nov 27, 2026" format.
+**Role:** Homeowner (U-CARLO). **Tags:** Two time zones (Asia/Manila, UTC) · (v1.1: review fix 2)
+- **Setup:** As A1 (injected clock); date paid typed "Nov 27, 2026"; approved 2026-11-28 10:00 Asia/Manila; title setting "Official Receipt".
+- **Action:** Read the PDF text; repeat with the runner in UTC.
+- **Expected:** "Official Receipt", "{title} No. OR-nnnnn", "Date of payment Nov 27, 2026", "Date issued Nov 28, 2026", identical in both runs.
 - **Don't assert:** layout positions.
 
 #### TC-13-A3: "Received from" is the owner on file at submission, with the lot, not the submitter
@@ -302,9 +308,9 @@ What else could break, and why:
 
 #### TC-13-A9: The balance line shows the amount still due as of the date issued
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-ROBERTO, HH-C). **Tags:** —
-- **Setup:** HH-C owes October and November (₱3,600.00); ₱1,800.00 approved.
-- **Expected:** "Account balance after this payment, as of {date issued}: ₱1,800.00 due".
+**Role:** Homeowner (U-ROBERTO, HH-C). **Tags:** Two time zones (Asia/Manila, UTC) · (v1.1: review fix 2)
+- **Setup:** HH-C owes October and November (₱3,600.00); ₱1,800.00 approved at 2026-11-28 10:00 Asia/Manila (injected clock).
+- **Expected:** "Account balance after this payment, as of Nov 28, 2026: ₱1,800.00 due", identical with the runner in Asia/Manila and in UTC.
 - **Don't assert:** that this equals today's balance (it is a snapshot).
 
 #### TC-13-A10: The balance line reads "Fully paid" when the payment clears the account
@@ -396,69 +402,78 @@ What else could break, and why:
 - **Expected:** R3 has no line; R2, downloaded again, still has it.
 - **Don't assert:** —
 
+#### TC-13-A22: An approval just after midnight Manila time is dated with the Manila date, not the UTC date
+**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer (S-TREAS) approves; homeowner (U-ROBERTO, HH-C) reads. **Tags:** Two time zones (Asia/Manila, UTC) · (v1.1: review fix 3)
+- **Setup:** Injected clock. HH-C owes October and November 2026 (₱3,600.00); U-ROBERTO submitted ₱1,800.00 at 2026-11-28 20:00 Asia/Manila. S-TREAS approves at **2026-11-29 00:30 Asia/Manila**, which is **2026-11-28 16:30 UTC** (Manila is UTC+8, no daylight saving).
+- **Action:** Read the PDF; repeat the whole case with the runner in UTC.
+- **Expected:** "Date issued Nov 29, 2026" and "Account balance after this payment, as of Nov 29, 2026: ₱1,800.00 due", in both runs; "Nov 28, 2026" appears only if it is the typed date paid.
+- **Don't assert:** the time of day (not printed).
+
 ## B. Amount in words and allocation
+
+*(v1.1, review should-fix) B1–B7 and B14–B18 test the `money.toWords` rule on its own, and B8–B10, B12 the oldest-first allocation (`shared/domain/ledger.js`): all are **unit-layer candidates** for QE (plain functions, no DOM, database or clock). B11 (three screens) and B13 (data check over the run) are not. B19 is the only end-to-end print check of the words line, so it is deliberately not a unit candidate.*
 
 #### TC-13-B1: Whole pesos are written "… Pesos Only"
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none (amount-to-words rule). **Tags:** —
-- **Expected:** ₱1,800.00 → "One Thousand Eight Hundred Pesos Only"; ₱2,000.00 → "Two Thousand Pesos Only"; ₱1,000,00… not applicable (cap ₱100,000.00).
+**Role:** none (amount-to-words rule). **Tags:** Unit-layer candidate · (v1.1: review fix 4, garbled example replaced)
+- **Expected:** ₱1,800.00 → "One Thousand Eight Hundred Pesos Only"; ₱2,000.00 → "Two Thousand Pesos Only"; ₱1,000.00 → "One Thousand Pesos Only". ₱1,000,000.00 can't occur: REQ-010 decision 5 caps one payment at ₱100,000.00, refused at submission ("That's more than ₱100,000.00. …", TC-10).
 - **Don't assert:** —
 
 #### TC-13-B2: Centavos are written as "and nn/100"
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer approves; homeowner reads. **Tags:** —
-- **Setup:** HH-B pays ₱1,850.50; approved.
-- **Expected:** "One Thousand Eight Hundred Fifty Pesos and 50/100 Only".
+**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** none (amount-to-words rule). **Tags:** Unit-layer candidate · (v1.1: now the rule only; the printed copy is B19, review should-fix "each scenario once")
+- **Expected:** ₱1,850.50 → "One Thousand Eight Hundred Fifty Pesos and 50/100 Only".
 - **Don't assert:** —
 
 #### TC-13-B3: Single-digit centavos keep two digits
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none. **Tags:** —
+**Role:** none. **Tags:** Unit-layer candidate
 - **Expected:** ₱1,001.05 → "One Thousand One Pesos and 05/100 Only"; ₱1,800.10 → "… and 10/100 Only".
 - **Don't assert:** —
 
 #### TC-13-B4: The largest accepted payment, ₱100,000.00, is written correctly
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none. **Tags:** —
+**Role:** none. **Tags:** Unit-layer candidate
 - **Expected:** "One Hundred Thousand Pesos Only"; ₱99,999.99 → "Ninety-Nine Thousand Nine Hundred Ninety-Nine Pesos and 99/100 Only" (hyphenated, r6 G-3).
 - **Don't assert:** — **(v1.1: gap tag G-3 removed)**
 
 #### TC-13-B5: Teens, tens and hundreds are written without gaps or doubled words
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none. **Tags:** —
-- **Expected:** ₱11,111.11, ₱10,010.00, ₱19,000.00, ₱100.00 each read correctly; no "Zero" inside a number, no double spaces.
+**Role:** none. **Tags:** Unit-layer candidate
+- **Expected:** ₱100.00 → "One Hundred Pesos Only"; ₱10,010.00 → "Ten Thousand Ten Pesos Only"; ₱19,000.00 → "Nineteen Thousand Pesos Only"; ₱11,111.11 → "Eleven Thousand One Hundred Eleven Pesos and 11/100 Only"; no "Zero" inside a number, no double spaces. (v1.1: expected strings added, review fix 4)
 - **Don't assert:** —
 
 #### TC-13-B6: One peso is singular, and an amount under one peso starts "Zero Pesos"
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none (amount-to-words rule). **Tags:** (v1.1: r6, G-3)
+**Role:** none (amount-to-words rule). **Tags:** Unit-layer candidate · (v1.1: r6, G-3)
 - **Expected:** ₱1.00 → "One Peso Only"; ₱1.25 → "One Peso and 25/100 Only"; ₱0.50 → "Zero Pesos and 50/100 Only". REQ-010 accepts any amount above ₱0 (minimum ₱0.01), so these can occur.
 - **Don't assert:** —
 
 #### TC-13-B7: The amount in words never disagrees with the figure
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** none. **Tags:** —
+**Role:** none. **Tags:** Unit-layer candidate
 - **Setup:** A table of at least 50 amounts from ₱0.01 to ₱100,000.00 including every boundary above.
 - **Expected:** Converting the words back gives the same centavos for every row.
 - **Don't assert:** —
 
 #### TC-13-B8: A payment covering several months lists each month, oldest first
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer approves; homeowner (U-ROBERTO) reads. **Tags:** —
+**Role:** Treasurer approves; homeowner (U-ROBERTO) reads. **Tags:** Unit-layer candidate (allocation, `ledger.js`)
 - **Setup:** HH-C owes October and November 2026 at ₱1,800.00 each; pays ₱3,600.00.
 - **Expected:** "Association dues · October 2026 ₱1,800.00" then "Association dues · November 2026 ₱1,800.00"; Total ₱3,600.00.
 - **Don't assert:** —
 
 #### TC-13-B9: A partial payment is applied to the oldest bill only
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer; homeowner. **Tags:** —
+**Role:** Treasurer; homeowner. **Tags:** Unit-layer candidate (allocation, `ledger.js`)
 - **Setup:** HH-C owes October and November; pays ₱1,000.00.
 - **Expected:** One line "Association dues · October 2026 ₱1,000.00"; no November line; balance line "₱2,600.00 due".
 - **Don't assert:** —
 
 #### TC-13-B10: An overpayment adds an "Advance payment (credit)" line
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer; homeowner (U-JUAN). **Tags:** —
+**Role:** Treasurer; homeowner (U-JUAN). **Tags:** Unit-layer candidate (allocation, `ledger.js`)
 - **Setup:** HH-B owes ₱1,800.00; pays ₱2,000.00.
 - **Expected:** "Association dues · {period} ₱1,800.00" and "Advance payment (credit) ₱200.00"; Total ₱2,000.00.
 - **Don't assert:** —
@@ -473,7 +488,7 @@ What else could break, and why:
 
 #### TC-13-B12: A payment made entirely in advance, with nothing owed, is all credit
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer; homeowner (U-MARIA, HH-M, fully paid). **Tags:** —
+**Role:** Treasurer; homeowner (U-MARIA, HH-M, fully paid). **Tags:** Unit-layer candidate (allocation, `ledger.js`)
 - **Setup:** HH-M owes nothing; pays ₱1,800.00.
 - **Expected:** One line "Advance payment (credit) ₱1,800.00"; no "Association dues" line; balance line "₱1,800.00 credit".
 - **Don't assert:** —
@@ -486,41 +501,41 @@ What else could break, and why:
 
 #### TC-13-B14: "Peso" is singular only when the whole-peso part is exactly one
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none (amount-to-words rule). **Tags:** (v1.1: r6, G-3)
+**Role:** none (amount-to-words rule). **Tags:** Unit-layer candidate · (v1.1: r6, G-3)
 - **Expected:** ₱1.01 → "One Peso and 01/100 Only"; ₱2.00 → "Two Pesos Only"; ₱101.00 → "One Hundred One Pesos Only"; ₱1,001.00 → "One Thousand One Pesos Only"; ₱21.00 → "Twenty-One Pesos Only" (all plural: the whole part is not exactly one).
 - **Don't assert:** —
 
 #### TC-13-B15: The smallest and largest amounts under one peso
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none. **Tags:** (v1.1: r6, G-3)
+**Role:** none. **Tags:** Unit-layer candidate · (v1.1: r6, G-3)
 - **Expected:** ₱0.01 → "Zero Pesos and 01/100 Only"; ₱0.99 → "Zero Pesos and 99/100 Only". Never "Pesos and …" with no leading number, never "Zero Peso".
 - **Don't assert:** —
 
 #### TC-13-B16: Compounds from 21 to 99 are hyphenated; round tens and teens are not
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none. **Tags:** (v1.1: r6, G-3)
+**Role:** none. **Tags:** Unit-layer candidate · (v1.1: r6, G-3)
 - **Expected:** ₱21.00 "Twenty-One", ₱99.00 "Ninety-Nine Pesos Only", ₱1,021.00 "One Thousand Twenty-One Pesos Only", ₱45,067.00 "Forty-Five Thousand Sixty-Seven Pesos Only"; ₱20.00 "Twenty", ₱90.00 "Ninety", ₱19.00 "Nineteen", ₱11.00 "Eleven" with no hyphen.
 - **Don't assert:** —
 
 #### TC-13-B17: "and" appears only before the centavos, never between hundreds and tens
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none. **Tags:** (v1.1: r6, G-3)
+**Role:** none. **Tags:** Unit-layer candidate · (v1.1: r6, G-3)
 - **Expected:** ₱150.00 → "One Hundred Fifty Pesos Only" (not "One Hundred and Fifty"); ₱1,150.50 → "One Thousand One Hundred Fifty Pesos and 50/100 Only" (exactly one "and"); ₱100,000.00 contains no "and".
 - **Don't assert:** —
 
 #### TC-13-B18: Every word is in title case, including both halves of a compound
 **Priority** P3 · **Type** UI/UX (consistency) · **Layer** TBD — QE · **Writes** No
-**Role:** none. **Tags:** (v1.1: r6, G-3)
+**Role:** none. **Tags:** Unit-layer candidate · (v1.1: r6, G-3)
 - **Expected:** "Twenty-One", "Ninety-Nine" (not "Twenty-one"); "Pesos", "Peso", "Only", "Zero" capitalised; "and" lower case.
 - **Don't assert:** —
 
-#### TC-13-B19: Each row of the amount-in-words outline prints on an approved receipt
-**Priority** P1 · **Type** Happy path (acceptance) · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner submits; treasurer (S-TREAS) approves; homeowner reads the PDF. **Tags:** (v1.1: r6, G-3)
-- **Setup:** Six fixture payments (spread across HH-A, HH-B, HH-C so no lot has two pending at once if that matters to the build): ₱1.00, ₱1.25, ₱0.50, ₱99.00, ₱1,021.00, ₱100,000.00.
-- **Action:** Approve each; read each PDF's "The sum of …" line.
-- **Expected:** "One Peso Only", "One Peso and 25/100 Only", "Zero Pesos and 50/100 Only", "Ninety-Nine Pesos Only", "One Thousand Twenty-One Pesos Only", "One Hundred Thousand Pesos Only", each with the matching "₱" figure.
-- **Don't assert:** line wrapping of the long rows.
+#### TC-13-B19: An approved receipt prints the amount in words from the rule, next to the matching figure
+**Priority** P1 · **Type** Happy path (acceptance, end to end) · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-JUAN, HH-B) submits; treasurer (S-TREAS) approves; homeowner reads the PDF. **Tags:** (v1.1: r6, G-3; narrowed after review: the one print check of the words line)
+- **Setup:** U-JUAN pays ₱1,850.50; approved.
+- **Action:** Read the PDF's "Amount received" and "The sum of …" lines.
+- **Expected:** "Amount received ₱1,850.50" and "The sum of One Thousand Eight Hundred Fifty Pesos and 50/100 Only", the words exactly as the rule cases give them (no truncation, no font substitution, hyphens and "/" intact).
+- **Don't assert:** line wrapping. The Scenario Outline's six rows are proven by the rule cases, not re-printed here: ₱1.00, ₱1.25, ₱0.50 → B6; ₱99.00, ₱1,021.00 → B16; ₱100,000.00 → B4.
 
 #### TC-13-B20: A payment that falls on an opening balance prints a line for it
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
@@ -549,9 +564,9 @@ What else could break, and why:
 #### TC-13-C3: A re-render of the same receipt produces the same file
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** none (trigger). **Tags:** Provisional — SA-001 follow-up · Staging note: force a retry
-- **Setup:** Force the trigger to run twice for one receipt (a retried event), on a copy of the receipt in the emulator.
-- **Expected:** Both renders give byte-identical output; `pdfStatus` ends `ready` once.
-- **Don't assert:** retry timing.
+- **Setup:** R1 `ready`, `issued.pdf` stored. Render R1 again from its snapshot to a scratch location (not the receipt's path), and separately run the trigger a second time for R1 (a retried event).
+- **Expected:** A fresh render from the snapshot hashes the same as the stored file; the second trigger run leaves the Storage generation of `issued.pdf` unchanged (it is never rewritten, C4); `pdfStatus` stays `ready`.
+- **Don't assert:** retry timing. (v1.1: expected rewritten so it no longer implies a second write, review fix 6)
 
 #### TC-13-C4: The issued file is never overwritten
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
@@ -565,8 +580,8 @@ What else could break, and why:
 **Priority** P1 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
 **Role:** Treasurer (S-TREAS, display name "ZZ Liza Santos"). **Tags:** Provisional — SA-001 follow-up (sweep job) · Staging note: force render failure · (v1.1: r6, G-5)
 - **Setup:** HOA name setting "ZZ Villa Verde HOA", payee "ZZ Villa Verde HOA · GCash", title "Official Receipt", "not a BIR" switch off, TIN and address unset. Approve R1 while rendering is forced to fail.
-- **Action:** Change the HOA name to "ZZ Renamed HOA", the payee to "ZZ Renamed HOA · Bank", S-TREAS's display name to "ZZ Liza S. Cruz", the title to "Acknowledgement Receipt", turn the switch on and set a TIN; then remove the forced failure and run the sweep job.
-- **Expected:** R1 shows "ZZ Villa Verde HOA" (note and footer), "Paid to ZZ Villa Verde HOA · GCash", "Approved by ZZ Liza Santos, Treasurer", "Official Receipt", no "not a BIR" line and no TIN line.
+- **Action:** Change the HOA name to "ZZ Renamed HOA", the payee to "ZZ Renamed HOA · Bank", S-TREAS's display name to "ZZ Liza S. Cruz", the title to "Acknowledgement Receipt", turn the switch on and set a TIN; S-ADMIN renames the lot's owner on file; approve a second payment for the same lot (R2); then remove the forced failure and run the sweep job.
+- **Expected:** R1 shows "ZZ Villa Verde HOA" (note and footer), "Paid to ZZ Villa Verde HOA · GCash", "Approved by ZZ Liza Santos, Treasurer", "Official Receipt", no "not a BIR" line and no TIN line; R1's "Received from" and its balance line are those at R1's approval, unchanged by the rename and by R2. (v1.1: second payment and rename added, review should-fix)
 - **Don't assert:** how long the sweep takes.
 
 #### TC-13-C6: A sale while the payment is pending doesn't change "Received from"
@@ -630,6 +645,22 @@ What else could break, and why:
 - **Expected:** No edit control; the write is refused and the stored name is unchanged.
 - **Don't assert:** error code.
 
+#### TC-13-C14: A crash after uploading the file but before marking it ready is finished without rewriting the file, and "Receipt ready" goes out once
+**Priority** P1 · **Type** Data integrity (recovery) · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (trigger, sweep job); homeowners U-CARLO and U-ANA read. **Tags:** Provisional — SA-001 follow-up (upload-then-`ready` order, `ifGenerationMatch: 0`, sweep) · Staging note: inject a crash between the upload and the status write · (v1.1: review fix 8)
+- **Setup:** Approve one HH-A payment; the trigger uploads `issued.pdf` (note its generation and hash) and is then killed before setting `pdfPath` / `pdfStatus: ready`; `pdfStatus` is still `preparing`.
+- **Action:** Let the trigger's retry run; if it doesn't, advance the injected sweep clock past 15 minutes and run the sweep job.
+- **Expected:** `pdfStatus` and `receiptPdfStatus` become `ready`; `issued.pdf` keeps the same generation and hash (the existing file is accepted, not overwritten); exactly one `rcpt_{orNo}_{uid}` notification per eligible member.
+- **Don't assert:** whether the retry or the sweep finished it.
+
+#### TC-13-C15: The receipt's snapshot doesn't change after a void or any sweep run
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (data check); S-TREAS voids. **Tags:** Provisional — SA-001 follow-up (snapshot fields) · Staging note: admin SDK read of `receipts` · (v1.1: review should-fix)
+- **Setup:** Read R1's snapshot fields (C8's list) and hash them in a stable field order.
+- **Action:** Run the sweep job three times; void R1 (REQ-014); let the void render finish; run the sweep again.
+- **Expected:** The snapshot hash is the same after every step; only the void fields (`voided`, `voidReason`, `voidedAt`, `voidedBy`, `voidPeriod`) and the void file status fields are added.
+- **Don't assert:** the stored field names.
+
 ## D. File states (v1.1: void file states, r6 G-9)
 
 #### TC-13-D1: While the file is being made, the row shows "Approved · OR-nnnnn" and a disabled "Preparing receipt…"
@@ -672,10 +703,10 @@ What else could break, and why:
 
 #### TC-13-D6: A receipt stuck in "preparing" for over 15 minutes is picked up by the sweep job
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** none. **Tags:** Provisional — SA-001 follow-up · Staging note: seed `issuedAt`
-- **Setup:** Two receipts `preparing`, one created 14 minutes ago and one 16 minutes ago (lost trigger event simulated).
-- **Action:** Run the sweep job.
-- **Expected:** The 16-minute one is rendered and becomes `ready`; the 14-minute one is left alone.
+**Role:** none. **Tags:** Provisional — SA-001 follow-up (sweep, injectable clock) · Two time zones (Asia/Manila, UTC) · Staging note: seed timestamps · (v1.1: injected sweep clock, review fix 2)
+- **Setup:** Injected sweep clock at 2026-11-28 10:30 Asia/Manila. Issued files: two receipts `preparing` with `issuedAt` 10:16 and 10:14 (14 and 16 minutes before the sweep clock; lost trigger event simulated). Void files: two receipts issued days earlier (`issuedAt` 2026-11-20) with `voidPdfStatus` `preparing`, voided at 10:16 and 10:14: their age is timed **from the void**, not from `issuedAt` (Sol Arch).
+- **Action:** Run the sweep job; repeat the case with the runner in UTC.
+- **Expected:** Only the two 16-minute files (the issued one with `issuedAt` 10:14 and the void one voided at 10:14) are rendered and become `ready`; the 14-minute ones are left alone, the void one although its `issuedAt` is days old. Same result in both time zones.
 - **Don't assert:** —
 
 #### TC-13-D7: A pending payment has no "Receipt PDF" button
@@ -729,15 +760,12 @@ What else could break, and why:
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
 **Role:** Homeowner (U-CARLO). **Tags:** Provisional — SA-001 follow-up · Staging note: force render failure · (v1.1: r6, G-9)
 - **Setup:** The void render forced to fail past its retries; `voidPdfStatus` and `receiptPdfStatus` `failed`.
-- **Expected:** "OR-nnnnn is void, but the void copy of the receipt isn't ready yet. Try again later, or contact the admin office."; no "Receipt PDF"; a direct `getReceiptUrl` call is refused.
+- **Expected:** "OR-nnnnn is void, but the void copy of the receipt isn't ready yet. Try again later, or contact the admin office." and never the issued-file wording "… is issued, but the file isn't ready yet …" (folded in from D14); no "Receipt PDF"; a direct `getReceiptUrl` call is refused.
 - **Don't assert:** where on the row the message sits.
 
-#### TC-13-D14: The void failure message differs from the issued-file failure message
+#### ~~TC-13-D14: The void failure message differs from the issued-file failure message~~ — Retired in v1.1
 **Priority** P3 · **Type** UI/UX (copy honesty) · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** Staging note: force render failure · (v1.1: r6, G-9)
-- **Setup:** One receipt with a failed issued file (D3) and one void receipt with a failed void file (D13), on two lots.
-- **Expected:** The first reads "Your receipt … is issued, but the file isn't ready yet. …"; the second "… is void, but the void copy … isn't ready yet. …". The void row never says "issued, but the file isn't ready".
-- **Don't assert:** —
+**Retired in v1.1** (review should-fix, "each scenario once"): D3 already asserts the issued-file wording and D13 now asserts the void wording and the absence of the issued wording, so D14 tested nothing of its own.
 
 #### TC-13-D15: The treasurer sees "Receipt PDF (void copy)" and "Original as issued", each giving its own file
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
@@ -757,10 +785,10 @@ What else could break, and why:
 
 #### TC-13-D17: A void before the issued file was ever ready never exposes the unstamped file to homeowners
 **Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-CARLO); treasurer voids. **Tags:** Provisional — SA-001 follow-up · Staging note: pause render · NG-1 (notification half) · (v1.1: r6, G-9)
+**Role:** Homeowner (U-CARLO); treasurer voids. **Tags:** Provisional — SA-001 follow-up · Staging note: pause render · (v1.1: r6, G-9; NG-1 withdrawn after review, notification now asserted)
 - **Setup:** Approve; hold the issued render at `preparing`; S-TREAS voids; then let both renders finish in either order.
-- **Expected:** The homeowner row goes from "Preparing receipt…" to "Void" with "Preparing receipt…", then "Receipt PDF" giving only the stamped file; at no point does `getReceiptUrl` return `issued.pdf` to U-CARLO, and `receiptPdfStatus` never shows `ready` for the issued file once the void is committed.
-- **Don't assert:** whether a "Receipt ready" notification goes out when `issued.pdf` finishes after the void (NG-1).
+- **Expected:** The homeowner row goes from "Preparing receipt…" to "Void" with "Preparing receipt…", then "Receipt PDF" giving only the stamped file; at no point does `getReceiptUrl` return `issued.pdf` to U-CARLO, and `receiptPdfStatus` never shows `ready` for the issued file once the void is committed. **No "Receipt ready" is sent** when `issued.pdf` finishes after the void: REQ-013 sends it only "to each linked member who may download it", and after a void no homeowner may download the issued file (no `rcpt_{orNo}_*` document).
+- **Don't assert:** which render finishes first.
 
 #### TC-13-D18: A homeowner's "Made before you joined" void row shows no receipt control at all
 **Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
@@ -769,20 +797,28 @@ What else could break, and why:
 - **Expected:** "Void · Made before you joined", with no reason, no receipt number and no "Preparing receipt…" or "Receipt PDF", whatever the void file's status.
 - **Don't assert:** —
 
+#### TC-13-D19: Once the void file is ready, a homeowner asking for the issued variant never gets the unstamped file
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** Provisional — SA-001 follow-up (`getReceiptUrl` `variant`) · (v1.1: review fix 7; D11 covers only the preparing state)
+- **Setup:** A void receipt with `voidPdfStatus` `ready` (D12).
+- **Action:** Call `getReceiptUrl` for the number with `variant: 'issued'`, with `variant: 'void'` and with no variant.
+- **Expected:** Each call either returns a link to the stamped `void.pdf` or is refused; none returns a link to `issued.pdf` (check the signed URL's object path and the downloaded file's hash against the issued file's).
+- **Don't assert:** whether `variant: 'issued'` is refused or silently served the void file (REQ-013 says only that homeowners get the void version).
+
 ## E. Download link
 
 #### TC-13-E1: A copied download address stops working after 15 minutes
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** Provisional — SA-001 follow-up · Staging note: signed URLs need staging (signBlob)
-- **Setup:** Press "Receipt PDF"; copy the address the browser opened.
-- **Action:** Open the address again after 15 minutes and a few seconds.
-- **Expected:** Refused by Storage (no PDF content returned).
-- **Don't assert:** the exact error page.
+**Role:** Homeowner (U-CARLO); and U-ANA, removed by S-ADMIN right after copying. **Tags:** Provisional — SA-001 follow-up · Staging note: signed URLs need staging (signBlob) · **Real-time staging exception** (no fake clock reaches Storage's expiry check) · (v1.1: E11 folded in, review should-fix)
+- **Setup:** U-CARLO presses "Receipt PDF" and copies the address the browser opened. Second run: U-ANA does the same on a receipt she submitted, and S-ADMIN removes her from HH-A (REQ-004) right after.
+- **Action:** Open each address again after 15 minutes and a few seconds of real time.
+- **Expected:** Both refused by Storage (no PDF content returned). Removal adds no earlier cut-off and none is promised ("stops working within 15 minutes"); U-ANA's fresh press or call is refused (G11, G13).
+- **Don't assert:** the exact error page; whether U-ANA's address still works in the minutes before expiry (a signed URL can't be revoked).
 
 #### TC-13-E2: The address works within 15 minutes
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Provisional — SA-001 follow-up · Staging note
-- **Action:** Open the copied address at about 14 minutes.
+**Role:** Homeowner. **Tags:** Provisional — SA-001 follow-up · Staging note · **Real-time staging exception** (v1.1)
+- **Action:** Open the copied address at about 14 minutes of real time.
 - **Expected:** The same PDF is returned.
 - **Don't assert:** second-level precision of the expiry.
 
@@ -841,13 +877,9 @@ What else could break, and why:
 - **Expected:** No function log line contains a signed URL or its signature parameter.
 - **Don't assert:** —
 
-#### TC-13-E11: A download address copied before the person's removal stops working within 15 minutes
+#### ~~TC-13-E11: A download address copied before the person's removal stops working within 15 minutes~~ — Retired in v1.1
 **Priority** P2 · **Type** Security (stale reference) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-ANA (HH-A), then removed by S-ADMIN. **Tags:** Provisional — SA-001 follow-up · Staging note: signed URLs need staging (signBlob) · (v1.1: r6, G-8)
-- **Setup:** U-ANA presses "Receipt PDF" on an HH-A receipt she submitted and copies the address; S-ADMIN removes her from HH-A (REQ-004) right after.
-- **Action:** Open the copied address 15 minutes and a few seconds after it was issued.
-- **Expected:** Refused by Storage (no PDF content). A fresh press or call by U-ANA is refused (G11, G13).
-- **Don't assert:** whether the address still works in the minutes before expiry (a signed URL can't be revoked; REQ-013 promises "within 15 minutes" only).
+**Retired in v1.1** (review should-fix, "each scenario once"): the signed URL expires the same way whoever holds it, and removal changes nothing about the link. Folded into E1 as a second run; the removed person's fresh requests are G11 and G13.
 
 ## F. Access and roles
 
@@ -926,7 +958,7 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-F12: No client can write a receipt or the counter
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-CARLO, S-TREAS, S-ADMIN. **Tags:** —
+**Role:** U-CARLO, S-TREAS, S-ADMIN. **Tags:** Provisional — SA-001 follow-up (`receiptPdfStatus`) (v1.1)
 - **Action:** Create, update or delete a `receipts` document; update `counters/or`; set `receiptPdfStatus` on a payment.
 - **Expected:** Every write refused; documents unchanged.
 - **Don't assert:** —
@@ -970,22 +1002,22 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-G4: The rule uses submission time, not the typed date paid
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-BEN. **Tags:** Staging note: seed `submittedAt`
-- **Setup:** U-BEN linked on Dec 10; a payment submitted Dec 8 with a typed date paid of Dec 12, approved.
+**Role:** U-BEN. **Tags:** Staging note: seed `submittedAt` · Two time zones (Asia/Manila, UTC) · (v1.1: fixed instants, review fix 2)
+- **Setup:** Injected clock. U-BEN linked at 2026-12-10 09:00 Asia/Manila; a payment submitted at 2026-12-08 21:00 Asia/Manila (13:00 UTC) with a typed date paid of "Dec 12, 2026", approved. Run with the runner in Asia/Manila and in UTC.
 - **Expected:** That payment shows date, amount and status only, no "Receipt PDF"; `getReceiptUrl` refused.
 - **Don't assert:** —
 
 #### TC-13-G5: A payment submitted at exactly the link time is visible
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-BEN. **Tags:** Staging note: seed timestamps
-- **Setup:** `members.linkedAt` equals the payment's `submittedAt` to the millisecond.
+**Role:** U-BEN. **Tags:** Staging note: seed timestamps · Two time zones (Asia/Manila, UTC) · (v1.1: review fix 2)
+- **Setup:** `members.linkedAt` and the payment's `submittedAt` both seeded as 2026-12-10 00:00:00.000 Asia/Manila (2026-12-09 16:00:00.000 UTC), a Manila-midnight instant where a date-only comparison in UTC would disagree. Run with the runner in Asia/Manila and in UTC.
 - **Expected:** Receipt available ("linkedAt on or before submittedAt").
 - **Don't assert:** —
 
 #### TC-13-G6: A payment submitted one second before the link time is not
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-BEN. **Tags:** Staging note
-- **Setup:** `submittedAt` = `linkedAt` − 1 s.
+**Role:** U-BEN. **Tags:** Staging note · Two time zones (Asia/Manila, UTC) · (v1.1: review fix 2)
+- **Setup:** `linkedAt` 2026-12-10 00:00:00 Asia/Manila; `submittedAt` = `linkedAt` − 1 s (2026-12-09 23:59:59 Asia/Manila, 15:59:59 UTC). Run with the runner in Asia/Manila and in UTC.
 - **Expected:** No receipt; direct request refused.
 - **Don't assert:** —
 
@@ -1073,7 +1105,7 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** Two treasurers. **Tags:** Cross-reference TC-12 (gap-free under concurrency)
 - **Setup:** 50 approvals, some at the same moment, plus some rejections between them.
-- **Expected:** Receipt numbers form a consecutive run; rejections use none; every receipt has a file once `ready`.
+- **Expected:** Receipt numbers form a consecutive run within each registered range (the jump between ranges set by the developer script, H28, is not a gap); rejections use none; every receipt has a file once `ready`.
 - **Don't assert:** which treasurer got which number.
 
 #### TC-13-H3: Past the end of a registered range the approval is refused and the payment stays pending
@@ -1093,22 +1125,22 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-H5: The approval that reaches 95% of the range adds the warning line to its toast
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer (S-TREAS). **Tags:** Provisional — SA-001 follow-up (`rangeStart`, "nearly used" flag) · NG-4 (toast layout) · Staging note · (v1.1: r6, G-4)
-- **Setup:** `rangeStart` 1, `rangeEnd` 5000, `next` 4750. Formula `(next − rangeStart) ≥ 0.95 × (rangeEnd − rangeStart + 1)`, evaluated on `next` after this approval takes its number: (4751 − 1) = 4750 ≥ 4750.
+**Role:** Treasurer (S-TREAS). **Tags:** Provisional — SA-001 follow-up (`rangeStart`, "nearly used" flag) · Unit-layer candidate (`takeNumber`) · NG-4 (toast layout) · Staging note · (v1.1: r6, G-4)
+- **Setup:** `rangeStart` 1, `rangeEnd` 5000, `next` 4750. REQ-013's rule `(next − rangeStart) ≥ 0.95 × (rangeEnd − rangeStart + 1)`, checked in whole numbers as **20 × (next − rangeStart) ≥ 19 × (rangeEnd − rangeStart + 1)** and evaluated on `next` after this approval takes its number: 20 × 4750 = 95,000 ≥ 19 × 5000 = 95,000.
 - **Action:** Approve one payment (OR-04750).
 - **Expected:** The approval succeeds as OR-04750 and its toast carries the line "95% of receipt numbers in this range are used. Ask the developer to add the next registered range."
 - **Don't assert:** how the line is joined to REQ-012's "Approved. Receipt … issued to …" text (NG-4).
 
 #### TC-13-H6: The approval just below 95% carries no warning line
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up · Staging note · (v1.1: r6, G-4; priority P2 → P1, the pair with H5)
-- **Setup:** As H5 with `next` = 4749: (4750 − 1) = 4749 < 4750.
+**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up · Unit-layer candidate (`takeNumber`) · Staging note · (v1.1: r6, G-4; priority P2 → P1, the pair with H5)
+- **Setup:** As H5 with `next` = 4749: 20 × 4749 = 94,980 < 95,000.
 - **Expected:** OR-04749 issued; the toast has no 95% line; Approvals shows no banner.
 - **Don't assert:** —
 
 #### TC-13-H7: With no range end set there is no warning and no refusal
 **Priority** P2 · **Type** Boundary (not set) · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Staging note
+**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up (`rangeEnd`) (v1.1) · Staging note
 - **Setup:** `rangeEnd` absent; `next` = 99990.
 - **Expected:** Approvals succeed with no warning line and no Approvals banner.
 - **Don't assert:** what happens past the width (H13, H29).
@@ -1149,7 +1181,7 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-H13: After OR-99999 the next receipt is OR-100000, with nothing skipped or repeated
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Staging note: developer script · (v1.1: r6, G-11; priority P3 → P1, receipt numbering)
+**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up (`width` as a minimum) · Unit-layer candidate (`formatOrNo`) · Staging note: developer script · (v1.1: r6, G-11; priority P3 → P1, receipt numbering)
 - **Setup:** `width` 5, `next` 99999, no `rangeEnd`.
 - **Action:** Approve two payments one after the other.
 - **Expected:** OR-99999 then OR-100000 (width is a minimum: no truncation to "OR-00000", no refusal); `counters/or.next` ends at 100001.
@@ -1200,7 +1232,7 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-H20: Once 95% is reached, Approvals shows the warning banner above the list for every treasurer
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer S-TREAS-2 (did not make the approval). **Tags:** Provisional — SA-001 follow-up (staff-readable flag, "Sol Arch to name the field") · NG-4 · Staging note · (v1.1: r6, G-4)
+**Role:** Treasurer S-TREAS-2 (did not make the approval). **Tags:** Provisional — SA-001 follow-up (`staffStatus/receiptSeries.nearlyUsed`) · NG-4 · Staging note · (v1.1: r6, G-4)
 - **Setup:** S-TREAS approved OR-04750 (H5).
 - **Action:** S-TREAS-2 signs in afterwards and opens Approvals; reload the page.
 - **Expected:** A banner above the list reads "95% of receipt numbers in this range are used. Ask the developer to add the next registered range.", before and after the reload, with the list still usable below it.
@@ -1216,33 +1248,48 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-H22: A range that continues a paper booklet warns at 95% of its own size
 **Priority** P1 · **Type** Boundary (acceptance) · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up (`rangeStart`) · Staging note: developer script · (v1.1: r6, G-4)
+**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up (`rangeStart`) · Unit-layer candidate (`takeNumber`) · Staging note: developer script · (v1.1: r6, G-4)
 - **Setup:** `rangeStart` 1001, `next` 2899, `rangeEnd` 3000 (2,000 numbers; 95% = 1,900).
-- **Action:** Approve two payments.
-- **Expected:** OR-02899 has no warning line (2900 − 1001 = 1899); OR-02900 has it (2901 − 1001 = 1900).
+- **Action:** Approve three payments.
+- **Expected:** OR-02899 has no warning line (2900 − 1001 = 1899); OR-02900 has it (2901 − 1001 = 1900); OR-02901 has it too (1901, above 95% with `rangeStart` ≠ 1).
 - **Don't assert:** —
 
 #### TC-13-H23: When 95% of the range isn't a whole number, the threshold is not rounded down
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up · Staging note · (v1.1: r6, G-4)
+**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up · Unit-layer candidate (`takeNumber`) · Staging note · (v1.1: r6, G-4)
 - **Setup:** `rangeStart` 1, `next` 950, `rangeEnd` 1001 (1,001 numbers; 95% = 950.95).
 - **Action:** Approve two payments.
-- **Expected:** OR-00950 has no warning line (950 < 950.95); OR-00951 has it (951 ≥ 950.95).
+- **Expected:** OR-00950 has no warning line (950 < 950.95; in whole numbers 20 × 950 = 19,000 < 19 × 1001 = 19,019); OR-00951 has it (20 × 951 = 19,020 ≥ 19,019).
 - **Don't assert:** —
 
 #### TC-13-H24: The last number in the range carries the warning line
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up · NG-5 · Staging note · (v1.1: r6, G-4)
+**Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up (`staffStatus/receiptSeries.exhausted`) · Unit-layer candidate · NG-5 (banner copy only) · Staging note · (v1.1: r6, G-4)
 - **Setup:** As H4 (`rangeStart` 1, `rangeEnd` 5000, `next` 5000).
-- **Expected:** OR-05000 is issued with the 95% line; the banner stays after it, and after the next approval is refused (H3).
-- **Don't assert:** the banner's wording once numbers have actually run out (NG-5).
+- **Expected:** OR-05000 is issued with the 95% line; `staffStatus/receiptSeries` then reads `nearlyUsed: true`, `exhausted: true`; the banner stays after it, and after the next approval is refused (H3).
+- **Don't assert:** the banner's wording once `exhausted` is true (NG-5).
 
 #### TC-13-H25: Nobody but treasurers sees the warning, and homeowners can't read its flag
 **Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
-**Role:** S-ADMIN, S-BOARD, U-CARLO. **Tags:** Provisional — SA-001 follow-up (flag unnamed) · (v1.1: r6, G-4)
-- **Setup:** Banner condition true (H20).
-- **Expected:** No warning on any screen these roles can reach; a homeowner client read of the staff-readable flag and of `counters/or` is refused.
-- **Don't assert:** the flag's document path.
+**Role:** S-ADMIN, S-BOARD, U-CARLO, S-GUARD; S-TREAS as the allowed reader. **Tags:** Provisional — SA-001 follow-up (`staffStatus/receiptSeries`, named in Sol Arch's v1.1 review, not yet in SA-001) · (v1.1: r6, G-4)
+- **Setup:** Banner condition true (H20): `staffStatus/receiptSeries` `{nearlyUsed: true, exhausted: false, updatedAt}`.
+- **Expected:** No warning on any screen these roles can reach. Client reads of `staffStatus/receiptSeries`: S-TREAS allowed; S-ADMIN, S-BOARD, S-GUARD and U-CARLO refused. Client writes by every role, S-TREAS included, refused (functions only). A homeowner read of `counters/or` is refused.
+- **Don't assert:** —
+
+#### TC-13-H33: A one-character title saves and prints
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; homeowner reads. **Tags:** (v1.1: review fix 5, lower edge of 1–60)
+- **Action:** Save "R" and approve a payment; then save " R " and approve another.
+- **Expected:** No validation message either time; both save as "R" (the second trimmed); both receipts read "R" as the title and "R No. OR-nnnnn".
+- **Don't assert:** —
+
+#### TC-13-H34: The "nearly used" status changes only when its value changes, and the range script resets it
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (data check); treasurer approves; developer script. **Tags:** Provisional — SA-001 follow-up (`staffStatus/receiptSeries`) · Staging note: admin SDK · (v1.1: Sol Arch review)
+- **Setup:** `rangeStart` 1, `rangeEnd` 5000, `next` 4748; note `staffStatus/receiptSeries.updatedAt`.
+- **Action:** Approve OR-04748 and OR-04749 (below 95%), OR-04750 (reaches it), OR-04751; then the script sets a new range.
+- **Expected:** `updatedAt` is unchanged after OR-04748 and OR-04749; `nearlyUsed` becomes true in the same transaction as OR-04750 (never true without that receipt existing); unchanged after OR-04751; reset to `nearlyUsed: false`, `exhausted: false` by the script.
+- **Don't assert:** the `updatedAt` value.
 
 #### TC-13-H26: Two treasurers approving at once with one number left: one gets the last number, the other is refused and nothing else changes
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
@@ -1270,7 +1317,7 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-H29: Two approvals at once at OR-99999 give OR-99999 and OR-100000
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS and S-TREAS-2, two sessions. **Tags:** Staging note: two sessions at once, developer script · (v1.1: r6, G-11)
+**Role:** S-TREAS and S-TREAS-2, two sessions. **Tags:** Provisional — SA-001 follow-up (`width` as a minimum) · Staging note: two sessions at once, developer script · (v1.1: r6, G-11)
 - **Setup:** `width` 5, `next` 99999, no `rangeEnd`; two pending payments from different lots.
 - **Action:** Both approve at the same moment.
 - **Expected:** One OR-99999 and one OR-100000; no repeat, no gap; `next` ends at 100001.
@@ -1278,14 +1325,14 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-H30: OR-100000 is shown whole everywhere it appears
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner and treasurer. **Tags:** Staging note · (v1.1: r6, G-11)
+**Role:** Homeowner and treasurer. **Tags:** Provisional — SA-001 follow-up (`width` as a minimum) · Staging note · (v1.1: r6, G-11)
 - **Setup:** H13 done.
 - **Expected:** File name `OR-100000.pdf`; PDF "{title} No. OR-100000" and footer; homeowner row "Approved · OR-100000"; the approval toast; the "Receipt ready" notification; the button's accessible name "Download receipt OR-100000". The row still fits 375 px (J9).
 - **Don't assert:** —
 
 #### TC-13-H31: Anything that lists receipts in order sorts by number, not by text
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer (and any staff list or export that shows receipts in number order in this build). **Tags:** Staging note: seed receipts · (v1.1: r6, G-11)
+**Role:** Treasurer (and any staff list or export that shows receipts in number order in this build). **Tags:** Provisional — SA-001 follow-up (`width` as a minimum) · Unit-layer candidate (`compareOrNo`) · Staging note: seed receipts · (v1.1: r6, G-11)
 - **Setup:** Receipts OR-09999, OR-10001, OR-99999, OR-100000 (text order would put OR-100000 before OR-10001).
 - **Expected:** Every list ordered by receipt number shows OR-09999, OR-10001, OR-99999, OR-100000; the data check over the run (H2) treats OR-99999 → OR-100000 as consecutive.
 - **Don't assert:** which screens order by number (QE lists the ones the build has).
@@ -1430,7 +1477,7 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 #### TC-13-K2: The payment's mirrored status always matches the receipt's file status
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
 **Role:** none (data check after D-block). **Tags:** Provisional — SA-001 follow-up · Staging note: admin SDK
-- **Expected:** For every receipt, `payments/{id}.receiptPdfStatus` equals `receipts/{orNo}.pdfStatus`; `ready` only when `issued.pdf` exists.
+- **Expected:** For every receipt, `payments/{id}.receiptPdfStatus` equals `receipts/{orNo}.pdfStatus` until a void, then `voidPdfStatus`; `ready` only when that file (`issued.pdf`, or `void.pdf` after a void) exists. (v1.1: void half added, review fix 1, REQ-013 G-9)
 - **Don't assert:** —
 
 #### TC-13-K3: The statement PDF still prints "₱" after the shared PDF module lands
@@ -1466,7 +1513,7 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 **Role:** Homeowner (U-CARLO, U-ANA). **Tags:** Provisional — SA-001 follow-up (sweep job) · Staging note · (v1.1: r6, G-1)
 - **Setup:** D3 (failed), then remove the forced failure.
 - **Action:** Run the sweep job; run it again.
-- **Expected:** After the first run each eligible member has exactly one "Receipt OR-nnnnn is ready to download."; the second run adds none.
+- **Expected:** After the first run each eligible member has exactly one "Receipt OR-nnnnn is ready to download."; U-CARLO then reads his; the second run adds none and U-CARLO's stays read (not reset to unread).
 - **Don't assert:** —
 
 #### TC-13-K8: A retried trigger, a replayed event and the sweep together still make one notification per member
@@ -1474,20 +1521,20 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 **Role:** none (trigger, sweep job); homeowners read. **Tags:** Provisional — SA-001 follow-up (`rcpt_{orNo}_{uid}`) · Staging note: replay the create event, run the sweep while the trigger finishes · (v1.1: r6, G-1)
 - **Setup:** One receipt for HH-A (two eligible members).
 - **Action:** Replay the `receipts/{orNo}` create event and run the sweep job while the first render is completing.
-- **Expected:** Exactly two notification documents, `rcpt_{orNo}_{U-CARLO uid}` and `rcpt_{orNo}_{U-ANA uid}`; each bell shows one entry and the unread badge rises by one, not two.
+- **Expected:** Exactly two notification documents, `rcpt_{orNo}_{U-CARLO uid}` and `rcpt_{orNo}_{U-ANA uid}`; each bell shows one entry and the unread badge rises by one, not two. U-ANA then reads hers; a further replay and sweep run leave it read.
 - **Don't assert:** which run wrote them.
 **Lane:** exclusive — asserts each test member's unread badge count.
 
 #### TC-13-K9: A member linked after the payment was submitted gets no "Receipt ready"
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-BEN (linked to HH-A after U-CARLO submitted, before approval). **Tags:** cross-reference TC-12 (the "made before you joined" approval notice) · (v1.1: r6, G-1)
+**Role:** U-BEN (linked to HH-A after U-CARLO submitted, before approval). **Tags:** Provisional — SA-001 follow-up (`rcpt_{orNo}_{uid}`) · cross-reference TC-12 (the "made before you joined" approval notice) · (v1.1: r6, G-1)
 - **Setup:** U-CARLO submits; U-BEN is linked; S-TREAS approves; the file becomes ready.
 - **Expected:** U-CARLO gets "Receipt ready"; U-BEN gets none (no `rcpt_{orNo}_{U-BEN uid}` document), only REQ-011's "A payment of ₱1,800.00 made before you joined was approved. Your balance is updated."
 - **Don't assert:** the wording of the "made before you joined" notice (TC-12).
 
 #### TC-13-K10: A member removed before the file is ready gets no "Receipt ready"
 **Priority** P2 · **Type** Security (stale reference) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-ANA, removed by S-ADMIN. **Tags:** Staging note: pause render · (v1.1: r6, G-1, G-8)
+**Role:** U-ANA, removed by S-ADMIN. **Tags:** Provisional — SA-001 follow-up (`rcpt_{orNo}_{uid}`) · Staging note: pause render · (v1.1: r6, G-1, G-8)
 - **Setup:** Approved; render paused; S-ADMIN removes U-ANA from HH-A.
 - **Action:** Let the render finish.
 - **Expected:** U-CARLO gets "Receipt ready"; there is no `rcpt_{orNo}_{U-ANA uid}` document (she may no longer download it).
@@ -1495,7 +1542,7 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 
 #### TC-13-K11: "Receipt ready" never goes to another household or to staff without a household
 **Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-MARIA (HH-M), S-TREAS (no household), S-ADMIN, S-GUARD; S-TREAS-HO as a member of HH-T. **Tags:** (v1.1: r6, G-1)
+**Role:** U-MARIA (HH-M), S-TREAS (no household), S-ADMIN, S-GUARD; S-TREAS-HO as a member of HH-T. **Tags:** Provisional — SA-001 follow-up (`rcpt_{orNo}_{uid}`) · (v1.1: r6, G-1)
 - **Setup:** A receipt for HH-A becomes ready; separately one for HH-T.
 - **Expected:** None of U-MARIA, S-TREAS, S-ADMIN, S-GUARD gets the HH-A notification; S-TREAS-HO gets the HH-T one (as a member) and not the HH-A one. The notification text carries the receipt number only, no name, lot or amount.
 - **Don't assert:** —
@@ -1533,73 +1580,98 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 | **D5** (decision 2): may the portal issue this document, what title, BIR range | HOA board with its accountant, in writing | Go-live of every receipt case. No build-time case is blocked; A19 tests the switch, D5 decides only its production value |
 | Data Protection Officer to confirm decision 5 | HOA board | G-block runs as approved; a DPO change reopens it |
 | Series prefix, first number and any registered range from the treasurer | Treasurer, in writing | H-block uses fixtures; production values are not a test input |
-| **S3 follow-ups not yet in SA-001**, and SA-001 r3 lines that conflict with REQ-013 (§4.2 Storage path `receipts/{orNo}.pdf` "owning household, admin"; Flow 1 render path) | Sol Arch | Every case tagged Provisional — SA-001 follow-up; E7 and E8 in particular assert the opposite of SA-001 §4.2's read column |
-| NG-1 to NG-5 (below) | BA (REQ-013 owner; NG-4 with REQ-012) | D17, H18, B20, H5, H20, H24 (one named part each) |
+| **S3 follow-ups not yet in SA-001**, and SA-001 r3 lines that conflict with REQ-013 (§4.2 Storage path `receipts/{orNo}.pdf` "owning household, admin"; Flow 1 render path) | Sol Arch (list below, "SA-001 follow-ups from Sol Arch's review") | Every case tagged Provisional — SA-001 follow-up; E7 and E8 in particular assert the opposite of SA-001 §4.2's read column |
+| NG-2 to NG-5 (below; NG-1 withdrawn) | BA (REQ-013 owner; NG-4 with REQ-012) | H18, B20, H5, H20, H24 (one named part each) |
+
+### SA-001 follow-ups from Sol Arch's review (architecture changes, not plan changes)
+
+1. §4.2 Storage path and read rule for receipts: `receipts/{orNo}/issued.pdf` and `void.pdf`, written by functions only, no client read.
+2. Flow 1: `pdfStatus` and the sweep job.
+3. Missing fields: `getReceiptUrl` `variant`; `receiptPdfStatus` and `voidPdfStatus`; the try count; the snapshot fields; `rangeStart` and `rangeEnd`; `width` as a minimum; the 95% formula; `staffStatus/receiptSeries`; `printNotBirNotice`; `rcpt_{orNo}_{uid}`; `ifGenerationMatch: 0` on the upload.
+4. `shared/domain/receiptSeries` and an injectable clock.
+5. Proposed LEARNINGS L-008: a functions-only counter still needs a named, staff-readable status document when the UI shows its state.
+
+When SA-001 takes these, QA drops the matching Provisional tags.
 
 ## v1.1 change log (for QE)
 
-Source moved from REQ-013 **r5** to **r7** (r6: answers to TC-13 G-1 to G-11 and TC-14 G-6, G-7; r7: decision 8 approved as (a), review-screen scenario). v1 was approved by the owner but **not yet QE-triaged**, so every case, new or changed, carries `**Layer** TBD — QE`.
+Source moved from REQ-013 **r5** to **r7** (r6: answers to TC-13 G-1 to G-11 and TC-14 G-6, G-7; r7: decision 8 approved as (a), review-screen scenario). v1 was approved by the owner but **not yet QE-triaged**, so every case, new or changed, carries `**Layer** TBD — QE`. The draft was then revised for the two v1.1 reviews (2026-12-07, see Reviews); those revisions are folded into the lists below and marked "review".
 
-**Retired (0).** No v1 case is contradicted outright; where r6 reversed a v1 expectation (G9's "submitter keeps access"), the case is revised in place and its title changed, and the change is listed below.
+**Retired (2), ids kept, never reused.** Both were new in the v1.1 draft; no v1 case is retired.
+- **D14** "The void failure message differs from the issued-file failure message": folded into D13 (review, each scenario once).
+- **E11** "A download address copied before the person's removal stops working within 15 minutes": folded into E1 as a second run (review, each scenario once).
 
-**Changed (18): expected result now follows the answer (gap tag removed), or tag corrected:**
-- **A19** (G-2): the "not a BIR" line is switched by the `printNotBirNotice` setting; "Blocked — D5" and the gap tag dropped, the case is runnable.
-- **B4** (G-3): hyphenation confirmed; "don't assert hyphenation" removed.
-- **B6** (G-3): "One Peso Only", "One Peso and 25/100 Only", "Zero Pesos and 50/100 Only"; P3 → P2.
-- **C5** (G-5): HOA name, payee and approver name are in the snapshot; every field asserted, setup widened to the switch and TIN; P2 → P1.
-- **E7, E8, E9** (tag only): Provisional — SA-001 follow-up added, because SA-001 r3 §4.2 still has `receipts/{orNo}.pdf` read by the household and admin.
-- **G2** (G-6): the row shows "Made before you joined" and no receipt number.
-- **G7** (decision 8 (a)): the office updates the owner on file before the invite, so the receipt reads ZZ Ben Cruz.
-- **G9** (G-8): title changed; while removed the submitter is refused, after re-linking served; P2 → P1.
-- **G10** (G-6): same label confirmed; gap tag removed.
-- **G11** (G-8): every receipt refused, including her own submission.
-- **H5** (G-4): toast line on the approval that reaches 95%, with the formula worked.
-- **H6** (G-4): booklet question moved to H22; no line, no banner below 95%; P2 → P1 (the pair with H5).
-- **H7**: also no banner; cross-reference to H29.
-- **H10** (G-10): "Add a receipt title" on leaving the field; not saved.
-- **H13** (G-11): OR-99999 → OR-100000, `next` 100001; P3 → P1.
-- **K1** (G-1): sent to each member who may download, once ready; split so failure, retry, once-only and recipients are their own cases; P2 → P1.
+**Changed v1 cases (34):**
+- From r6/r7 (gap tag removed or tag corrected), 18: **A19** (G-2 switch; Blocked — D5 dropped) · **B4** (G-3 hyphenation) · **B6** (G-3; P3 → P2) · **C5** (G-5; P2 → P1; review: second payment and owner rename added) · **E7, E8, E9** (Provisional tag for the SA-001 §4.2 conflict) · **G2** (G-6) · **G7** (decision 8 (a)) · **G9** (G-8; title changed; P2 → P1) · **G10** (G-6) · **G11** (G-8) · **H5** (G-4; review: whole-number formula) · **H6** (G-4; P2 → P1) · **H7** (no banner; review: Provisional tag) · **H10** (G-10) · **H13** (G-11; P3 → P1; review: Provisional tag) · **K1** (G-1; P2 → P1).
+- From the reviews, 16: **A1, A2, A9** (injected clock; A2, A9 two time zones) · **B1** (garbled example replaced; ₱100,000.00 cap) · **B2** (now the rule only, Writes No; the printed copy is B19) · **B5** (expected strings) · **C3** (fresh render hashes the same; no rewrite, consistent with C4) · **D6** (injected sweep clock, void files timed from the void, two time zones) · **E1** (E11 folded in; real-time exception) · **E2** (real-time exception) · **F12** (Provisional tag) · **G4, G5, G6** (fixed instants at Manila midnight, two time zones) · **H2** (gap between ranges exempt) · **K2** (mirror follows `voidPdfStatus` after a void).
 
-**New (62), Layer `TBD — QE`:**
-- **A20, A21**: switch unset vs `false`; turning it off again (G-2).
-- **B14–B20**: singular/plural near one, under one peso, hyphenation, no inner "and", title case, the outline end to end (P1), opening-balance line (NG-3).
-- **C8–C13**: snapshot data check (P1); "Received from on the receipt" on the review (P1), after a sale while pending (P1), stale name caught by "Other" and resubmission, same text as the PDF, no edit control (decision 8 (b) not built).
-- **D10–D18**: void row "Preparing receipt…" (P1), refusal with no fallback (P1), void ready without reload, void failure copy (P1), distinct from issued failure, treasurer's two buttons, sweep on void files, void before first render (NG-1), pre-link void row.
-- **E11**: link copied before removal dies within 15 minutes.
-- **G13–G16**: removed person with the button open (P1); pre-link rows hide reason and reference; submitter's own pre-link payment not labelled.
-- **H14–H32**: title spaces-only, 60, 61, trimmed, server enforcement (NG-2); 95% repeats, Approvals banner for every treasurer (P1), banner cleared by a new range, booklet range (P1), fractional threshold, last number (NG-5), non-treasurers never see it; **concurrency at the last number (P1), across 95%, at OR-99999 (P1)**; new range after run-out; OR-100000 shown whole; sort by number; switch is treasurer-only (P1).
-- **J15–J19**: switch label and keyboard, title messages, "Receipt ready" opens Dues & Payments, banner at 375 px, void failure message.
-- **K5–K12**: none while preparing; none for a failed file (P1); once after a sweep retry (P1); once under retries and races (P1, Lane exclusive); none for a member linked after submission (P1); none after removal; never to other households or staff; none for the void file (P1).
+**New (68 ids, 66 live), Layer `TBD — QE`:**
+- **A20, A21**: switch unset vs `false`; turning it off again (G-2). **A22** (review, P1): approval at 00:30 Manila / 16:30 UTC the day before is dated with the Manila date.
+- **B14–B20**: singular/plural near one, under one peso, hyphenation, no inner "and", title case; **B19** (P1) the one end-to-end print check (narrowed in review); B20 opening-balance line (NG-3).
+- **C8–C13**: snapshot data check (P1); "Received from on the receipt" (P1), after a sale while pending (P1), stale name caught by "Other", same text as the PDF, no edit control. **C14** (review, P1): crash after upload, before `ready`. **C15** (review): snapshot hash unchanged after a void and sweeps.
+- **D10–D19**: void row "Preparing receipt…" (P1), refusal while preparing (P1), void ready, void failure copy (P1), ~~D14~~ (retired), treasurer's two buttons, sweep on void files, void before first render (now asserts no "Receipt ready"), pre-link void row; **D19** (review, P1): `variant: 'issued'` once the void file is ready.
+- **~~E11~~** (retired, folded into E1).
+- **G13–G16**: removed person with the button open (P1); pre-link rows hide reason and reference; submitter's own pre-link payment.
+- **H14–H34**: title spaces-only, 60, 61, trimmed, server enforcement (NG-2); 95% repeats, banner for every treasurer (P1), banner cleared by a new range, booklet range (P1; review: third approval OR-02901), fractional threshold, last number (`exhausted`), non-treasurers can't read `staffStatus/receiptSeries`; concurrency at the last number (P1), across 95%, at OR-99999 (P1); new range after run-out; OR-100000 whole; sort by number; switch treasurer-only (P1). **H33** (review): one-character title. **H34** (review): the status document changes only when its value changes, reset by the script.
+- **J15–J19**: switch label, title messages, "Receipt ready" navigation, banner at 375 px, void failure message.
+- **K5–K12**: none while preparing; none for a failed file (P1); once after a sweep retry (P1; review: read stays read); once under retries and races (P1; review: read stays read); none for a member linked after submission (P1); none after removal; never to other households or staff; none for the void file (P1).
 - **X3**: 20-minute charter on the counter's edges.
 
 **Priority changes (6):** C5, G9, H6, H13, K1 → P1; B6 P3 → P2.
 
-**Register and enumerations:** register rows 1, 2, 3, 4, 10, 13 changed; rows 6, 8, 14, 15, 16, 17 added (v1 row 12 is now row 14, with its writer). Status enumeration 1 updated (void and pre-link rows); enumerations 2 (who `getReceiptUrl` serves) and 3 (when "Receipt ready" is sent) added.
+**Register and enumerations:** register rows 1, 2, 3, 4, 10, 12, 13 changed; rows 6, 8, 14, 15, 16, 17 added (v1 row 12 is now row 14, with its writer; row 16 now names `staffStatus/receiptSeries`). Status enumeration 1 updated; enumerations 2 and 3 added; enumeration 3 (review) closes the NG-1 row and adds the crash-recovery row and the impossible transitions.
 
-**Fixtures added:** HH-O / U-OLIVIA (opening balance); settings fixtures for C5.
+**Fixtures:** HH-O / U-OLIVIA (opening balance); settings fixtures for C5; (review) the injected clock and the two runner time zones.
 
 **Smoke:** item 3 extended to the new Settings switch; no new smoke screen.
 
 **Cross-references (run once, report both):** D10/D11 ≡ TC-14-E6/E7; D15 ≡ TC-14-E3/E4; D18 ≡ TC-14-E10; C9 overlaps TC-12's review-detail case; K9's "made before you joined" notice is TC-12's to word. `COVERAGE-MAP.md` is QE's to update.
 
+## Reviews (v1.1)
+
+**Peer review: Pass with must-fix (independent QA, 2026-12-07).** **Sol Arch review: Pass with must-fix (2026-12-07)** ("approve with fixes"). Every item below is **applied** in this revision.
+
+| # | Item | From | Applied in |
+|---|---|---|---|
+| M1 | K2's mirror follows `voidPdfStatus` after a void | Both | Applied: K2 |
+| M2 | Injected clock, no real date; two runner time zones (Asia/Manila, UTC); D6 seeded against the sweep clock, void files timed from the void; signed-URL expiry as a stated real-time exception; failure-pattern row | Peer (owner standard), Sol Arch (D6) | Applied: Test fixtures "Clock", tag legend, A1, A2, A9, G4–G6, D6, E1, E2, failure-pattern table |
+| M3 | New A22: approval at 00:30 Asia/Manila (16:30 UTC the day before) | Peer | Applied: A22; UTC-date pattern row points at it |
+| M4 | B1 garbled example; B5 expected strings | Peer | Applied: B1 (cap verified in REQ-010 decision 5), B5 |
+| M5 | New H33: one-character title | Peer | Applied: H33 |
+| M6 | C3 contradicted C4 | Both | Applied: C3 |
+| M7 | Homeowner `variant: 'issued'` once the void file is ready | Both | Applied: D19 |
+| M8 | Crash after upload, before `ready` | Sol Arch | Applied: C14 |
+| S1 | Each scenario once: B19 single print check; D14, E11 folded | Peer (owner standard) | Applied: B19, B2, acceptance map; D14 and E11 retired |
+| S2 | Impossible transitions in status enumeration 3 | Peer | Applied |
+| S3 | H22 third approval (OR-02901) | Peer | Applied |
+| S4 | NG-1 answered by "who may download it" | Both | Applied: D17 asserts no notification; NG-1 withdrawn |
+| S5 | Provisional tags on K9–K11, H7, H13, H29–H31, F12 (D14 retired) | Sol Arch | Applied |
+| S6 | C5: second payment and owner rename before the sweep | Peer | Applied: C5 |
+| S7 | Snapshot hash unchanged after a void and sweeps | Sol Arch | Applied: C15 |
+| S8 | K7, K8: a read notification stays read | Peer | Applied |
+| S9 | `staffStatus/receiptSeries {nearlyUsed, exhausted, updatedAt}`: treasurer read, functions write, written only on change, reset by the script; `exhausted` vs NG-5 | Sol Arch | Applied: register row 16, H20, H24, H25, new H34; NG-5 narrowed to the banner copy |
+| S10 | Whole-number 95% check; a floating-point boundary case if one exists | Sol Arch | Applied: H5, H6, plan note. None exists (see Regression, "Plain functions"), so the rule is stated |
+| S11 | Plain functions; unit-layer candidates | Sol Arch (owner standard) | Applied: plan note; tags on B1–B10, B12, B14–B18, H5, H6, H13, H22–H24, H31. Not marked: B19 (the end-to-end print check, S1), B11 (three screens), B13 (data check over the run). Layers stay `TBD — QE` |
+| N1 | H2 exempts the gap between ranges | Peer | Applied: H2 |
+
 ## Coverage summary
 
-| Block | Scope | Cases | P1 | New in v1.1 | Changed in v1.1 | Retired | NG-tagged |
+| Block | Scope | Cases (live) | P1 | New in v1.1 (live) | Changed v1 cases | Retired | NG-tagged |
 |---|---|---|---|---|---|---|---|
-| A | Receipt content, "not a BIR" switch | 21 | 8 | 2 | 1 | 0 | 0 |
-| B | Amount in words, allocation | 20 | 6 | 7 | 2 | 0 | 1 |
-| C | The same receipt every time, received-from on the review | 13 | 7 | 6 | 1 | 0 | 0 |
-| D | File states, void file states | 18 | 8 | 9 | 0 | 0 | 1 |
-| E | Download link | 11 | 5 | 1 | 3 | 0 | 0 |
-| F | Access and roles | 14 | 12 | 0 | 0 | 0 | 0 |
-| G | Privacy after a sale, removal | 16 | 8 | 4 | 5 | 0 | 0 |
-| H | Receipt number series, 95% warning, title | 32 | 15 | 19 | 5 | 0 | 4 |
+| A | Receipt content, "not a BIR" switch, dates | 22 | 9 | 3 | 4 | 0 | 0 |
+| B | Amount in words, allocation | 20 | 6 | 7 | 5 | 0 | 1 |
+| C | The same receipt every time, received-from on the review, recovery | 15 | 8 | 8 | 2 | 0 | 0 |
+| D | File states, void file states | 18 | 9 | 9 | 1 | 1 | 0 |
+| E | Download link | 10 | 5 | 0 | 5 | 1 | 0 |
+| F | Access and roles | 14 | 12 | 0 | 1 | 0 | 0 |
+| G | Privacy after a sale, removal | 16 | 8 | 4 | 8 | 0 | 0 |
+| H | Receipt number series, 95% warning, title | 34 | 15 | 21 | 6 | 0 | 4 |
 | J | Navigation, usability | 19 | 0 | 5 | 0 | 0 | 0 |
-| K | Integration, "Receipt ready" | 12 | 6 | 8 | 1 | 0 | 0 |
+| K | Integration, "Receipt ready" | 12 | 6 | 8 | 2 | 0 | 0 |
 | X | Exploratory | 3 | 0 | 1 | 0 | 0 | 0 |
-| **Total** | | **179** | **75** | **62** | **18** | **0** | **6** |
+| **Total** | | **183** | **78** | **66** | **34** | **2** | **5** |
 
-v1 had 117 cases (52 P1). v1.1: 117 + 62 new = **179 cases**, **75 P1** (52 from v1, 5 raised to P1, 18 new). NG-tagged: B20, D17, H5, H18, H20, H24. Every Gherkin scenario in REQ-013 r7 maps to at least one case. Every mandatory type is covered (Scenario list by mandatory type).
+v1 had 117 cases (52 P1). v1.1: 117 + 66 new live cases = **183 live cases** (185 ids; D14 and E11 retired), **78 P1** (52 from v1, 5 raised to P1, 21 new). NG-tagged: B20, H5, H18, H20, H24. Every Gherkin scenario in REQ-013 r7 maps to at least one case. Every mandatory type is covered (Scenario list by mandatory type).
 
 ## Requirement gaps for the BA
 
@@ -1607,16 +1679,16 @@ v1 had 117 cases (52 P1). v1.1: 117 + 62 new = **179 cases**, **75 P1** (52 from
 
 | # | Gap (v1) | Answer (REQ-013) | Cases updated |
 |---|---|---|---|
-| G-1 | "Receipt ready" unspecified | Sent once, id `rcpt_{orNo}_{uid}`, when `issued.pdf` first becomes ready (incl. after a sweep retry), to members who may download it; never for a failed or void file (r6) | K1, new K5–K12, J17 |
+| G-1 | "Receipt ready" unspecified | Sent once, id `rcpt_{orNo}_{uid}`, when `issued.pdf` first becomes ready (incl. after a sweep retry), to members who may download it; never for a failed or void file (r6) | K1, new K5–K12, J17, D17 |
 | G-2 | Nothing switches the "not a BIR" line on | `printNotBirNotice`, default off, snapshotted, new receipts only (r6) | A19, new A20, A21, H32, J15 |
 | G-3 | Singular, under ₱1, hyphenation | "One Peso", "Zero Pesos and cc/100", hyphenated 21–99, no "and" between hundreds and tens (r6) | B4, B6, new B14–B19 |
-| G-4 | Where and how the 95% warning shows; ranges not starting at 1 | Toast line on every approval at or above 95%, Approvals banner for every treasurer until a new range; formula with `rangeStart` (r6) | H5, H6, new H19–H27 |
-| G-5 | HOA name, payee, approver not snapshotted | They are (r6) | C5, new C8 |
+| G-4 | Where and how the 95% warning shows; ranges not starting at 1 | Toast line on every approval at or above 95%, Approvals banner for every treasurer until a new range; formula with `rangeStart` (r6) | H5, H6, new H19–H27, H34 |
+| G-5 | HOA name, payee, approver not snapshotted | They are (r6) | C5, new C8, C15 |
 | G-6 | Label and receipt number on pre-link rows | "Made before you joined"; no receipt number, reason or reference (r6) | G2, G10, new G14, G15, D18 |
 | G-7 | Previous owner's name on a new owner's receipt | Decision 8, approved (a): process rule plus "Received from on the receipt" on the review (r7) | G7, new C9–C13 |
-| G-8 | Submitter exception vs TC-04-L5 | TC-04-L5 wins: current membership required even for the submitter (r6) | G9, G11, new G13, E11, K10 |
-| G-9 | Void file preparing or failed; fallback | "Void" + "Preparing receipt…"; void failure copy; refuse, never `issued.pdf` (r6) | Status enumeration 1, new D10–D17 |
-| G-10 | Title validation | "Add a receipt title" (also spaces only); max 60, "Receipt title can be up to 60 characters" (r6) | H10, new H14–H17, J16 |
+| G-8 | Submitter exception vs TC-04-L5 | TC-04-L5 wins: current membership required even for the submitter (r6) | G9, G11, new G13, E1 (second run), K10 |
+| G-9 | Void file preparing or failed; fallback | "Void" + "Preparing receipt…"; void failure copy; refuse, never `issued.pdf` (r6) | Status enumeration 1, new D10–D19 |
+| G-10 | Title validation | "Add a receipt title" (also spaces only); max 60, "Receipt title can be up to 60 characters" (r6) | H10, new H14–H17, H33, J16 |
 | G-11 | `next` outgrows `width` | `width` is a minimum: OR-100000; sort by number (r6) | H13, new H29–H31 |
 
 ### New gaps found in REQ-013 r7 (v1.1)
@@ -1625,8 +1697,8 @@ Cases citing these assert only what holds under every reading.
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-1 | **"Receipt ready" when `issued.pdf` first becomes ready after a void.** If the receipt is voided while its issued file is still preparing (or failed), the issued file can still finish later. The rule says "when the issued file first becomes ready", but homeowners can never download that file after a void ("to each member who may download it"). Is the notification suppressed? | D17; status enumeration 3 |
+| NG-1 | ~~"Receipt ready" when `issued.pdf` first becomes ready after a void~~ **Withdrawn after review (2026-12-07).** REQ-013 sends the notification only "to each linked member who may download it", and after a void no homeowner may download the issued file, so none is sent. D17 asserts that | — |
 | NG-2 | **Who enforces the title's 1–60 rule.** The Data row says "Title required, 1–60 characters, trimmed" but not whether rules (or `decidePayment`) refuse a blank or 61-character title written directly, as REQ-016 r5 does for announcement text. Without it, a blank title can be snapshotted onto an official receipt | H18 |
 | NG-3 | **Receipt line for an opening balance.** REQ-013's Lines copy has only "Association dues · {Period}" and "Advance payment (credit)". A payment applied to an opening balance (REQ-008/REQ-009 "Balance before {first period}", or an opening credit "Credit before {first period}") has no receipt wording; TC-12-C19 defers the label to TC-13 | B20; TC-12-C19 |
 | NG-4 | **REQ-012 doesn't carry the 95% toast line or the Approvals banner.** REQ-012's copy of record has the approve toast as "Approved. Receipt {OR no.} issued to {lot}." and no Approvals banner; the warning lives only in REQ-013's Series copy. How is the line joined to the toast (second line? same live region?), and where does the banner sit relative to REQ-012's empty and loading states? TC-12 asserts the toast text and could fail on the extra line | H5, H20; TC-12 toast cases |
-| NG-5 | **The banner after numbers have actually run out** still reads "95% of receipt numbers in this range are used…" although 100% are used and approvals are refused. Should it change to the run-out text once `next` passes `rangeEnd`? (copy honesty) | H24 |
+| NG-5 | **Banner copy once numbers have run out** (narrowed after review). Sol Arch's `staffStatus/receiptSeries.exhausted` gives the screen what it needs to tell "nearly used" from "run out"; the open question is only the **copy**: the banner still reads "95% of receipt numbers in this range are used…" when 100% are used and approvals are refused. Should it show the run-out text while `exhausted` is true? | H24 |
