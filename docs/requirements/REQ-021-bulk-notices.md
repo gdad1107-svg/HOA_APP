@@ -190,8 +190,95 @@ The batch function uses the same core as REQ-020's `sendNotice` so the rules can
 
 ## Sol Arch review
 
-Not yet done. Questions for Sol Arch:
+*Sol Arch, 2026-11-29. Status: **approved by the owner, 2026-11-29** ("Approve, fix 2 first"), r2 with the two fixes applied: one receivables design shared by REQ-018 and REQ-025, and REQ-025 brought in line with REQ-020's worked-out notice sequence.* Baseline: `main` at `280f017` (worktree branch `docs/sa-review-046-s4`). There is no app code yet. Read: SA-001 Final r6 Flow 4, §11.2; the approved REQ-008 review (resumable worker with a lease and heartbeat, deterministic ids); REQ-013 (PDF trigger and sweep, signed URLs); my REQ-018, REQ-019 and REQ-020 reviews (same branch), which this REQ depends on; CS-4, 5, 8; L-002, L-006, L-007. Mock-up read: `bulkNotice` (`index.html` 1392–1393), which loops `sendNotice` in the browser inside a `confirmBox` with no re-check and no record of skips; the `selAll` tick box (805) and its handler (1481); the per-row tick boxes `.selHo` (806).
 
-1. 50 notices in one callable (each with PDF and mail docs) within function time limits, or a queued background job with a progress document?
-2. "Download n letters": one ZIP, one merged PDF, or one link each?
-3. Size: S, given REQ-020's core.
+**Verdict: Supports Option A, with changes.** The batch should run as a **server-side worker that the page watches**, not as one long callable. That is what makes "close the tab and it still finishes" true. Each household still goes through REQ-020's single core, so the rules can't drift.
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: tick, then send each its next notice | Yes | Cheap (S) | **Agree**, at 1.25–2 days (see Size). The worker is the extra |
+| B: "Send all notices that are due" | Yes | Cheap to moderate | Agree with the BA's downside. Technically it is A with a server-side selection, so it could follow cheaply if wanted |
+| C: automatic Reminders | Yes | Moderate | Agree: later (SA-001 Q9). It would reuse this worker on a schedule |
+
+#### Answers to the BA's points
+
+1. **A queued background job with a progress document, not 50 sends inside one callable.**
+   - A callable could do 50 transactions in time. At roughly 0.2–0.5 s each, that is 10–25 s, well inside the limits (2nd-gen HTTP functions up to 60 minutes, event-driven up to 540 s; [Functions quotas](https://firebase.google.com/docs/functions/quotas), fetched 2026-11-29). That is an estimate, to be measured.
+   - But a callable is tied to the request. If the tab closes or the phone sleeps, "the server finishes all 40" isn't guaranteed, and the page can't show "Sending… k of n".
+   - **Design:**
+     1. `startNoticeBatch({batchId, householdIds, includePending})` checks the treasurer role and caps the batch at 50. It creates `noticeBatches/{batchId}` with one item per household (`pending`) and returns. A second call with the same `batchId` returns the existing batch (server guard). "Sending…" disables the button (client guard).
+     2. `onDocumentCreated(noticeBatches/{batchId})`, retry on, runs the items **one after another**. Each goes through REQ-020's `sendNoticeCore` with `requestId = {batchId}_{householdId}`, `allowFinalDemand: false`, the batch's `includePending`, and the step the summary showed. Because the id is deterministic, a retried worker re-runs an item and gets the existing notice back. Nothing is sent twice.
+     3. After each item, the worker writes the item's result (`sent` with the notice number, `skipped` with a reason, `failed`), the counters and a `heartbeatAt` to the batch document. The page listens to that one document. That gives "Sending… k of n", and it is the record of what was skipped.
+     4. An hourly sweep restarts any batch `running` with a heartbeat older than 10 minutes, the same lease pattern as REQ-008's billing worker.
+   - PDFs and emails follow each notice through REQ-020's trigger and REQ-019's lanes. 50 notices is about 65 emails in the `account` lane.
+2. **"Download n letters": one merged PDF, made on demand.** `getBatchPrintPdf(batchId)` (treasurer and admin office) takes the batch's `print` notices whose `pdfStatus` is `ready`. It joins them with `pdf-lib` (`copyPages`, already a dependency), each letter starting on a new page in lot order, and returns a 15-minute signed URL. The file is temporary, under `tmp/batches/{batchId}.pdf`, with a Storage lifecycle rule deleting it after 1 day. It is never a stored record: the individual notices are the record. If some letters are still being made, it reads "{k} of {p} letters are still being prepared. Try again in a minute."
+   - *Not a ZIP:* that adds a dependency (CS-7), and phones handle ZIP files badly.
+   - *Not one link each:* the office would print 20 files one by one.
+3. **Size:** 1.25–2 days (was 0.5–0.75 in REVIEW-sizing-reuse; BA S). See the end.
+
+#### Data and functions for Dev
+
+| Item | Design |
+|---|---|
+| `noticeBatches/{batchId}` | `createdBy`, `createdAt`, `includePending`, `status` (`running` / `done`), `heartbeatAt`, `items` (a map by household id: `{expectedType, result, reason, noticeId, noticeNo}`), `counts` `{sent, skipped, failed, emailQueued, print}`. 50 items fit well under 1 MiB |
+| `startNoticeBatch` | Treasurer only. At most 50 ids, no duplicates. `batchId` made by the client when the summary opens. **Refuses Final Demands and (unless `includePending`) pending-payment households itself**, recording them as `skipped` with a reason, not only hiding them in the summary |
+| Worker | One trigger with retry on, sequential, and a heartbeat. Each item is `sendNoticeCore` (REQ-020) in its own transaction. A household that paid mid-batch becomes `skipped: no longer delinquent`. A household already sent this step by another session or batch becomes `skipped: already sent` |
+| Amount changed mid-batch | REQ-020 re-previews a single send when the amount changes. In a batch the treasurer saw only one sample per type, so the core sends with the **current** amount when the step is still the expected one, and records `amountChanged: true` on the item. See change 3 for the alternative |
+| Sweep | Part of the hourly job that already sweeps notice PDFs (REQ-020) |
+| Rules | `noticeBatches`: read by the treasurer (and admin office, for print). No client writes |
+| Shared logic | "Select all ready" uses `notices.nextStep` and `aging.js` in the browser. The server re-decides every item |
+
+#### Required changes (BA to apply)
+
+1. **Data changes, Batch row:** write it as the worker design above: `startNoticeBatch` plus a trigger worker, the progress document and the sweep. Rename the function in the REQ from `sendNoticeBatch` to `startNoticeBatch`, so nobody builds a long callable.
+2. **Out of scope, last bullet:** settled as one merged PDF made on demand (answer 2). Add the "still being prepared" state and copy.
+3. **Owner decision to add: an amount that changes during a batch.** (a) Send with the current amount and flag the row "Amount changed since the summary" in the result (the letter is made from current figures, so it is correct). (b) Skip it with "Overdue amount changed. Send it on its own." **I recommend (a).** The letter states only true figures, and (b) would make a busy month's batch skip many rows for small partial payments. Add a scenario for whichever is chosen.
+4. **Add scenario "Two batches overlap":** "Given Blk 6 Lot 9 is in a batch running on the treasurer's laptop, When a second batch with Blk 6 Lot 9 is started on her phone, Then Blk 6 Lot 9 gets one notice and the second batch lists it as 'skipped: already sent'."
+5. **"Pressing Send twice sends one batch":** add "and one batch is recorded", which the `batchId` guarantees.
+6. **"Some sends fail":** say that "Try these 2 again" starts a **new** batch with just those households. Nothing was recorded for them, so this is safe.
+7. **Done message:** the print count means households that get printed letters because nobody linked has a verified email (REQ-019 change 5, REQ-020 change 2). "Download {p} letters" stays disabled until at least one letter is ready.
+8. **Decision 5 (ship after a month of single notices):** a release and feature-flag question. Ship it behind `config/features.bulkNotices` (REQ-015's features document), so it can be switched on in production without a rebuild.
+
+#### Risks not covered
+
+- **Legal (see REQ-020 Risks).** A batch makes 50 letters from one sample per type. The board-approved texts, and the deadline counting rule in particular, must be settled before batches go out. A wrong template in a batch means 50 letters to withdraw one by one. *Consider a "withdraw batch" later. It isn't needed for R2 if the single-notice month (decision 5) is kept.*
+- **Mail volume.** 50 notices is about 65 emails. On a free tier with a 100-a-day cap (REQ-019 answer 3), a batch plus the day's payment emails can use the whole day's allowance. The `account` lane keeps them ahead of bill emails, but not ahead of each other.
+- **Contention.** The worker is sequential, so `counters/notice` sees one writer from the batch, plus any single sends, which Firestore retries. Fine at human pace.
+- **Observability.** Alert on a batch `running` with a heartbeat older than 10 minutes after the sweep has tried, and on a batch with more than 20% `failed`.
+- **SonarQube.** Run the worker loop over items with a per-item handler. No polling loop waits for PDFs: the merged-PDF call checks once and says "try again" (S2189).
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | `batchId` on the batch, `{batchId}_{householdId}` per notice, and the in-flight flag |
+| Stale reference | Every item re-read in its own transaction. Skips recorded with reasons |
+| Deletes | The temporary merged PDF only, by lifecycle rule. Nothing points at it |
+| Field written and never read | `items` and `counts` are read by the progress and result screen. `amountChanged` is read by the result screen |
+| Schema and rules as a pair | `noticeBatches`: no client writes. Deployed with the functions |
+| Shared helper | `sendNoticeCore`, `notices.js` and `aging.js`. Run REQ-020's suite |
+| Copy | "{n} notices sent" counts `sent` items only. "Email queued", not sent |
+| Existing data | None |
+| Identity | Batch id from the client. The server checks the caller owns it |
+| Roles | Treasurer starts batches. Office reads batches for printing. Board none |
+| Environments | `config/features.bulkNotices` per project |
+| Secrets and PII | The merged PDF holds many households' debts: signed URL of 15 minutes, deleted within a day, never emailed |
+| Network | Closing the tab doesn't stop the worker. The page re-attaches to the batch document on return |
+| Scale and cost | 50 × about 15 operations is about 750 writes per batch. Negligible |
+| Dependencies | None new (`pdf-lib` from REQ-013) |
+| Observability | As above |
+
+#### SA-001 follow-ups (recommended; I have not edited SA-001)
+
+1. Flow 4: the bulk path is `startNoticeBatch` plus a trigger worker with a progress document, through the same per-household core as a single send.
+2. §3 function list: add `startNoticeBatch`, the batch worker and `getBatchPrintPdf`.
+3. §4.2: add `noticeBatches` and the temporary Storage path `tmp/batches/` with its 1-day lifecycle rule.
+
+#### Size with mock-up reuse
+
+**1.25–2 person-days with Claude Code** (was 0.5–0.75 in REVIEW-sizing-reuse.md, the BA's reading). The rise is the worker with progress, lease and sweep (needed for "close the tab and it still finishes") and the merged print PDF. REQ-020's core is counted there, not here.
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0 · 0.25–0.5 · 0 · 0.75–1 · 0.25–0.5
+- **Reuses:** Extend: the tick boxes and the `selAll` box in `aColl()` at `index.html` 805–806 (with `selAll` handler 1481), and the `bulkNotice` confirm at 1392–1393 (its `confirmBox` with the per-household list becomes the summary with counts, skips and samples), plus "Select all ready", disabled tick boxes, the sticky bar, progress and result with retry (`req-018-027-mockup.html` 395–401). Sample letters reuse REQ-020's preview. Back end: `startNoticeBatch`, worker, sweep, `getBatchPrintPdf`. Not reused: `bulkNotice`'s browser loop over `sendNotice` (L-002).

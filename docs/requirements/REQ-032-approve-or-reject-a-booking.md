@@ -229,9 +229,137 @@ Feature: Booking approval
 
 ## Sol Arch review
 
-*Not yet done.* Questions for Sol Arch:
+*Sol Arch, 2026-11-29. Owner approved 2026-12-07: "Approve and merge".* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet, so the only code read is the mock-up. Read:
+- **Architecture:** SA-001 Final r6 §3 (`decideBooking`, scheduler jobs in `Asia/Manila`), §4.3 Flow 2, §4.4 item 2, §8.1, §8.3 (alerts), R-7, R-12 and R-15. ADR-004.
+- **Standards and lessons:** CODING-STANDARDS (CS) 4, 5, 8, 9, 12, 14 and 15. LEARNINGS L-002, L-006 and L-007, plus L-008 and L-009 (branch `docs/sa-review-046-s4`).
+- **Approved REQs:** REQ-002 (role table), REQ-003 (who reads `households`), REQ-006, REQ-011 (catalogue, deterministic ids), REQ-012 (check order, own-household refusal), REQ-025 (the pending-approvals count).
+- **Drafts and reviews:** REQ-030, 031, 033 and 034, and the REQ-018 and REQ-023 reviews on `docs/sa-review-046-s4`.
+- **Mock-up:** `aAppr()` (`index.html` 737–750), `approveBook` 1371, the `reject` dialog with its booking presets 1375, `pendingCounts()` 441. The BA's screens 32A–32D (`req-028-034-mockup.html` 589–598).
 
-1. One hourly `bookingChecks` job for reminders, unpaid cancels and unreviewed rejects, each booking in its own transaction: query shapes and indexes (status + payBy; status + slot start).
-2. Is "within the hourly check after the pay-by time" acceptable wording for the test, or should the job run more often?
-3. Fee collections booked by `decidePayment` for kind `amenityFee` (decision 2) rather than by `decideBooking` as SA-001 §4.3 Flow 2 says ("fees to `monthlyTotals` only when approved"). This diverges from SA-001: confirm or reject (same point in REQ-023 and REQ-031).
-4. Size: BA estimate **M, 2–3 person-days with Claude Code** (function, job, notifications, queue and upcoming list, rules and concurrency tests).
+My REQ-031 review holds the booking states table and the fee-payment design. This review uses them.
+
+| Searched for | Hits | Where, and what it shows |
+|---|---|---|
+| `decideBooking` | 9 | SA-001 (Flow 2 also writes fees to `monthlyTotals`), REQ-023, 031, 032, 033 |
+| `bookingChecks` | 3 | This REQ only. No other job is named for bookings |
+| `payBy` / `payByAt` | 1 / 0 | This REQ's Data changes only. Nothing defines it as a stored instant yet |
+| `feesCentavos` | 11 | SA-001, REQ-023, 024, 031, 032, 039. All except SA-001 Flow 2 have `decidePayment` write it |
+| "Slot conflict" | 1 | Mock-up `aAppr()` 750. REQ-032 drops it (correctly: the lock makes it impossible) |
+
+**Verdict: Supports Option A, with changes.** One hourly job is enough, and it is safe to run twice or late, provided it selects bookings by their state ("everything past its pay-by time"), never by a time window ("what fell due in the last hour"). The changes are:
+- `decideBooking` follows REQ-012's check order, so a retry and a stale screen behave the same way as for payments
+- the same own-household refusal as REQ-012
+- an exact pay-by rule
+- the job leaves past bookings alone
+- reasons stay out of the activity log, as for payments
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: the office approves every request | Yes | Moderate, 2–3 days | **Agree.** 2.5–3 days (Size below) |
+| B: approve automatically, per amenity | Yes | About +0.5 day | Agree on cost and trigger. `requestBooking` would write `approved` and the pay-by fields directly, using the same helper as `decideBooking`, so nothing else changes |
+
+#### Answers to the BA's points
+
+1. **One hourly `bookingChecks` job: confirmed.** `onSchedule` every hour, time zone `Asia/Manila`. Three queries, each paged 100 at a time:
+
+   | Check | Query | Index |
+   |---|---|---|
+   | Unreviewed | `status == 'pending' and slotStartAt <= now` | `bookings (status, slotStartAt)`. The same index serves the queue, soonest first |
+   | Unpaid | `status == 'approved' and feeStatus in ['due', 'rejected'] and payByAt <= now` | `bookings (status, feeStatus, payByAt)` |
+   | Reminder | `remindAt <= now` | Single field. Documents with `remindAt: null` never match a range filter, so only due reminders are read |
+
+   - **One transaction per booking.** Each one re-reads the booking and checks the condition again before writing. A booking that was paid, cancelled or decided a second earlier is skipped.
+   - **Repeat-safe.** Notifications use deterministic ids (`bookexp_{bookingId}_{uid}`, `bookrem_…`, `bookunrev_…`), created only if absent. The activity log id is `{action}_{bookingId}`. Setting `remindAt` to `null` in the same transaction makes a reminder go once.
+   - **Missed runs.** The queries ask for everything overdue, so the next run catches up. A run that overlaps the previous one, or a scheduler retry, finds the bookings already done.
+   - **Past bookings are left alone.** The unpaid check skips bookings whose `slotEndAt` has passed (possible only after a late void, REQ-031 change 10). It logs `booking.feeUnresolved` for the treasurer instead.
+   - **Watching it.** The job writes `jobRuns/bookingChecks.lastRunAt`. An alert fires if that is older than 3 hours (SA-001 §8.3).
+   - **Cost.** 24 runs × 3 queries is about 72 reads a day when nothing is due. One job, not three, so it adds a single scheduler job. I couldn't read Google's Cloud Scheduler pricing page on 2026-11-29; check the free job allowance there before go-live.
+2. **"Within the hourly check" wording: acceptable. Don't run it more often.** In tests, call the job's handler with a given `now`, so nothing waits. The homeowner sees "Pay by Dec 9", meaning the end of that day. The slot reopens up to an hour after midnight, which costs nobody anything at that hour. Scenario wording: "When the booking check runs after the end of Dec 9, Manila time".
+3. **C3: confirmed.** `decideBooking` writes no money total. Fees reach `feesCentavos` through `decidePayment`, in the month the treasurer approves the fee payment (REQ-031 answer 4, REQ-023 review). SA-001 Flow 2 needs the matching change (follow-up 1).
+4. **Size:** 2.5–3 days (end of this review). BA: 2–3. Sizing review: 1.75–2.75.
+
+#### Data and functions for Dev
+
+**`decideBooking({bookingId, decision, reason, seenUpdatedAt})` checks in this order** (the same order as REQ-012, so a retry after a dropped connection works):
+1. The caller holds the admin office or treasurer role (claim **and** `staff/{uid}`, read in the transaction, ADR-004) and is **not** a member of the booking's household. Otherwise, refuse.
+2. The booking already carries this caller's same decision: return it as success and write nothing (the double tap).
+3. The status isn't `pending`: return the conflict with `decidedByName`, or "This request was cancelled by the homeowner."
+4. `updatedAt` differs from `seenUpdatedAt`: refuse as changed since the screen loaded.
+5. Approve only: the slot has already started. Refuse with "This slot has already started. Reject it instead."
+6. Decide.
+
+| Item | Design |
+|---|---|
+| Approve | Lock `state: 'booked'` (after checking `lock.bookingId`). If fee + deposit > 0: `feeStatus: 'due'`, `payByAt`, `remindAt`. If free: `feeStatus: 'none'`, no pay-by. One notification per linked member. `booking.approved` in the log |
+| Pay-by rule | `payByAt` = the earlier of: 00:00 Manila on the **third** day after the approval date (that is, the end of the second day), and `slotStartAt`. Approved Dec 7 → end of Dec 9. Worked out by `dates.js` from the server's clock. When the slot start is the earlier one, the copy shows a time: "Pay ₱3,500.00 by Dec 19, 1:00 PM" |
+| Reminder rule | `remindAt` = 08:00 Manila on the pay-by day, only if that is after the approval and before `payByAt`. Otherwise `null`. `submitPayment` sets it to `null` (REQ-031). A rejected fee doesn't bring the reminder back |
+| Reject | Reason required, 1–200 characters, trimmed. The lock is deleted if it points at this booking. `booking.rejected` in the log |
+| Standing pill | The queue reads `households/{id}` for each household with a pending request (about one read per row; the admin office may read households, REQ-003). The pill uses `aging.isDelinquent` and `aging.overdue(openBills)` for the months, with the device's Manila date (L-009). It is never stored on the booking |
+| Upcoming list | `bookings where amenityId == A and status == 'approved' and date >= today`, ordered by `date` then `slotStartAt`, 50 per page. Index `bookings (amenityId, status, date, slotStartAt)`. REQ-030's close dialog uses the same index with `status in ['pending', 'approved']` |
+| Counts | Tab badge and REQ-025's tile: a `count()` query on `status == 'pending'` |
+| Closed amenity | Approving a request for an amenity that is no longer bookable is allowed. The row shows "Closed for new bookings" so the office notices (REQ-030 keeps existing requests) |
+| Activity log | `booking.approved`, `booking.rejected`, `booking.autoCancelled`, `booking.autoRejected`, `booking.feeUnresolved`. Actor: the staff uid, or `system:bookingChecks`. **Ids only. The reason stays on the booking**, as REQ-012 keeps a payment's reason off the log |
+
+#### Required changes (BA to apply)
+
+1. **Add the check order above to Data changes**, and add the scenario "Retry after a dropped connection: the same decision returns success, and one notification is sent".
+2. **New owner decision (recommended: refuse):** staff can't decide a booking from their own household. This matches REQ-012 (payments) and the REQ-046 review. Add a scenario. If the admin office is one person, the treasurer decides.
+3. **Approving after the slot started is refused.** Add a scenario with the copy above.
+4. **Pay-by rule:** write the formula above into Data changes. Add the scenario "Approved the day before the slot": the pay-by time is the slot start, and the toast and notification show the time.
+5. **Reminder:** "once per booking" is kept by `remindAt`. Say there is no reminder when the pay-by day is the approval day after 08:00, or when the fee was already submitted.
+6. **Scenario "A request nobody reviewed":** "When the booking check runs after 07:00 on Nov 29" (answer 2).
+7. **Past bookings:** the job doesn't cancel a booking whose slot has ended. It logs it for the treasurer.
+8. **Scenario "Every decision is recorded":** remove "the reason" from the log. The reason stays on the booking (REQ-012's rule). The actor for the job is "Booking check".
+9. **Board:** "board read-only" (UX notes, Roles) conflicts with REQ-031's Data changes, which give the board no booking read. Follow REQ-031 change 12. I recommend the board doesn't see this page.
+10. **Notifications:** add this REQ's rows to REQ-011's catalogue, with ids `bookok_`, `bookno_`, `bookrem_`, `bookexp_` and `bookunrev_` + `{bookingId}_{uid}`. The office's "auto-cancelled" notice goes to each admin office member.
+11. **Closed amenity:** add the "Closed for new bookings" marker on queue rows, and say approval is still allowed.
+12. **Mock-up port note:** drop the "Payment ref." column and the "Approving checks for conflicts in the same slot." line from `aAppr()` (750). Under Option B neither applies.
+13. **Watching the job:** add "the developer is alerted if the booking check hasn't run for 3 hours" under UX notes or Data changes, so QE plans for it.
+
+#### Risks not covered
+
+- **Weekend reviews.** Requests close 24 hours before (REQ-030). A Saturday 07:00 request made on Thursday may go unreviewed if the office is closed on Friday afternoon, and the job rejects it at 07:00. That is the BA's open question. The fix is in REQ-030's notice hours, not here.
+- **Approve and cancel at the same moment.** Both run in transactions that read the booking. Firestore serializes them, and the second one retries and hits check 3 or 4. Emulator test: N parallel approve and cancel calls give exactly one outcome, and the lock matches it (CS-8).
+- **A delinquent household approved anyway (decision 5).** Allowed by design. The pill reads the current standing, so it is never stale.
+- **Copy (CS-12).** "Booking approved. The household has until {date} to pay" is true. "Notification", never "SMS".
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | Approve and Reject: in-flight flag, plus checks 2–4 in the transaction. Job: per-booking transaction, deterministic notification and log ids, `remindAt` cleared |
+| Stale reference | `seenUpdatedAt`. The job re-checks inside each transaction. The standing pill is worked out on read |
+| Deletes | Reject and auto-cancel delete the lock only if it points at this booking. Bookings are never deleted |
+| Field written and never read | `payByAt` and `remindAt` are read by the job and My bookings. `decidedByName` is read by the conflict message. `booking.feeUnresolved` is read in the activity log by the treasurer |
+| Schema and rules as a pair | Indexes (`status, slotStartAt`; `status, feeStatus, payByAt`; `amenityId, status, date, slotStartAt`) deploy before the job and the page |
+| Shared helper | `dates.js` (pay-by, reminder) and `aging.js` (pill). Run their suites |
+| Copy | Pay-by copy shows a time when capped at the slot start (change 4) |
+| Existing data | None |
+| Identity | Booking id. Households by id |
+| Roles | Admin office and treasurer, claim plus `staff/{uid}`. Own household refused (change 2). Board and homeowners refused |
+| Environments | The job runs per project. Staging has its own seed bookings |
+| Secrets and PII | Purpose and names on staff screens only. Logs hold ids only |
+| Network | Error state. A retry returns the same decision (check 2) |
+| Scale and cost | About 72 job reads a day, plus one household read per queue row |
+| Dependencies | None new. One more scheduler job |
+| Observability | `jobRuns/bookingChecks.lastRunAt` alert. `booking.feeUnresolved` |
+
+#### SA-001 follow-ups (recommended; SA-001 not edited)
+
+1. §4.3 Flow 2, line 484: remove "fees go to monthlyTotals only when approved" from `decideBooking`. Fees are written by `decidePayment` (C3).
+2. §3 Scheduler jobs: add the hourly `bookingChecks` (unreviewed, unpaid, reminders), with its heartbeat alert.
+3. §4.2 indexes: the three `bookings` indexes above.
+
+#### Size with mock-up reuse
+
+**2.5–3 person-days with Claude Code** (BA: 2–3; REVIEW-sizing-reuse.md: 1.75–2.75). The rise is in the back end: the check order, the own-household rule, the pay-by and reminder rules, and a job that is safe to repeat, with its alert.
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0.25 · 0.5 · 0 · 1.25–1.5 · 0.5–0.75
+- **Reuses:**
+  - **Port:** the Bookings tab of `aAppr()` at `index.html` 737–750 (tabs with counts at 739, request table), and the `reject` dialog with the booking presets at 1375 (the same dialog REQ-012 ports, shared). The standing pill from `aHo()` 761 is counted in REQ-018.
+  - **Extend:** the Upcoming list (32C, `req-028-034-mockup.html` 594), "someone else decided first" (32D, 598), phone cards, empty and loading states, the closed-amenity marker.
+  - **Back end:** `decideBooking`, `bookingChecks`, notifications, indexes.
+  - **New UI:** none.
+  - **Not reused (L-002):** `approveBook` 1371, which doesn't check the status.

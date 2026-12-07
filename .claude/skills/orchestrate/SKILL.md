@@ -28,6 +28,7 @@ they win over this table.
 | 3 | Owner approval | Status starts **Final** / **Approved** (owner's words quoted) | Owner |
 | 4 | QA test plan | `docs/test-cases/TC-*` names the REQ in its **Source** row | QA |
 | 4b | Test plan approved and merged | The TC's Status starts **Approved** and it is on `main` (merge only after the owner's OK) | Owner |
+| 4c | Test plan current | The plan's Source row names the requirement's latest revision (highest `rN` in its Revision row); otherwise QA updates it (a v1.x) | QA |
 | 5 | QE triage | No `**Layer** TBD` left in the approved, merged plan; coverage map updated | QE |
 | 6 | Dev build | `feature/*` branch with code linked to the REQ; needs an **approved** SA design, unit tests ≥ 80% new code | Dev |
 | 7 | Merged | Code for the REQ is on `main`; QE smoke + plan passed | Dev / QE |
@@ -84,10 +85,32 @@ have caught it.
    - a defect marked **Closed** by anyone but QE
    - a branch fully merged with its worktree still on disk (offer cleanup, don't do it)
 
-5. **Report** in this order, short: a one-line headline (counts), then *Waiting on
-   you*, *Flags*, *Idle → proposed next step*, *In motion*, *Done since last run*. Use
-   tables for the REQ and DEF lists: id, title, stage, next role, session/branch. Link
-   each session as `[title](#local_<id>)`. Don't paste the whole script output.
+5. **Report. Lead with the board**: one row per release and sprint, with a stacked bar
+   of where its requirements stand (awaiting Sol Arch → awaiting owner → test plan /
+   QE triage → ready to build → merged). The status scanner computes it; never draw it
+   by hand.
+
+   - Check project memory for the owner's development hold. If it is in force, pass its
+     reason so the build bucket reads "on hold":
+
+         node scripts/work-status.mjs --board-html --hold "All building is paused until the client deal closes"
+
+     Without a hold, drop `--hold`.
+   - Load the visualize tool silently (`mcp__visualize__read_me` with the `data_viz`
+     module, the first time in a conversation; don't mention it), then pass the
+     script's output unchanged as `widget_code` to `mcp__visualize__show_widget`, with a
+     title like `hoa_release_sprint_board`. End the sentence before the call with one
+     short line saying the board follows.
+   - If the visualize tools aren't available, show the **Board** table from the
+     Markdown report (`node scripts/work-status.mjs`) instead.
+   - Don't repeat the board's numbers in text. Add what it can't show: a plan flagged
+     "behind the requirement" (the scanner's "TC-XX written against rA, REQ now rB, QA
+     to check"), work on a branch not yet merged, and the hold.
+
+   Then, short: a one-line headline (counts), *Waiting on you*, *Flags*, *Idle →
+   proposed next step*, *In motion*, *Done since last run*. Use tables for the REQ and
+   DEF lists: id, title, stage, next role, session/branch. Link each session as
+   `[title](#local_<id>)`. Don't paste the whole script output.
 
 6. **Route idle work.** For each idle item whose next step is a team role, propose a
    session with `start_session`, `initiation: "own_initiative"`, `context: "fresh"`,
