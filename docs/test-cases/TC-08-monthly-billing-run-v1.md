@@ -8,10 +8,10 @@
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (**Open**: no viewport meta; the treasurer may run billing from a phone, see TC-08-Q1). No defect is open in this area. The mock-up's own billing (`genBilling`, `index.html` line 1387) bills every homeowner including inactive ones, can be pressed twice and toasts "billing created for {n} households"; none of that may survive (L-002) |
 | App version | **Anticipated.** No application code exists; `main` at `9ace525`. Approved UX: screens 8A–8C of [req-005-011-mockup.html](../mockups/req-005-011-mockup.html). Screen 8D is Option B (automatic billing), not approved, not planned |
 | Source files / functions touched (anticipated) | **v1.1 additions:** `startBillingRun` also takes `expectedHouseholdCount` and stores `startedAt`; the worker filters `activeSince <= startedAt`; reminder id `billstop_{period}_{uid}`; `billHousehold` increments `monthlyTotals/{period}`; `commitOpeningBalances` updates household totals; developer scripts for go-live (`config/billing.goLive`, audit `billing.goLive`) and the `billedThrough` back-fill. v1: Callables `startBillingRun({period, expectedRateCentavos})`, `continueBillingRun({period})`, `billHousehold`, `skipLateBill`, `previewOpeningBalances`, `commitOpeningBalances`, `startAtZero`; the task-queue billing worker (pages of 100, one transaction per household); the reminder `onSchedule` at `0 9 1 * *` `Asia/Manila`; collections `bills/{period}_{householdId}`, `bills/opening_{householdId}`, `billingRuns/{period}`, `households/{id}` totals and `billedThrough`, `monthlyTotals/{period}`, `config/billing {firstPeriod, openingClosed, goLive}`, `importRuns/{id}`, `notifications` (ids `stmt_{period}_{householdId}_{uid}`, `billrem_{period}_{uid}`), `auditLog`; index `households (active, billedThrough)`; `shared/domain/dates.js` (Asia/Manila periods and due dates), `money.js`; REQ-003's `createHousehold` and `commitHouseholdImport` (new default field) |
-| Architecture | SA-001 r3 **Final** Flow 4 (`billingRun`, deterministic `bills/{period}_{hh}`), §3, §4.4 item 1 (totals kept by functions), §7 (700-household seed), §8.3 (observability), R-8, R-15 (time zone). The callables, lease and heartbeat, `billedThrough`, `config/billing`, opening-credit kind and notification ids come from **Sol Arch's REQ-008 review**, not yet folded into SA-001; cases that assert them are tagged **Provisional — design** |
+| Architecture | SA-001 r3 **Final** Flow 4 (`billingRun`, deterministic `bills/{period}_{hh}`), §3, §4.4 item 1 (totals kept by functions), §7 (700-household seed), §8.3 (observability), R-8, R-15 (time zone). The callables, lease and heartbeat, `billedThrough`, `config/billing`, opening-credit kind and notification ids come from **Sol Arch's REQ-008 review**, not yet folded into SA-001; cases that assert them are tagged **Provisional — design**. v1.1 review: Sol Arch owes SA-001 r4 (Flow 4, §8.3) and LEARNINGS L-008; this changes no case |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions with task queues and scheduler) or `hoa-portal-staging` only. Never production.** The production guard cases (L-block) use an emulator project id ending in `-prod`; they never touch a real project. All households are invented fixtures. Both brands |
 | Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
-| Status | **Draft v1.1, for owner approval** (2026-11-29). Aligns to REQ-008 r6: every v1 gap G-1 to G-18 is answered (see Requirement gaps) and owner decision 7 is approved; cases that waited on a gap now carry the answered rule, marked "(v1.1: G-n)"; new cases are marked "(v1.1: r5, G-n)" or "(v1.1: decision 7)"; retired cases stay in place, struck through, with the reason; new gaps NG-1 to NG-6 are for the BA. Cases tagged Blocked wait only on a decision that is still open (treasurer: first period and "as of" date; REQ-046). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
+| Status | **Draft v1.1, for owner approval** (2026-11-29). Aligns to REQ-008 r6: every v1 gap G-1 to G-18 is answered (see Requirement gaps) and owner decision 7 is approved; cases that waited on a gap now carry the answered rule, marked "(v1.1: G-n)"; new cases are marked "(v1.1: r5, G-n)" or "(v1.1: decision 7)"; retired cases stay in place, struck through, with the reason; new gaps NG-1 to NG-7 are for the BA (NG-3, NG-4, NG-5, NG-7 carry Sol Arch's answers). Review fixes applied (QA peer review "Pass with fixes"; Sol Arch "Supports with fixes"; see the change log). Cases tagged Blocked wait only on a decision that is still open (treasurer: first period and "as of" date; REQ-046). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
 
 **Tags used on cases**
 
@@ -21,7 +21,9 @@
 - **Sol Arch to confirm**: the REQ marks the rule (G-2 `activeSince` filter, G-18 month-total increment) for Sol Arch's next pass; the case asserts the stated rule.
 - **Staging note**: controllable server clock (server in UTC), task-queue control (pause or kill the worker), two sessions at once, admin SDK access, a 700-household seed, data in an old shape (households without `billedThrough` or `activeSince`; people linked to a deactivated household, which REQ-003 r6 no longer allows through the app).
 
-**One behaviour per case.** A run case checks one stored outcome (bills, totals, run record, notifications, audit) or one screen state. Screen cases don't re-prove counts; data cases name no screen wording.
+**One behaviour per case.** A run case checks one stored outcome (bills, totals, run record, notifications, audit) or one screen state. Screen cases don't re-prove counts; data cases name no screen wording. v1.1 review: where one case held a screen half and a server half, it is split (A5 / A13, C9 / C19, E3 / E11); where two cases proved one behaviour, one is retired (H3 into F5) or the owner is named (B2 owns "no deactivated household is billed"; S5 is only the environment-wide sweep).
+
+**Dates rule (v1.1 review; owner's standing practice).** Every date-dependent case passes "today" in as a value (a controllable clock, never the real date) and runs in **two zones on each side**: the server in UTC and in Asia/Manila; the browser in Asia/Manila and a far-off zone (America/Los_Angeles). The expected Manila result is the same in all four. Applies to C1–C3, C5–C8, C10, C12–C14, C17, D16, F7, F11, H13, H18, H21, H25 and I29.
 
 ---
 
@@ -86,18 +88,18 @@ Treasurer runs → worker writes → homeowners, staff and reports read. One row
 | 5 | Bill `kind` (`dues` / `opening`), `runId` | Worker, `commitOpeningBalances` | `opening`: statement line "Balance before {first period}". `runId`: **deliberately not shown**; data check | J8, S4 |
 | 6 | Bill `monthsOwed` (opening only) | `commitOpeningBalances` | **Deliberately not shown in R1**; R2 collection notices (story 20) read it. Data check here | J11 |
 | 7 | `openingCredit` record (positive credit amount) | `commitOpeningBalances` | Statement "Credit before {first period} · ₱1,200.00", applied to the first bills (REQ-009) | J10 |
-| 8 | `billingRuns/{period}` `status`, `createdCount`, `heartbeatAt`, `leaseUntil`, `cursor` | `startBillingRun`, worker, `continueBillingRun` | Card: "Billing {period}… {x} of {n}"; "stopped at {x} of {n}" (derived from `heartbeatAt`); done line (treasurer; board read-only); stopped reminder "{period} billing stopped at {x} of {n}…" (treasurers, G-5). `cursor`, `leaseUntil`: **deliberately not shown** | D1, F1, A7, A10, H18 |
+| 8 | `billingRuns/{period}` `status`, `createdCount`, `heartbeatAt`, `leaseUntil`, `cursor` | `startBillingRun`, worker, `continueBillingRun` | Card: "Billing {period}… {x} of {n}"; "stopped at {x} of {n}" (derived from `heartbeatAt`); done line (treasurer; board read-only); stopped reminder "{period} billing stopped at {x} of {n}…" (treasurers, G-5). `cursor`, `leaseUntil`: **deliberately not shown**; only the lease holder writes `cursor`, `createdCount`, `heartbeatAt` (F9); the card's "stopped" equals an expired lease (F7, F11) | D1, F1, A7, A10, H18, F9, F11 |
 | 8a | Run `startedAt`, households to bill (from `expectedHouseholdCount`) (v1.1, G-2) | `startBillingRun` | Progress "{x} of {n}" and done line count (treasurer, board); `startedAt` **deliberately not shown**, it gates the worker's `activeSince` filter (data check) | B15, D11, D15, D16 |
 | 9 | Run `startedBy`, `finishedAt`, total | Worker | Done line "Done Dec 1, 2026 at 9:05 AM by Carmela Cruz" (treasurer, board) | D2 |
 | 10 | `households.billedCentavos`, `balanceCentavos` | Worker, `billHousehold`; `commitOpeningBalances` in the same transaction as each line (v1.1, G-8: an amount raises both; a credit lowers the balance only) | Directory balance (REQ-003, "—" before the first run; ₱9,000.00 / "₱0.00 with ₱1,200.00 credit" after an opening load, NG-1); statement summary (REQ-009) | D3, N1, N6, J21, J29, J32 |
 | 11 | `households.billedThrough` | Worker, `billHousehold`, `skipLateBill`; `""` from `createHousehold`, import and the back-fill script (G-17); **unchanged by opening balances** (G-8) | Late-additions list on the card and in the next preview (treasurer). **Deliberately not shown** as a value | D4, I8, J31, S1, S2 |
-| 11a | `households.activeSince` (v1.1, G-2) | REQ-003 `createHousehold`, `commitHouseholdImport`, `setHouseholdActive` on reactivation | Billing worker's filter (bills only `activeSince <= startedAt`); a skipped household reappears in late additions (treasurer). **Deliberately not shown** as a value | D15, D16, S7 |
+| 11a | `households.activeSince` (v1.1, G-2) | REQ-003 `createHousehold`, `commitHouseholdImport`, `setHouseholdActive` on reactivation; the back-fill script where missing (`createdAt` or run time; NG-5, Sol Arch) | Billing worker, in code inside each household's transaction (bills only `activeSince <= startedAt`); `startBillingRun` refuses while any active household lacks it (S7); a skipped household reappears in late additions (treasurer). **Deliberately not shown** as a value | D15, D16, D17, S7, S10 |
 | 12 | `monthlyTotals/{period}.billedCentavos` | Worker at finish (set from `sum()`); `billHousehold` **increments** it by the late bill (G-18); opening lines never added (G-8) | Board and treasurer may read it (G-16); reports (R2, story 23/24). In R1 **not shown** on a screen; data check reconciles it | D5, I22, J30, S6 |
 | 13 | `config/billing.firstPeriod`, `openingClosed` | `commitOpeningBalances`, `startAtZero` | Card: "Load opening balances" hidden; until set, generate disabled with "Load opening balances, or start everyone at ₱0.00, first." (G-11); first "Generate {firstPeriod} billing" offered; opening lines named "before {first period}"; admin office may read it (G-16) | A1, A11, J13, J16, C11 |
 | 14 | `config/billing.goLive` | Developer go-live script on the owner's written approval, typed confirmation (v1.1, G-13) | Refusal "Billing isn't switched on for this portal yet. Ask the developer." on start, continue, late bill and skip (treasurer); activity log "Developer {name} switched billing on for this portal" | L1, L2, L5–L7, L9, L10 |
 | 15 | `importRuns/{id}` check results | `previewOpeningBalances` | Check result "623 rows: 610 ready, 13 with problems" and the problem rows (treasurer) | J1, J4 |
 | 16 | `notifications` `stmt_{period}_{hh}_{uid}` | Worker, per linked person; `billHousehold` for a late bill, same id (v1.1, G-6) | Bell of each linked person (homeowner), opens Dues & Payments | H1, H5, H15, H23, P5 |
-| 17 | `notifications` `billrem_{period}_{uid}` | Reminder schedule | Bell of each treasurer, opens Collections | H9, P5 |
+| 17 | `notifications` `billrem_{period}_{uid}` (v1.1 review, NG-4: Sol Arch keys it by reminder month, `billrem_{period}_{yyyymm}_{uid}`, and names the oldest unbilled period) | Reminder schedule; not written before go-live in `-prod` (NG-3) | Bell of each treasurer, opens Collections | H9, H10, H25, H26, P5 |
 | 17a | `notifications` `billstop_{period}_{uid}` (v1.1, G-5) | Reminder schedule, when the run exists but is stopped at 9:00 | Bell of each treasurer: "{period} billing stopped at {x} of {n}. Open Collections to finish it."; opens Collections on the stopped card | H18, H19, P11 |
 | 18 | `auditLog` `billing.run`, `billing.lateBill`, `billing.skip`, `billing.opening`, `billing.startAtZero`, **`billing.goLive`** (v1.1, G-13) | The functions; the go-live script | Activity log (treasurer, board, admin office; TC-06-A17–A19) | M-block, L10 |
 
@@ -110,14 +112,17 @@ No read-back cell is empty.
 | Prior state of `billingRuns/{period}` ↓ / action → | Generate (start) this period | Generate the next period | Continue billing | Reminder at 9:00 on the 1st | Card shows |
 |---|---|---|---|---|---|
 | **Doesn't exist**, period = month after last completed, on/after the 1st | Created, worker starts (B6) | **Refused**: not the next period (C4) | **Refused** (E8) | `billrem_` "isn't billed yet" (H9) | Ready (A2) |
-| **Doesn't exist**, after the period's last day (catch-up) | Created; bills keep the past due date (C5) and the preview warns (C13) | **Refused** (C4) | **Refused** | NG-4: which period it names (H25) | Ready, with the warning in the preview |
+| **Doesn't exist**, after the period's last day (catch-up) | Created; bills keep the past due date (C5) and the preview warns (C13) | **Refused** (C4) | **Refused** | `billrem_` naming the **oldest unbilled period**, one per reminder month (H25, NG-4) | Ready, with the warning in the preview |
+| **Doesn't exist** or **running / stopped**, `-prod` without `goLive` | **Refused** (L1) | **Refused** | **Refused** (L7) | **None** of either kind (H26, NG-3) | Not-live message on press |
+| **Doesn't exist**, an active household lacks `activeSince` or `billedThrough` (old shape) (v1.1 review, NG-5) | **Refused** (S7) | **Refused** | **Refused** | unchanged rule | not asserted |
+| **running** or **stopped**: late bill or skip **for this period** (v1.1 review, NG-7) | n/a | n/a | n/a | n/a | `billHousehold` and `skipLateBill` for this period **refused** (I31) |
 | **Doesn't exist**, before the 1st | **Refused** "Available from…" (C1, C2, C3) | **Refused** (C4) | **Refused** | None (not the 1st) | Too early (C1) |
 | **Doesn't exist**, previous period has an undecided late addition (v1.1, G-3) | **Refused** (I25); preview lists them (I23) and Generate is disabled (I24) | **Refused** | **Refused** | `billrem_` (unchanged rule) | Ready; preview blocks |
 | **Doesn't exist**, no active households (G-12) | **Refused**, no run record (A12) | **Refused** | **Refused** | `billrem_` (rule checks existence only; not asserted) | Disabled with reason (A4) |
 | **Doesn't exist**, first run, no opening choice (G-11) | **Refused** (A11) | **Refused** | **Refused** | not asserted | Disabled with reason (A1) |
 | **Doesn't exist**, preview opened, household count changed since (G-2) | **Refused** "The number of households changed…" (B12, B13, B14) | n/a | n/a | n/a | Preview reloads |
 | **running**, heartbeat fresh | **Refused** "already being billed" (E2) | **Refused** (C9) | **Refused**: live lease (E7) | None of either kind (H20) | Progress (D1) |
-| **running**, heartbeat older than 5 minutes ("stopped", derived) | **Refused** "already being billed" (E10) | **Refused** (C9) | Lease taken, resumes from cursor (F2); `-prod` without `goLive`: **refused** (L7) | `billstop_` "stopped at {x} of {n}" (H18), not `billrem_` (H22) | Stopped (F1) |
+| **running**, heartbeat older than 5 minutes ("stopped", derived) | **Refused** "already being billed" (E10) | **Refused** (C9) | Lease taken, resumes from cursor (F2); refused at 4:59, accepted at 5:01 (F11); a woken old worker stops at its next page (F9); `-prod` without `goLive`: **refused** (L7) | `billstop_` "stopped at {x} of {n}" (H18), not `billrem_` (H22) | Stopped (F1) |
 | **running**, stale heartbeat, two Continues at once | n/a | n/a | One worker (E6) | n/a | Progress |
 | **completed** | **Refused** "already billed" (E3) | Allowed on/after the next 1st (C10), at once after a catch-up (C17), unless G-3 blocks it | **Refused** (E8) | None (H11) | Done (A7) |
 
@@ -137,7 +142,8 @@ No read-back cell is empty.
 | Added after P was billed, before P+1's run (e.g. Jan 2 for December) (v1.1, G-3) | n/a | **Yes**, for P (I29) | One bill for P | `billedThrough` = P | Billed once decided |
 | Still listed when P+1 is due (no decision made) (v1.1, G-3) | n/a | **Yes**, and listed in P+1's preview (I23) | Allowed from the preview (I26) | Allowed from the preview (I27) | **Refused** until decided (I24, I25) |
 | Lacking the `billedThrough` field (old shape) | Billed | **Never** (range filter skips it): back-filled by script (S2, S8) | — | — | — |
-| Lacking the `activeSince` field (old shape) | NG-5: skipped or billed (S7) | NG-5 | — | — | — |
+| Lacking the `activeSince` field (old shape) | **Run refused** until back-filled (S7); back-fill sets `createdAt` or the script time (S10) (NG-5, Sol Arch) | — | — | — | — |
+| Deactivated after its page was read, before its own transaction (v1.1 review) | **No bill** (transaction re-reads `active`) (D17) | No (inactive) | Refused (I19) | n/a | Not billed |
 | Deactivated with someone still linked (old shape, HH-LEG) | Not billed (H6) | No (inactive) | Refused (I19) | n/a | Not billed; nobody notified (H6) |
 
 **Table 3: opening balances × state** (rule: "loaded once"; "refused once any run exists"; v1.1: the first run is refused until `firstPeriod` is set (G-11); opening load and start-at-zero are allowed before go-live (G-13))
@@ -167,12 +173,12 @@ The mock-up's Collections screen exists in smoke (SMK-admin-collections) but its
 | REQ-008 scenario | Cases |
 |---|---|
 | Preview, then bill the next period | B1, D1, D2, B7, C10 |
-| A period is never billed twice | E1, E2, E3, E4 |
+| A period is never billed twice | E1, E2, E3, E4, E11 |
 | Too early to bill a period | C1, C2, C3 |
 | The rate changed after the preview opened | B9, B10 |
 | The run uses the rate at the moment it starts | G1, G2 |
-| An interrupted run is finished, not repeated | F1, F2, F3, F4, E6 |
-| Homeowners are told their statement is ready | H1, H2, H3 |
+| An interrupted run is finished, not repeated | F1, F2, F3, F4, E6, F9, F10, F11 |
+| Homeowners are told their statement is ready | H1, H2, F5 |
 | A household deactivated during the run | D12 |
 | Reminder when the period isn't billed | H9, H10, H11 |
 | A household added after the period was billed | I1, I2, I3, I4, I5, I6 |
@@ -180,7 +186,7 @@ The mock-up's Collections screen exists in smoke (SMK-admin-collections) but its
 | A household reactivated later | I11 |
 | A household added before the run is billed with everyone | I12 |
 | No households to bill (`@r5-changed`: server refuses with the same words, no run record) | A4, A12 |
-| The rate isn't set | A5 |
+| The rate isn't set | A5, A13 |
 | A production run before go-live is refused | L1 |
 | Only the treasurer can bill | K2, K3, K4 |
 | The run is logged | M1 |
@@ -189,7 +195,7 @@ The mock-up's Collections screen exists in smoke (SMK-admin-collections) but its
 | Commit the opening balances | J8, J9, J10, J11, J12 |
 | First billing without opening balances | J15, J16 |
 | Opening balances are loaded once | J13, J17 |
-| Loading twice by double tap loads once | J14 |
+| Loading twice by double tap loads once | J14 (and an interrupted load retried: J41) |
 | **r5 (`@r5-new`)** | |
 | The board reaches the billing card (G-1) | P9, A10 |
 | The household count changed after the preview opened (G-2) | B12, B13, B14 |
@@ -207,7 +213,7 @@ The mock-up's Collections screen exists in smoke (SMK-admin-collections) but its
 | Singular and zero counts read correctly, every outline row (G-14) | B16, B3, I2, I13 |
 | People linked to a deactivated household get no billing notice (G-15) | H6 |
 | Homeowners and guards can't read billing records (G-16) | K10, K12 |
-| Households created before the marker existed are back-filled (G-17) | S2, S8, S9 |
+| Households created before the marker existed are back-filled (G-17) | S2, S8, S9; `activeSince` too (Sol Arch, NG-5): S10, S7 |
 
 No acceptance criterion is without a case.
 
@@ -243,12 +249,12 @@ No acceptance criterion is without a case.
 | A derived figure doesn't refresh after a related write | Yes: household totals, directory balance, card sub-line, late-additions list | D3, N1, A2, I8 |
 | Zero and "not set" look the same | Yes: no rate vs ₱0; no households; opening ₱0.00 row vs no row; `billedThrough` "" vs missing; v1.1: months owed 0 vs blank; 0 deactivated (sentence dropped) vs 1 | A4, A5, J18, J37, S2, B3 |
 | A write silently refused by security rules | Yes: every client write to bills, runs, totals | K4, K5 |
-| Double-tap / two devices create duplicates | Yes, the core risk: start, continue, late bill, skip, commit, start at zero; v1.1: late-bill notification and month-total increment | E-block, J14, J27, H23, I22 |
+| Double-tap / two devices create duplicates | Yes, the core risk: start, continue, late bill, skip, commit, start at zero; v1.1: late-bill notification, audit and month-total increment; a woken old worker beside the new one; an interrupted opening load retried; a run retried after the month total | E-block, J14, J27, H23, I5, I22, F9, F12, J41 |
 | Stale reference | Yes: stale rate; v1.1 stale household count; household added, reactivated or deactivated during the run; late-addition decided by two treasurers | B9, B12, B13, D11, D12, D15, I21 |
 | Field added for a query (v1 candidate, passed to Sol Arch by G-17) | Yes: `billedThrough` and now `activeSince` | S1, S2, S7 (NG-5) |
-| Backdrop click loses work or leaves stale state | Yes: preview, late-bill and start-at-zero confirms; opening check result | B5, J28 |
+| Backdrop click loses work or leaves stale state | Yes: preview, late-bill, don't-bill and start-at-zero confirms (backdrop and Escape) | B5, P12, P13, P14 |
 | A modal appearing mid-flow blocks the next action | Yes: announcement pop-up during the run | P8 |
-| Assumed SDK/network behaviour baked into a case | Yes: worker crash and task-queue retry; offline press | F6, Q10 (assumptions marked) |
+| Assumed SDK/network behaviour baked into a case | Yes: worker crash and task-queue retry (F1 turns retries off; F10 relies on them); offline press | F6, F10, Q10 (assumptions marked) |
 | Data leaking across households or roles | Yes: bills of other households; board and admin access; notifications to the wrong household | K11, H5, H16 |
 
 ### Scenario list by mandatory type
@@ -257,6 +263,7 @@ No acceptance criterion is without a case.
 - **Boundary**: 23:59:59 vs 00:00:00 Manila on the 1st; year rollover; February 28 and leap-year 29; 30-day months; 0, 1, 100, 101 and 623 households; heartbeat 4:59 vs 5:01; reminder 8:59 vs 9:00; centavo rates; opening amount 0, negative, very large; months owed 0. C-block, D6, F1, H13, B11, J18. **v1.1:** catch-up run on the due date itself vs the day after (C14); `activeSince` equal to `startedAt` (D16); heartbeat 4:59 vs 5:01 at the 9:00 reminder (H21); amount exactly ₱1,000,000.00 vs 1,000,000.01 (J22); months owed 0, 999, 1000 (J37, J38); 0, 1 and 2 deactivated, 1 and 3 late additions (B3, B16, I2, I13, I28); net-zero household change between preview and start (B17); household added on Jan 2 before January's run (I29).
 - **Usability**: progress as announced text, disabled reasons visible, preview figures as text, full-width button at 375 px, late-additions rows, problem rows readable, in-flight labels, stable layout, focus in confirms. Q-block. **v1.1:** overdue-at-once warning read as part of the dialog (Q11); undecided block in the preview at 375 px (Q12); "decide first" and "opening choice first" reasons visible (Q13); the .xlsx message says what to do (J33).
 - **Navigation**: Collections for treasurer and board, refused for admin, homeowner and guard; reload and leave during a run; notification links to Collections and Dues & Payments; Cancel in each confirm; what's highlighted. P-block. **v1.1:** board menu entry and highlight (P9), board reload on Collections (P10), stopped reminder opens the stopped card (P11), deciding a late addition inside the preview keeps the preview open (I26).
+- **v1.1 review additions:** negative: A13, E11, I31, S7, P12–P14 (backdrop and Escape); boundary: F11 (lease 4:59 / 5:01), the two-zone dates rule; concurrency and recovery: F9, F10, F12, J41, D17. Usability and navigation: C19 (screen half of C9), P12–P14.
 
 ---
 
@@ -264,10 +271,10 @@ No acceptance criterion is without a case.
 
 #### TC-08-A1: Before the opening choice, generate is disabled with "Load opening balances, or start everyone at ₱0.00, first."
 **Priority** P1 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** (v1.1: G-11, G-9) · NG-2 (which of the two before-first-run lines show)
+**Role:** Treasurer. **Tags:** (v1.1: G-11, G-9)
 - **Setup:** HH-623, rate set, no run, nothing loaded, "Start with everyone at ₱0.00" not pressed; today Dec 1, 2026.
 - **Expected:** "Generate December 2026 billing" shown **disabled**, with "Load opening balances, or start everyone at ₱0.00, first." as visible text next to it; the Opening balances card ("Upload CSV file", "Check file") and "Start with everyone at ₱0.00".
-- **Don't assert:** whether the UX-notes line "Load opening balances, then generate your first billing." also shows (NG-2).
+- **Don't assert:** other explanatory text on the card (v1.1 review dropped this question from NG-2).
 
 #### TC-08-A2: The ready card shows last period, rate and active households
 **Priority** P1 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
@@ -291,10 +298,10 @@ No acceptance criterion is without a case.
 
 #### TC-08-A5: With no rate saved, generate is disabled with "Set the monthly dues in Settings before billing."
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** —
+**Role:** Treasurer. **Tags:** (v1.1 review: split; the server half is A13)
 - **Setup:** No `config/payment` (TC-07 SET-NONE).
-- **Expected:** Button disabled; that line; a direct `startBillingRun` call refused.
-- **Don't assert:** —
+- **Expected:** Button disabled; that line visible next to it.
+- **Don't assert:** the server refusal (A13).
 
 #### TC-08-A6: While running, the progress line replaces the button
 **Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
@@ -342,6 +349,14 @@ No acceptance criterion is without a case.
 - **Expected:** Refused with the same words as the card; no `billingRuns/{period}` document; no `billing.run` audit entry.
 - **Don't assert:** —
 
+#### TC-08-A13: The server refuses a run when no monthly dues are saved
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer, direct call. **Tags:** (v1.1 review: split from A5)
+- **Setup:** No `config/payment`.
+- **Action:** `startBillingRun` for the next period with any `expectedRateCentavos`, including 0.
+- **Expected:** Refused; no run record, no bill.
+- **Don't assert:** the error wording.
+
 ## B. Preview and start
 
 #### TC-08-B1: The preview states count, rate, total, due date and deactivated households
@@ -353,7 +368,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-B2: No deactivated household gets a bill
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer; data check. **Tags:** —
+**Role:** Treasurer; data check. **Tags:** (v1.1 review: **owns** this behaviour; S5 is only the environment-wide sweep)
 - **Expected:** After the run, "ZZ Bill Inactive 1" and "2" have no December 2026 bill.
 - **Don't assert:** —
 
@@ -391,7 +406,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-B8: New bills carry `adjustedCentavos` 0
 **Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check. **Tags:** Provisional — design · Blocked — REQ-046 (only REQ-046 changes it)
+**Role:** Data check. **Tags:** Provisional — design · (v1.1 review: not blocked; Data changes fix `adjustedCentavos` at 0 on create, whatever REQ-046 later does)
 - **Expected:** Every new bill has `adjustedCentavos: 0`.
 - **Don't assert:** —
 
@@ -515,10 +530,10 @@ No acceptance criterion is without a case.
 
 #### TC-08-C9: The next period can't start while the current run is running or stopped
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer, direct call. **Tags:** Staging note: paused worker
+**Role:** Treasurer, direct call. **Tags:** Staging note: paused worker · (v1.1 review: split; the screen half is C19)
 - **Setup:** December running (or stopped); clock Jan 1, 2027.
-- **Expected:** Starting "2027-01" refused; the card shows the December progress or stopped state, not a January button.
-- **Don't assert:** —
+- **Expected:** `startBillingRun` for "2027-01" refused in both states; no January run or bill.
+- **Don't assert:** the card (C19).
 
 #### TC-08-C10: After a completed run the next period opens on its 1st
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
@@ -578,6 +593,12 @@ No acceptance criterion is without a case.
 **Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** Data check. **Tags:** (v1.1: r5, decisions 6 and 7)
 - **Expected:** Each December bill from the Jan 5 run is 180000 centavos, `kind` dues, `adjustedCentavos` 0; no other bill or line is written for the household.
+- **Don't assert:** —
+
+#### TC-08-C19: While December is running or stopped on Jan 1, the card shows December's progress or stopped line, not a January button
+**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1 review: split from C9) · Staging note: paused worker, clock Jan 1, 2027
+- **Expected:** Running: "Billing December 2026… {x} of 623". Stopped: the stopped line with "Continue billing". No "Generate January 2027 billing" in either.
 - **Don't assert:** —
 
 ## D. The run itself
@@ -675,13 +696,19 @@ No acceptance criterion is without a case.
 **Priority** P1 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
 **Role:** Treasurer; Admin office reactivates HH-7-1. **Tags:** (v1.1: r5, G-2) · Sol Arch to confirm · Staging note: paused worker
 - **Action:** Start December; pause before HH-7-1's page; reactivate HH-7-1 (its `activeSince` is now after `startedAt`); resume.
-- **Expected:** No December bill for HH-7-1 from the run; exactly 623 bills; after the run HH-7-1 is listed under late additions with only "Bill for December 2026".
-- **Don't assert:** —
+- **Expected:** No December bill for HH-7-1 from the run; exactly 623 bills; after the run HH-7-1 is listed under late additions, offered for December 2026 only, with both buttons ("Bill for December 2026" and "Don't bill").
+- **Don't assert:** whether the filter is a query or in code (Sol Arch: in code, inside each household's transaction).
 
 #### TC-08-D16: A household whose `activeSince` equals the run's `startedAt` is billed
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
 **Role:** Data check. **Tags:** (v1.1: r5, G-2, rule `activeSince <= startedAt`) · Staging note: admin SDK sets `activeSince` to the run's `startedAt` exactly, and to 1 ms after
 - **Expected:** The household at `startedAt` exactly has one December bill; the one at 1 ms after has none and is listed under late additions.
+- **Don't assert:** —
+
+#### TC-08-D17: A household deactivated after its page was read but before its own transaction gets no bill
+**Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; Admin office deactivates HH-9-3 (nobody linked). **Tags:** (v1.1 review, Sol Arch: the transaction re-reads `active` and `activeSince`) · Provisional — design · Staging note: emulator hook that pauses the worker between the page read and HH-9-3's transaction
+- **Expected:** HH-9-3 has no December bill, its totals and `billedThrough` are unchanged, and nobody is notified; the run completes with 622 bills.
 - **Don't assert:** —
 
 ## E. Never billed twice
@@ -700,10 +727,10 @@ No acceptance criterion is without a case.
 
 #### TC-08-E3: Starting a completed period is refused with "December 2026 is already billed."
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer, stale tab and direct call. **Tags:** —
-- **Action:** From a tab opened before the run, press "Generate billing"; also call directly.
-- **Expected:** "December 2026 is already billed."; still 623 bills.
-- **Don't assert:** —
+**Role:** Treasurer, stale tab. **Tags:** (v1.1 review: split; the direct call is E11)
+- **Action:** From a tab opened before the run (preview open), press "Generate billing" after the run completed.
+- **Expected:** "December 2026 is already billed." shown; the card then shows the done line.
+- **Don't assert:** bill counts (E11).
 
 #### TC-08-E4: Ten parallel starts create one run and 623 bills
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
@@ -748,11 +775,18 @@ No acceptance criterion is without a case.
 - **Expected:** "December 2026 is already being billed."; the only way forward is Continue.
 - **Don't assert:** —
 
+#### TC-08-E11: The server refuses starting a completed period and creates nothing
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer, direct call. **Tags:** (v1.1 review: split from E3)
+- **Action:** `startBillingRun` for "2026-12" after it completed, with the correct rate and count.
+- **Expected:** Refused; still 623 December bills; run record unchanged (status, count, total, `finishedAt`); no second `billing.run` entry.
+- **Don't assert:** the error wording.
+
 ## F. An interrupted run is finished, not repeated
 
 #### TC-08-F1: With no progress for 5 minutes after 410 of 623, the card shows the stopped line with "Continue billing"
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Staging note: kill the worker after 410
+**Role:** Treasurer. **Tags:** Staging note: kill the worker after 410 **with the task queue's automatic retries turned off or used up** (v1.1 review: otherwise a retry resumes the run, F10, and "stopped" never appears)
 - **Expected:** "December 2026 billing stopped at 410 of 623. Press Continue to finish it. Bills already created won't be made again." with "Continue billing".
 - **Don't assert:** —
 
@@ -776,8 +810,8 @@ No acceptance criterion is without a case.
 
 #### TC-08-F5: A resumed run gives nobody a second notification
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check. **Tags:** —
-- **Expected:** Each linked person has exactly one December statement notification.
+**Role:** Data check. **Tags:** Provisional — design · (v1.1 review: H3 merged into this case)
+- **Expected:** Each linked person has exactly one December statement notification, id `stmt_2026-12_{hh}_{uid}`, including the people of the page that was in progress when the worker died.
 - **Don't assert:** —
 
 #### TC-08-F6: A worker killed in the middle of one household leaves that household all-or-nothing
@@ -790,13 +824,37 @@ No acceptance criterion is without a case.
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: controllable clock
 - **Expected:** Progress line at 4:59; stopped line at 5:01. `status` stays `running` in both (stopped is not stored).
-- **Don't assert:** the 5:00 exact case.
+- **Don't assert:** the 5:00 exact case. The server side of the same threshold is F11.
 
 #### TC-08-F8: A stale heartbeat older than 10 minutes raises the owner's alert
 **Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
 **Role:** Observability (staging). **Tags:** Staging note: alerting policy
 - **Expected:** One alert; also an alert if a period isn't billed by the 5th.
 - **Don't assert:** channel.
+
+#### TC-08-F9: A paused worker that wakes after Continue started a second worker stops at its next page
+**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** (v1.1 review, Sol Arch) · Provisional — design · Staging note: pause worker A for more than 5 minutes after 410; press "Continue billing" (worker B); then release A
+- **Expected:** A writes nothing further after its current household and stops at its next page; only the lease holder (B) writes `cursor`, `createdCount` and `heartbeatAt`; `createdCount` and the progress never exceed 623; exactly 623 bills; every total raised once.
+- **Don't assert:** which household A was on when released.
+
+#### TC-08-F10: After a worker crash, the task queue's automatic retry resumes from the cursor and raises totals once
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Data check. **Tags:** (v1.1 review, Sol Arch) · Assumption: the emulator's task queue retries a failed task as configured · Staging note: crash the worker once after 410, retries on
+- **Expected:** With no Continue pressed, the run completes with 623 bills; each balance up by 180000 exactly once; one notification per linked person; the card never needs "Continue billing" if the retry starts within 5 minutes.
+- **Don't assert:** the retry delay.
+
+#### TC-08-F11: `continueBillingRun` is refused at 4 minutes 59 seconds without a heartbeat and accepted at 5 minutes 1 second
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer, direct call. **Tags:** (v1.1 review, Sol Arch) · Provisional — design · Staging note: controllable clock
+- **Expected:** Refused (live lease) at 4:59; accepted and the lease taken at 5:01. The server's threshold is the card's: the card shows "stopped" exactly when the lease has expired (F7), so a treasurer never sees "Continue billing" that the server refuses, nor the reverse.
+- **Don't assert:** the 5:00 exact case.
+
+#### TC-08-F12: A worker stopped after writing the month total but before `completed` writes one `billing.run` entry on retry
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Data check. **Tags:** (v1.1 review, Sol Arch) · Staging note: kill the worker between the `monthlyTotals` set and the `status: completed` write; then retry or Continue
+- **Expected:** After the retry: `status` completed; `monthlyTotals/2026-12` still 112140000 (set, not added); exactly one `billing.run` entry for December.
+- **Don't assert:** —
 
 ## G. The rate at the moment the run starts
 
@@ -833,11 +891,9 @@ No acceptance criterion is without a case.
 - **Expected:** The 173 unlinked households each have a bill and no `stmt_` notification.
 - **Don't assert:** —
 
-#### TC-08-H3: A resumed run sends no second notification
+#### ~~TC-08-H3: A resumed run sends no second notification~~ — Retired in v1.1
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check (as F5, from the notification side). **Tags:** Provisional — design
-- **Expected:** Notification ids `stmt_2026-12_{hh}_{uid}`; one per person.
-- **Don't assert:** —
+**Retired in v1.1 (review):** the same behaviour as F5 (one behaviour per case). Its id assertion `stmt_2026-12_{hh}_{uid}` moved into F5.
 
 #### TC-08-H4: Two people in one household each get their own notification
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
@@ -878,10 +934,10 @@ No acceptance criterion is without a case.
 
 #### TC-08-H10: The reminder is sent once per period
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurers. **Tags:** Provisional — design
-- **Action:** Run the reminder job twice for December.
-- **Expected:** One `billrem_2026-12_{uid}` per treasurer.
-- **Don't assert:** —
+**Role:** Treasurers. **Tags:** Provisional — design · **NG-4** (id shape, v1.1 review)
+- **Action:** Run the reminder job twice on Dec 1 for December.
+- **Expected:** One reminder per treasurer for that reminder month. Sol Arch's id is `billrem_{period}_{yyyymm}_{uid}` (here `billrem_2026-12_202612_{uid}`), keyed by the month the reminder is sent.
+- **Don't assert:** the id string until the BA records NG-4 (REQ-008 still reads `billrem_{period}_{uid}`).
 
 #### TC-08-H11: No reminder when the run already exists
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
@@ -963,7 +1019,7 @@ No acceptance criterion is without a case.
 #### TC-08-H23: Pressing "Bill for December 2026" twice sends the household's people one notification each
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
 **Role:** Treasurer (double tap and a direct second call); homeowner linked to HH-8-2. **Tags:** (v1.1: r5, G-6)
-- **Expected:** One `stmt_2026-12_{HH-8-2}_{uid}` per linked person.
+- **Expected:** One `stmt_2026-12_{HH-8-2}_{uid}` per linked person; exactly one `billing.lateBill` entry (v1.1 review).
 - **Don't assert:** —
 
 #### TC-08-H24: A late bill for a household with nobody linked creates the bill and no notification
@@ -972,18 +1028,18 @@ No acceptance criterion is without a case.
 - **Expected:** One December bill; no `stmt_` notification for that household.
 - **Don't assert:** —
 
-#### TC-08-H25: The reminder on the 1st when the previous period is still unbilled
+#### TC-08-H25: On Jan 1 with December never billed, each treasurer gets one reminder naming December 2026
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurers. **Tags:** (v1.1: r5, decision 7) · **NG-4** · Staging note: clock Jan 1, 2027 09:00 Manila
-- **Setup:** November 2026 completed; December 2026 never run.
-- **Expected:** Each treasurer gets exactly one reminder that leads to Collections, where "Generate December 2026 billing" is offered.
-- **Don't assert:** which period the reminder names ("December 2026" or "January 2027") until NG-4.
+**Role:** Treasurers. **Tags:** (v1.1: r5, decision 7) · **NG-4** (Sol Arch's answer, for the BA to record) · Staging note: clock Jan 1, 2027 09:00 Manila
+- **Setup:** November 2026 completed; December 2026 never run; one December reminder already sent on Dec 1.
+- **Expected:** Exactly one new reminder per treasurer on Jan 1: "December 2026 isn't billed yet. Open Collections to generate it." (the oldest unbilled period), id `billrem_2026-12_202701_{uid}`, distinct from Dec 1's; it leads to Collections, where "Generate December 2026 billing" is offered. No reminder naming January 2027.
+- **Don't assert:** the id string until the BA records NG-4.
 
-#### TC-08-H26: In a "-prod" project before go-live, the reminder on the 1st
+#### TC-08-H26: In a "-prod" project before go-live, no billing reminder is written
 **Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurers. **Tags:** (v1.1: r5, G-13) · **NG-3** · Staging note: emulator project id ending `-prod`, `goLive` unset
-- **Expected:** At most one reminder per treasurer (never a repeat).
-- **Don't assert:** whether a reminder is sent at all before go-live (NG-3).
+**Role:** Treasurers. **Tags:** (v1.1: r5, G-13) · **NG-3** (Sol Arch's answer: the reminder follows the go-live guard; for the BA to confirm) · Staging note: emulator project id ending `-prod`, `goLive` unset; trigger the schedule at 9:00 Manila on the 1st with no run, and again with a seeded stopped run
+- **Expected:** No `billrem_` and no `billstop_` notification for any treasurer in either state.
+- **Don't assert:** —
 
 ## I. Late additions
 
@@ -1013,8 +1069,8 @@ No acceptance criterion is without a case.
 
 #### TC-08-I5: Pressing it again does not create a second bill
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer (double tap; and a direct second call). **Tags:** —
-- **Expected:** Still one bill; totals raised once.
+**Role:** Treasurer (double tap; and a direct second call). **Tags:** (v1.1 review: audit added)
+- **Expected:** Still one bill; totals raised once; exactly one `billing.lateBill` entry.
 - **Don't assert:** —
 
 #### TC-08-I6: The late bill is logged
@@ -1176,6 +1232,14 @@ No acceptance criterion is without a case.
 - **Expected:** No "Decide on…" line; "Generate December 2026 billing" can start and completes.
 - **Don't assert:** —
 
+#### TC-08-I31: `billHousehold` and `skipLateBill` for a period are refused while that period's run is running or stopped
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer, direct calls. **Tags:** (v1.1 review, Sol Arch) · **NG-7** (Sol Arch's answer, for the BA to confirm) · Provisional — design · Staging note: paused worker; then a stopped run
+- **Setup:** December running (paused before HH-8-2's page), then stopped; HH-8-2 added after `startedAt` (D11), so it will be a late addition.
+- **Action:** `skipLateBill` and `billHousehold` for HH-8-2 and "2026-12", in each state.
+- **Expected:** All refused; no bill, no `billedThrough` change, no `billing.skip` or `billing.lateBill`. Once December is completed, exactly one of the two succeeds (I21). Without this rule, a skip made mid-run could still be followed by a bill.
+- **Don't assert:** the error wording.
+
 ## J. Opening balances
 
 #### TC-08-J1: Checking the file reports "623 rows: 610 ready, 13 with problems" with each problem row
@@ -1255,8 +1319,9 @@ No acceptance criterion is without a case.
 
 #### TC-08-J13: After loading, "Load opening balances" is gone and the server refuses a second load
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer; direct call. **Tags:** —
-- **Expected:** Card hidden; `commitOpeningBalances` with a new file refused; existing opening records unchanged.
+**Role:** Treasurer; direct call. **Tags:** (v1.1 review: an interrupted load's retry with the same check result is allowed, J41)
+- **Setup:** OB-623 loaded completely (`openingClosed` true).
+- **Expected:** Card hidden; `commitOpeningBalances` with a new file (a new check result) refused, and a repeat of the completed check result changes nothing; existing opening records and totals unchanged.
 - **Don't assert:** —
 
 #### TC-08-J14: Pressing "Load 610 opening balances" twice loads once
@@ -1273,7 +1338,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-J16: Confirming start-at-zero hides the load and makes the first billing available
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Provisional — design
+**Role:** Treasurer. **Tags:** Provisional — design · Blocked — treasurer (first period)
 - **Expected:** `config/billing.openingClosed` true and `firstPeriod` set; "Load opening balances" gone; "Generate December 2026 billing" available (on/after Dec 1).
 - **Don't assert:** how `firstPeriod` is chosen (Blocked — treasurer).
 
@@ -1429,6 +1494,17 @@ No acceptance criterion is without a case.
 - **Setup:** Blk 7 Lot 1 deactivated; loaded at ₱3,600.00 (J20).
 - **Expected:** Its statement shows "Balance before December 2026 · ₱3,600.00"; it gets no December bill (not active).
 - **Don't assert:** —
+
+#### TC-08-J41: An opening load interrupted after some households is finished by retrying the same check result, once per household
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; data check. **Tags:** (v1.1 review, Sol Arch) · Provisional — design · Staging note: kill `commitOpeningBalances` after 250 of 610 households
+- **Action:** Retry "Load 610 opening balances" with the same check result (same `importRuns/{id}`).
+- **Expected:**
+  - Before the retry: `openingClosed` and `firstPeriod` are **not** set; "Load opening balances" is still offered.
+  - After the retry: each of the 610 households has exactly one opening line, and its totals rose once (the first 250 not raised again).
+  - `openingClosed` and `firstPeriod` are set only after the last line.
+  - Exactly one `billing.opening` entry.
+- **Don't assert:** how far the first attempt got.
 
 ## K. Roles and rules
 
@@ -1604,7 +1680,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-N1: The directory balance changes from "—" after the first run
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Admin office. **Tags:** —
+**Role:** Admin office. **Tags:** **NG-1** (value between an opening load and the first run)
 - **Expected:** Before: "—" (REQ-003). After: "₱1,800.00" for a household with no opening balance and no payments.
 - **Don't assert:** the value between an opening load and the first run (NG-1; J32 covers households in the file).
 
@@ -1638,7 +1714,7 @@ No acceptance criterion is without a case.
 - **Expected:** December "Partly paid" with "₱600.00 left" (REQ-009 "Credit from before the portal pays the first bills").
 - **Don't assert:** —
 
-## P. Navigation
+## P. Navigation and dismissing confirms
 
 #### TC-08-P1: Collections opens on the Monthly billing card for the treasurer
 **Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
@@ -1707,6 +1783,25 @@ No acceptance criterion is without a case.
 - **Setup:** H18's notification.
 - **Expected:** Tapping it marks it read and opens Collections showing "December 2026 billing stopped at 410 of 623…" with "Continue billing" (if the run is still stopped).
 - **Don't assert:** —
+
+#### TC-08-P12: A backdrop click or Escape on the late-bill confirm creates no bill and leaves the row as it was
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1 review: backdrop pattern)
+- **Action:** "Bill for December 2026" on HH-8-2; dismiss by backdrop; reopen; press Escape.
+- **Expected:** No bill, no `billing.lateBill`; the row still shows both buttons enabled (no stuck "in flight" state); focus back on the button.
+- **Don't assert:** whether the backdrop closes the dialog or is ignored.
+
+#### TC-08-P13: A backdrop click or Escape on the "Don't bill" confirm skips nothing
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1 review: backdrop pattern)
+- **Expected:** `billedThrough` unchanged, no `billing.skip`; the row still listed with both buttons enabled.
+- **Don't assert:** whether the backdrop closes the dialog or is ignored.
+
+#### TC-08-P14: A backdrop click or Escape on the start-at-zero confirm closes nothing
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** (v1.1 review: backdrop pattern)
+- **Expected:** `config/billing` unchanged (`openingClosed` false, no `firstPeriod`); "Load opening balances" and "Start with everyone at ₱0.00" still offered; no `billing.startAtZero`.
+- **Don't assert:** whether the backdrop closes the dialog or is ignored.
 
 ## Q. Usability and accessibility (WCAG 2.2 AA, 375 px)
 
@@ -1850,7 +1945,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-S5: No inactive household gets a bill for a period it was inactive for the whole run
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** Data check. **Tags:** —
+**Role:** Data check. **Tags:** (v1.1 review: B2 owns the behaviour; this is the sweep over every period in the environment, run once before release, not a second test of one run)
 - **Expected:** "ZZ Bill Inactive 1, 2" have no bills for any period run while they were inactive.
 - **Don't assert:** —
 
@@ -1860,11 +1955,18 @@ No acceptance criterion is without a case.
 - **Expected:** For each period, right after the run: run total = `monthlyTotals.billedCentavos` = sum of `dues` bills for the period. After late bills: `monthlyTotals.billedCentavos` = sum of `dues` bills (run total + late bills); the run record's own total stays the run's.
 - **Don't assert:** —
 
-#### TC-08-S7: Every active household has `activeSince` before a run
+#### TC-08-S7: `startBillingRun` is refused while any active household lacks `activeSince` or `billedThrough`
 **Priority** P1 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
-**Role:** Data check. **Tags:** (v1.1: r5, G-2) · **NG-5** · Staging note: data in an old shape (the HH-NOMARK household without `activeSince`)
-- **Expected:** A data check finds 0 active households without `activeSince` before the first run. A household missing it is a finding: it may be skipped by the run for ever, or billed regardless.
-- **Don't assert:** what the worker does with a household lacking `activeSince`, or who back-fills it (NG-5).
+**Role:** Treasurer, direct call and card. **Tags:** (v1.1: r5, G-2) · **NG-5** (Sol Arch's answer; the BA records it in r7) · Provisional — design · Staging note: data in an old shape (HH-NOMARK, before the back-fill)
+- **Action:** Start December with one active household missing `activeSince`; then with one missing only `billedThrough`.
+- **Expected:** Both refused; no run record, no bill. After the back-fill (S2, S10) the same start is accepted.
+- **Don't assert:** the refusal wording (not in REQ-008 copy yet).
+
+#### TC-08-S10: The back-fill sets a missing `activeSince` to the household's `createdAt`, or else to the script's run time
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Developer (DEV-1). **Tags:** (v1.1 review, Sol Arch) · **NG-5** (the BA records it in r7) · Staging note: HH-NOMARK, one household with `createdAt` and one without
+- **Expected:** The household with `createdAt` gets `activeSince` = `createdAt`; the one without gets the script's run time; a household that already had `activeSince` keeps it; the zero-missing data check covers both fields and reports 0.
+- **Don't assert:** the exact run time.
 
 #### TC-08-S8: The back-fill sets `billedThrough` "" only where the field is missing
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
@@ -1920,11 +2022,11 @@ REQ-046 (Adjust or cancel a bill) is a **draft** and is not planned here. When i
 | Full month or nothing for a mid-month addition (recommended; no pro-rating) | HOA board | I-block assumes full month or nothing |
 | Where current balances come from | Admin office and treasurer | X2 (the format itself is decided: CSV, G-9) |
 | REQ-009 decision 2 (keep credit) | Owner (approved in S2) | J10, N6, J29 |
-| REQ-046 plan | QA (REQ-046 has no plan yet) | B8, R3, plug-in points |
+| REQ-046 plan | QA (REQ-046 has no plan yet) | R3, plug-in points (B8 is not blocked: `adjustedCentavos` is 0 on create) |
 | D2 late penalty (none in R1) | Board | None: no case asserts a penalty; R1 bills are dues only (C18) |
 | Decision 7 (catch-up due date) | Owner | **Decided** 2026-11-28 (keep the period's due date, warn): C5, C13–C18 runnable |
-| Sol Arch confirmations (G-2 `activeSince` filter, G-18 month-total increment) | Sol Arch | D11, D15, D16, I22, S6 assert the REQ's rule; a different confirmation is a REQ change |
-| New gaps NG-1 to NG-6 | BA | A1, H25, H26, J7, J18, J32, J38, N1, S7 (one named part each) |
+| Sol Arch confirmations (G-2 `activeSince` filter, G-18 month-total increment) | Sol Arch | D11, D15, D16, I22, S6 assert the REQ's rule; a different confirmation is a REQ change. Sol Arch owes SA-001 r4 (Flow 4, §8.3) and L-008; no case changes for that |
+| New gaps NG-1 to NG-7 | BA (NG-3, NG-4, NG-5, NG-7 carry Sol Arch's answer for the BA to record) | H10, H25, H26, I31, J7, J18, J32, J38, N1, S7, S10 (one named part each) |
 
 ## v1.1 change log (for QE)
 
@@ -1932,17 +2034,17 @@ Source moved from REQ-008 **r4** to **r6** (r5: answers to G-1 to G-18 and new `
 
 **Layers.** This plan was never QE-triaged, so **every case, new, changed or untouched, carries `**Layer** TBD — QE`**. QE triages the whole document.
 
-**Retired (2), ids kept, never reused:**
+**Retired in the first pass (2), ids kept, never reused:**
 - **I14** "A late addition still undecided when the next period is billed": contradicted by G-3 (the next run is refused while a late addition is undecided, so the case's setup can't happen). Replaced by I23–I27.
 - **L4** "The guard also stops a late bill and an opening load…": contradicted by G-13 (opening balances and start-at-zero are allowed before go-live). Replaced by L5–L8.
 
-**Changed: expected result now follows the r5 answer (gap tag removed)** (27): G-1 board menu: A10 · G-2 stale count and `activeSince`: B12, D11, D13 · G-4 / decision 7: C5 · G-5 stopped reminder: H11 · G-6 late-bill notification: H15 · G-7 snapshot rate: I15 · G-8 opening totals: J21, N4 · G-9 CSV and REQ-003 file rules: J1, J6 · G-10 row rules: J7, J18, J19, J20, J22 · G-11 opening choice first: A1, Q3 · G-12 zero households: A4 (server half moved to A12) · G-14 singular / plural / zero: B3, I2, I13 · G-15: H6 · G-16 read rules: K10 · G-17 back-fill: S2 · G-18 late bill month total: S6.
+**Changed: expected result now follows the r5 answer (gap tag removed)** (first pass, 27): G-1 board menu: A10 · G-2 stale count and `activeSince`: B12, D11, D13 · G-4 / decision 7: C5 · G-5 stopped reminder: H11 · G-6 late-bill notification: H15 · G-7 snapshot rate: I15 · G-8 opening totals: J21, N4 · G-9 CSV and REQ-003 file rules: J1, J6 · G-10 row rules: J7, J18, J19, J20, J22 · G-11 opening choice first: A1, Q3 · G-12 zero households: A4 (server half moved to A12) · G-14 singular / plural / zero: B3, I2, I13 · G-15: H6 · G-16 read rules: K10 · G-17 back-fill: S2 · G-18 late bill month total: S6.
 
 **Changed for another reason** (5): REQ-003 r6 (only unlinked households can be deactivated): A3, D12, I16 (v1 deactivated linked HH-5-1; now HH-9-3). NG-1 hold on the value between an opening load and the first run: N1 (don't-assert only). Charter widened: X1. (H6 also moves to old-shape data for REQ-003 r6.)
 
 **Priority changes:** B12, C5, D11, I15, K10 P2 → P1 (each is now an acceptance case or money / data-leak rule with a defined result); H15 P3 → P2.
 
-**New (64), Layer `TBD — QE`:**
+**New in the first pass (64), Layer `TBD — QE`:**
 - A11, A12 (server refuses a first run without the opening choice; zero households, no run record)
 - B13–B17 (stale count by deactivation; server stale-count refusal; `startedAt` stored; singular deactivated; net-zero change)
 - C13–C18 (decision 7: warning text, warning boundary at the due date, statement overdue at once, notification date, next period at once, no extra charge)
@@ -1961,36 +2063,50 @@ Source moved from REQ-008 **r4** to **r6** (r5: answers to G-1 to G-18 and new `
 
 **Fixtures added:** HH-9-3 (unlinked, for deactivation), HH-LEG and U-ANA (old-shape linked inactive household), HH-NOMARK (missing `billedThrough` / `activeSince`), OB-ROWS.csv, OB-623.xlsx, OB-HEAD.csv, DEV-1.
 
+### v1.1 review fixes (QA peer review "Pass with fixes"; Sol Arch "Supports with fixes")
+
+**Retired (1 more, 3 in all):** **H3** merged into F5 (the same behaviour; F5 now carries the `stmt_` id assertion).
+
+**New (14 more, 78 in all), Layer `TBD — QE`:** A13 (server, no rate; split from A5) · C19 (card, split from C9) · E11 (server, completed period; split from E3) · D17 (deactivated between page read and transaction: no bill) · F9 (woken old worker stops; only the lease holder writes) · F10 (automatic retry resumes, totals once) · F11 (`continueBillingRun` 4:59 refused, 5:01 accepted; same as the card's "stopped") · F12 (stop between month total and `completed`: one `billing.run`) · I31 (late bill and skip refused while the period's run is running or stopped; NG-7) · J41 (interrupted opening load retried with the same check result) · S10 (`activeSince` back-fill; NG-5) · P12–P14 (backdrop and Escape on late-bill, don't-bill and start-at-zero confirms).
+
+**Changed (13 more, 45 in all):**
+- B8: **unblocked** (Data changes fix `adjustedCentavos` at 0 on create). J16: "Blocked — treasurer (first period)" now in its Tags line.
+- A5, C9, E3 narrowed to one half each (split above). F5 takes H3's id assertion. B2 named owner of "no deactivated household is billed"; S5 marked as the sweep only.
+- F1: retries turned off or used up. F7: points to F11 for the server half. J13: allows J41's retry of the same check result, still refuses a new file. I5: plus exactly one `billing.lateBill`. H10: reminder id keyed by reminder month (NG-4).
+- Already-changed or new cases also edited: A1 (NG-2 part dropped), N1 (NG-1 tag), D15 (wording), H23 (one `billing.lateBill`), H25 (names the oldest unbilled period, one reminder on Jan 1), H26 (no `billrem_` / `billstop_` before go-live), S7 (asserts the start refusal).
+
+**Plan-level:** dates rule added to the header (today passed in; two zones on server and browser). Register rows 8, 11a, 17 updated; Table 1 gains the `-prod` reminder, missing-field refusal and "late bill / skip during a run" rows; Table 2 gains D17's row and resolves the missing-`activeSince` row; the backdrop pattern row now cites B5, P12–P14 (v1.1 wrongly cited J28). Sol Arch owes SA-001 r4 (Flow 4, §8.3) and L-008; no case changes.
+
 ## Coverage summary
 
 "Cases" = live cases (retired ids excluded). "NG-tagged" = one named part waits on a new gap; the rest is runnable. "Blocked" = waits on an open decision (treasurer; REQ-046).
 
 | Block | Scope | Cases | P1 | New in v1.1 | Changed | Retired | Blocked | NG-tagged |
 |---|---|---|---|---|---|---|---|---|
-| A | Card states | 12 | 8 | 2 | 4 | 0 | 0 | 1 |
-| B | Preview and start | 17 | 10 | 5 | 2 | 0 | 1 | 0 |
-| C | Periods and dates | 18 | 8 | 6 | 1 | 0 | 1 | 0 |
-| D | The run itself | 16 | 7 | 2 | 3 | 0 | 0 | 0 |
-| E | Never billed twice | 10 | 5 | 0 | 0 | 0 | 0 | 0 |
-| F | Interrupted run | 8 | 6 | 0 | 0 | 0 | 0 | 0 |
+| A | Card states | 13 | 9 | 3 | 5 | 0 | 0 | 0 |
+| B | Preview and start | 17 | 10 | 5 | 4 | 0 | 0 | 0 |
+| C | Periods and dates | 19 | 8 | 7 | 2 | 0 | 1 | 0 |
+| D | The run itself | 17 | 7 | 3 | 3 | 0 | 0 | 0 |
+| E | Never billed twice | 11 | 6 | 1 | 1 | 0 | 0 | 0 |
+| F | Interrupted run | 12 | 8 | 4 | 3 | 0 | 0 | 0 |
 | G | Rate at the start | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
-| H | Notifications and reminders | 26 | 10 | 9 | 3 | 0 | 0 | 2 |
-| I | Late additions | 29 | 16 | 9 | 4 | 1 | 0 | 0 |
-| J | Opening balances | 40 | 18 | 12 | 8 | 0 | 3 | 4 |
+| H | Notifications and reminders | 25 | 9 | 9 | 4 | 1 | 0 | 3 |
+| I | Late additions | 30 | 17 | 10 | 5 | 1 | 0 | 1 |
+| J | Opening balances | 41 | 19 | 13 | 10 | 0 | 3 | 4 |
 | K | Roles and rules | 13 | 10 | 2 | 1 | 0 | 0 | 0 |
 | L | Production guard | 9 | 5 | 6 | 0 | 1 | 0 | 0 |
 | M | Activity log entries | 4 | 1 | 0 | 0 | 0 | 0 | 0 |
 | N | Statements and directory | 6 | 3 | 0 | 2 | 0 | 0 | 1 |
-| P | Navigation | 11 | 2 | 3 | 0 | 0 | 0 | 0 |
+| P | Navigation and dismissing confirms | 14 | 2 | 6 | 0 | 0 | 0 | 0 |
 | Q | Usability, WCAG 2.2 AA, 375 px | 13 | 0 | 3 | 1 | 0 | 0 | 0 |
 | R | Copy consistency | 5 | 0 | 2 | 0 | 0 | 1 | 0 |
-| S | Back-compat, data integrity | 9 | 6 | 3 | 2 | 0 | 0 | 1 |
+| S | Back-compat, data integrity | 10 | 6 | 4 | 3 | 0 | 0 | 2 |
 | X | Exploratory charters | 3 | 1 | 0 | 1 | 0 | 0 | 0 |
-| **Total** | | **252** | **119** | **64** | **32** | **2** | **6** | **9** |
+| **Total** | | **265** | **124** | **78** | **45** | **3** | **5** | **11** |
 
-v1 had 190 cases (93 P1). v1.1: 190 − 2 retired + 64 new = **252 live cases** (254 ids), **119 P1** (93 from v1, 5 raised from P2: B12, C5, D11, I15, K10; 21 new). Blocked: B8, R3 (REQ-046); C11, J8, J9, J16 (treasurer: first period and "as of" date). Every Gherkin scenario in REQ-008 r6, including each `@r5-new` / `@r5-changed` scenario and every row of the two r5 outlines, maps to at least one case (Acceptance table). Every mandatory type is covered: negative (A11, A12, B12–B14, I24, I25, J33, J36, L5–L7, K-block), boundary (C13–C14, D16, H21, J22, J37, J38, B16, B17, I29), usability (Q-block, J39), navigation (P-block, P9–P11).
+v1 had 190 cases (93 P1). v1.1 after review: 190 − 3 retired + 78 new = **265 live cases** (268 ids), **124 P1** (92 kept from v1 after retiring H3, 5 raised from P2: B12, C5, D11, I15, K10; 27 new, 6 of them from the review: A13, E11, F9, F10, I31, J41). Blocked (5): R3 (REQ-046); C11, J8, J9, J16 (treasurer: first period and "as of" date). NG-tagged (11): H10, H25, H26, I31, J7, J18, J32, J38, N1, S7, S10. Every Gherkin scenario in REQ-008 r6, including each `@r5-new` / `@r5-changed` scenario and every row of the two r5 outlines, maps to at least one case (Acceptance table). Every mandatory type is covered: negative (A11–A13, B12–B14, E11, I24, I25, I31, J33, J36, L5–L7, P12–P14, K-block), boundary (C13–C14, D16, F11, H21, J22, J37, J38, B16, B17, I29), usability (Q-block, J39), navigation (P-block, P9–P14).
 
-By stated type (live cases): boundary 45 · negative 38 · data integrity 34 · security / role 23 · integration 23 · happy path 20 · concurrency / stale reference 22 · usability, UI/UX and responsive 29 · navigation 12 · back-compat 3 · exploratory 3.
+By stated type (live cases): boundary 46 · negative 44 · data integrity 37 · security / role 23 · integration 23 · happy path 20 · concurrency / stale reference 24 · usability, UI/UX and responsive 30 · navigation 12 · back-compat 3 · exploratory 3.
 
 ## Requirement gaps for the BA
 
@@ -2025,11 +2141,12 @@ Only contradictions or rules QA can't test as written.
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-1 | **Directory balance between an opening load and the first run.** REQ-003 says the directory balance shows "—" until the first billing run; REQ-008 r5's G-8 scenario says the directory shows Blk 3 Lot 9 at ₱9,000.00 after the load, before any run. Which wins, and what does a household **not** in the file show in that window: "—" or "₱0.00"? | J32, N1, register row 10 |
-| NG-2 | **Months owed messages.** The original copy "Months owed must be a whole number." and r5's "Months owed must be a whole number, 0 or more." both stand; which reads for "2.5"? And the 0–999 range (gap answer G-10) has no message for 1000 or more. Also: does the card show the UX-notes line "Load opening balances, then generate your first billing." alongside r5's disabled reason "Load opening balances, or start everyone at ₱0.00, first.", or does r5 replace it? | J7, J38, A1 |
-| NG-3 | **Reminder before go-live.** The production guard covers start, continue, late bill and skip, but not the 9:00 reminder. In a `-prod` project before go-live every treasurer would be told "December 2026 isn't billed yet. Open Collections to generate it." for a run they can't start. Send it, or not before go-live? | H26 |
-| NG-4 | **Which period the reminder names in a catch-up.** The reminder checks `billingRuns/{period}` for the month of the 1st. On Jan 1 with December never run, it would say "January 2027 isn't billed yet", while the card can only offer "Generate December 2026 billing" (decision 7's own situation). Name the oldest unbilled period instead? | H25, Table 1 |
-| NG-5 | **Households without `activeSince`.** G-2's worker filter `activeSince <= startedAt` reads a field that REQ-003 r5 adds, but G-17's back-fill only covers `billedThrough`. A household created before REQ-003 r5 has no `activeSince`; with a query filter it is skipped by every run for ever (the "field added for a query" pattern again). Back-fill it too (with what value), and add it to the zero-missing data check? | S7, Table 2 |
-| NG-6 | **"Nothing owed" rows in the ready count.** A 0.00 row reads "{lot}: nothing owed, no line added" and is not a problem row; is it counted in "{n} rows: {r} ready, …" and in "Load {r} opening balances", given no line is loaded for it? | J18, J26 |
+| NG-1 | **Directory balance between an opening load and the first run.** REQ-003 says the directory balance shows "—" until the first billing run; REQ-008 r5's G-8 scenario says the directory shows Blk 3 Lot 9 at ₱9,000.00 after the load, before any run. Which wins, and what does a household **not** in the file show in that window? **Sol Arch's view (v1.1 review):** once `openingClosed` is set, the directory shows the stored balance, and households not in the file show ₱0.00. Still a BA question (REQ-003 wording) | J32, N1, register row 10 |
+| NG-2 | **Months owed messages.** The original copy "Months owed must be a whole number." and r5's "Months owed must be a whole number, 0 or more." both stand; which reads for "2.5"? And the 0–999 range (gap answer G-10) has no message for 1000 or more. (v1.1 review: the A1 question about the before-first-run lines is dropped) | J7, J38 |
+| NG-3 | **Reminder before go-live.** The production guard covers start, continue, late bill and skip, but not the 9:00 reminder, so treasurers would be told to bill a portal that can't. **Sol Arch's answer:** the reminder follows the go-live guard; no `billrem_` or `billstop_` is written before go-live. For the BA to confirm in REQ-008 | H26 |
+| NG-4 | **Which period the reminder names in a catch-up, and its id.** On Jan 1 with December never run, the r6 rule would say "January 2027 isn't billed yet" while the card can only offer December, and the id `billrem_{period}_{uid}` can't send a second reminder for December. **Sol Arch's answer:** name the oldest unbilled period; key the id by the reminder month, `billrem_{period}_{yyyymm}_{uid}`. The BA must change the id in REQ-008 | H10, H25, Table 1, register row 17 |
+| NG-5 | **Households without `activeSince`.** G-2's filter reads a field that REQ-003 r5 adds, but G-17's back-fill only covers `billedThrough`. **Sol Arch's answer:** the G-17 script also sets `activeSince` (`createdAt` if present, else the script's run time); `startBillingRun` refuses while any active household lacks `activeSince` or `billedThrough`; the worker applies `activeSince <= startedAt` in code, inside each household's transaction, not as a query filter. The BA records this in r7 | S7, S10, D15, Tables 1 and 2 |
+| NG-6 | **"Nothing owed" rows in the ready count.** A 0.00 row reads "{lot}: nothing owed, no line added" and is not a problem row; is it counted in "{n} rows: {r} ready, …" and in "Load {r} opening balances"? **Sol Arch's view:** leave 0.00 rows out of "Load {r}". Still a BA question (copy) | J18, J26 |
+| NG-7 | **Late bill or skip during a run** (QA peer review; Sol Arch). The rules don't stop `billHousehold` or `skipLateBill` for period P while `billingRuns/P` is running or stopped, so a skip made mid-run can still be followed by a bill for the same household. **Sol Arch's answer:** both are refused while the period's run is running or stopped. For the BA to confirm in REQ-008 | I31, Table 1 |
 
 **New failure-pattern candidate for Sol Arch (LEARNINGS):** *"A queue that skips documents missing a field"*: a Firestore range or inequality filter silently leaves out any document that lacks the field, so a new field used in a query needs a default on every writer and a back-fill (here `billedThrough`, S1, S2). Proposed table row: **Field added for a query** · every writer sets a default, old documents are back-filled, and a data check proves none is missing. **v1.1:** the BA passed this to Sol Arch (G-17), and it has already recurred: r5's `activeSince` filter has no back-fill (NG-5). QA now checks it in this plan's failure-pattern table.
