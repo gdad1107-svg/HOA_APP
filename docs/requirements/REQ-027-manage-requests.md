@@ -238,9 +238,116 @@ Feature: Managing requests
 
 ## Sol Arch review
 
-Not yet done. Questions for Sol Arch:
+*Sol Arch, 2026-11-29. Status: **approved by the owner, 2026-11-29** ("Approve, fix 2 first"), r2 with the two fixes applied: one receivables design shared by REQ-018 and REQ-025, and REQ-025 brought in line with REQ-020's worked-out notice sequence.* Reviewed against SA-001 r6 (Final): §3 (ticket replies as client writes), §4.2 (`tickets` + `tickets/{id}/updates`), §4.4 items 2 and 9, §8.1, §8.2, §11.2 (stale references, `seenUpdatedAt`). Also ADR-001 to ADR-005, CODING-STANDARDS (CS) 1, 3, 4, 5, 8, 10, 12, 14 and 15, LEARNINGS L-002, L-004 and L-006, the approved REQ-002, REQ-003 (stale-edit message), REQ-006, REQ-011 and REQ-012 (order of repeat and stale checks) with their reviews, and the draft REQ-026, reviewed with this one. Baseline: `main` at `280f017`, read in the worktree on branch `docs/sa-review-046-s4`. The app has no code yet. The only code read is the mock-up: `aTix()` `index.html` 827–832, `tixF` 1395, `manageTicket` 1396–1402, `FORMS.ticketUpdate` 1462–1465, `modal()` 982–986, the backdrop click that closes any dialog (1486) and Escape (1499), and the BA's screens 27A–27F (`req-018-027-mockup.html` 455–465).
 
-1. Office-only notes: `visibility` field with filtered queries, or a separate subcollection (BA note above).
-2. Status changes as client writes with rules (stale check on `updatedAt`) or a callable `updateRequest`.
-3. Notification fan-out to each linked person: trigger on `updates`.
-4. Size: S plus 0.5 day for office-only notes.
+**Verdict: Supports Option A, with changes.** Every change to a request (staff update, office note, homeowner comment, withdraw, reopen) should go through **one callable, `updateRequest`**, not client writes. A save touches the request, a timeline entry, one notification per linked person and the activity log. Clients can't write the last two (REQ-011, REQ-006), so a client write would need triggers anyway, and rules for every status change would be long and hard to test. My changes:
+- office-only notes go in their own subcollection, not a `visibility` field
+- the stale check runs after the repeat check (the REQ-012 lesson)
+- `lastStaffReplyAt` becomes `awaitingReplySince` plus `firstStaffReplyAt`, so reopened requests count as waiting (REQ-025)
+- the homeowner's timeline must not store the staff member's name if homeowners are to see only "Admin office"
+- the "Discard your reply?" guard replaces the mock-up's close on backdrop click and Escape
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: manage with replies and office-only notes | Yes | Cheap (S) + 0.5 day | **Agree with A.** Office-only notes are +0.25–0.5 day as a separate subcollection. The whole is not S: see Size. |
+| B: status only | Yes | Cheap | Agree with the BA's downside. It saves about 0.5 day of UI; the function, rules and tests stay. |
+| C: replies by text message | Yes | None | Agree. It also puts residents' complaints on staff phones, outside any access control or retention rule (RA 10173). |
+
+#### Answers to the BA's points
+
+1. **Office-only notes: a separate subcollection, `tickets/{id}/office/{entryId}`.** The `visibility` field works, but it puts the privacy line inside every query: each household query must filter `visibility == 'household'`, and the rules must match. A missed filter fails closed (the query is refused), so it is safe, but a household screen breaks. And any later collection-group query on `updates` (a report, story 35) could pick up office notes by mistake. With a separate subcollection, the rule is about the path: household members have no read rule on `office` at all. The staff timeline reads both subcollections and merges them by `at`. That is two small reads instead of one, and costs about the same to build.
+
+   The `office` subcollection also holds the staff author of each entry (see "Who replied" below), so the household-visible entry never carries a staff name.
+
+2. **A callable `updateRequest`, with the stale check on `updatedAt`.** The call carries `{ticketId, action, entryId, seenUpdatedAt, status, assignee, text, officeOnly}`. `entryId` is made by the client before the first press. The actions are a lookup table of small handlers (`staffUpdate`, `comment`, `withdraw`, `reopen`, `markSeen`), with the allowed transitions as data in `shared/domain/tickets.js`. One transaction, checks in this order:
+   1. **Who:** a household member (`members/{hh}_{uid}`) for `comment`, `withdraw` and `reopen`; admin, or treasurer for Billing (REQ-026 answer 2), for `staffUpdate` and `markSeen`. The `staff/{uid}` document is read in the transaction (L-004).
+   2. **Repeat:** `updates/{entryId}` or `office/{entryId}` already exists from the same caller: return success and write nothing. This must come before the stale check, because the first save changed `updatedAt` and a retry would otherwise be refused as a conflict (REQ-012 answer 3).
+   3. **Allowed:** the action is allowed from the current status. Withdrawn is read-only. Homeowners can't set a status, except `withdraw` from Open and `reopen` from Resolved within the window. Resolving needs text.
+   4. **Stale:** `updatedAt` differs from `seenUpdatedAt`: refuse with "Someone else updated {T-103}…". Comments and withdraw use the same check. A homeowner's comment also changes `updatedAt`, so staff who haven't seen a new comment are asked to reload before replying. I recommend this, because a reply written without the latest comment is often wrong.
+   5. **Nothing changed:** same status, same assignee, no text: refuse with "Nothing to save…" (the screen checks first; the server checks too).
+   6. **Write:** the entry, the request's fields, the notifications and the activity log.
+
+   **The reopen window** is worked out on the server, in Manila time, from `resolvedAt`, never from the phone's clock.
+
+3. **Notifications: in the same transaction, not a trigger on `updates`.** The function queries `members` where `householdId ==` the request's household (a few people) and writes one notification per person, with the REQ-011 deterministic id `ticket_{entryId}_{uid}`. This is the REQ-012 pattern: the notification exists when the screen says "updated", there is no trigger to retry, and the id stops duplicates. Office notes never create notifications, because the `office` path has no notification step. A request logged for a household with no linked people notifies nobody, which is correct.
+
+4. **Size: about 3–4 days, not S + 0.5.** See Size.
+
+**Who replied (open question to the admin office).** If homeowners see only "Admin office", the household-visible entry must not contain the staff member's uid or name. Household members can read every field of a document they can read, whatever the screen shows. So: `updates/{entryId}` has `byRole: 'staff'` and no name; `office/{entryId}` has `kind: 'author'`, `byUid` and `byName` for staff to see. If the admin office chooses to show names to homeowners, drop the author record and put `byName` on the entry.
+
+#### Data and functions for Dev
+
+| | |
+|---|---|
+| `tickets/{id}` (fields added to REQ-026's) | `status`, `assignee` (one of the team labels or null), `updatedAt`, `resolvedAt`, `reopenUntil` (Manila date, for the button), `awaitingReplySince` (set when filed and reopened; cleared by a staff reply with text the homeowner sees, by withdraw and by resolve), `firstStaffReplyAt`, `officeAttention` (true on filing, comment and reopen; false on any staff save or `markSeen`), `reopenedCount`. **Replaces** `lastStaffReplyAt` and `officeUnread` |
+| `tickets/{id}/updates/{entryId}` | `at`, `byRole` (`homeowner` / `staff`), `byName` (homeowners only), `kind` (`filed` / `reply` / `comment` / `status` / `assign` / `reopen` / `withdraw`), `text` (≤ 1,000), and the generated parts (`statusTo`, `assignedTo`) stored as codes. The screen builds "Assigned to Security · Status changed to In Progress" from them |
+| `tickets/{id}/office/{entryId}` | `kind` (`note` / `author`), `at`, `byUid`, `byName`, `text` (notes only) |
+| Rules | `tickets`, `updates`: read as REQ-026 answer 2 (and its R-16 change). `office`: admin, and treasurer when the parent's `category == 'Billing'`. **No client writes** anywhere under `tickets/**` |
+| Notifications | `ticket_{entryId}_{uid}`, event `ticket.update`, parameters: the request number and a reply snippet of at most 80 characters. Never an office note |
+| Activity log | `request.status` and `request.assigned`, with the request number, from and to codes, and the staff actor. **No `householdId` and no text** (REQ-006 shows the lot, and the board reads the log) |
+| Staff list | 50 per page. "Open" ordered by `seq` ascending (oldest first); others by `seq` descending. Chip counts are four `count()` queries (1 read each under 1,000 requests). "No reply yet · {n} days" is worked out on screen from `awaitingReplySince` with the Monday-to-Friday helper (REQ-012 G-16) |
+| Search | A number ("T-103", "t103", "103") becomes an exact query on `seq`. Words match `searchTokens` (`array-contains`), as in the household search. Firestore has no "contains" text search, so "subject" search means whole words. Parse the number with a capped length and no nested quantifiers (S8786) |
+| Badge | `count()` of `officeAttention == true` (treasurer: plus `category == 'Billing'`), when the page loads |
+| Indexes | (`status`, `seq`), (`category`, `status`, `seq`), (`searchTokens`, `seq`), (`officeAttention`), (`category`, `officeAttention`) |
+
+#### Required changes (BA to apply)
+
+1. **Data changes, Timeline entry row:** office-only notes move to `tickets/{id}/office/{entryId}`. The `visibility` field goes.
+2. **Data changes, First reply and Unread rows:** replace `lastStaffReplyAt` with `awaitingReplySince` and `firstStaffReplyAt`, and `officeUnread` with `officeAttention`, as in the table above. Cleared on a staff save, not on opening. Clearing on opening would be a write every time someone looks, and a second staff member opening it would hide it from the first. Add a "Mark as seen" action for comments that need no reply.
+3. **"Pressing Save twice":** add "the client makes the entry id before the first press, and a repeat with the same id saves nothing".
+4. **Add a stale scenario for comments:** "Given the homeowner added a comment after Paolo opened T-103, When Paolo saves, Then he sees 'Someone else updated T-103…' and his reply is kept."
+5. **"Homeowners can't change status":** add "and can't read office-only notes even by asking for the document directly". This is already in the office-only scenario. Add a rules test that a homeowner's query on `office` is refused.
+6. **Reopen boundary:** "within 14 days" needs an exact end. I recommend "until 11:59 PM Manila time on the 14th day after the day it was resolved": resolved Dec 1, the last day is Dec 15. Add a scenario for Dec 15 (allowed) and Dec 16 (not), and say the server decides.
+7. **Who replied (open question):** say that if homeowners see "Admin office", the staff name is stored only where staff can read it (answer above).
+8. **Board and guard scenario:** add "and their device's request for any request is refused", not only the page message.
+9. **Treasurer:** "manages Billing requests" depends on REQ-026's new decision (Billing only, or all, conflicting with approved REQ-002). Keep the two REQs worded the same.
+10. **The office's list shows "Reopened" and "New comment":** say they show until a staff member saves or presses "Mark as seen".
+
+#### Risks not covered
+
+- **The mock-up loses typed replies.** Any click on the backdrop (`index.html` 1486) or Escape (1499) closes every dialog. The "Discard your reply?" guard must be in the shared `modal()` in the ui kit (REQ-002), with a "dirty" flag per dialog. It will then help every form, and it is a ui kit change, so run every dialog's tests.
+- **Free text that names neighbours.** The reply hint helps; nothing enforces it. Office notes are the safe place. Notification snippets repeat the reply, to the same household only.
+- **Privacy of the requests list.** Staff lists show lot and subject. Phones left open in the office are a risk the session timeout (REQ-001) covers.
+- **Two staff, one request.** The stale check refuses the second save; the typed text is kept. Tested with two callers in the emulator.
+- **Requests stuck In Progress.** No timer in R2 (out of scope). REQ-025's "no reply" count only covers requests waiting for a first reply or after a reopen. An In Progress request with an old reply is not flagged. Recorded for story 35.
+- **Observability.** `updateRequest` error rate and stale refusals per day. Many stale refusals mean staff are working the same queue at once.
+- **SonarQube.** Handlers in a lookup table, each ≤ 15; the transition table is data, unit-tested for every action from every status (CS-8). The mock-up's `ticketUpdate` (1462–1465) builds the status sentence and the notification text in one function. Keep the text building in a pure function, separate from the write (S3516). The mock-up renders the timeline with `innerHTML` (`manageTicket` 1398); the real app uses `lit-html` (CS-10).
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | In-flight flag, plus the client-made `entryId` checked before the stale check |
+| Stale reference | `seenUpdatedAt` against `updatedAt` for every action. The membership and staff role are re-read in the transaction |
+| Deletes | None. Entries are append-only; withdrawn requests stay |
+| Field written and never read | `awaitingReplySince`: REQ-025 and the list flag. `firstStaffReplyAt`: story 35 and the EPIC target. `officeAttention`: badge and flags. `reopenUntil`: the button. `reopenedCount`: the "Reopened" flag |
+| Schema and rules as a pair | No client writes under `tickets/**`. The `office` rule is deployed with the function |
+| Shared helper | The ui kit `modal()` (discard guard) and the working-days helper (REQ-012). Run their suites |
+| Copy | "{T-103} updated." after the function returns. "The homeowner will see this" is true because the entry is household-visible |
+| Existing data | None. The mock-up's `updates[]` array inside the request (509–512) becomes a subcollection |
+| Identity | Entry ids are made by the client; the function refuses an id already used by someone else |
+| Roles | Admin all; treasurer Billing (per decision); homeowners comment, withdraw and reopen their own; board and guards refused by rules |
+| Environments | Nothing environment-specific beyond the team labels, which are the same in every project |
+| Secrets and PII | Logs carry ids and action codes; never reply text, notes or names (CS-14). The activity log carries no lot |
+| Network | A failed save keeps the text; a retry with the same `entryId` is safe |
+| Scale and cost | About 10 writes per save (entry, request, a few notifications, log). A list page reads about 55 |
+| Dependencies | None new |
+| Observability | As above |
+
+#### SA-001 follow-ups (recommended; SA-001 is not edited here)
+
+1. **§3, operations table:** "add a ticket reply" moves from client write to **Function** (`updateRequest`); add it with `fileRequest` (REQ-026 review).
+2. **§4.2:** add `tickets/{id}/office` (staff-only notes and authors) next to `updates`, and the fields above.
+3. **§4.4:** add a row: the mock-up closes any dialog on a backdrop click (1486) or Escape (1499); the real ui kit asks before discarding typed text.
+4. **§12:** S4's total moves by the size change below.
+
+#### Size with mock-up reuse (2026-11-29)
+
+**3–4 person-days with Claude Code** (was 0.75–1.25 in REVIEW-sizing-reuse.md). Why it went up: the old size had 0.25–0.5 day of back end. `updateRequest` with five actions, the ordered checks, notifications and audit in one transaction, the `office` rules and the transition tests are about 2.25–3 days together. The UI is mostly ported. The withdraw action from REQ-026 is counted here.
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0.25 · 0.5–0.75 · 0 · 1.5–2 · 0.75–1
+- **Reuses:** Port: `aTix()` 827–832 (status chips with counts 830, the table 831), the `tixF` filter 1395, the `manageTicket` dialog 1396–1402 (request details, photo, `.timeline`, status and "Assign to" selects with the team labels 1399–1400, reply box 1401), the `ticketUpdate` sentence parts 1463 (moved into a pure function), the `details.tk` cards from `oReq()` 698–699. Extend: the "Office only" tick and the merged timeline with labels (27B), the discard guard (27E), the resolve-note, stale and nothing-to-save errors (27C), the "No reply yet", "New comment" and "Reopened" flags, search, phone cards, and on the homeowner's card the comment box, "This isn't fixed" and the too-late text (27D, 27F). New: nothing; every screen has a mock-up base. Back end: `updateRequest`, the transition table, rules for `updates` and `office`, count queries and indexes. At no cost: `modal()` 982 and the ui kit (REQ-002, plus the discard flag, about 0.1 day, counted in the extend line), notifications (REQ-011), the audit helper (REQ-006), the working-days helper (REQ-012).
+
+**Could not verify:** nothing this design depends on. Whether staff names are shown to homeowners is the admin office's choice; both ways are designed above.
