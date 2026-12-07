@@ -13,7 +13,7 @@
 | Architecture | SA-001 r3 **Final** (§4.2 `reads/{uid}`, §4.4 item 8, §8.2). Re-checked 2026-11-29: SA-001 still carries **none** of `householdReads`, the counting trigger, `memberOf`, the count queries, the `reads` membership check, the selection query shape (REQ-016 open question for Sol Arch) or the live listener's read cost (decision 8 b, Sol Arch to confirm). Cases asserting those mechanisms are tagged **Provisional — SA-001 follow-up**; cases asserting only the visible outcome are not |
 | Environment | **Firebase Emulator Suite or `hoa-portal-staging` only. Never production.** Count cases seed households in bulk (340 linked of 623) in the emulator; never in production. End-date cases use a seeded clock and run in Asia/Manila and UTC (legend: Two time zones); "at the same moment" cases need two sessions (Staging note). Both brands |
 | Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
-| Status | **Draft v1.1, for owner approval** (QA, 2026-11-29). History: v1 (against REQ-017 r4) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
+| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-017 r4) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
 

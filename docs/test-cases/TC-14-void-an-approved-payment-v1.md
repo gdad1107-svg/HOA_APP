@@ -13,7 +13,7 @@
 | Architecture | SA-001 r3 **Final** (§3 `voidReceipt`, §4.2 `receipts.voided`, `voidReason`, `households.paidCentavos` and `balanceCentavos`, Flow 1 point 2, §4.4 item 12, R-1, R-11). Re-checked 2026-11-29: SA-001 still does **not** carry `voidPeriod`, `voidedByName`, the closed-period check (nor the closed flag's field name), `void.pdf` / `voidPdfStatus` / `receiptPdfStatus` reset, `openBills`, `reinstatePayment` / `reinstatedFrom`, or the board notice. Cases asserting those keep **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Month-boundary cases need a controllable server clock (Staging note). The reinstatement script runs only against the emulator or staging. Both brands |
 | Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1); QA, 2026-12-07 (v1.1 review fixes, see Reviews (v1.1)) |
-| Status | **Draft v1.1, for owner approval** (QA, 2026-11-29). History: v1 (against REQ-014 r6) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
+| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-014 r6) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
 
