@@ -1,25 +1,27 @@
-# TC-11: In-app notifications (v1)
+# TC-11: In-app notifications (v1.1)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: new feature (bell in the top bar for every role with a live unread count, panel of the newest 30, mark one read by opening it, "Mark all read"; per-person notifications written only by functions through `notify()`; clean-up on removal and after 12 months) |
-| Source | [REQ-011 In-app notifications](../requirements/REQ-011-in-app-notifications.md), **Approved** 2026-11-28 (r4), **Option A** (bell with a panel; the panel fills the screen on phones). Decisions: each linked person separately (2); deleted on removal, within a minute (3); kept 12 months, newest 30 shown (4); no announcements in the bell (5) |
-| Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (roles; a removed role at once), [REQ-004](../requirements/REQ-004-invite-and-link.md) (`members`, `removeMember`), and each writer in the catalogue: [REQ-007](../requirements/REQ-007-dues-and-payment-settings.md) (QR replaced, self-alert), [REQ-008](../requirements/REQ-008-monthly-billing-run.md) (statement ready, billing not run, resumed run), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) (payment submitted), [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) (approved, rejected), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt ready), [REQ-046](../requirements/REQ-046-adjust-or-cancel-a-bill.md) (**Draft**: bill corrected), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) (payment voided, not in the catalogue: Gap G-2). Precedent: [REQ-016/017](../requirements/REQ-016-post-an-announcement.md) (announcements stay out of the bell) |
-| Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (**Open**: no viewport meta; the full-screen phone panel depends on it, see TC-11-J6). No other defect exists in this area |
+| Source | [REQ-011 In-app notifications](../requirements/REQ-011-in-app-notifications.md), **Approved** 2026-11-28 (r4), now **r6** (r5: answers to G-1 to G-7 and the S3 BA's requests; r6: catalogue row for the staff alert of a new announcement, REQ-016 decision 7). **Option A** (bell with a panel; the panel fills the screen on phones). Decisions: each linked person separately (2); deleted on removal, within a minute (3); kept 12 months, newest 30 shown (4); no announcements in the bell for residents (5). Gap log: [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md) §TC-11 |
+| Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (roles; a removed role at once; the "Treasurer / My household" switch; board menu Activity log), [REQ-004](../requirements/REQ-004-invite-and-link.md) (`members`, `members.linkedAt`, `removeMember`), [REQ-006](../requirements/REQ-006-activity-log.md) (Activity log type filters, the board's route), and each writer in the catalogue: [REQ-007](../requirements/REQ-007-dues-and-payment-settings.md) (QR replaced or set up, self-alerts), [REQ-008](../requirements/REQ-008-monthly-billing-run.md) (statement ready, billing not run, billing stopped, resumed run), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) (payment submitted, `submittedAt`), [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) r7 (approved, rejected, "made before you joined"), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt ready, `rcpt_{orNo}_{uid}`), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) (payment voided for members, later members and board, `payvoid_{paymentId}_{uid}`; decision 8 approved), [REQ-016](../requirements/REQ-016-post-an-announcement.md) (staff alert of a post, decision 7, `annpost_{announcementId}_{uid}`), [REQ-046](../requirements/REQ-046-adjust-or-cancel-a-bill.md) (**Draft**: bill corrected). Precedent: [REQ-016/017](../requirements/REQ-016-post-an-announcement.md) (the announcement itself stays out of every bell) |
+| Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (**Open**: no viewport meta; the full-screen phone panel depends on it, see TC-11-J5, J6, J9). No other defect exists in this area |
 | App version | **Anticipated.** No application code exists. Approved UX: screens 11A–11D of [req-005-011-mockup.html](../mockups/req-005-011-mockup.html). The mock-up's `notify()` (`index.html` line 409) sends to `'admin'` or `'guard'` as a group and stores in the browser; not ported (L-002) |
-| Source files / functions touched (anticipated) | `functions/src/notify/` (shared `notify()`: deterministic ids `{eventCode}_{sourceId}_{uid}`, route allow-list, current members and role holders); the `onDocumentDeleted('members/{id}')` clean-up trigger; the daily job (12-month retention); Firestore rules and indexes for `notifications`; the bell and panel component in the top bar (two bounded listeners); the event-code → text renderer |
+| Source files / functions touched (anticipated) | `functions/src/notify/` (shared `notify()`: deterministic ids `{eventCode}_{sourceId}_{uid}`, route allow-list, current members and role holders, the "linked at submission" choice of text); the `onDocumentDeleted('members/{id}')` clean-up trigger; the daily job (12-month retention, Manila date); the REQ-016 audit trigger on `announcement.posted`; Firestore rules and indexes for `notifications`; the bell and panel component in the top bar (two bounded listeners: limit 10 and limit 31); the event-code → text renderer with its unknown-code fallback and error report; the view switch on pressing an item |
 | Architecture | SA-001 **Final** (r3) §3, §4.1 (`notifs` → `notifications`), §4.4 item 8, ADR-002. REQ-011's Sol Arch review adds the bounded listener, deterministic ids, route codes and the removal trigger, which SA-001 has not absorbed: cases naming them are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions) or `hoa-portal-staging` only. Never production.** Both brands |
-| Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
+| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-011 r6: every gap G-1 to G-7 is answered (see Requirement gaps) and its cases now carry the answered rule; new cases cover the r5 catalogue rows ("made before you joined" approvals and voids, member and board voids, billing stopped, QR set up), who gets "Receipt ready" and rejections, the r5 scenarios (`@r5-new`) and the r6 staff alert of a new announcement. 42 cases added, 18 changed, none retired; new gaps NG-1, NG-3 and NG-4 for the BA (NG-2 folded into NG-1). QA peer review fixes applied ("Pass with fixes", on 11f5c1c). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE`. |
 
 **Tags used on cases**
 
 - **Provisional — SA-001 follow-up**: asserts an id format, field, listener shape, trigger or rule from REQ-011's Data changes that SA-001 Final does not yet describe.
 - **Writer REQ-NNN**: the case needs that REQ's event to fire; until it is built, QE seeds the notification through `notify()` in the emulator.
 - **Blocked — REQ-046 draft**: the bill-corrected event is from a REQ not yet approved.
-- **Gap G-n**: expected result depends on a requirement gap at the end.
-- **Staging note**: special set-up (controllable clock, two sessions, Admin SDK seeding, trigger retry injection).
+- **(v1.1: G-n)**: the case was rewritten to the rule REQ-011 r5 gave for gap G-n; it no longer waits for the BA. (v1's *Gap G-n* hold is retired: every G-n is answered.)
+- **(v1.1)** / **(v1.1: r5)** / **(v1.1: r6)**: case or row added or changed in v1.1, and the REQ revision it comes from.
+- **NG-n** (v1.1): one named part of the expected result depends on a new gap for the BA (listed at the end); the rest of the case is runnable.
+- **Staging note**: special set-up (controllable clock, two sessions, Admin SDK seeding, trigger retry injection, error-monitoring stub).
 
 ---
 
@@ -27,35 +29,51 @@
 
 | Role | In this feature |
 |---|---|
-| **Homeowner** (linked member) | Receives household events (statement ready, payment approved / rejected, receipt ready, bill corrected); reads and marks only their own |
+| **Homeowner** (linked member, linked when the payment was submitted, or its submitter) | Receives household events (statement ready, payment approved / rejected with the reference ending, receipt ready, payment voided with OR no. and reason, bill corrected); reads and marks only their own |
 | **Second member of the same lot** | Gets their own copy of each household event; reading one never marks the other's (decision 2) |
+| **(v1.1: r5) Member linked after a payment was submitted** | Gets "A payment of {amount} made before you joined was approved / voided. Your balance is updated." only: **no** reference ending, OR no. or reason, **no** "Receipt ready", **no** rejection notice |
 | **Removed previous owner** | Loses that lot's notifications within a minute of removal; gets nothing new about it |
-| **Treasurer** | Receives "payment submitted", "billing not run", "QR replaced" (other treasurers) and the self-alert |
-| **Board** | Receives "QR replaced" |
-| **Admin office** | Has a bell; in R1 no catalogue event targets the admin office |
+| **Treasurer** | Receives "payment submitted", "billing not run", **(v1.1)** "billing stopped", "QR replaced" / **(v1.1)** "QR set up" (other treasurers) and the self-alerts, **(v1.1: r6)** "announcement posted" by someone else |
+| **Board** | Receives "QR replaced" / **(v1.1)** "QR set up" and **(v1.1: r5)** "payment voided (board)", all opening the **Activity log** (the board can't open Settings or payment screens) |
+| **Admin office** | Has a bell; **(v1.1: r6)** receives "announcement posted" when another staff member posts. No payment events |
+| **Poster of an announcement** (admin office or treasurer) | Gets no alert for their own post |
 | **Guard** | Has a bell; no events in R1 |
 | **No household, no role** | Sees an empty bell |
 | **Staff whose role was removed** | Keeps old notifications; gets no new ones; can't open staff pages |
+| **(v1.1: r5, G-6) Treasurer who is also a homeowner** | One bell across both views; pressing an item switches to the view it belongs to |
 
 ### Test fixtures (invented; QE maps them to `.env`)
 
 Same fixture set as TC-09 to TC-12 ([TC-09 fixtures](TC-09-statement-of-account-v1.md#test-fixtures-invented-qe-maps-them-to-env)). Used here: HH-B (Blk 4 Lot 12, U-JUAN and U-JUAN-2), HH-P (Blk 5 Lot 1, U-CARLO, U-CARLO-2), HH-A (Blk 2 Lot 7, U-ANA removed in the clean-up cases, U-BEN), HH-M (U-MARIA), U-STRANGER (no household, no role); S-TREAS (ZZ Liza Santos), S-TREAS-2 (ZZ Mark Tan), S-TREAS-HO (ZZ Carmela Cruz, member of HH-F), S-TREAS-REMOVED, S-ADMIN, S-BOARD, S-BOARD-2, S-GUARD. **U-BULK**: a homeowner seeded with 45 notifications (createdAt spread over 40 days) and 14 unread. **U-OLD**: a homeowner with notifications 11, 12 and 13 months old. "Today" is built from local Manila today; the dates below show the arithmetic (controllable clock).
 
+**Added in v1.1:**
+
+- **PAY-P1**: HH-P payment of ₱1,800.00, reference ending 9554, submitted by U-CARLO on Dec 2, 2026 10:00 AM Manila. Approved as OR-00093 (or rejected with "ZZ Amount does not match the screenshot"; or, once approved, voided by S-TREAS with "ZZ Duplicate of OR-00090"), depending on the case.
+- **U-CARLO-3** ("ZZ Late Joiner P"): linked to HH-P on Dec 3, 2026, **after** PAY-P1 was submitted. U-CARLO-2 was linked before Dec 2.
+- **S-ADMIN** is named "ZZ Admin One"; **S-ADMIN-2** ("ZZ Admin Two"): a second admin office account.
+- **S-ADMIN-TREAS** ("ZZ Dual Role"): holds both the admin office and treasurer roles.
+- **ANN-1**: an announcement titled "ZZ Christmas party sign-ups are open", posted by S-ADMIN. **ANN-100**: a title of exactly 100 characters. **ANN-HTML**: title `ZZ <b>bold</b> <img src=x onerror=alert(1)>`.
+
 ### Round-trip register
 
-Functions write notifications; the recipient reads and marks them. One row per field or value.
+Functions write notifications; the recipient reads and marks them. One row per field or value. **(v1.1)** marks a row added or changed for r5/r6.
 
 | # | Field / value | Written where, by whom | Read back where, by whom | Cases |
 |---|---|---|---|---|
 | 1 | `recipientUid` | `notify()`, looked up from current members / role holders at write time | The recipient's bell (listener filters on it); rules allow only them | D1, F1 |
-| 2 | `householdId` (or null for staff notices) | `notify()` | The removal trigger (which to delete); **deliberately not shown** on screen | G1, G4 |
-| 3 | Event code + text parameters (amount, period, lot, OR no., reason) | `notify()` called by each writer REQ | Recipient: the item text, built on screen from the catalogue | C-block |
-| 4 | `link` route code (from the allow-list) | `notify()` | Recipient: pressing the item opens that page; an unknown code opens nothing | E-block |
-| 5 | `createdAt` (server) | `notify()` | Recipient: item time "{Mon D, YYYY} · {h:mm AM}" or "Today · {h:mm AM}"; ordering newest first; the 12-month job | B3, B4, I1 |
+| 2 | `householdId` (or null for staff notices) | `notify()` | The removal trigger (which to delete); **(v1.1: G-6)** the bell, to pick the view an item switches to. **Deliberately not shown** on screen | G1, G4, E8, E9 |
+| 3 | Event code + text parameters (amount, period, lot, OR no., reference ending, x of n, name, date, reason, **(v1.1: r6)** announcement title) | `notify()` called by each writer REQ | Recipient: the item text, built on screen from the catalogue | C-block |
+| 4 | `link` route code (from the allow-list) **(v1.1)**: per recipient role (`settings` for treasurers, `activityLog` with type Settings or Payments for board) | `notify()` | Recipient: pressing the item opens that page; an unknown code opens nothing | E-block |
+| 5 | `createdAt` (server) | `notify()` | Recipient: item time "{Mon D, YYYY} · {h:mm AM}" or "Today · {h:mm AM}"; ordering newest first; **(v1.1: G-7)** the daily job deletes where `createdAt` < start of (Manila today − 12 months) | B3, B4, I1, I2, I4–I6 |
 | 6 | `readAt` (null → time) | The recipient's client: pressing an item, or "Mark all read" | Recipient: unread highlight and "Unread" marker gone; bell count and label | A3, A4, A5 |
 | 7 | Deterministic id `{eventCode}_{sourceId}_{uid}` | `notify()` | Nobody sees it; proves no duplicates on retry or resume | H-block |
 | 8 | Deletion on member removal | `onDocumentDeleted('members/{id}')` trigger | The removed person's bell no longer lists them | G1 |
 | 9 | Deletion after 12 months | Daily job | The recipient's bell no longer lists them | I1, I2 |
+| 10 | **(v1.1: r5, G-1)** "Linked at submission" (`members.linkedAt` not later than `payments.submittedAt`, or the submitter) | `redeemInvite` (REQ-004) writes `linkedAt`; `submitPayment` (REQ-010) writes `submittedAt`; `notify()` compares them | Recipient: the full text (reference ending, OR no., reason) or the "made before you joined" text; whether "Receipt ready" and rejection arrive at all | C4, C5, C10, C15–C18, D11 |
+| 11 | **(v1.1: r6)** Announcement title as posted | Staff poster (REQ-016 client write), copied by the audit trigger into the alert's parameters | Each other admin office member and treasurer: "{name} posted an announcement: {title}…" in the bell | C24, C28, C29, J10 |
+| 12 | **(v1.1: G-5)** Unknown event code | A newer function writes a code the cached portal doesn't know | Recipient: "There's an update about your account."; developer: the error-monitoring record (code only, no parameters) | C14, C32, E14, E15 |
+| 13 | **(v1.1: G-3)** Count above 9 | The limit-10 unread listener | Recipient: "9+" and the label "Notifications, more than 9 unread" | A10, A11, A16 |
+| 14 | **(v1.1: G-4)** The 31st notification exists | The limit-31 panel listener | Recipient: the limit note, only when it exists | B1, B2, B12, B13 |
 
 No read-back cell is empty.
 
@@ -66,7 +84,47 @@ No read-back cell is empty.
 | **unread** | → read, page opens (A3) | → read (A4) | n/a | **Refused** (F5) | Deleted within a minute (G1) | Deleted (I1) | Kept, unread (D6) |
 | **read** | Page opens; `readAt` unchanged (A6) | Unchanged; not rewritten (A7) | **Refused** (F4) | **Refused** (F5) | Deleted (G1) | Deleted (I1) | Kept (D6) |
 | **unread, unknown link** | → read, stays on page (E2) | → read | n/a | Refused | Deleted | Deleted | Kept |
-| **staff notice (`householdId` null)** | → read, opens staff page (E4) | → read | Refused | Refused | **Not** deleted by a member removal (G4) | Deleted (I1) | Kept; page shows no-access (E5) |
+| **(v1.1: G-5) unread, unknown event code, unknown route** | → read, stays on page (E14) | → read | n/a | Refused | Deleted | Deleted | Kept |
+| **(v1.1: G-5) unread, unknown event code, known route** | → read, opens that route (E15) | → read | n/a | Refused | Deleted | Deleted | Kept |
+| **staff notice (`householdId` null)** | → read, opens staff page (E4); **(v1.1: G-6)** switches to the staff view (E9) | → read | Refused | Refused | **Not** deleted by a member removal (G4) | Deleted (I1) | Kept; page shows no-access (E5) |
+
+### (v1.1: r5) Who gets which payment notice: enumeration
+
+Rule (REQ-011 r5, REQ-012 r7, REQ-013, REQ-014): full texts only to members linked when the payment was submitted, or its submitter; members linked later get the "made before you joined" text for approvals and voids, and nothing for receipts and rejections. Recipients are the **current** members at write time.
+
+| Member's standing for PAY-P1 ↓ / event → | Approved | Rejected | Receipt ready | Voided |
+|---|---|---|---|---|
+| **Submitter** (U-CARLO) | Full text with ref …9554 and OR-00093 (C4) | Full text with reason (C5) | "Receipt OR-00093 is ready to download." (C6) | Full text with OR no. and reason (C10) |
+| **Linked before submission** (U-CARLO-2) | Full (C4) | Full (C5) | Yes (C6) | Full (C10) |
+| **Linked at the boundary** (linked 1 s before / 1 s after `submittedAt`) | Full / made-before (D11) | Full / none (D11) | Yes / none (D11) | Full / made-before (D11) |
+| **Linked after submission** (U-CARLO-3) | "made before you joined was approved" (C15) | **None** (C17) | **None** (C16) | "made before you joined was voided" (C18) |
+| **Submitter, linked again after submission** (U-CARLO removed, then re-linked; same `members/{hh}_{uid}` id, new `linkedAt`) | Full (REQ-011 "or submitted it") **or** made-before (REQ-012 `linkedAt` > `submittedAt`): **NG-4** (D12) | Full or none: NG-4 (D12) | Yes or none: NG-4 (D12) | Full or made-before: NG-4 (D12) |
+| **Removed before the event** | None (G3) | None (G3) | None (G3) | None (G3) |
+| **Board member** | None | None | None | "Payment voided by …" opening Activity log (C19) |
+| **Treasurer, admin office, guard** | None | None | None | None (C20) |
+
+### (v1.1) Catalogue mapping
+
+Every row of REQ-011 r6's "Notifications in R1" maps to at least one case.
+
+| Catalogue row | Recipients case | Text / link case | Negative / boundary |
+|---|---|---|---|
+| Statement ready | C1, D1 | C1, E1 | D8, H1 |
+| Billing not run | C2 | C2, E4 | C2 (admin, board none) |
+| Payment submitted | C3, D3 | C3, E4 | D4, D6 |
+| Payment approved | C4 | C4 | D11, G3 |
+| Payment rejected | C5 | C5 | C17, D11 |
+| Receipt ready | C6 | C6 | C16, C33, H6 |
+| QR code replaced | C7 | C7, E4, E10 | C7 (poster, admin none) |
+| QR code replaced (self-alert) | C8 | C8 | — |
+| Bill corrected | C9 (blocked) | C9 | — |
+| (r5) Payment approved, made before you joined | C15 | C15, C30 | D11 |
+| (r5) Payment voided | C10 | C10 | D11 |
+| (r5) Payment voided, made before you joined | C18 | C18, C31 | D11 |
+| (r5) Payment voided (board) | C19 | C19, E11 | C20 |
+| (r5) Billing stopped | C21 | C21 | H5 |
+| (r5) QR code set up (first upload) and self-alert | C22, C23 | C22, C23, E10 | — |
+| (r6) Announcement posted (staff alert) | C24, C27 | C24, E12, E13 | B11, C25, C26, H7 |
 
 ---
 
@@ -78,6 +136,8 @@ No read-back cell is empty.
 
 1. For each role (homeowner, treasurer, admin office, board, guard) the **bell** is in the top bar and opens its panel without a page error.
 2. A seeded unread notification makes the bell show "1" and the label "Notifications, 1 unread".
+
+**(v1.1)** Smoke otherwise unchanged: r5/r6 add no screen, tab or role-visible area (new rows land in the same panel; the board's Activity log target is REQ-006's existing screen).
 
 ### 2. Acceptance
 
@@ -91,7 +151,7 @@ No read-back cell is empty.
 | Each person in a household has their own | D1, D2 |
 | Staff get notifications for their role | D3, D4 |
 | Nothing yet | B6 |
-| Only the newest 30 show | B1, B2 |
+| Only the newest 30 show | B1, B2, B12 |
 | Notifications fail to load | B8, B9 |
 | Nobody can write a notification from the browser | F3, F4, F5, F6 |
 | A removed person loses the lot's notifications (decision 3) | G1, G2, G3 |
@@ -101,20 +161,31 @@ No read-back cell is empty.
 | Old notifications are cleared (decision 4) | I1, I2 |
 | Keyboard and screen reader | J1, J2, J3 |
 | On a phone the panel fills the screen | J5, J6 |
+| **(v1.1) `@r5-new` Approval and rejection texts (G-1)** | C4, C15, C16, C30 |
+| **(v1.1) `@r5-new` A rejection reaches only members linked at submission (G-1)** | C5, C17, D11 |
+| **(v1.1) `@r5-new` A void is notified (G-2)** | C10, C18, C19, C20, C31, E11 |
+| **(v1.1) `@r5-new` The screen-reader label above 9 (G-3)** | A10, A11, A15, A16 |
+| **(v1.1) `@r5-new` The limit note shows only when there are more (G-4)** | B2, B12, B13, L2 |
+| **(v1.1) `@r5-new` An event the screen doesn't know (G-5)** | C14, E14, E15, C32 |
+| **(v1.1) `@r5-new` One bell for a treasurer who is also a homeowner (G-6)** | D9, E8, E9 |
+| **(v1.1) `@r5-new` The 12-month boundary (G-7)** | I2, I4, I5, I6 |
+| **(v1.1: r6) REQ-016 "The other staff are told of every post" (decision 7), catalogue row** | C24, C25, C26, C27, E12 |
 
-Catalogue rows (not Gherkin, but the copy of record for every event) map to block C.
+Catalogue rows (not Gherkin, but the copy of record for every event) map to block C; see the Catalogue mapping above. No criterion is without a case.
 
 ### 3. Regression
 
-- **Every writer REQ** calls `notify()`: REQ-007 (QR replace, TC-07), REQ-008 (billing run and resume, TC-08), REQ-010 (submit, TC-10), REQ-012 (decide, TC-12), REQ-013 (receipt ready, TC-13), REQ-046 (corrections). A change to `notify()`'s id, recipient lookup or allow-list affects all of them; re-run each TC's notification cases.
-- **Transactions**: notifications are written inside the writer's transaction (REQ-010, REQ-012, REQ-007). A `notify()` failure must fail the writer's whole change (TC-10-B6).
+- **Every writer REQ** calls `notify()`: REQ-007 (QR replace and first set-up, TC-07), REQ-008 (billing run, resume, stopped reminder, TC-08), REQ-010 (submit, TC-10), REQ-012 (decide, TC-12), REQ-013 (receipt ready, TC-13), **(v1.1)** REQ-014 (void, TC-14), **(v1.1: r6)** REQ-016 (staff alert from the audit trigger, TC-16 decision-7 cases), REQ-046 (corrections). A change to `notify()`'s id, recipient lookup, "linked at submission" comparison or allow-list affects all of them; re-run each TC's notification cases.
+- **(v1.1) The "linked at submission" comparison** reads `members.linkedAt` (REQ-004) and `payments.submittedAt` (REQ-010). Any change to how either is written (re-link after removal, `changeOwner`) changes who sees the reference ending, OR no. and reason. Re-run TC-04 K-block and U-block (Change of owner) with C15–C18.
+- **Transactions**: notifications are written inside the writer's transaction (REQ-010, REQ-012, REQ-007, REQ-014). A `notify()` failure must fail the writer's whole change (TC-10-B6).
 - **Membership (TC-04 block K)**: `removeMember` now has a follow-on trigger; re-run removal and confirm nothing else of the household is touched.
-- **Roles (TC-02)**: rules matrix gains `notifications`; stale-token cases for removed staff.
+- **Roles (TC-02)**: rules matrix gains `notifications`; stale-token cases for removed staff; **(v1.1)** the "Treasurer / My household" switch is now also driven by the bell (E8, E9).
+- **(v1.1) Activity log (TC-06)**: board QR and void alerts open it with a type filter (Settings, Payments); re-run TC-06's filter cases.
 - **Top bar**: the bell is added to the shared top bar on every page; re-run `navigation.spec.js` NAV-03 (one `aria-current`), NAV-06 (Escape closes a modal: the bell panel on phones is a dialog), NAV-07/08 (375 px menu button must not collide with the bell), and the role switch for staff who are homeowners (REQ-002).
-- **Announcements (REQ-016/017)**: must **not** appear in the bell (decision 5); the important pop-up must not be blocked by an open panel.
+- **Announcements (REQ-016/017)**: the announcement itself must **not** appear in a resident's bell (decision 5); **(v1.1: r6)** only the staff alert reaches other staff; the important pop-up must not be blocked by an open panel.
 - **Open defect DEF-001**.
 
-**Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-*-nav (top bar), `navigation.spec.js` NAV-03, NAV-05, NAV-06, NAV-07, NAV-08; TC-04 K-block; TC-02 B-block (rules) and I-block (removed role).
+**Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-*-nav (top bar), `navigation.spec.js` NAV-03, NAV-05, NAV-06, NAV-07, NAV-08; TC-04 K-block (and U-block for `linkedAt`); TC-02 B-block (rules) and I-block (removed role); **(v1.1)** TC-06 type filters; the notification cases in TC-07 (QR replaced / set up), TC-08 (statement ready, billing not run, billing stopped), TC-10 (payment submitted), TC-12 (approved, rejected, made-before), TC-13 (receipt ready) and TC-14 (voids); TC-16 decision-7 cases.
 
 **Not affected:** invitation codes and email (TC-04 B–I), the statement ledger (TC-09 A–D), receipt numbering.
 
@@ -122,27 +193,27 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 
 | Pattern | Applies? | Cases |
 |---|---|---|
-| Copy promises what the code doesn't do | Yes: "Receipt {OR no.} is being prepared", "is ready to download", "has been notified in the portal" (REQ-012) | C4, C6, C11 |
-| A value written for one role, never shown back | Yes: every catalogue event must reach a bell | Register; C-block |
-| Status-gated rule checked for one transition only | Yes: `readAt` only null → time; every state × action | Enumeration; F4, A6, A7 |
-| Same concept, different word on another screen | Yes: REQ-011 catalogue vs REQ-012 wording for approved and rejected | C4, C5, Gap G-1 |
-| Dates computed in UTC where the user means local | Yes: "Today" label, item dates, 12-month boundary | B3, B4, I2 |
-| A derived figure doesn't refresh after a related write | Yes: live unread count, count after read and "Mark all read" | A3, A4, A9 |
-| Zero and "not set" look the same | Yes: 0 unread (no badge) vs listener failed; empty vs error | A1, B6, B8 |
+| Copy promises what the code doesn't do | Yes: "Receipt {OR no.} is being prepared", "is ready to download", "has been notified in the portal" (REQ-012); **(v1.1)** "Your balance is updated." on the made-before texts | C4, C6, C11, C30, C31, C33 |
+| A value written for one role, never shown back | Yes: every catalogue event must reach a bell; **(v1.1)** the board's route must reach a page the board can open | Register; C-block; E10, E11 |
+| Status-gated rule checked for one transition only | Yes: `readAt` only null → time; every state × action; **(v1.1)** every member standing × payment event | Enumerations; F4, A6, A7, D11 |
+| Same concept, different word on another screen | Yes: G-1 answered, REQ-012 r7 uses this catalogue's texts | C4, C5 |
+| Dates computed in UTC where the user means local | Yes: "Today" label, item dates, 12-month boundary (Manila date) | B3, B4, I2, I4, I5 |
+| A derived figure doesn't refresh after a related write | Yes: live unread count, count after read and "Mark all read", **(v1.1)** label across 9/10, limit note when the 31st arrives | A3, A4, A9, A15, B13 |
+| Zero and "not set" look the same | Yes: 0 unread (no badge) vs listener failed; empty vs error; **(v1.1)** exactly 30 (no note) vs 31 | A1, B6, B8, B2 |
 | A write silently refused by security rules | Yes: assert refusals explicitly | F-block |
-| Double-tap / two devices create duplicates | Yes: resumed run, retried trigger, double "Mark all read", two tabs | H-block, A12 |
-| Stale reference | Yes: notification about a payment already decided; removed member; removed staff | E6, G1, E5 |
+| Double-tap / two devices create duplicates | Yes: resumed run, retried trigger, double "Mark all read", two tabs, **(v1.1)** stopped reminder, receipt sweep, repeat audit delivery, dual-role staff | H-block, A12, C27 |
+| Stale reference | Yes: notification about a payment already decided; removed member; removed staff; **(v1.1)** deleted announcement | E6, G1, E5, E13 |
 | Backdrop click loses work or leaves stale state | Panel holds no input. Backdrop/Escape closes and returns focus | J2 |
 | A modal appearing mid-flow blocks the next action | Yes: important announcement pop-up vs open panel | K4 |
 | Assumed SDK/network behaviour baked into a case | Yes: offline message, listener reconnect | B10 (assumption marked) |
-| Data leaking across households or roles | Yes: other people's notifications; removed owner; contact details in parameters | F-block, G-block, C12 |
+| Data leaking across households or roles | Yes: other people's notifications; removed owner; contact details in parameters; **(v1.1)** reference ending, OR no. and reason reaching a later-joined owner; free text rendered as markup | F-block, G-block, C12, C15–C18, C28 |
 
 ### Scenario list by mandatory type
 
-- **Negative**: reading another's notification; list query without own filter; client create, delete, un-read, text change; off-portal link; removed staff gets nothing; announcements not in the bell; load failure. F-block, E2, E3, D6, B11, B8.
-- **Boundary**: 0, 1, 9, 10 and 14 unread ("9+"); exactly 30 vs 31 notifications; "Today" around Manila midnight; exactly 12 months old; "Mark all read" over 500 unread; removal "within a minute". A1, A10, A11, B1, B2, B4, I2, A13, G2.
-- **Usability**: bell label with count, count is a number not colour, unread marked for screen readers, 44 px items, focus to heading and back, dialog on phone, disclosure on desktop, stable top bar width, loading skeleton, offline message. J-block, B7, B10.
-- **Navigation**: each event's link for each role; unknown link; staff link after role removal; closing the panel; Back after opening a notification; bell on every page; treasurer-who-is-homeowner switch. E-block, K-block.
+- **Negative**: reading another's notification; list query without own filter; client create, delete, un-read, text change; off-portal link; removed staff gets nothing; announcements not in residents' bells; load failure; **(v1.1)** later member gets no receipt-ready or rejection; void not to treasurers or admin office; poster gets no alert; board and guard get no announcement alert; unknown event code with an unknown route; free text not rendered as markup. F-block, E2, E3, D6, B11, B8, C16, C17, C20, C25, C26, E14, C28.
+- **Boundary**: 0, 1, 9, 10 and 14 unread ("9+", "more than 9"); 10 → 9 and 11 → 10; exactly 30 vs 31 notifications; "Today" around Manila midnight; the 12-month boundary on the same Manila date, the UTC trap, year end and leap day; "Mark all read" over 500 unread; removal "within a minute"; linked one second either side of submission; a 100-character title. A1, A10, A11, A15, A16, B1, B2, B12, B4, I2, I4–I7, A13, G2, D11, J10.
+- **Usability**: bell label with count, count is a number not colour, unread marked for screen readers, 44 px items, focus to heading and back, dialog on phone, disclosure on desktop, stable top bar width, loading skeleton, offline message; **(v1.1)** "more than 9" label, readable fallback for unknown events, long titles wrap. J-block, B7, B10, A10, C14, J10.
+- **Navigation**: each event's link for each role; unknown link; staff link after role removal; closing the panel; Back after opening a notification; bell on every page; treasurer-who-is-homeowner switch; **(v1.1)** view switch both ways, board to the Activity log with the right filter, announcement alert to Announcements, deleted announcement, unknown event with a known route. E-block, K-block.
 
 ---
 
@@ -209,16 +280,16 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 - **Expected:** The bell shows "1" without a reload.
 - **Don't assert:** how many seconds it takes.
 
-#### TC-11-A10: Nine unread show "9"; ten show "9+"
+#### TC-11-A10: Nine unread show "9" with "Notifications, 9 unread"; ten show "9+" with "Notifications, more than 9 unread"
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** —
-- **Expected:** 9 → "9"; 10 → "9+". The label reads "Notifications, 9 unread" and, for 10, a wording that does not claim exactly 9 (G-3).
-- **Don't assert:** the label for 10+ until G-3 is answered.
+**Role:** Homeowner. **Tags:** (v1.1: G-3)
+- **Expected:** 9 unread → badge "9", `aria-label` "Notifications, 9 unread". 10 unread → badge "9+", `aria-label` "Notifications, more than 9 unread" (never "10 unread" or "9 unread").
+- **Don't assert:** —
 
-#### TC-11-A11: Fourteen unread show "9+"
+#### TC-11-A11: Fourteen unread show "9+" and the label "Notifications, more than 9 unread"
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-BULK). **Tags:** —
-- **Expected:** "9+".
+**Role:** Homeowner (U-BULK). **Tags:** (v1.1: G-3)
+- **Expected:** Badge "9+"; `aria-label` "Notifications, more than 9 unread" (REQ-011 r5 scenario G-3).
 - **Don't assert:** —
 
 #### TC-11-A12: "Mark all read" pressed twice, or in two tabs, leaves every notification read once
@@ -240,6 +311,22 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 - **Expected:** Tab 2's count drops by one without a reload.
 - **Don't assert:** timing.
 
+#### TC-11-A15: Reading one of ten unread turns "9+" back into "9" and the label back to "Notifications, 9 unread" (v1.1: G-3)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner. **Tags:** (v1.1: r5)
+- **Setup:** Exactly 10 unread; bell shows "9+".
+- **Action:** Press one unread item.
+- **Expected:** Without a reload the badge shows "9" and the label reads "Notifications, 9 unread".
+- **Don't assert:** timing.
+
+#### TC-11-A16: Reading one of eleven unread keeps "9+" and "more than 9 unread" (v1.1: G-3)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner. **Tags:** (v1.1: r5) · Provisional — SA-001 follow-up (limit-10 listener refills)
+- **Setup:** Exactly 11 unread.
+- **Action:** Press one unread item.
+- **Expected:** Badge still "9+", label still "Notifications, more than 9 unread" (10 remain; the listener's limit of 10 refills from the 11th).
+- **Don't assert:** listener internals.
+
 ## B. Panel list, limit and states
 
 #### TC-11-B1: With 45 notifications, the 30 newest show and the limit note ends the panel
@@ -248,11 +335,12 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 - **Expected:** Exactly 30 items, newest first; the panel ends with "Showing your 30 most recent notifications."
 - **Don't assert:** —
 
-#### TC-11-B2: With exactly 30, all show; with 31, 30 show with the note
+#### TC-11-B2: With exactly 30, all 30 show and the limit note does not
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Gap G-4
-- **Expected:** 31 → 30 items and the note. 30 → 30 items; whether the note shows at exactly 30 is G-4.
-- **Don't assert:** the note at exactly 30.
+**Role:** Homeowner. **Tags:** (v1.1: G-4)
+- **Setup:** Exactly 30 notifications.
+- **Expected:** All 30 listed; "Showing your 30 most recent notifications." is **not** shown (the note appears only when a 31st exists).
+- **Don't assert:** —
 
 #### TC-11-B3: A notification from today shows "Today · {time}" in Manila time
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
@@ -304,16 +392,32 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 - **Expected:** "You're offline. New notifications will show when you reconnect."; after reconnecting, a notification created meanwhile appears.
 - **Don't assert:** whether cached items show while offline.
 
-#### TC-11-B11: Announcements never appear in the bell
+#### TC-11-B11: An announcement never reaches a resident's bell
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner; Admin office posts. **Tags:** Writer REQ-016
-- **Action:** Post a normal and an important announcement.
-- **Expected:** No notification document is created for anyone; the bell count is unchanged (decision 5).
-- **Don't assert:** the banner (TC-16).
+**Role:** Homeowners U-JUAN, U-JUAN-2, U-CARLO, U-CARLO-3; Admin office (S-ADMIN) posts. **Tags:** Writer REQ-016 · (v1.1: r6)
+- **Action:** S-ADMIN posts a normal and an important announcement.
+- **Expected:** None of the four named homeowners has a notification whose source is either announcement (no `annpost_{announcementId}_{uid}` and no other notification created at the post) (decision 5); each one's bell count is unchanged. The staff alerts to other admin office members and treasurers are C24; board and guard are C26.
+- **Don't assert:** anything about homeowners outside the named fixtures (no app-wide count); the banner (TC-16).
+- **v1.1 change:** v1 asserted "no notification document is created for anyone"; r6 adds the staff alert, so the negative is narrowed to named resident fixtures (default lane; peer review).
+
+#### TC-11-B12: With 31 notifications, the 30 newest show with the limit note (v1.1: G-4)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** (v1.1: r5)
+- **Setup:** Exactly 31 notifications.
+- **Expected:** The 30 newest listed, newest first; the oldest is not; the panel ends with "Showing your 30 most recent notifications."
+- **Don't assert:** —
+
+#### TC-11-B13: A 31st notification arriving while the panel is open adds the limit note (v1.1: G-4)
+**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner. **Tags:** (v1.1: r5) · Staging note: two sessions or seeded write while the panel is open
+- **Setup:** Exactly 30 notifications; panel open, no note.
+- **Action:** A new notification is written for the homeowner.
+- **Expected:** Without a reload the new one appears at the top, 30 items still show, and the limit note now appears.
+- **Don't assert:** timing.
 
 ## C. Catalogue: each R1 event
 
-Each case checks one event's recipients, text and link. Text is rendered from the event code and parameters.
+Each case checks one event's recipients, text and link. Text is rendered from the event code and parameters. **(v1.1)** REQ-011's catalogue is the copy of record; REQ-012 r7 uses the same approved and rejected texts.
 
 #### TC-11-C1: "Statement ready" goes to each linked person with period, amount and due date
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
@@ -333,28 +437,28 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 - **Expected:** "Blk 5 Lot 1 submitted a payment of ₱1,800.00."; opens Approvals; S-ADMIN, S-BOARD and household members get none.
 - **Don't assert:** —
 
-#### TC-11-C4: "Payment approved" goes to each linked person of the household
+#### TC-11-C4: "Payment approved" reaches the submitter and members linked at submission in the catalogue wording
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-CARLO, U-CARLO-2. **Tags:** Writer REQ-012 · Gap G-1
-- **Expected:** Each has one approval notification naming the amount and receipt number, opening Dues & Payments. Exact text pending G-1: REQ-011 "Payment approved: ₱1,800.00 (ref …9554). Receipt OR-00093 is being prepared." vs REQ-012 "Payment approved: ₱1,800.00, OR-00093".
-- **Don't assert:** the exact text until G-1 is answered.
+**Role:** U-CARLO (submitter), U-CARLO-2 (linked before); S-TREAS approves PAY-P1. **Tags:** Writer REQ-012 · (v1.1: G-1)
+- **Expected:** Each has exactly one "Payment approved: ₱1,800.00 (ref …9554). Receipt OR-00093 is being prepared.", opening Dues & Payments. U-CARLO-3 (linked later) does not get this text (C15).
+- **Don't assert:** —
 
-#### TC-11-C5: "Payment rejected" goes to each linked person with the reason
+#### TC-11-C5: "Payment rejected" reaches the submitter and members linked at submission with the reason
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-CARLO, U-CARLO-2. **Tags:** Writer REQ-012 · Gap G-1
-- **Expected:** Each has one rejection notification with the amount and the treasurer's reason, opening Dues & Payments. Exact text pending G-1: REQ-011 "Payment of ₱1,800.00 (ref …9554) wasn't approved: {reason}" vs REQ-012 "Payment not approved: ₱1,800.00. Reason: {reason}. Please submit it again."
-- **Don't assert:** exact text.
+**Role:** U-CARLO, U-CARLO-2; S-TREAS rejects PAY-P1. **Tags:** Writer REQ-012 · (v1.1: G-1)
+- **Expected:** Each has exactly one "Payment of ₱1,800.00 (ref …9554) wasn't approved: ZZ Amount does not match the screenshot" (the reason as the treasurer typed it), opening Dues & Payments. U-CARLO-3 gets nothing (C17).
+- **Don't assert:** trailing punctuation the treasurer did or didn't type.
 
-#### TC-11-C6: "Receipt ready" goes to each linked person and opens Dues & Payments
+#### TC-11-C6: "Receipt ready" goes only to members who may see the payment, and opens Dues & Payments
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-CARLO, U-CARLO-2. **Tags:** Writer REQ-013
-- **Expected:** "Receipt OR-00093 is ready to download."; sent only once the PDF exists (the copy promises it); opens Dues & Payments.
+**Role:** U-CARLO, U-CARLO-2. **Tags:** Writer REQ-013 · (v1.1: r5)
+- **Expected:** Each has "Receipt OR-00093 is ready to download."; sent only once the issued PDF is `ready` (the copy promises it); opens Dues & Payments. U-CARLO-3 gets none (C16).
 - **Don't assert:** PDF timing.
 
-#### TC-11-C7: "QR code replaced" goes to every other treasurer and every board member
+#### TC-11-C7: "QR code replaced" goes to every other treasurer and every board member, with a route each can open
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS-2, S-BOARD, S-BOARD-2; S-TREAS replaces. **Tags:** Writer REQ-007
-- **Expected:** Each has "The payment QR code was replaced by ZZ Liza Santos on Dec 2, 2026. If you didn't expect this, contact the board."; opens Settings; S-TREAS does not get this one; S-ADMIN gets none.
+**Role:** S-TREAS-2, S-BOARD, S-BOARD-2; S-TREAS replaces. **Tags:** Writer REQ-007 · (v1.1: r5, TC-07 G-19)
+- **Expected:** Each has "The payment QR code was replaced by ZZ Liza Santos on Dec 2, 2026. If you didn't expect this, contact the board."; for S-TREAS-2 it opens Settings; for S-BOARD and S-BOARD-2 it opens the Activity log filtered to Settings (E10); S-TREAS does not get this one; S-ADMIN gets none.
 - **Don't assert:** —
 
 #### TC-11-C8: The treasurer who replaced the QR gets the self-alert
@@ -369,23 +473,24 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 - **Expected:** "Your December 2026 bill was corrected: −₱200.00."; opens Dues & Payments; no treasurer's note in the text.
 - **Don't assert:** until REQ-046 is approved.
 
-#### TC-11-C10: "Payment voided" is delivered as REQ-014 describes
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Household members; board members (REQ-014 decision 8). **Tags:** Writer REQ-014 · Gap G-2
-- **Expected (pending G-2):** REQ-014 sends "Payment voided: ₱1,800.00, OR-00093. Reason: …" to members and "Payment voided by …" to the board; neither row is in REQ-011's catalogue.
-- **Don't assert:** until G-2 is answered.
+#### TC-11-C10: "Payment voided" reaches the submitter and members linked at submission with OR no. and reason
+**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, U-CARLO-2; S-TREAS voids OR-00093. **Tags:** Writer REQ-014 · (v1.1: G-2)
+- **Expected:** Each has exactly one "Payment voided: ₱1,800.00, OR-00093. Reason: ZZ Duplicate of OR-00090.", opening Dues & Payments. U-CARLO-3: C18. Board: C19.
+- **Don't assert:** —
+- **v1.1 change:** board half moved to C19; priority P2 → P1 (a money reversal, on a par with C4 and C5).
 
 #### TC-11-C11: No notification says "paid", "received" or "sent to your email" unless it happened
 **Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
-**Role:** Every recipient. **Tags:** —
-- **Expected:** Across C1–C10 no text says "paid", "received" or "sent to your email" (the statement-ready text says "due", not "paid").
+**Role:** Every recipient. **Tags:** (v1.1)
+- **Expected:** Across every catalogue row (C1–C10, C15, C18, C19, C21–C24) no text says "paid", "received" or "sent to your email" (the statement-ready text says "due", not "paid").
 - **Don't assert:** —
 
-#### TC-11-C12: Notification parameters never carry contact details
+#### TC-11-C12: Structured parameters never carry contact details; free text appears only in the allowed fields
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** none (Admin SDK read of every notification created by C1–C10). **Tags:** Provisional — SA-001 follow-up
-- **Expected:** No parameter holds an email address, a mobile number or a full reference number; the rejection reason is the only free text.
-- **Don't assert:** —
+**Role:** none (Admin SDK read of every notification created by the C-block). **Tags:** Provisional — SA-001 follow-up · (v1.1) · NG-1
+- **Expected:** No structured parameter (amount, period, lot, OR no., reference ending, name, date, x of n) holds an email address, a mobile number or a full reference number. Free text appears only as the rejection reason, the void reason and the announcement title.
+- **Don't assert:** whether those three free-text fields are screened for phone numbers, or which list the DPO is told about (both NG-1).
 
 #### TC-11-C13: Text is built on screen from the event code, so a wording fix applies to stored notifications
 **Priority** P3 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
@@ -394,11 +499,128 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 - **Expected:** It renders with the new wording.
 - **Don't assert:** —
 
-#### TC-11-C14: An event code the screen doesn't know still shows something sensible
+#### TC-11-C14: An event code the screen doesn't know reads "There's an update about your account." with its date and time
 **Priority** P3 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Gap G-5 · Staging note: unknown event code seeded
-- **Expected (pending G-5):** the item renders with a fallback (not blank, not a raw code, no crash) and can be marked read (REQ-006 has an equivalent rule for unknown log entries).
-- **Don't assert:** the fallback wording.
+**Role:** Homeowner. **Tags:** (v1.1: G-5) · Staging note: unknown event code seeded
+- **Expected:** The item reads "There's an update about your account." with its usual "{Mon D, YYYY} · {h:mm AM}" (or "Today · …"); not blank, no raw event code or parameter shown, no crash; unread marker as usual. Pressing it: E14, E15.
+- **Don't assert:** —
+
+#### TC-11-C15: A member linked after the payment was submitted gets the "made before you joined" approval, without reference ending or OR no. (v1.1: r5, G-1)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO-3; S-TREAS approves PAY-P1. **Tags:** Writer REQ-012
+- **Expected:** U-CARLO-3 has exactly one "A payment of ₱1,800.00 made before you joined was approved. Your balance is updated.", opening Dues & Payments. Neither "9554" nor "OR-00093" appears in its text or its stored parameters.
+- **Don't assert:** —
+
+#### TC-11-C16: A member linked after the payment was submitted gets no "Receipt ready" (v1.1: r5)
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO-3. **Tags:** Writer REQ-013
+- **Action:** OR-00093's PDF becomes ready.
+- **Expected:** No notification for U-CARLO-3 (no `rcpt_OR-00093_{U-CARLO-3}` document); U-CARLO and U-CARLO-2 get theirs.
+- **Don't assert:** —
+
+#### TC-11-C17: A member linked after the payment was submitted gets no rejection notice (v1.1: r5, G-1)
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO-3; S-TREAS rejects PAY-P1. **Tags:** Writer REQ-012
+- **Expected:** No notification of any kind for U-CARLO-3 about PAY-P1; his bell count is unchanged.
+- **Don't assert:** —
+
+#### TC-11-C18: A member linked after the payment was submitted gets the "made before you joined" void, without OR no. or reason (v1.1: r5, G-2)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO-3; S-TREAS voids OR-00093. **Tags:** Writer REQ-014
+- **Expected:** Exactly one "A payment of ₱1,800.00 made before you joined was voided. Your balance is updated.", opening Dues & Payments; neither "OR-00093" nor the reason appears in the text or stored parameters.
+- **Don't assert:** —
+
+#### TC-11-C19: Every board member gets "Payment voided by …", opening the Activity log (v1.1: r5, G-2)
+**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-BOARD, S-BOARD-2; S-TREAS voids OR-00093. **Tags:** Writer REQ-014 (decision 8, approved)
+- **Expected:** Each board member has exactly one "Payment voided by ZZ Liza Santos: ₱1,800.00, OR-00093, Blk 5 Lot 1.", which opens the Activity log filtered to Payments (E11).
+- **Don't assert:** the void reason (not in the board text).
+
+#### TC-11-C20: Treasurers, the admin office and guards get no void notification (v1.1: r5)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS (voider), S-TREAS-2, S-ADMIN, S-GUARD. **Tags:** Writer REQ-014
+- **Expected:** None of them has a notification about the void of OR-00093.
+- **Don't assert:** —
+
+#### TC-11-C21: "Billing stopped" goes to each treasurer with x of n and opens Collections (v1.1: r5)
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS, S-TREAS-2. **Tags:** Writer REQ-008 · Staging note: run stopped at 410 of 623 at 8:30 AM Dec 1, 2026; clock passes 9:00 AM Manila
+- **Expected:** Each has "December 2026 billing stopped at 410 of 623. Open Collections to finish it.", opening Collections; S-ADMIN and S-BOARD get none. Once per period: H5.
+- **Don't assert:** —
+
+#### TC-11-C22: A first QR upload alerts every other treasurer and board member with the "set up" wording (v1.1: r5)
+**Priority** P1 · **Type** Security (fraud control) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-2, S-BOARD, S-BOARD-2; S-TREAS uploads the first QR. **Tags:** Writer REQ-007
+- **Expected:** Each has "The payment QR code was set up by ZZ Liza Santos on Dec 2, 2026. If you didn't expect this, contact the board."; opens Settings for S-TREAS-2 and the Activity log filtered to Settings for the board; S-ADMIN gets none.
+- **Don't assert:** —
+
+#### TC-11-C23: The treasurer who set up the QR gets the "set up" self-alert (v1.1: r5)
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS. **Tags:** Writer REQ-007
+- **Expected:** "You set up the payment QR code on Dec 2, 2026. If this wasn't you, contact the board now."; opens Settings; not the "replaced" wording.
+- **Don't assert:** —
+
+#### TC-11-C24: A posted announcement alerts every other admin office member and treasurer (v1.1: r6)
+**Priority** P1 · **Type** Security (fraud control) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-ADMIN-2, S-TREAS, S-TREAS-2; S-ADMIN ("ZZ Admin One") posts ANN-1. **Tags:** Writer REQ-016 (decision 7) · Provisional — SA-001 follow-up
+- **Expected:** Each has exactly one "ZZ Admin One posted an announcement: ZZ Christmas party sign-ups are open. If you didn't expect this, contact the board.", opening Announcements; `householdId` is null.
+- **Don't assert:** whether the post was normal or important.
+
+#### TC-11-C25: The poster gets no alert for their own announcement (v1.1: r6)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-ADMIN posts ANN-1; then S-TREAS posts another. **Tags:** Writer REQ-016
+- **Expected:** S-ADMIN has no alert for ANN-1; S-TREAS has no alert for her own post but S-ADMIN gets one for it.
+- **Don't assert:** —
+
+#### TC-11-C26: Board members and guards get no announcement alert (v1.1: r6)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-BOARD, S-GUARD. **Tags:** Writer REQ-016
+- **Expected:** After ANN-1 is posted, neither has a notification; their bell counts are unchanged.
+- **Don't assert:** —
+
+#### TC-11-C27: A person holding both the admin office and treasurer roles gets one alert, not two (v1.1: r6)
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-ADMIN-TREAS; S-ADMIN posts ANN-1. **Tags:** Writer REQ-016 · Provisional — SA-001 follow-up
+- **Expected:** Exactly one notification for S-ADMIN-TREAS, id `annpost_{ANN-1 id}_{uid}`; bell count rises by one.
+- **Don't assert:** —
+
+#### TC-11-C28: Free text in a notification shows as plain text, never as markup (v1.1: r6)
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS (alert for ANN-HTML); U-CARLO (rejection reason `ZZ <i>x</i> <img src=x onerror=alert(1)>`). **Tags:** Writer REQ-016, REQ-012
+- **Expected:** Both items show the characters literally (including the angle brackets); no bold or italic, no image request, no script runs.
+- **Don't assert:** —
+
+#### TC-11-C29: The alert keeps the title as posted; editing the announcement sends no new alert (v1.1: r6)
+**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS; S-ADMIN edits ANN-1's title after posting. **Tags:** Writer REQ-016
+- **Expected:** S-TREAS still has one alert for ANN-1 and it shows the original title (parameters are stored at write time; only `announcement.posted` alerts); no second alert.
+- **Don't assert:** —
+
+#### TC-11-C30: "Your balance is updated" is true when the made-before approval arrives (v1.1: r5)
+**Priority** P2 · **Type** Integration (copy promise) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO-3. **Tags:** Writer REQ-012
+- **Action:** After C15's notification appears, press it.
+- **Expected:** Dues & Payments shows HH-P's balance already reduced by ₱1,800.00 (the approval and the notification are in one transaction).
+- **Don't assert:** the balance figure itself (drifts with fixtures); the history row wording (TC-09).
+
+#### TC-11-C31: "Your balance is updated" is true when the made-before void arrives (v1.1: r5)
+**Priority** P2 · **Type** Integration (copy promise) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO-3. **Tags:** Writer REQ-014
+- **Action:** After C18's notification appears, press it.
+- **Expected:** Dues & Payments shows HH-P's balance already increased by ₱1,800.00 from before the void.
+- **Don't assert:** the balance figure itself.
+
+#### TC-11-C32: An unknown event code is reported to error monitoring with the code and no parameters (v1.1: G-5)
+**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-JUAN). **Tags:** Staging note: unknown event code seeded with parameters (amount, a reason); error-monitoring stub
+- **Expected:** One error-monitoring record names the unknown event code; it holds none of the notification's parameters (no amount, no reason, no recipient uid beyond what the monitor always sends).
+- **Don't assert:** the monitoring product or record format.
+
+#### TC-11-C33: "Receipt ready" is never sent for a failed receipt file or for the void file (v1.1: r5)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, U-CARLO-2. **Tags:** Writer REQ-013 · Staging note: PDF generation forced to fail; then OR-00093 voided
+- **Expected:** While the issued file is `failed`, no "Receipt ready"; when the void file is made, no second "Receipt ready".
+- **Don't assert:** the sweep retry timing.
 
 ## D. Recipients
 
@@ -453,16 +675,37 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 - **Expected:** U-BEN has no December statement notification; he receives the next household event.
 - **Don't assert:** —
 
-#### TC-11-D9: A treasurer who is also a homeowner gets household and staff notifications in one bell
+#### TC-11-D9: A treasurer who is also a homeowner has one bell, the same in both views
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS-HO. **Tags:** Gap G-6
-- **Expected:** Her HH-F statement-ready and staff payment-submitted notifications both appear; the count is the same in "Treasurer" and "My household" views (G-6 if the bell is meant to filter by view).
-- **Don't assert:** filtering by view until G-6 is answered.
+**Role:** S-TREAS-HO. **Tags:** (v1.1: G-6)
+- **Expected:** Her HH-F statement-ready and staff payment-submitted notifications both appear, newest first, together; switching between "Treasurer" and "My household" shows the same list and the same count (the bell is not filtered by the view).
+- **Don't assert:** —
 
 #### TC-11-D10: Recipients are looked up when the event is written, not when it is read
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
 **Role:** S-TREAS-2 granted the role after a submission. **Tags:** —
 - **Expected:** S-TREAS-2 has no notification for the earlier submission; gets one for the next.
+- **Don't assert:** —
+
+#### TC-11-D11: The "linked at submission" line falls exactly at the submission time (v1.1: r5, G-1)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Three seeded members of HH-P: `linkedAt` 1 second before PAY-P1's `submittedAt`, `linkedAt` **equal** to it, and 1 second after. **Tags:** Writer REQ-012 · Staging note: Admin SDK seeding of `linkedAt`
+- **Action:** Approve PAY-P1 (run again with reject, and with void after approval).
+- **Expected:** The earlier member **and the equal-timestamp member** get the full approved / rejected / voided texts and "Receipt ready"; the later member gets the "made before you joined" approved / voided texts, no rejection and no "Receipt ready" (rule: later member = `linkedAt` strictly later than `submittedAt`, REQ-012, so equal counts as linked at submission).
+- **Don't assert:** —
+
+#### TC-11-D12: A submitter removed and linked again after submitting gets one notice per event, never both variants (v1.1: r5)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO (submitter of PAY-P1); S-ADMIN removes him from HH-P on Dec 2, 2026 2:00 PM and he links again on Dec 3 (same `members/{hh}_{uid}` id, new `linkedAt` later than `submittedAt`); S-TREAS decides. **Tags:** Writer REQ-012, REQ-013, REQ-014 · NG-4 · Staging note: four runs (approve; reject; approve then receipt ready; approve then void)
+- **Expected (answer-independent):** For each event he has exactly one notification about PAY-P1, never both the full and the "made before you joined" variant; nothing reaches him while he is removed (G3); the four outcomes are consistent with one reading of the rule (full approved + rejection + "Receipt ready" + full void, or made-before approved + no rejection + no "Receipt ready" + made-before void).
+- **Expected (NG-4):** which of the two readings applies: REQ-011's catalogue ("didn't submit it", "or submitted it") gives the full texts; REQ-012's `linkedAt` > `submittedAt` gives the made-before texts.
+- **Don't assert:** the variant until NG-4 is answered.
+
+#### TC-11-D13: A staff member whose role was removed gets no announcement alert (v1.1: r6)
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-REMOVED; S-ADMIN posts ANN-1. **Tags:** Writer REQ-016
+- **Setup:** Treasurer role removed (REQ-002).
+- **Expected:** No `annpost_{ANN-1 id}_{S-TREAS-REMOVED uid}` and no new notification for her; S-TREAS and S-TREAS-2 get theirs (C24).
 - **Don't assert:** —
 
 ## E. Links
@@ -512,12 +755,61 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 - **Expected:** Browser Back returns to the page the bell was opened from, with the panel closed.
 - **Don't assert:** —
 
-#### TC-11-E8: A household link for a treasurer-who-is-homeowner opens the household view
+#### TC-11-E8: In the Treasurer view, a household notification switches to "My household" and opens Dues & Payments
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-HO in "Treasurer" view. **Tags:** (v1.1: G-6)
+- **Action:** Press her HH-F "Your December 2026 statement is ready…" item.
+- **Expected:** It is marked read; the view switch shows "My household" selected; her own Dues & Payments opens with the household menu item highlighted; never the staff directory.
+- **Don't assert:** —
+- **v1.1 change:** priority P3 → P2 (runnable now, defined rule).
+
+#### TC-11-E9: In the household view, a staff notification switches to "Treasurer" and opens Approvals (v1.1: G-6)
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-HO in "My household" view. **Tags:** (v1.1: r5)
+- **Action:** Press "Blk 5 Lot 1 submitted a payment of ₱1,800.00."
+- **Expected:** It is marked read; the view switch shows "Treasurer" selected; Approvals opens with Approvals highlighted.
+- **Don't assert:** —
+
+#### TC-11-E10: A board member's QR alert opens the Activity log filtered to Settings, never Settings (v1.1: r5)
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-BOARD. **Tags:** Writer REQ-007
+- **Action:** Press "The payment QR code was replaced by …" (and, separately, the "set up by …" one).
+- **Expected:** The Activity log opens with the Settings type filter applied and Activity log highlighted; the no-access page never shows.
+- **Don't assert:** which entries the log lists (TC-06).
+
+#### TC-11-E11: A board member's void alert opens the Activity log filtered to Payments (v1.1: r5, G-2)
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-BOARD. **Tags:** Writer REQ-014
+- **Action:** Press "Payment voided by ZZ Liza Santos: …".
+- **Expected:** The Activity log opens with the Payments type filter applied; no payment screen and no no-access page.
+- **Don't assert:** which entries the log lists.
+
+#### TC-11-E12: An announcement alert opens Announcements in the staff view (v1.1: r6)
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS (staff only); S-TREAS-HO in "My household" view. **Tags:** Writer REQ-016
+- **Action:** Press "ZZ Admin One posted an announcement: …".
+- **Expected:** It is marked read; staff Announcements opens with Announcements highlighted; for S-TREAS-HO the view switches to "Treasurer" (`householdId` null).
+- **Don't assert:** —
+
+#### TC-11-E13: An alert for an announcement deleted since opens Announcements without error (v1.1: r6)
+**Priority** P3 · **Type** Navigation (stale reference) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS; S-ADMIN deletes ANN-1 after posting. **Tags:** Writer REQ-016
+- **Expected:** Announcements opens without ANN-1; no error; the alert stays in the bell, read.
+- **Don't assert:** —
+
+#### TC-11-E14: An unknown event with an unknown route is marked read and stays on the page (v1.1: G-5)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-JUAN). **Tags:** Staging note: unknown event code and unknown route code seeded
+- **Action:** Press the "There's an update about your account." item.
+- **Expected:** `readAt` set; count down by one; U-JUAN stays on the page he was on; no error.
+- **Don't assert:** —
+
+#### TC-11-E15: An unknown event with a known route opens that route (v1.1: G-5)
 **Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS-HO in "Treasurer" view. **Tags:** Gap G-6
-- **Action:** Press her HH-F "statement ready" item.
-- **Expected (pending G-6):** she lands on her own Dues & Payments (switching to "My household"), not the staff directory.
-- **Don't assert:** until G-6 is answered.
+**Role:** Homeowner (U-JUAN). **Tags:** Staging note: unknown event code with `link: 'dues'` seeded
+- **Action:** Press it.
+- **Expected:** Marked read; Dues & Payments opens.
+- **Don't assert:** —
 
 ## F. Rules: privacy and writes
 
@@ -593,9 +885,10 @@ All F cases assert the refusal explicitly.
 
 #### TC-11-G3: New notifications about the lot go only to people linked at that moment
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-ANA (removed), U-BEN (linked). **Tags:** —
-- **Action:** After the removal, approve an HH-A payment.
-- **Expected:** U-BEN gets the approval notification; U-ANA gets none, even within the minute.
+**Role:** U-ANA (removed), U-BEN (linked). **Tags:** (v1.1)
+- **Setup:** PAY-A1: an HH-A payment of ₱1,800.00, reference ending 4417, **submitted after U-BEN was linked** (so he counts as linked at submission).
+- **Action:** After U-ANA's removal, S-TREAS approves PAY-A1 as OR-00094.
+- **Expected:** U-BEN gets exactly one "Payment approved: ₱1,800.00 (ref …4417). Receipt OR-00094 is being prepared."; U-ANA gets none, even within the minute.
 - **Don't assert:** —
 
 #### TC-11-G4: The clean-up deletes only that person's notifications for that lot
@@ -632,9 +925,9 @@ All F cases assert the refusal explicitly.
 
 #### TC-11-H2: Notification ids follow `{eventCode}_{sourceId}_{uid}`
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** none (Admin SDK read). **Tags:** Provisional — SA-001 follow-up
-- **Expected:** For example `stmt_2026-12_{hh}_{uid}`, `paysub_{paymentId}_{uid}`; no random ids.
-- **Don't assert:** event code spellings beyond the two examples.
+**Role:** none (Admin SDK read). **Tags:** Provisional — SA-001 follow-up · (v1.1)
+- **Expected:** For example `stmt_2026-12_{hh}_{uid}`, `paysub_{paymentId}_{uid}`, and the ids the writer REQs fix: `billstop_{period}_{uid}` (REQ-008), `rcpt_{orNo}_{uid}` (REQ-013), `payvoid_{paymentId}_{uid}` (REQ-014), `annpost_{announcementId}_{uid}` (REQ-016); no random ids.
+- **Don't assert:** event code spellings beyond these examples.
 
 #### TC-11-H3: Calling `notify()` twice for the same event leaves one notification, still unread or read
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
@@ -650,6 +943,24 @@ All F cases assert the refusal explicitly.
 - **Expected:** Two notifications (approved, receipt ready), not merged.
 - **Don't assert:** —
 
+#### TC-11-H5: The "billing stopped" reminder is sent once per period (v1.1: r5)
+**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS. **Tags:** Writer REQ-008 · Staging note: reminder job run twice on Dec 1, 2026 and again on Dec 2 with the run still stopped
+- **Expected:** S-TREAS has exactly one "December 2026 billing stopped at …" notification.
+- **Don't assert:** whether x of n in that one notification reflects the first or a later run.
+
+#### TC-11-H6: "Receipt ready" is sent once even when the file becomes ready after a sweep retry (v1.1: r5)
+**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO. **Tags:** Writer REQ-013 · Staging note: first PDF attempt fails, sweep retries
+- **Expected:** Exactly one "Receipt OR-00093 is ready to download." once the file is `ready`.
+- **Don't assert:** sweep timing.
+
+#### TC-11-H7: A repeated audit-trigger delivery for one post gives each staff member one alert (v1.1: r6)
+**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS. **Tags:** Writer REQ-016 · Staging note: trigger delivery repeated for ANN-1
+- **Expected:** Exactly one `annpost_{ANN-1 id}_{S-TREAS uid}`; if she had read it, it stays read.
+- **Don't assert:** —
+
 ## I. Retention (decision 4)
 
 #### TC-11-I1: A notification 13 months old is deleted by the daily job
@@ -658,18 +969,51 @@ All F cases assert the refusal explicitly.
 - **Expected:** After the job, the 13-month-old notification is gone; the 11-month-old one stays.
 - **Don't assert:** —
 
-#### TC-11-I2: The 12-month boundary
+#### TC-11-I2: A notification is kept on the same Manila date 12 months on, and deleted on the next day's run
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-OLD. **Tags:** Gap G-7
-- **Setup:** Notifications created exactly 12 months before the job, and 12 months plus one day.
-- **Expected:** 12 months + 1 day deleted. Whether exactly 12 months (same Manila date) is kept is G-7.
-- **Don't assert:** the exact-12 outcome.
+**Role:** U-OLD. **Tags:** (v1.1: G-7) · Staging note: controllable clock
+- **Setup:** Notification created Dec 3, 2025 9:00 AM Manila.
+- **Action:** Run the daily job on Dec 3, 2026 (Manila); then on Dec 4, 2026.
+- **Expected:** Kept after the Dec 3, 2026 run; deleted by the Dec 4, 2026 run (rule: delete where `createdAt` < start of Manila today − 12 months).
+- **Don't assert:** the job's time of day.
 
 #### TC-11-I3: The job also deletes read and unread alike, and only notifications
 **Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** none. **Tags:** —
 - **Expected:** Old unread and old read both deleted; no other collection touched.
 - **Don't assert:** —
+
+#### TC-11-I4: The boundary uses the Manila date, not UTC (v1.1: G-7)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-OLD. **Tags:** (v1.1: r5) · Staging note: controllable clock; job host in UTC
+- **Setup:** Notification created Dec 3, 2025 7:30 AM Manila (Dec 2, 2025 11:30 PM UTC).
+- **Action:** Run the job on Dec 3, 2026 (Manila).
+- **Expected:** Kept (its Manila date is Dec 3, 2025, the same date 12 months earlier).
+- **Don't assert:** —
+
+#### TC-11-I5: One minute before the Manila day 12 months earlier is deleted (v1.1: G-7)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-OLD. **Tags:** (v1.1: r5) · Staging note: controllable clock
+- **Setup:** Notification created Dec 2, 2025 11:59 PM Manila.
+- **Action:** Run the job on Dec 3, 2026 (Manila).
+- **Expected:** Deleted.
+- **Don't assert:** —
+
+#### TC-11-I6: The boundary across a year end (v1.1: G-7)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-OLD. **Tags:** (v1.1: r5) · Staging note: controllable clock
+- **Setup:** Notifications created Dec 31, 2025 11:00 PM Manila and Jan 1, 2026 00:30 AM Manila.
+- **Action:** Run the job on Jan 1, 2027 (Manila).
+- **Expected:** The Dec 31, 2025 one is deleted; the Jan 1, 2026 one is kept.
+- **Don't assert:** —
+
+#### TC-11-I7: The boundary when the job runs on Feb 29 (v1.1: G-7)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-OLD. **Tags:** (v1.1: r5) · NG-3 · Staging note: controllable clock
+- **Setup:** Notifications created Feb 28, 2027 and Mar 1, 2027 (Manila).
+- **Action:** Run the job on Feb 29, 2028 (Manila); then on Mar 1, 2028.
+- **Expected:** The Mar 1, 2027 one is kept after both runs (same date on Mar 1, 2028). The Feb 28, 2027 one is **gone after the Mar 1, 2028 run** whatever NG-3 decides. Nothing errors.
+- **Don't assert:** whether the Feb 28, 2027 one is already deleted by the Feb 29, 2028 run (NG-3).
 
 ## J. Accessibility and phone layout (WCAG 2.2 AA)
 
@@ -727,6 +1071,12 @@ All F cases assert the refusal explicitly.
 - **Expected:** Both are visible, separately tappable, each ≥ 44 × 44 px with ≥ 8 px between (WCAG 2.5.8 at least 24 px).
 - **Don't assert:** —
 
+#### TC-11-J10: A 100-character announcement title wraps inside the item at 375 px and is read in full (v1.1: r6)
+**Priority** P3 · **Type** Boundary / Responsive · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS at 375 px; S-ADMIN posts ANN-100. **Tags:** Writer REQ-016 · DEF-001
+- **Expected:** The alert's full text is visible (wrapped, no horizontal scroll) or, if visually clipped, the item's accessible name carries the full text; the item stays ≥ 44 px tall and the "Unread" marker and time remain visible.
+- **Don't assert:** number of lines.
+
 ## K. Navigation and the top bar
 
 #### TC-11-K1: Every role has the bell on every page
@@ -769,11 +1119,11 @@ All F cases assert the refusal explicitly.
 - **Expected:** One listener `recipientUid == me && readAt == null`, newest first, limit 10, for the session; at most 10 documents read at start with 14 unread.
 - **Don't assert:** SDK internals beyond the query shape.
 
-#### TC-11-L2: The list listener runs only while the panel is open
+#### TC-11-L2: The list listener asks for 31, runs only while the panel is open
 **Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Provisional — SA-001 follow-up
-- **Expected:** The newest-30 listener starts on open and stops on close.
-- **Don't assert:** —
+**Role:** Homeowner (U-BULK). **Tags:** Provisional — SA-001 follow-up · (v1.1: G-4)
+- **Expected:** The list listener is `recipientUid == me`, newest first, **limit 31**; it starts on open and stops on close; with 45 notifications at most 31 documents are read on open, and 30 are shown.
+- **Don't assert:** SDK internals beyond the query shape.
 
 ## X. Exploratory charters
 
@@ -787,45 +1137,113 @@ All F cases assert the refusal explicitly.
 **Role:** Homeowner, TalkBack or VoiceOver. **Tags:** Staging note: real phone
 - **Charter:** Open, read, mark all read, close, follow links; note anything unannounced or hard to reach. Time-box 10 min.
 
+#### TC-11-X3: 15 minutes trying to make a later-joined owner see an earlier payment's details (v1.1: r5)
+**Priority** P3 · **Type** Exploratory · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, U-CARLO-3, a member removed and re-linked, S-TREAS, S-BOARD. **Tags:** Staging note: Admin SDK reads of the created notifications
+- **Charter:** Submit, link a new member, approve, let the receipt become ready, void, reject another; remove and re-link a member between steps; run a Change of owner (REQ-004) mid-way. Check every bell and every stored parameter for a reference ending, OR no. or reason that reached someone linked after submission. Time-box 15 min.
+
 ---
 
 ## Cases that hinge on open decisions or drafts
 
 | Open item | Who decides | Cases |
 |---|---|---|
-| Writer REQs not built yet (008, 010, 012, 013, 007) | Build order | Every "Writer REQ-NNN" case: seed through `notify()` until the writer exists |
+| Writer REQs not built yet (007, 008, 010, 012, 013, 014, 016) | Build order | Every "Writer REQ-NNN" case: seed through `notify()` until the writer exists |
 | REQ-046 draft (bill corrected) | Owner | C9 |
-| DPO confirmation of 12-month retention and the rejection reason as free text | DPO | I1, I2, C5 |
-| SA-001 follow-up (deterministic ids, bounded listener, removal trigger, route allow-list) | Sol Arch | Every Provisional case |
-| Gaps G-1 to G-7 | BA | As tagged |
+| DPO confirmation of 12-month retention and the free text in notifications (rejection reason, void reason, announcement title) | DPO | I1, I2, C5, C10, C24, C12 |
+| SA-001 follow-up (deterministic ids, bounded listeners, removal trigger, route allow-list) | Sol Arch | Every Provisional case |
+| New gaps NG-1, NG-3, NG-4 (NG-2 folded into NG-1) | BA (NG-1 with the DPO) | C12, C24 (NG-1), I7 (NG-3), D12 (NG-4) |
+
+REQ-011's board-void row says "only if REQ-014 decision 8 is approved"; REQ-014 records decision 8 as **approved** (2026-11-28), so C19, C20 and E11 are planned as live.
+
+## v1.1 change log (for QE)
+
+Source moved from REQ-011 **r4** to **r6** (r5: G-1 to G-7 answered, S3 BA catalogue rows; r6: staff alert of a new announcement, REQ-016 decision 7). This plan was **never QE-triaged**, so every case, new, changed or untouched, carries `**Layer** TBD — QE`.
+
+**Retired:** none. No v1 case is contradicted outright; the cases r5/r6 narrowed are revised in place (B11, C10).
+
+**Changed: expected result now follows the answered gap (hold removed)** (11):
+- G-1: C4 (exact text; submitter and linked-at-submission only), C5 (exact text; later members get nothing).
+- G-2: C10 (members linked at submission; board half moved to C19; P2 → P1).
+- G-3: A10 ("Notifications, more than 9 unread" at 10), A11 (label added).
+- G-4: B2 (exactly 30: no note; 31 split out to B12), L2 (limit 31).
+- G-5: C14 (fallback text; pressing moved to E14, E15).
+- G-6: D9 (one bell, same in both views), E8 (view switches to "My household"; P3 → P2).
+- G-7: I2 (same Manila date kept, next day deleted).
+
+**Changed for another r5/r6 reason or the peer review** (7):
+- B11: narrowed to four named resident fixtures, default lane (r6 staff alert exists; peer review: no app-wide assertion).
+- G3 (peer review): PAY-A1 submitted after U-BEN was linked; his exact approval text asserted.
+- C6: "Receipt ready" only to members linked at submission or the submitter (r5).
+- C7: board's QR alert opens the Activity log filtered to Settings (r5, TC-07 G-19).
+- C11: sweep widened to every r5/r6 catalogue row.
+- C12: the free-text list is now reason, void reason and title (r5/r6); tagged NG-1.
+- H2: ids fixed by writer REQs listed (`billstop_`, `rcpt_`, `payvoid_`, `annpost_`).
+
+18 changed ids in total: A10, A11, B2, B11, C4, C5, C6, C7, C10, C11, C12, C14, D9, E8, G3, H2, I2, L2.
+
+**New (42), Layer `TBD — QE`:**
+- A15, A16 (G-3 across 10 → 9 and 11 → 10).
+- B12, B13 (G-4: 31 shows the note; the 31st arriving live).
+- C15–C33 (r5: made-before approval and void, no receipt-ready or rejection for later members, board void, void not to other staff, billing stopped, QR set up and its self-alert, "Your balance is updated" promises, unknown-code report, no receipt-ready for failed or void files; r6: announcement alert, poster, board and guard, dual role, plain-text rendering, title kept after edit).
+- D11 (linked one second before, at the same instant (full texts: REQ-012 "later than"), and one second after submission).
+- D12 (submitter removed and linked again after submitting; the variant waits on NG-4) and D13 (removed staff get no announcement alert), both added after the QA peer review.
+- E9–E15 (G-6 reverse switch, board routes to the Activity log, announcement alert route and stale alert, G-5 unknown event press).
+- H5–H7 (once-only billing stopped, receipt ready after sweep, repeat audit delivery).
+- I4–I7 (G-7 UTC trap, minute before, year end, leap day).
+- J10 (100-character title).
+- X3 (later-joined owner charter).
+
+**Priority changes:** C10 P2 → P1; E8 P3 → P2.
+
+**Peer review fixes** (QA peer review, "Pass with fixes", on commit 11f5c1c): the re-linked submitter added to the payment-notice table, with D12 and NG-4; B11 narrowed to named fixtures; D11 asserts the equal timestamp; I7 asserts the Mar 1, 2028 deletion; G3 states the submission order and text; the regression list names the TC-07, TC-08, TC-10, TC-12 and TC-13 notification cases; D13 added; NG-2 folded into NG-1.
+
+**Fixtures added:** PAY-P1, PAY-A1 (HH-A, ₱1,800.00, ref ending 4417, OR-00094, submitted after U-BEN was linked), U-CARLO-3, S-ADMIN named "ZZ Admin One", S-ADMIN-2, S-ADMIN-TREAS, ANN-1, ANN-100, ANN-HTML. QE maps them to `.env`.
+
+**Tables updated:** round-trip register rows 2–5 changed, rows 10–14 added; state enumeration gains the unknown-event rows and the G-6 view switch; new "Who gets which payment notice" enumeration and "Catalogue mapping"; acceptance gains the nine r5/r6 rows.
+
+**Cross-references (no second test):** TC-12 owns the approve/reject screens; TC-14 the void flow; TC-16 the post form and footer; TC-06 the Activity log's filtered list. Cases here check only the notification each writes.
 
 ## Coverage summary
 
-| Block | Scope | Cases | P1 |
-|---|---|---|---|
-| A | Count, read, Mark all read | 14 | 5 |
-| B | Panel list, limit, states | 11 | 5 |
-| C | Catalogue: each R1 event | 14 | 7 |
-| D | Recipients | 10 | 6 |
-| E | Links | 8 | 3 |
-| F | Rules: privacy and writes | 8 | 6 |
-| G | Removal clean-up | 7 | 3 |
-| H | No duplicates | 4 | 1 |
-| I | Retention | 3 | 1 |
-| J | Accessibility, phone layout | 9 | 3 |
-| K | Navigation, top bar | 5 | 1 |
-| L | Listener shape | 2 | 0 |
-| X | Exploratory | 2 | 0 |
-| **Total** | | **97** | **41** |
+| Block | Scope | Cases | P1 | New in v1.1 | Changed in v1.1 | Retired |
+|---|---|---|---|---|---|---|
+| A | Count, read, Mark all read | 16 | 5 | 2 | 2 | 0 |
+| B | Panel list, limit, states | 13 | 5 | 2 | 2 | 0 |
+| C | Catalogue: each R1 event | 33 | 16 | 19 | 8 | 0 |
+| D | Recipients | 13 | 7 | 3 | 1 | 0 |
+| E | Links | 15 | 3 | 7 | 1 | 0 |
+| F | Rules: privacy and writes | 8 | 6 | 0 | 0 | 0 |
+| G | Removal clean-up | 7 | 3 | 0 | 1 | 0 |
+| H | No duplicates | 7 | 1 | 3 | 1 | 0 |
+| I | Retention | 7 | 1 | 4 | 1 | 0 |
+| J | Accessibility, phone layout | 10 | 3 | 1 | 0 | 0 |
+| K | Navigation, top bar | 5 | 1 | 0 | 0 | 0 |
+| L | Listener shape | 2 | 0 | 0 | 1 | 0 |
+| X | Exploratory | 3 | 0 | 1 | 0 | 0 |
+| **Total** | | **139** | **51** | **42** | **18** | **0** |
+
+v1 had 97 cases (41 P1). v1.1: 97 + 42 new = **139 cases** (139 ids, none retired), **51 P1** (41 from v1, C10 raised, 9 new: C15, C16, C17, C18, C19, C22, C24, C28, D12). Every Gherkin scenario in REQ-011 r6 and every catalogue row maps to at least one case.
 
 ## Requirement gaps for the BA
 
+### G-1 to G-7 (raised in v1): all answered by REQ-011 r5
+
+| # | Gap (v1) | Answered (REQ-011 r5) | Cases updated |
+|---|---|---|---|
+| G-1 | Approved and rejected texts disagree with REQ-012 | **Answered:** REQ-011's catalogue wins (REQ-012 r7 aligned). Reference ending only to members linked at submission (or the submitter); later members get "made before you joined" for approvals and no rejection | C4, C5; new C15, C17, D11 |
+| G-2 | "Payment voided" rows missing | **Answered:** rows added for members linked at submission, later members ("made before you joined") and board (REQ-014 decision 8, approved), board opening the Activity log filtered to Payments | C10; new C18, C19, C20, E11 |
+| G-3 | Bell label above 9 | **Answered:** "Notifications, more than 9 unread" (the listener reads at most 10) | A10, A11; new A15, A16 |
+| G-4 | Limit note at exactly 30 | **Answered:** only when more than 30 exist; panel listener limit 31 | B2, L2; new B12, B13 |
+| G-5 | Unknown event code | **Answered:** "There's an update about your account." with date and time; marked read; stays unless the route is known; reported to error monitoring without parameters | C14; new E14, E15, C32 |
+| G-6 | Treasurer who is also a homeowner | **Answered:** one bell, not filtered by view; pressing an item switches to its view (household id set → "My household", else staff view) | D9, E8; new E9, E12 |
+| G-7 | 12-month boundary | **Answered:** delete where `createdAt` < start of (Manila today − 12 months): the same Manila date is kept, deleted on the next day's run | I2; new I4, I5, I6, I7 |
+
+### New gaps (v1.1)
+
 | # | Gap | Where it bites |
 |---|---|---|
-| G-1 | **Approved and rejected texts disagree.** REQ-011 catalogue: "Payment approved: {amount} (ref …{last 4}). Receipt {OR no.} is being prepared." and "Payment of {amount} (ref …{last 4}) wasn't approved: {reason}". REQ-012 Gherkin and copy: "Payment approved: {amount}, {OR no.}" and "Payment not approved: {amount}. Reason: {reason}. Please submit it again." Pick one; REQ-011 says its catalogue is the copy of record. Also: the catalogue's "ref …{last 4}" reaches a new owner for a payment submitted before they joined, which option (b) hides on screen (TC-12 G-4) | C4, C5 |
-| G-2 | REQ-014 sends "Payment voided" to members and board members; neither row is in REQ-011's R1 catalogue (text, recipients, link) | C10 |
-| G-3 | Bell `aria-label` for 10 or more unread: "Notifications, 9+ unread", or the real number? | A10 |
-| G-4 | Does "Showing your 30 most recent notifications." show at exactly 30, or only when there are more? | B2 |
-| G-5 | What an item shows for an event code the screen doesn't know (a newer function writing to an older cached app) | C14 |
-| G-6 | For a treasurer who is also a homeowner: one bell for both views, or filtered by the switch? Where does a household link land in the Treasurer view? | D9, E8 |
-| G-7 | "12 months" boundary: is a notification exactly 12 months old (same Manila date) deleted or kept? | I2 |
+| NG-1 | **Free-text list contradicts itself, and the title may carry contact details (for the DPO).** REQ-011 r6 says the title is "a second free-text parameter besides the rejection reason" (under the catalogue), while the paragraph below still says the rejection reason is "the one free text in the collection", and the DPO open question names only the rejection reason. The r5 void row adds a third free text ("Reason: {reason}" from REQ-014). Which list is correct for the data rules and for the DPO: rejection reason, void reason and announcement title? And since the r6 note accepts the title as staff free text "for the DPO's information": does the DPO want any of the three screened for phone numbers (the decision-7 fraud case is a post giving a new GCash number), or accepted as typed and deleted at 12 months? | C12, C24, DPO row |
+| ~~NG-2~~ | Folded into NG-1 after the QA peer review: phone numbers in the title are a DPO question under NG-1. The id is not reused | — |
+| NG-3 | **(Low priority) 12-month boundary on Feb 29.** "Start of (Manila today − 12 months)" is undefined when the job runs on Feb 29, 2028 (no Feb 29, 2027). Is the boundary Feb 28, 2027 or Mar 1, 2027? Only the Feb 29 run's result waits on it; the Mar 1, 2028 run deletes a Feb 28, 2027 notification either way | I7 |
+| NG-4 | **A submitter removed and linked again after submitting: REQ-011 and REQ-012 disagree.** Re-linking keeps the `members/{hh}_{uid}` id but writes a new `linkedAt` later than `submittedAt`. REQ-011's catalogue ("joined after the payment was submitted (and didn't submit it)"; void row "or submitted it") gives him the full texts, "Receipt ready" and the rejection. REQ-012's Notification row (`linkedAt` later than `submittedAt`) gives the "made before you joined" texts and no receipt or rejection notice. Which wins? | D12, payment-notice table |

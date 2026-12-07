@@ -1,25 +1,30 @@
-# TC-10: Submit a QR payment for approval (v1)
+# TC-10: Submit a QR payment for approval (v1.1)
 
 | | |
 |---|---|
-| Enhancement / fix | Enhancement: new feature ("Pay with QR" on Dues & Payments: amount, reference number, date paid and screenshot, all required; `submitPayment` with the reference reservation, client-made payment id, treasurer notifications and activity log in one transaction; screenshot compression and Storage rules; privacy after a sale, option (b)) |
-| Source | [REQ-010 Submit a QR payment for approval](../requirements/REQ-010-submit-qr-payment.md), **Approved** 2026-11-28 (r5; r6 and r7 applied after approval), **Option A**; decision 3 **option (b)**, DPO to confirm; decision 5 the **₱100,000.00** cap; decision 6 `kind` always `dues` in R1 |
-| Depends on / precedent | [REQ-007](../requirements/REQ-007-dues-and-payment-settings.md) (QR image, payee, `config/payment`, "QR not set up" message, `qrUploadId`), [REQ-009](../requirements/REQ-009-statement-of-account.md) (payment list, awaiting note, credit), [REQ-011](../requirements/REQ-011-in-app-notifications.md) (`paysub_{paymentId}_{uid}` notification, current role holders), [REQ-006](../requirements/REQ-006-activity-log.md) (activity entry names the lot, not the person), [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) (rejection frees the reference; decision 6 screenshot access), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) decision 6 ("Received from" = owner on file **at submission**), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) (a void does **not** free the reference), [REQ-003](../requirements/REQ-003-household-directory.md) (`displayName`, deactivation), [REQ-004](../requirements/REQ-004-invite-and-link.md) (membership, removal after a sale), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (staff can't use the form; treasurer-who-is-homeowner switch) |
+| Enhancement / fix | Enhancement: new feature ("Pay with QR" on Dues & Payments: amount, reference number, date paid and screenshot, all required; `submitPayment` with the reference reservation, client-made payment id, treasurer notifications and activity log in one transaction; screenshot compression and Storage rules; privacy after a sale, option (b)). **v1.1 adds** (REQ-010 r6 to r9): screenshot reads for the uploader and treasurer-role holders only; `receivedFromName`; every G-1 to G-14 answer; `updatedAt` and the household-visible `reason` on `payments/{id}`; the submitter's reads need a current membership; typing kept in `sessionStorage`; a treasurer not notified of her own payment; decision 7 (pre-join summary fields readable through the SDK, accepted) and decision 8 (no submitter detail screen in R1) |
+| Source | [REQ-010 Submit a QR payment for approval](../requirements/REQ-010-submit-qr-payment.md), **Approved** 2026-11-28. v1 was written against **r5** (r6 and r7 partly applied); **v1.1 aligns to r9** (r8: answers to G-1 to G-14 and the S3 BA requests; r9: owner approval of decisions 7 and 8). **Option A**; decision 3 **option (b)**, DPO to confirm; decision 5 the **₱100,000.00** cap; decision 6 `kind` always `dues` in R1; decision 7 **accept** (DPO to confirm); decision 8 **no submitter detail screen in R1** |
+| Version | **v1.1** (file name unchanged) |
+| Depends on / precedent | [REQ-007](../requirements/REQ-007-dues-and-payment-settings.md) (QR image, payee, `config/payment`, "QR not set up" message, `qrUploadId`), [REQ-009](../requirements/REQ-009-statement-of-account.md) (payment list, awaiting note, credit), [REQ-011](../requirements/REQ-011-in-app-notifications.md) (`paysub_{paymentId}_{uid}` notification, current role holders), [REQ-006](../requirements/REQ-006-activity-log.md) (activity entry names the lot, not the person), [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) (rejection frees the reference; decision 6 screenshot access; decision 7 a lone treasurer's own payment waits for a second treasurer; `reason` and `updatedAt` on `payments/{id}`), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) decision 6 ("Received from" = owner on file **at submission**), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) (a void does **not** free the reference), [REQ-003](../requirements/REQ-003-household-directory.md) (`displayName`, deactivation), [REQ-004](../requirements/REQ-004-invite-and-link.md) (membership, removal after a sale; TC-04-L5: a removed person loses access to everything of the lot), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (staff can't use the form; treasurer-who-is-homeowner switch) |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (**Open**: no viewport meta; the form is phone-first, see TC-10-N1). No other defect exists in this area |
 | App version | **Anticipated.** No application code exists. Approved UX: screens 10A–10E of [req-005-011-mockup.html](../mockups/req-005-011-mockup.html). The mock-up's `FORMS.pay` (`index.html` line 1444) has no in-flight guard and accepts a used reference (backlog review finding 3); not ported (L-002) |
-| Source files / functions touched (anticipated) | Callable `submitPayment`; the daily orphan clean-up job; Firestore rules for `payments`, `paymentPrivate`, `paymentRefs`, `notifications`, `auditLog`, `households` (`pendingCentavos`); Storage rules for `proofs/{householdId}/{paymentId}.jpg` (create-only, `uploaderUid` metadata, treasurer-role read); `config/payment.maxPaymentCentavos`; the Pay with QR form (compression to JPEG ≤ 1,000 px, HEIC fallback, upload progress, client-made id); `shared/domain/money.js`, `dates.js`, the reference normaliser; `notify()` helper |
+| Source files / functions touched (anticipated) | Callable `submitPayment`; the daily orphan clean-up job; Firestore rules for `payments`, `paymentPrivate`, `paymentRefs`, `notifications`, `auditLog`, `households` (`pendingCentavos`); Storage rules for `proofs/{householdId}/{paymentId}.jpg` (create-only, `uploaderUid` metadata, treasurer-role read); `config/payment.maxPaymentCentavos`; the Pay with QR form (compression to JPEG ≤ 1,000 px, HEIC fallback, upload progress, client-made id); `shared/domain/money.js` (`parsePesos()`, REQ-007), `dates.js`, the reference normaliser; `notify()` helper (excludes the submitter, v1.1); the form's `sessionStorage` draft (v1.1); error-monitoring report for a reservation without a payment (v1.1) |
 | Architecture | SA-001 **Final** (r3) Flow 1, §4.2, §4.3 point 5, R-12, R-16; CODING-STANDARDS CS-5, CS-8, CS-12, CS-14. REQ-010's Sol Arch review changes Flow 1 (payment split into `payments` / `paymentPrivate`; `paymentRefs` without status, deleted on rejection; client-made id). SA-001 has not absorbed these, so cases naming them are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Screenshots are invented images (a fixture "ZZ TEST PAYMENT" confirmation), never a real payment screenshot. Both brands. Real-device cases (iPhone Safari and Chrome, Android) on staging |
-| Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve, send gaps"). Ready for QE triage. Cases tied to the G-n gaps wait for the BA's answers. |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
+| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-010 r9 (r6 screenshot reads for treasurer-role holders only; r7 `receivedFromName`; r8 answers to G-1 to G-14, `reason` and `updatedAt` on `payments/{id}`, submitter reads need a current membership, "removed owner keeps own screenshots" dropped, new decisions 7 and 8; r9 owner approval of 7 and 8, decision 7 still for the DPO) and to [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md) (TC-10). Every G-n tag is resolved; cases the r8 rules contradict are struck through in place. **Review fixes applied (2026-12-07)**: QA peer review "Pass with fixes" and Sol Arch "Supports with fixes" on commit 9bb1f5d (change log, round 2). Open BA gaps: NG-1, NG-3, NG-4, NG-5 (NG-2 answered). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE`. |
 
 **Tags used on cases**
 
 - **Provisional — SA-001 follow-up**: asserts a field, collection, function or rule named in REQ-010's Data changes (approved) that SA-001 Final does not yet describe.
 - **Blocked — provider question**: REQ-010 Open questions, "before build": if reference numbers repeat across e-wallets, the key becomes `{provider}_{ref}` and the form gains a provider field. The case stands for the single-key design; re-check when the treasurer answers.
-- **Blocked — DPO**: decision 3 (b) awaits the DPO's confirmation (including a removed owner keeping her own screenshots).
-- **Gap G-n**: expected result depends on a requirement gap listed at the end; QE must not automate it until the BA answers.
-- **Staging note**: special set-up (controllable clock, two sessions or devices at once, network throttling or a dropped reply, Admin SDK reads of function-only collections, a real phone).
+- **Pending DPO — decision 3** (v1.1, replaces v1's *Blocked — DPO*): asserts option (b) as approved; runnable now; re-check if the DPO does not confirm. (r8 dropped the "removed owner keeps her own screenshots" part, so it no longer applies.)
+- **Pending DPO — decision 7** (v1.1): asserts decision 7 as approved (the pre-join summary keeps `refLast4`, `submittedBy` and `reason` readable to later members through the SDK); runnable now; re-check if the DPO does not confirm.
+- ~~**Gap G-n**~~ (v1): every G-n is answered by REQ-010 r8; the tag is gone. Cases name the answer as "(v1.1: G-n)".
+- **NG-n** (v1.1): one part of the expected result depends on a new gap for the BA (listed at the end). The case says which part; the rest is runnable.
+- **Staging note**: special set-up (controllable clock, two sessions or devices at once, network throttling or a dropped reply, Admin SDK reads of function-only collections, a real phone, seeded data in a shape the app never makes).
+- **Retired in v1.1**: kept, struck through, with the reason; the id is never reused.
+- **Run per removal path** (v1.1 review): run once after "Remove" and once after "Change of owner" (REQ-004 decision 7); both runs must give the same result.
 
 ---
 
@@ -27,11 +32,11 @@
 
 | Role | In this feature |
 |---|---|
-| **Homeowner** (linked member) | Submits payments for their own lot; sees the payment list; sees their own screenshot and full reference |
-| **Second member of the same lot** | Sees the payment's date, amount, "ref …last 4" and status; **not** the screenshot or full reference (decision 3 (b), r6) |
-| **New owner after a sale** | Sees earlier payments as date, amount, status, "Made before you joined"; no screenshot, reference or receipt |
-| **Removed previous owner** | Keeps access to her **own** screenshots (DPO to confirm); no access to the lot |
-| **Treasurer** (`treasurer`) | Receives "{lot} submitted a payment of {amount}."; reads every screenshot and `paymentPrivate`; can't submit through the form for a lot they're not a member of |
+| **Homeowner** (linked member) | Submits payments for their own lot; sees the payment list with "ref …{last 4}". **(v1.1, decision 8)** No R1 screen shows them their full reference or screenshot; the rules still let them read both **while they are a member** (r8) |
+| **Second member of the same lot** | Sees the payment's date, amount, "ref …last 4", status and (after a rejection or void) the reason; **not** the screenshot or full reference (decision 3 (b), r6) |
+| **New owner after a sale** | Sees earlier payments as date, amount, status, "Made before you joined"; no screenshot, reference or receipt on screen. **(v1.1, decision 7, DPO to confirm)** Can still read those payments' summary fields (`refLast4`, `submittedBy` uid, `reason`) through the SDK; never `paymentPrivate` or the screenshot |
+| **Removed previous owner** | **(v1.1, r8, G-14)** No access to the lot, **including her own screenshots and payment details** (TC-04-L5). v1's "keeps her own screenshots" is dropped |
+| **Treasurer** (`treasurer`) | Receives "{lot} submitted a payment of {amount}." **except for a payment she submitted herself** (v1.1, G-13); reads every screenshot and `paymentPrivate`; can't submit through the form for a lot they're not a member of |
 | **Admin office** (`admin`) | Reads payment summaries and `paymentPrivate` (staff); **no screenshot access**; can't submit; gets no submission notification |
 | **Board** (`board`) | No `paymentPrivate`, no screenshots in R1; reads the activity log |
 | **Guard** (`guard`) | Nothing |
@@ -48,34 +53,38 @@ Same fixture set as TC-09 to TC-12 (see [TC-09](TC-09-statement-of-account-v1.md
 | **HH-X** | Blk 9 Lot 3 | ZZ Xavier Other | U-XAVIER | Owns a payment with REF-X |
 | **HH-F** | Blk 2 Lot 10 | ZZ Carmela Cruz | S-TREAS-HO | Treasurer's own household |
 | **HH-Z** | Blk 8 Lot 2 | ZZ Zero Bills | U-ZERO | Balance ₱0.00 |
-| **HH-D** | Blk 7 Lot 1 | ZZ Dora Deactivated | U-DORA | Deactivated during the case |
+| **HH-D** | Blk 7 Lot 1 | ZZ Dora Deactivated | U-DORA | Set inactive **by the Admin SDK** during the case, with U-DORA still linked (v1.1 review: the app refuses this deactivation under REQ-004 decision 9 (c), so it is a seeded shape; NG-5) |
 
-Staff: S-TREAS (ZZ Liza Santos), S-TREAS-2 (ZZ Mark Tan), S-TREAS-HO (ZZ Carmela Cruz, member of HH-F), S-TREAS-REMOVED (treasurer role removed during the case), S-ADMIN (ZZ Paolo Aquino), S-BOARD, S-GUARD. U-STRANGER: no household, no role. U-RACE-01…10: ten sessions of members of HH-P for parallel submits (or ten tokens for U-CARLO).
+Staff: S-TREAS (ZZ Liza Santos), S-TREAS-2 (ZZ Mark Tan), S-TREAS-HO (ZZ Carmela Cruz, member of HH-F), S-TREAS-REMOVED (treasurer role removed during the case; **v1.1 review** keeps a still-valid ID token issued while she held the role, for K17), **(v1.1) TREAS-SOLO** set-up: S-TREAS-HO is the only treasurer-role holder (S-TREAS and S-TREAS-2 have the role removed for the case), S-ADMIN (ZZ Paolo Aquino), S-BOARD, S-GUARD. U-STRANGER: no household, no role. U-RACE-01…10: ten sessions of members of HH-P for parallel submits (or ten tokens for U-CARLO).
 
-References: **REF-1** `4012883219554` (typed `4012 8832 1955 4`); **REF-2** `GCASH-77ZZ01`; **REF-X** `ZZTEST990011` (HH-X). Images: **IMG-OK** 1,200 × 2,400 PNG 800 KB; **IMG-BIG** JPEG 15.1 MB; **IMG-15** JPEG exactly 15 MB (15 × 1,048,576 bytes; G-6); **IMG-HEIC** a HEIC file; **IMG-PDF** a PDF; **IMG-BROKEN** a `.jpg` with corrupt data. "Today" is built from local Manila today; Dec 3, 2026 below shows the arithmetic (controllable clock).
+References: **REF-1** `4012883219554` (typed `4012 8832 1955 4`); **REF-2** `GCASH-77ZZ01`; **REF-X** `ZZTEST990011` (HH-X). Images: **IMG-OK** 1,200 × 2,400 PNG 800 KB; **IMG-BIG** JPEG 15.1 MB; **IMG-15** JPEG of exactly 15,728,640 bytes (15 × 1024 × 1024; v1.1: G-6); **IMG-15P1** JPEG of 15,728,641 bytes (v1.1); **IMG-HEIC** a HEIC file; **IMG-PDF** a PDF; **IMG-BROKEN** a `.jpg` with corrupt data. "Today" is built from local Manila today; Dec 3, 2026 below shows the arithmetic (controllable clock).
 
 ### Round-trip register
 
-Homeowner submits → treasurer reviews (REQ-012) → household reads. One row per field or status value.
+Homeowner submits → treasurer reviews (REQ-012) → household reads. One row per field or status value. **(v1.1)** marks a row added or changed for r6–r9.
 
 | # | Field / status | Written where, by whom | Read back where, by whom | Cases |
 |---|---|---|---|---|
 | 1 | `payments.amountCentavos` | `submitPayment`, homeowner's form | Homeowner: list row "₱1,800.00"; treasurer: Approvals card and review (REQ-012); treasurer notification "{amount}" | B2, B6 |
-| 2 | `payments.refLast4` | `submitPayment` | Homeowner and other members: "ref …9554"; activity log "ref ending 9554"; notifications (REQ-012) | B2, B9 |
-| 3 | Full reference (as typed and normalised) in `paymentPrivate` | `submitPayment` | Treasurer: review screen "Reference number" (REQ-012). Submitter: "full number shown to the submitter" (where: Gap G-3). Other members: **deliberately not shown** | K5, K6 |
-| 4 | `payments.datePaid` | `submitPayment` | Treasurer: review "Date paid"; homeowner list row date (Gap G-10 in TC-09) | B2 |
+| 2 | `payments.refLast4` | `submitPayment` | Homeowner and other members: "ref …9554"; activity log "ref ending 9554"; notifications (REQ-012). New owner, pre-join payment: **deliberately not shown on screen**; readable through the SDK (decision 7, DPO to confirm) **(v1.1)** | B2, B9, K13 |
+| 3 | Full reference (as typed and normalised) in `paymentPrivate` **(v1.1)** | `submitPayment` | Treasurer: review screen "Reference number" (REQ-012). Submitter: **deliberately not shown in R1** (decision 8, G-3); the rule allows her read only while she is a member. Other members, new owner, removed person: **deliberately not shown and refused** | K5, K6, K10, K11 |
+| 4 | `payments.datePaid` | `submitPayment` | Treasurer: review "Date paid"; homeowner list row date (TC-09 G-10, answered in REQ-009 r5) | B2 |
 | 5 | `payments.status = pending` | `submitPayment` | Homeowner: "Pending approval"; treasurer: Approvals queue | B2 |
 | 6 | `payments.submittedAt` (server) | `submitPayment` | Treasurer: "Submitted {date}"; the screen's "Made before you joined" rule; REQ-012 "Needs another treasurer" age | B4, K-block |
-| 7 | `payments.submittedBy` (uid) | `submitPayment` | Treasurer: review "Submitted by" (name resolved, REQ-012); `paymentPrivate` read rule; screenshot is matched via Storage metadata instead | B4, K3 |
+| 7 | `payments.submittedBy` (uid) **(v1.1)** | `submitPayment` | Treasurer: review "Submitted by" (name resolved, REQ-012); `paymentPrivate` read rule (with current membership, r8); `notify()` skips this uid (G-13); screenshot is matched via Storage metadata instead. Homeowners: **deliberately not shown**; a later member can read the uid through the SDK but can't resolve it (decision 7) | B4, K3, J11, K13, K14 |
 | 8 | `payments.kind = dues` | `submitPayment` (allow-list) | Treasurer: Approvals shows it applied to dues, oldest bill first (REQ-012); `decidePayment` refuses other kinds | B7, J9 |
 | 9 | `paymentPrivate.receivedFromName` (owner on file at submission) | `submitPayment`, copied from `households.displayName` | Homeowner and treasurer: receipt "Received from" (REQ-013, via REQ-012's receipt snapshot) | B8, I6 |
 | 10 | `paymentPrivate.qrUploadId` | `submitPayment`, from the QR the form showed | Treasurer: "Paid using the QR code replaced on {date}" when not current (REQ-012) | I3, I4 |
-| 11 | `paymentPrivate.proofPath` and the Storage object (`uploaderUid` metadata) | Homeowner's upload; `submitPayment` stores the path | Treasurer: review screenshot; uploader: own screenshot (where shown: Gap G-3). Other members, admin, board, guard: **refused** | G-block, K1–K4 |
+| 11 | `paymentPrivate.proofPath` and the Storage object (`uploaderUid` metadata) **(v1.1)** | Homeowner's upload; `submitPayment` **builds** the path from household and payment id and checks the object and its uploader (v1.1 review, J15) | Treasurer-role holders (claim and `staff/{uid}` agreeing, K17): review screenshot (REQ-012). Uploader: **deliberately not shown in R1** (decision 8); Storage allows her read only while she is a member (r8). Other members, new owner, removed uploader, admin office, board, guard: **refused** | G-block, J15, K1–K4, K9, K11, K16, K17, K20 |
 | 12 | `paymentRefs/{normalisedRef}` `{paymentId, householdId}` | `submitPayment`; deleted by `decidePayment(reject)` | Functions only: next `submitPayment` reads it to choose the duplicate message. **Deliberately not readable** by clients | C-block, J6 |
 | 13 | `households.pendingCentavos` | `submitPayment` (+), `decidePayment` (−) | Homeowner: "₱1,800.00 awaiting approval" (REQ-009), dashboard (REQ-015) | B3 |
-| 14 | Notification `paysub_{paymentId}_{uid}` per current treasurer | `submitPayment`, same transaction | Each treasurer: bell "{lot} submitted a payment of {amount}." opening Approvals (REQ-011) | B5, B6 |
+| 14 | Notification `paysub_{paymentId}_{uid}` per current treasurer, **except the submitter** **(v1.1)** | `submitPayment`, same transaction | Each other treasurer: bell "{lot} submitted a payment of {amount}.", live, opening Approvals (REQ-011). The submitting treasurer: **deliberately none** (G-13) | B5, B6, B13, J11, J14 |
 | 15 | `auditLog` `payment.submitted` (amount, last 4) | `submitPayment` | Treasurer, board, admin office: activity log "Blk 5 Lot 1 submitted ₱1,800.00 (ref ending 9554)" (REQ-006) | B9 |
-| 16 | Typed values kept after an error | The form (browser state) | Homeowner: fields still filled after any error | D-block, H2 |
+| 16 | Typed values kept after an error | The form (browser state) | Homeowner: fields still filled after any error | D-block, H2, I8 |
+| 17 | **(v1.1)** `payments.updatedAt` (server time) | `submitPayment` at create; every later function that writes the payment (REQ-012, REQ-014) | `decidePayment` compares it to refuse a stale decision (REQ-012). Homeowners: deliberately not shown | B4, H4 |
+| 18 | **(v1.1)** `payments.reason` (rejection or void reason) | `decidePayment` / the void function (REQ-012, REQ-014), never `submitPayment` | Every member of the household: the payment row and the notification (REQ-012, REQ-014). New owner, pre-join payment: not on screen, readable through the SDK (decision 7) | B4, B14, K13, K15 |
+| 19 | **(v1.1)** Draft of amount, reference and date in `sessionStorage` (this tab) | The form, while typing (G-10) | The same homeowner in the same tab after the page reloads: fields refilled, "We kept what you typed. Attach the screenshot again." Cleared on success, on leaving Dues & Payments, on tab close | H6, H10–H14, M7, S7 |
+| 20 | **(v1.1)** Error-monitoring report for a reservation without a payment (payment id, reference ending) | `submitPayment` (G-2) | The developer's error monitoring. Homeowners: **deliberately not shown** (they get the undated message) | C12, C14 |
 
 No read-back cell is empty.
 
@@ -87,10 +96,43 @@ Rule under test: a normalised reference is refused while its reservation exists;
 |---|---|---|---|---|
 | None | Accepted (B1) | n/a | Accepted (B1) | Success toast |
 | Points at a **pending** payment | Refused, dated "…waiting for the treasurer" (C2) | **Success**, same payment returned (H4) | Refused, undated (C3) | C2 / C3 |
-| Points at an **approved** payment | Refused, dated "Check the number on your screenshot" (C1) | Success (H4 variant, P3) | Refused, undated (C3) | C1 / C3 |
-| Points at a **void** payment (REQ-014: not freed) | Refused (C5; which dated message, Gap G-1) | n/a | Refused, undated (C5) | G-1 |
-| **Deleted** because its payment was rejected | Accepted as a new pending payment (C4) | n/a | Accepted (C4) | Success |
-| Points at a payment id that does not exist (orphan, failed write) | Gap G-2 (C12) | — | Gap G-2 | G-2 |
+| Points at an **approved** payment | Refused, dated "Check the number on your screenshot" (C1) | The existing payment is returned; nothing new (H15) | Refused, undated (C3) | C1 / C3 |
+| Points at a **void** payment (REQ-014: not freed) **(v1.1: G-1)** | Refused, dated with the **"approved"** wording "…already submitted on {date}. Check the number on your screenshot." (C5) | The void payment is returned; nothing new (H17; screen copy NG-4) | Refused, undated (C15) | C5 / C15 |
+| **Deleted** because its payment was rejected | Accepted as a new pending payment (C4) | Same id: the rejected payment is returned; no new payment, no new reservation (H16; screen copy NG-4) | Accepted (C4) | Success |
+| Any of the above, the retrying submitter **since removed** | — | The existing payment is returned; nothing new (H18; screen copy NG-4) | — | — |
+| Points at a payment id that does not exist (orphan, only after a manual edit) **(v1.1: G-2)** | Refused, **undated** (no date to give); reservation unchanged; reported to error monitoring (C12, C14) | n/a | Refused, undated; same (C12) | Undated "already used" |
+
+**(v1.1)** A reservation whose payment is `pending` or `approved` and was submitted by a person since removed from the lot behaves as its status row (the message depends on the household, not the person). Covered by C2 / C1 with the fixture's submitter removed; no separate case.
+
+### Screenshot and details access: one row per viewer state (v1.1)
+
+Rule under test (r6, r8): Storage read if uploader **and** still a member, or treasurer role (checked on `staff/{uid}`, not only the token claim); `paymentPrivate` read if submitter **and** still a member, or staff (not board); summary read by members, treasurer and admin office only (REQ-010 Data changes).
+
+| Viewer ↓ | Screenshot (Storage) | `paymentPrivate` | Summary `payments/{id}` | Any R1 screen showing full reference or screenshot | Cases |
+|---|---|---|---|---|---|
+| Uploader / submitter, still a member | Allowed | Allowed | Allowed | **None** (decision 8) | K1, K5, K11 |
+| Uploader / submitter, **removed** (either removal path) | **Refused** | **Refused** | **Refused** (not a member) | None | K9, K10 |
+| Uploader removed, then **re-linked** to the same lot | Allowed (rule as written) | Allowed (rule as written) | Allowed | None | K16 |
+| Member of an **inactive** lot (only a seeded / legacy shape: REQ-004 decision 9 is option (c), deactivation refused while anyone is linked; see NG-5) | Allowed (own upload; rule as written, membership exists) | Allowed (own submission; rule as written) | Allowed | None; submitting refused (I1) | K19 |
+| Other current member (spouse) | Refused | Refused | Allowed, incl. `reason` | None | K3, K20, K5, K6, K15 |
+| New owner, pre-join payment | Refused | Refused | **Allowed through the SDK, incl. `refLast4`, `submittedBy`, `reason`** (decision 7, DPO to confirm); screen hides them | None | K7, K13, K14 |
+| Treasurer role (also when the uploader was since removed) | Allowed | Allowed | Allowed | Review screen (REQ-012) | K2, K5, K12 |
+| Former treasurer with a still-valid token (`staff/{uid}` deleted), claim/record mismatch, or record without claim | **Refused** | **Refused** | — | None | K17 |
+| Admin office | Refused | Allowed | Allowed | None for the screenshot | K4, K5 |
+| Board | Refused | Refused | **Refused** | None | K4, K5, K18 |
+| Guard | Refused | Refused | Refused | None | K4, K5 |
+| Other lot, no household, signed out | Refused | Refused | Refused | None | J5, X2 |
+
+### Amount pre-fill: one row per balance / awaiting state (v1.1: G-4)
+
+| Balance | Awaiting approval | Amount pre-fill | Line shown | Cases |
+|---|---|---|---|---|
+| ₱1,800.00 | ₱0.00 | 1,800.00 | none | A1 |
+| ₱3,600.00 | ₱1,800.00 | 1,800.00 | none | A2 |
+| ₱1,800.00 | ₱1,800.00 | **empty** | "₱1,800.00 is already awaiting approval. You don't need to pay it again." | A4 |
+| ₱1,800.00 | ₱3,600.00 (more than owed) | Not defined (NG-3) | Not defined (NG-3) | A11 |
+| ₱0.00 or credit | ₱0.00 | monthly dues, 1,800.00 | "You don't owe anything right now. You can still pay ahead." | A3 |
+| ₱0.00 | ₱1,800.00 (paying ahead) | monthly dues, 1,800.00 | "You don't owe anything right now…" (balance rule wins) | A14 |
 
 ---
 
@@ -104,11 +146,15 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 2. With no QR set up, Dues & Payments shows "Online payment isn't set up yet. Pay at the admin office for now." and no form.
 3. A fixture payment submitted through the form appears in the homeowner's list as "Pending approval" (the one write in smoke; uses a unique fixture reference per run).
 
+**(v1.1)** Smoke unchanged by r6–r9: no new screen, tab or role-visible area (decision 8 removes one rather than adding it).
+
 ### 2. Acceptance
+
+Every Gherkin scenario in REQ-010 r9 maps to at least one case. **(v1.1)** rows are new or changed in r6–r9.
 
 | REQ-010 scenario | Cases |
 |---|---|
-| Submit a payment | A1, A5, B1, B2, B3, B4, B5, B6, B8, B10, B11 |
+| Submit a payment (**v1.1**, r8 changed: Approvals lists it next open; bell live) | A1, A5, B1, B2, B3, B4, B5, B6, B8, B10, B11, B13 |
 | Pressing twice creates one payment | H1, H2 |
 | A reference number already submitted and approved for the same lot | C1, C10 |
 | A reference number waiting for approval for the same lot | C2 |
@@ -125,17 +171,32 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 | Reference number format | F1–F7 |
 | An image type the phone can't read | G5, G6 |
 | The connection drops while sending | H3, H5 |
-| The payment was saved but the reply was lost | H4 |
-| A lot that is no longer active | I1 |
+| The payment was saved but the reply was lost | H4, (v1.1 review) H15–H18 for a retry after a later status change |
+| A lot that is no longer active | I1 (seeded shape; NG-5) |
 | The QR code isn't set up | A8 |
-| Only members of the household can submit for it | J1, J2 |
+| Only members of the household can submit for it | J1, J2, (v1.1 review) J15 |
 | Staff can't submit a payment through the homeowner form | J3, J4 |
 | Every payment from this form is a dues payment (decision 6) | B7, J9 |
 | A submission is logged | B9 |
 | The payment records which QR code was shown | I3, I4 |
 | A new owner sees the lot's balance but not the previous owner's payment details | K7, TC-09-E5, TC-09-E6 |
-| Screenshots are seen only by the uploader and the treasurer | K1, K2, K3 |
-| Other staff can't open a screenshot | K4 |
+| Screenshots are seen only by the uploader and the treasurer (**v1.1**, r8: uploader only while linked; no R1 homeowner screen) | K1, K2, K3, K20, K11, M8, (v1.1 review) K17 |
+| Other staff can't open a screenshot | K4, (v1.1 review) K17 |
+| (v1.1, `@r8-new`) A voided payment's reference stays used (G-1) | C5, C15 |
+| (v1.1, `@r8-new`) A reservation whose payment is missing (G-2) | C12, C14 |
+| (v1.1, `@r8-new`) Everything owed is already awaiting approval (G-4) | A4, D2 (A12 merged), A13, A15 |
+| (v1.1, `@r8-new`) Limits are exact (G-6, G-8, G-9), 6 rows | G4, G11, E3, E7, E8, F9, F10 |
+| (v1.1, `@r8-new`) How a typed amount is read (G-7), 4 rows | D8, D10, D12, (v1.1 review) D11, D13, D14 |
+| (v1.1, `@r8-new`) Typing survives the phone unloading the tab (G-10) | H6 (M3 merged), H10, H11, H12, M7 |
+| (v1.1, `@r8-new`) Removed from the lot after opening the form (G-11) | I2, I10, I11 (each per removal path), I8, I9 |
+| (v1.1, `@r8-new`) The QR code setup disappeared after the form opened (G-12) | I5, I7, I8 |
+| (v1.1, `@r8-new`) A treasurer paying for her own lot isn't told about her own payment (G-13) | J11, J14 |
+| (v1.1, `@r8-new`) A removed person can't read their old screenshots (G-14) | K9, K10 (each per removal path) |
+| (v1.1 review) Summary readers are members, treasurer and admin office only (Data changes) | K18, K10 |
+| (v1.1) Decision 7: pre-join summary fields stay readable through the SDK (DPO to confirm) | K13, K14 |
+| (v1.1) Decision 8: no submitter detail screen in R1 | K11, M8 |
+| (v1.1) Data changes r8: `reason` on `payments/{id}`, `updatedAt` | B4, B14, K15 |
+| (v1.1) Rules r8: G-9's 60-character field; G-6's 5,242,880-byte upload limit | F8, F11, F12, J13 |
 
 ### 3. Regression
 
@@ -147,8 +208,14 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Activity log**: new action `payment.submitted`; REQ-006's "homeowner's own action names the lot, not the person" (TC-06).
 - **QR settings**: `qrUploadId` ties a payment to the QR shown; REQ-007's replace flow (TC-07) must keep the previous image so the treasurer's "replaced on {date}" line can be worked out.
 - **Open defect DEF-001**: phone layout.
+- **(v1.1) Membership in Storage and Firestore read rules** (r8, TC-04-L5): the uploader's screenshot read and the submitter's `paymentPrivate` read now call `firestore.exists(members/…)`. Every removal path (REQ-004 remove after a sale, "Change of owner") must cut both reads; a rules change here can also break the treasurer's read. Re-run TC-04-L5 and TC-04 U-block (Change of owner) with a payment on file; TC-12's screenshot view for the treasurer.
+- **(v1.1) `payments/{id}` gains `reason` and `updatedAt`** (r8): written by REQ-012 and REQ-014, read by every member and by `decidePayment`'s stale check. `submitPayment` must set `updatedAt` at create or REQ-012's stale-decision check has nothing to compare. Re-run TC-12 (reject, stale decision) and TC-14 (void reason).
+- **(v1.1) `notify()` excludes the submitter** (G-13): the shared helper now takes an exclusion; a wrong exclusion silences every treasurer. Re-run TC-11 D (recipients) and B5 here.
+- **(v1.1) `parsePesos()` is shared with REQ-007** (G-7): a change to accept "₱" and spaces also changes the dues-settings amount fields. Re-run TC-07's amount validation cases.
+- **(v1.1) `sessionStorage` drafts** (G-10): REQ-012 already keeps a reason the same way; keys must not collide, and sign-out must leave nothing behind on a shared phone. Re-run TC-12's reason-kept case.
+- **(v1.1) Decision 7 and TC-09**: the statement's "Made before you joined" rows still hide `refLast4` on screen though the SDK returns it; re-run TC-09-E5, E6.
 
-**Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-owner-dues (or its successor); `navigation.spec.js` NAV-03, NAV-05 (important announcement pop-up over the form), NAV-06 (Escape on modals), NAV-07/08 (375 px); TC-04 K-block (removal) and M-block; TC-07 QR upload and replace; TC-09 B, E; TC-11 C, D, H.
+**Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-owner-dues (or its successor); `navigation.spec.js` NAV-03, NAV-05 (important announcement pop-up over the form), NAV-06 (Escape on modals), NAV-07/08 (375 px); TC-04 K-block (removal) and M-block; TC-07 QR upload and replace; TC-09 B, E; TC-11 C, D, H. **(v1.1)** add: TC-04-L5 and U-block; TC-07 amount validation (`parsePesos()`); TC-12 reject (reason on `payments/{id}`), stale decision (`updatedAt`), reason kept in `sessionStorage`, treasurer screenshot view; TC-14 void reason.
 
 **Not affected:** sign-in methods (TC-01), invitation codes (TC-04 B–I), billing run (TC-08) except through `pendingCentavos` not being touched by billing, guard screens.
 
@@ -156,27 +223,36 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 
 | Pattern | Applies? | Cases |
 |---|---|---|
-| Copy promises what the code doesn't do | Yes: "Payment submitted for checking", "We'll notify you…", "Nothing was saved", "Your details are kept", "You don't need to send it again" | B1, H3, D9, C2, P1 |
-| A value written for one role, never shown back | Yes: `receivedFromName`, `qrUploadId`, full reference, `submittedBy` | Register rows 3, 7, 9, 10 |
-| Status-gated rule checked for one transition only | Yes: reservation against pending, approved, void, rejected, orphan | Reservation enumeration; C-block |
+| Copy promises what the code doesn't do | Yes: "Payment submitted for checking", "We'll notify you…", "Nothing was saved", "Your details are kept", "You don't need to send it again"; **(v1.1)** "We kept what you typed", "You don't need to pay it again", "this payment wasn't submitted", "Nothing was saved" (G-12) | B1, H3, D9, C2, P1, H10, A4, I2, I5 |
+| A value written for one role, never shown back | Yes: `receivedFromName`, `qrUploadId`, full reference, `submittedBy`; **(v1.1)** full reference and screenshot are now deliberately not shown to the submitter (decision 8); `updatedAt`, `reason` | Register rows 3, 7, 9, 10, 11, 17, 18 |
+| Status-gated rule checked for one transition only | Yes: reservation against pending, approved, void, rejected, orphan; **(v1.1)** read access against current, removed, re-linked membership; pre-fill against every balance / awaiting state | Three enumeration tables; C-block, K-block, A-block |
 | Same concept, different word on another screen | Yes: "Pending approval" vs "awaiting approval"; "Proof of payment" vs "screenshot"; never "paid" | P1, P2 |
-| Dates computed in UTC where the user means local | Yes: "Date paid" default, future and 90-day limits | A5, E1–E6 |
+| Dates computed in UTC where the user means local | Yes: "Date paid" default, future and 90-day limits, **(v1.1)** across a year end | A5, E1–E8 |
 | A derived figure doesn't refresh after a related write | Yes: `pendingCentavos`, Approvals badge, treasurer bell | B3, B10, B5 |
-| Zero and "not set" look the same | Yes: balance ₱0.00 vs no QR; amount 0 vs empty | A3, A8, D1, D2 |
+| Zero and "not set" look the same | Yes: balance ₱0.00 vs no QR; amount 0 vs empty; **(v1.1)** "nothing left to pay" (empty amount) vs "nothing owed" (monthly dues); QR config missing at submit vs never set up | A3, A4, A8, A14, D1, D2, I5 |
 | A write silently refused by security rules | Yes: Storage and Firestore refusals asserted explicitly | J-block, K-block |
 | Double-tap / two devices create duplicates | Yes: double press, retry, two members, ten parallel | H1, H4, C6, C7 |
-| Stale reference | Yes: lot deactivated, member removed, QR replaced while the form is open | I1, I2, I3 |
-| Backdrop click loses work or leaves stale state | Yes: switching to the e-wallet app and back; the file picker cancelled | H6, G9 |
+| Stale reference | Yes: lot deactivated, member removed, QR replaced or missing while the form is open | I1, I2, I3, I5, I7 |
+| Backdrop click loses work or leaves stale state | Yes: switching to the e-wallet app and back; the file picker cancelled; **(v1.1)** a draft left behind after success, sign-out or in another tab | H6, G9, H11–H14 |
 | A modal appearing mid-flow blocks the next action | Yes: important announcement pop-up while the form is filled | M6 |
 | Assumed SDK/network behaviour baked into a case | Yes: offline upload, lost reply, HEIC decoding per browser | H3, H4, G5, G7 (assumptions marked) |
-| Data leaking across households or roles | Yes: duplicate message across lots, screenshots, full reference, previous owner | C3, K-block, J-block |
+| Data leaking across households or roles | Yes: duplicate message across lots, screenshots, full reference, previous owner; **(v1.1)** removed person, decision 7's SDK-visible summary, a draft reference left in a shared tab | C3, K-block, J-block, H14 |
 
 ### Scenario list by mandatory type
 
-- **Negative**: used, pending, void and another lot's references; missing screenshot; wrong file types and sizes; unreadable images; invalid amounts, dates and reference formats; inactive lot; removed member; non-member, staff, board, guard, signed-out submitters; non-dues kind; direct client writes; screenshot reads by spouse, admin, board, new owner. C1–C5, D-block, E-block, F-block, G1–G6, I1, I2, J-block, K-block.
+- **Negative**: used, pending, void and another lot's references; missing screenshot; wrong file types and sizes; unreadable images; invalid amounts, dates and reference formats; inactive lot; removed member; non-member, staff, board, guard, signed-out submitters; non-dues kind; direct client writes; screenshot reads by spouse, admin, board, new owner. C1–C5, D-block, E-block, F-block, G1–G6, I1, I2, J-block, K-block. **(v1.1)** orphan reservation (C12); void from another lot (C15); "1,80,0" (D10); 15,728,641 bytes (G11); 61st typed character (F8); QR config missing at submit (I5, I7); removed person's screenshot and details reads (K9, K10); submitting an empty amount when all is awaiting (D2, A12 merged); guessed detail route (M8).
+- **Boundary (v1.1)**: 15,728,640 vs 15,728,641 bytes (G4, G11); 5,242,880 vs 5,242,881 bytes uploaded (J13); exactly 90 vs 91 days, also across the year end (E3, E7, E8); 6 vs 5 characters after normalising, 40 normalised in 44 or 60 typed (F4, F9–F11); 60 typed characters (F8); "₱100,000" through the parser (D12); balance minus awaiting = ₱0.00, < ₱0.00, balance ₱0.00 with awaiting (A4, A11, A14); sole treasurer (J14); re-linked uploader (K16).
 - **Boundary**: amount ₱0.01 and ₱100,000.00 vs ₱100,000.01; 2 vs 3 decimals; date today vs tomorrow, 90 vs 91 days back, Manila midnight; reference 5/6 and 40/41 characters (typed vs normalised); image exactly 15 MB; 24-hour orphan boundary; ₱0.00 owed; owed minus pending. D3–D6, E1–E5, F1–F4, G4, S4, A3, A4.
-- **Usability**: labels, input modes, attach button with name and thumbnail, upload progress, errors under each field and announced, typing kept after every error, 44 px targets, single column at 375 px, long-press save of the QR, stable layout for the over-payment hint. N-block.
-- **Navigation**: Dues & Payments from the menu and the dashboard; success stays on the page with the row; switching apps and back; refresh mid-form; treasurer-who-is-homeowner switch; staff can't reach the form; deep link. M-block.
+- **Usability**: labels, input modes, attach button with name and thumbnail, upload progress, errors under each field and announced, typing kept after every error, 44 px targets, single column at 375 px, long-press save of the QR, stable layout for the over-payment hint. N-block. **(v1.1)** "already awaiting" line tied to Amount (A15); restored-typing hint announced (N9); G-11 / G-12 messages say what to do and keep typing (N10, I8); copy consistency of the new lines (P3).
+- **Navigation**: Dues & Payments from the menu and the dashboard; success stays on the page with the row; switching apps and back; refresh mid-form; treasurer-who-is-homeowner switch; staff can't reach the form; deep link. M-block. **(v1.1)** reload restores typing (H6, M3 merged); leaving and returning clears it (M7); no homeowner route to a payment's details (M8).
+- **Role / security (v1.1)**: treasurer not notified of her own payment (J11, J14); removed person loses reads (K9, K10); decision 7 SDK reads and unresolvable uid (K13, K14); household-visible reason (K15); draft gone after sign-out (H14). **(v1.1 review)** server-built proof path (J15); stale role token (K17); board refused the summary (K18); deactivated lot keeps read-only access (K19); same-id retry against every later status (H15–H18).
+- **Negative (v1.1 review)**: negative amount and "1800,50" on screen (D13, D14); `"180000"`, NaN, Infinity, 1e21, −0 sent directly (D7); upload without `uploaderUid`, `updateMetadata` (J10, J8); made-up `qrUploadId` (B15).
+
+### Plan-level notes (v1.1 review)
+
+- **Dates are values, never the real clock.** A1, A5 and E1–E8 take "today" (and the current instant) as an injected value; none depends on the real date. Each runs twice: with the device / runner in **Asia/Manila**, and in **UTC or America/Los_Angeles**; the expected Manila dates are the same in both.
+- **Kept typing has one owning case: H9** (a server refusal keeps amount, reference, date and the attached screenshot, and re-enables the button). The others add only what H9 can't show: **C10** the error is placed under the reference field (duplicate); **D9** client-side amount errors before any upload; **G1** the screenshot is the missing field, so only three fields are kept; **G11** a size refusal before upload; **H3** the offline message mid-upload; **I8** the G-11 and G-12 refusals and their own messages; **M6** a pop-up, not an error; **H6 / H10** survival across a tab unload (`sessionStorage`), where the screenshot is *not* kept.
+- **Removal paths.** REQ-004 removes a person two ways: "Remove" (after a sale) and "Change of owner" (decision 7). Cases marked *Run per removal path* (I2, I10, I11, K9, K10) run once for each; both must give the same result.
 
 ---
 
@@ -203,12 +279,12 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** "Amount" reads "1,800.00"; the form reads "You don't owe anything right now. You can still pay ahead."
 - **Don't assert:** —
 
-#### TC-10-A4: Owed amount fully covered by pending payments pre-fills what
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** Gap G-4
+#### TC-10-A4: When everything owed is awaiting approval, Amount is empty and says so (v1.1: G-4)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** —
 - **Setup:** HH-P owes ₱1,800.00 with ₱1,800.00 pending.
-- **Expected (pending G-4):** balance minus pending is ₱0.00; the pre-fill is either the monthly dues or empty, and the "You don't owe anything" line does not show (the homeowner does owe).
-- **Don't assert:** until G-4 is answered.
+- **Expected:** "Amount" is empty; the form reads "₱1,800.00 is already awaiting approval. You don't need to pay it again."; "You don't owe anything right now" is **not** shown.
+- **Don't assert:** where on the card the line sits.
 
 #### TC-10-A5: Date paid defaults to the Manila date just after midnight
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
@@ -251,6 +327,39 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** A long press on the QR offers "Save image" (it is a real `img`, not a CSS background or canvas).
 - **Don't assert:** the browser's menu wording.
 
+#### TC-10-A11: More awaiting approval than is owed (v1.1)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** NG-3
+- **Setup:** HH-P owes ₱1,800.00 with ₱3,600.00 pending (an earlier pay-ahead submission).
+- **Expected:** "Amount" is not pre-filled with a negative or ₱0.00 value, and "You don't owe anything right now" is not shown (the balance isn't ₱0.00). Whether Amount is empty with the "already awaiting" line, and which amount that line names (₱3,600.00 awaiting or ₱1,800.00 owed), is NG-3. (Sol Arch's view, recorded in NG-3: the pre-fill is computed in `shared/domain`, in centavos, floored at 0, which would give the empty-with-line state.)
+- **Don't assert:** the line's amount until NG-3 is answered.
+
+#### ~~TC-10-A12: Submitting the empty Amount left by the "already awaiting" state shows the amount message~~ — Retired in v1.1 (review)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Retired in v1.1 (review):** merged into D2 (one behaviour, one case): D2 now runs with the A4 state as a second set-up. Kept typing is H9's (plan-level note).
+
+#### TC-10-A13: A homeowner in the "already awaiting" state can still type an amount and submit (v1.1: G-4)
+**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO). **Tags:** —
+- **Setup:** As A4.
+- **Action:** Type 1800, REF-2, attach IMG-OK, submit.
+- **Expected:** Accepted as "Pending approval"; the awaiting note reads "₱3,600.00 awaiting approval" (REQ-009).
+- **Don't assert:** —
+
+#### TC-10-A14: A ₱0.00 balance with a pay-ahead payment awaiting still pre-fills the monthly dues (v1.1: G-4)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-ZERO). **Tags:** —
+- **Setup:** HH-Z balance ₱0.00, ₱1,800.00 pending (paid ahead); monthly dues ₱1,800.00.
+- **Expected:** "Amount" reads "1,800.00" with "You don't owe anything right now. You can still pay ahead."; the "already awaiting approval" line is **not** shown (the balance rule applies first).
+- **Don't assert:** —
+
+#### TC-10-A15: The "already awaiting" line is tied to Amount and read by a screen reader (v1.1: G-4)
+**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (screen reader). **Tags:** —
+- **Setup:** As A4.
+- **Expected:** The "Amount (₱)" label stays visible with the field empty; the line is programmatically associated with the field (read when Amount takes focus); it is not styled or announced as an error.
+- **Don't assert:** the exact ARIA technique.
+
 ## B. Submit and what it saves
 
 #### TC-10-B1: A complete form submits and shows the "submitted for checking" toast
@@ -277,7 +386,7 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 #### TC-10-B4: The payment summary holds the approved fields, with a server time and uid only
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** none (Admin SDK read after B1). **Tags:** Provisional — SA-001 follow-up
-- **Expected:** `payments/{id}` has `householdId` HH-P, `kind` `dues`, `amountCentavos` 180000, `refLast4` "9554", `datePaid` 2026-12-03, `status` `pending`, `submittedAt` a server timestamp, `submittedBy` U-CARLO's uid; no name, email, full reference or proof path on the summary.
+- **Expected:** `payments/{id}` has `householdId` HH-P, `kind` `dues`, `amountCentavos` 180000, `refLast4` "9554", `datePaid` 2026-12-03, `status` `pending`, `submittedAt` a server timestamp, `submittedBy` U-CARLO's uid, **(v1.1, r8)** `updatedAt` a server timestamp; **no `reason`** (only REQ-012 / REQ-014 write it) and no `orNo`; no name, email, full reference or proof path on the summary.
 - **Don't assert:** the id's format.
 
 #### TC-10-B5: Each current treasurer gets the submission notification
@@ -291,8 +400,8 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** Homeowner (U-CARLO). **Tags:** Staging note: fault injected in the notification write · Provisional — SA-001 follow-up
 - **Action:** Submit with the notification write forced to fail inside the transaction.
-- **Expected:** No `payments`, `paymentPrivate`, `paymentRefs` or notification document exists; `pendingCentavos` unchanged; the homeowner sees "We couldn't submit your payment. Nothing was saved. Try again." with typing kept.
-- **Don't assert:** the server error code.
+- **Expected:** No `payments`, `paymentPrivate`, `paymentRefs`, notification **or `auditLog` `payment.submitted` entry** (v1.1 review) exists for the payment id; `pendingCentavos` unchanged.
+- **Don't assert:** the server error code; the screen message (v1.1 review split: the homeowner's "We couldn't submit… Nothing was saved" and kept typing are H9).
 
 #### TC-10-B7: The payment is a dues payment
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
@@ -316,14 +425,12 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** One activity entry "Blk 5 Lot 1 submitted ₱1,800.00 (ref ending 9554)", action `payment.submitted`; it carries no person's name, full reference or proof path.
 - **Don't assert:** the entry's timestamp format (TC-06).
 
-#### TC-10-B10: The treasurer's Approvals count goes up by one
+#### TC-10-B10: The new payment is listed the next time a treasurer opens Approvals (v1.1: G-5)
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer (S-TREAS) with Approvals open. **Tags:** Gap G-5 · Staging note: two sessions
-- **Setup:** Badge reads n.
-- **Action:** U-CARLO submits.
-- **Expected:** The badge reads n + 1 (after a reload at least; live update is G-5).
-- **Lane:** exclusive — asserts the project-wide pending count on the Approvals badge.
-- **Don't assert:** live update until G-5 is answered.
+**Role:** Treasurer (S-TREAS). **Tags:** —
+- **Action:** U-CARLO submits; S-TREAS then opens Approvals.
+- **Expected:** The payment (Blk 5 Lot 1, ₱1,800.00, ref ending 9554) is listed as pending.
+- **Don't assert:** the Approvals badge count or whether it updates live (REQ-012's to decide; TC-12). v1's exclusive-lane badge assertion is dropped.
 
 #### TC-10-B11: The payment records the QR code the form showed
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
@@ -337,6 +444,26 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Action:** Submit REF-1, then REF-2 for ₱500.00.
 - **Expected:** Two pending payments; awaiting note "₱2,300.00 awaiting approval"; two notifications per treasurer.
 - **Don't assert:** —
+
+#### TC-10-B13: Each treasurer's bell shows the new submission without a reload (v1.1, r8 changed scenario)
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer (S-TREAS) signed in with the bell visible; Homeowner (U-CARLO). **Tags:** Staging note: two sessions at once
+- **Action:** U-CARLO submits while S-TREAS's session stays open.
+- **Expected:** S-TREAS's bell gains "Blk 5 Lot 1 submitted a payment of ₱1,800.00." without a reload (REQ-011's live listener).
+- **Don't assert:** how many seconds it takes (TC-11).
+
+#### TC-10-B14: The payment details hold the full reference, proof path, QR id and receipt name, and no reason (v1.1, r8)
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (Admin SDK read after B1). **Tags:** Provisional — SA-001 follow-up
+- **Expected:** `paymentPrivate/{id}` holds the reference as typed ("4012 8832 1955 4") and normalised ("4012883219554"), `proofPath`, `qrUploadId` and `receivedFromName`; it has **no rejection-reason field** (r8 moved it to `payments/{id}`). **(v1.1 review)** The fields its read rule needs are available to the rule: either `submittedBy` (U-CARLO's uid) and `householdId` (HH-P) are copied onto `paymentPrivate/{id}`, or the rule reads them from `payments/{id}`. Record which the design chose; if copied, they equal the summary's values.
+- **Don't assert:** field names for the two reference forms; which of the two designs.
+
+#### TC-10-B15: A scripted call with a made-up `qrUploadId` doesn't store it (v1.1 review)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, scripted. **Tags:** Provisional — SA-001 follow-up
+- **Action:** Call `submitPayment` with valid fields and `qrUploadId` "ZZ-NOT-A-QR".
+- **Expected:** Either refused with nothing saved, or saved with `paymentPrivate.qrUploadId` replaced by the current (or a previously used) QR id. Never stored as "ZZ-NOT-A-QR". Record which behaviour the build has.
+- **Don't assert:** which of the two.
 
 ## C. Reference reservation and duplicates
 
@@ -372,13 +499,13 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** A new payment, "Pending approval"; the reservation now points at the new payment id; the rejected payment is unchanged.
 - **Don't assert:** —
 
-#### TC-10-C5: A void payment's reference stays used
+#### TC-10-C5: A voided payment's reference stays used, with the dated "approved" message for the same lot (v1.1: G-1)
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-CARLO); another lot (U-MARIA). **Tags:** Gap G-1
-- **Setup:** REF-1 on an approved HH-P payment, then voided (REQ-014).
-- **Action:** U-CARLO submits REF-1; U-MARIA submits REF-1.
-- **Expected:** Both refused; nothing saved. U-MARIA sees the undated "already used" message. U-CARLO sees a dated message (REQ-014 expects the "approved" wording; REQ-010 defines none for void, G-1).
-- **Don't assert:** U-CARLO's exact wording until G-1 is answered.
+**Role:** Homeowner (U-CARLO). **Tags:** —
+- **Setup:** REF-1 on an HH-P payment submitted Nov 25, 2026, approved, then voided (REQ-014).
+- **Action:** U-CARLO submits "4012 8832 1955 4".
+- **Expected:** "This reference number was already submitted on Nov 25, 2026. Check the number on your screenshot." under the reference field; no payment, notification or `pendingCentavos` change; the reservation still points at the void payment.
+- **Don't assert:** —
 
 #### TC-10-C6: Two members submitting the same reference at once create exactly one payment
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
@@ -397,8 +524,8 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 #### TC-10-C8: Negative control: ten parallel submits of ten different references all succeed
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
 **Role:** As C7. **Tags:** —
-- **Expected:** Ten payments, ten reservations, `pendingCentavos` up by the sum.
-- **Don't assert:** order.
+- **Expected:** Ten payments, ten reservations, `pendingCentavos` up by the sum. **(v1.1 review)** Also record the number of transaction aborts / retries on the shared `households/HH-P` document (contention on `pendingCentavos`) and any call that failed after retries; all ten must still succeed.
+- **Don't assert:** order; an abort count (recorded, not asserted).
 
 #### TC-10-C9: Spaces, dashes and letter case don't make a new reference
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
@@ -421,11 +548,12 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** `paymentRefs/4012883219554` still exists and points at the approved payment.
 - **Don't assert:** —
 
-#### TC-10-C12: A reservation pointing at a payment that doesn't exist
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** Gap G-2 · Staging note: orphan reservation seeded by the Admin SDK
-- **Expected (pending G-2):** the submit is not refused forever with a misleading message; either it is accepted (stale reservation replaced) or refused with the undated message and logged.
-- **Don't assert:** until G-2 is answered.
+#### TC-10-C12: A reservation whose payment is missing is refused with the undated message and left unchanged (v1.1: G-2)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO, same household as the reservation); then U-MARIA (another lot). **Tags:** Staging note: reservation `{paymentId: "ZZ-MISSING-01", householdId: HH-P}` for REF-1 seeded by the Admin SDK, no such payment
+- **Action:** U-CARLO submits REF-1; U-MARIA submits REF-1.
+- **Expected:** Both see "This reference number was already used. Check the number on your screenshot, or contact the treasurer." (undated, **even for the same household**); no payment, notification or `pendingCentavos` change; `paymentRefs/4012883219554` is byte-for-byte unchanged (not repaired or replaced).
+- **Don't assert:** —
 
 #### TC-10-C13: Reference collisions across providers
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
@@ -433,6 +561,20 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Setup:** Two different e-wallets issue the same reference number to two lots.
 - **Expected (single-key design):** the second is refused with the undated message. If the treasurer says references repeat across providers, this case is rewritten for `{provider}_{ref}` and a provider field.
 - **Don't assert:** until the treasurer answers.
+
+#### TC-10-C14: A reservation without a payment is reported with the payment id and reference ending only (v1.1: G-2)
+**Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (error-monitoring read after C12). **Tags:** Staging note: error-monitoring access
+- **Expected:** One report per refused submit naming the payment id "ZZ-MISSING-01" and reference ending "9554"; it contains no full reference, proof path, name, email or uid.
+- **Don't assert:** the monitoring tool's format or grouping.
+
+#### TC-10-C15: A voided payment's reference from another lot gets the undated message (v1.1: G-1)
+**Priority** P1 · **Type** Security (cross-household) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-MARIA (HH-M). **Tags:** —
+- **Setup:** As C5 (REF-1 on a void HH-P payment).
+- **Action:** U-MARIA submits REF-1.
+- **Expected:** "This reference number was already used. Check the number on your screenshot, or contact the treasurer."; the message and response carry no date, lot or status (not "void"); nothing saved.
+- **Don't assert:** —
 
 ## D. Amount validation
 
@@ -445,7 +587,8 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 #### TC-10-D2: An empty amount is refused with the same message
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner. **Tags:** —
-- **Expected:** As D1.
+- **Setup (v1.1 review, merged from A12):** run twice: Amount cleared by the homeowner; and Amount left empty by the "already awaiting" state (A4), with reference and screenshot filled.
+- **Expected:** As D1, in both runs; nothing uploaded or saved.
 - **Don't assert:** —
 
 #### TC-10-D3: Three decimal places are refused; two are accepted
@@ -476,21 +619,55 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 #### TC-10-D7: The submit function refuses the same bad amounts sent directly
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
 **Role:** U-CARLO, scripted call. **Tags:** Provisional — SA-001 follow-up
-- **Action:** Call `submitPayment` with `amountCentavos` 0, −100, 1800.5 (not an integer), 10000001, a string, and missing.
-- **Expected:** Every call refused; no payment, reservation, Storage reference or notification remains.
-- **Don't assert:** error codes.
+- **Action:** Call `submitPayment` with `amountCentavos` 0, −100, 1800.5 (not an integer), 10000001, a string "abc", missing, and **(v1.1 review, NG-2 answered: the callable takes integer centavos)** `"180000"` (a numeric string), NaN, Infinity, 1e21 and −0.
+- **Expected:** Every call refused; no payment, reservation, Storage reference or notification remains. A numeric string is not coerced to a number; −0 is refused as not more than 0.
+- **Don't assert:** error codes; how the SDK serialises NaN / Infinity (the refusal is what counts).
 
-#### TC-10-D8: Commas, a peso sign and spaces in the amount
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Gap G-7
-- **Action:** Type "1,800.00", "₱1800", " 1800 ".
-- **Expected (pending G-7):** "1,800.00" is accepted (the pre-fill itself uses a comma); the others either accepted as 1800 or refused with the amount message.
-- **Don't assert:** the "₱" and space handling until G-7 is answered.
+#### TC-10-D8: Commas, a peso sign and spaces in the amount are read as pesos (v1.1: G-7)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner. **Tags:** —
+- **Action:** Type "1,800.00", "₱1,800", " 1800 ", **(v1.1 review)** "₱ 1,800.00" (each in turn) and submit one of them.
+- **Expected:** Each is read as ₱1,800.00 (no amount message; the saved payment has `amountCentavos` 180000), through REQ-007's shared `parsePesos()` on the phone. The parser's full input table is TC-07's (B-block enumeration, B20–B26); this case checks only that the payment form uses it.
+- **Don't assert:** whether the field reformats what was typed.
 
 #### TC-10-D9: Every amount error keeps the reference, date and screenshot
 **Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner. **Tags:** —
 - **Expected:** After D1, D3 or D5 errors, reference, date and screenshot stay filled.
+- **Don't assert:** —
+
+#### TC-10-D10: Misplaced commas are refused with the amount message (v1.1: G-7)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Action:** Type "1,80,0".
+- **Expected:** "Enter the amount you paid, more than ₱0, with at most 2 decimal places"; nothing uploaded or saved.
+- **Don't assert:** —
+
+#### TC-10-D11: The screen's parsed centavos and the server's rule agree (v1.1: G-7; v1.1 review, NG-2 answered)
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, scripted. **Tags:** Provisional — SA-001 follow-up
+- **Action:** For each D8, D10, D13 and D14 input, take `parsePesos()`'s output (`shared/domain/money.js`); where it yields centavos, send exactly those centavos to `submitPayment`.
+- **Expected:** Whenever `parsePesos()` plus the form's range check accept an input, the server accepts the same centavos and stores them unchanged; whenever the form refuses on range (0, negative, over the cap), the server refuses the same centavos. No input is accepted by one side and refused by the other.
+- **Don't assert:** —
+
+#### TC-10-D13: A negative amount is refused on screen (v1.1 review)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Action:** Type "-1800" and "−1,800.00".
+- **Expected:** The amount message "Enter the amount you paid, more than ₱0, with at most 2 decimal places"; nothing uploaded or saved (the minus sign `parsePesos()` allows for REQ-008 opening balances is not allowed here).
+- **Don't assert:** —
+
+#### TC-10-D14: "1800,50" (a comma used as a decimal point) is refused, not read as another amount (v1.1 review)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Action:** Type "1800,50".
+- **Expected:** The amount message (commas are only thousands separators in groups of three, TC-07's `parsePesos()` table); never read silently as ₱1,800.50 or ₱180,050.00.
+- **Don't assert:** —
+
+#### TC-10-D12: "₱100,000" typed with a sign and comma is accepted at the cap; "₱100,000.01" is refused (v1.1: G-7, decision 5)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner. **Tags:** —
+- **Expected:** "₱100,000" accepted as 10000000 centavos; "₱100,000.01" shows "That's more than ₱100,000.00. Check the amount, or pay at the admin office."
 - **Don't assert:** —
 
 ## E. Date paid validation (Asia/Manila)
@@ -509,10 +686,10 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 
 #### TC-10-E3: Exactly 90 days back is accepted; 91 days back is refused
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** Staging note: controllable clock · Gap G-8
-- **Setup:** Today Dec 3, 2026.
-- **Expected (pending G-8 on whether day 90 is inside):** Sep 4, 2026 (90 days back) accepted; Sep 3, 2026 (91 days back) shows "For payments older than 90 days, contact the treasurer."
-- **Don't assert:** the day-90 outcome until G-8 is answered; assert 91 refused and 89 accepted.
+**Role:** Homeowner. **Tags:** Staging note: controllable clock
+- **Setup:** Today Dec 3, 2026 (Manila).
+- **Expected (v1.1: G-8, both ends inclusive):** Sep 4, 2026 (exactly 90 days back) accepted; Sep 3, 2026 (91 days back) shows "For payments older than 90 days, contact the treasurer."
+- **Don't assert:** —
 
 #### TC-10-E4: Just after Manila midnight, the new Manila day is "today" for the server too
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
@@ -537,6 +714,21 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** Accepted; `datePaid` is Dec 3 as shown.
 - **Don't assert:** —
 
+#### TC-10-E7: The submit function accepts exactly 90 days back, in Manila dates (v1.1: G-8)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, scripted. **Tags:** Staging note: controllable clock · Provisional — SA-001 follow-up
+- **Setup:** Dec 3, 2026 00:20 Manila (Dec 2 in UTC).
+- **Action:** Call with `datePaid` 2026-09-04, then 2026-09-03.
+- **Expected:** Sep 4 accepted; Sep 3 refused (the 90 days count back from the **Manila** date, not the UTC one).
+- **Don't assert:** error codes.
+
+#### TC-10-E8: The 90-day limit counts across the year end (v1.1: G-8)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner. **Tags:** Staging note: controllable clock
+- **Setup:** Today Jan 2, 2027 (Manila).
+- **Expected:** Oct 4, 2026 (exactly 90 days back) accepted; Oct 3, 2026 shows "For payments older than 90 days, contact the treasurer."
+- **Don't assert:** —
+
 ## F. Reference number format
 
 #### TC-10-F1: Five characters are refused; six are accepted
@@ -558,12 +750,12 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** Each shows the format message; nothing uploaded.
 - **Don't assert:** —
 
-#### TC-10-F4: Length is counted on the typed or the normalised reference
+#### TC-10-F4: A reference of 40 characters typed with spaces (44 typed) is accepted, on screen and by the server (v1.1: G-9)
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** Gap G-9
-- **Action:** "12-3-45" (7 typed, 5 normalised); a 40-character reference with 4 spaces (44 typed).
-- **Expected (pending G-9):** screen and server agree with each other on both.
-- **Don't assert:** which is accepted until G-9 is answered.
+**Role:** Homeowner (U-CARLO). **Tags:** —
+- **Action:** Type a 40-character alphanumeric reference with 4 spaces in it (44 typed) and submit.
+- **Expected:** No format message; accepted by `submitPayment`; the length counted is the normalised one (40).
+- **Don't assert:** —
 
 #### TC-10-F5: A reference of only spaces and dashes is refused
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -584,6 +776,39 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 **Role:** Homeowner. **Tags:** —
 - **Expected:** "Reference number" has `inputmode="text"` (a phone shows a full keyboard); "GCASH-77ZZ01" is accepted.
 - **Don't assert:** —
+
+#### TC-10-F8: The reference field takes at most 60 typed characters (v1.1: G-9)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Action:** Type (and separately paste) 61 characters.
+- **Expected:** The field holds the first 60; the 61st is not entered.
+- **Don't assert:** whether the field shows a counter.
+
+#### TC-10-F9: "40-12 88" (6 characters once spaces and dashes go) is accepted (v1.1: G-9)
+**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner. **Tags:** —
+- **Expected:** No format message on screen; accepted by `submitPayment`; `refLast4` "1288".
+- **Don't assert:** —
+
+#### TC-10-F10: "40 12 8" and "12-3-45" (5 characters once spaces and dashes go) are refused (v1.1: G-9)
+**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Expected:** Both show "Enter the reference number exactly as it appears on your confirmation (at least 6 characters)." though 7 characters were typed; the server refuses them too (F6 style call).
+- **Don't assert:** —
+
+#### TC-10-F11: 60 typed characters that normalise to 41 are refused (v1.1: G-9)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Action:** 41 alphanumerics with 19 spaces and dashes between them (60 typed).
+- **Expected:** The format message shows; the server refuses the same.
+- **Don't assert:** —
+
+#### TC-10-F12: A reference over 60 typed characters can't be entered on screen, and the server answers a huge one promptly (v1.1: G-9; v1.1 review, NG-1 open)
+**Priority** P3 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (screen); U-CARLO, scripted (server). **Tags:** NG-1 · Provisional — SA-001 follow-up
+- **Action:** On screen, paste 61+ characters (F8 shows the cap). Scripted: call `submitPayment` with 10,000 dashes around a valid 13-character reference, and with 61 typed characters that normalise to 40.
+- **Expected (what both views agree on):** the screen can't send more than 60 typed characters; both scripted calls return promptly, with no slow pattern matching (S8786), and nothing is saved twice. Whether they are accepted is recorded, not asserted: Sol Arch says both are refused (raw length over 60, checked before normalising); the QA reading of G-9 says both are accepted (13 and 40 characters after normalising). NG-1.
+- **Don't assert:** the outcome of the 61-typed call until NG-1 is answered; exact timings.
 
 ## G. Screenshot
 
@@ -607,12 +832,12 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** "That image is too large. Take a screenshot instead of a photo."; no Storage request.
 - **Don't assert:** —
 
-#### TC-10-G4: An image of exactly 15 MB
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** Gap G-6
-- **Action:** Attach IMG-15.
-- **Expected (pending G-6: MB = 1,000,000 or 1,048,576 bytes, and "larger than"):** accepted and compressed.
-- **Don't assert:** until G-6 is answered.
+#### TC-10-G4: An image of exactly 15,728,640 bytes is accepted and compressed (v1.1: G-6)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner. **Tags:** —
+- **Action:** Attach IMG-15 and submit.
+- **Expected:** No size message; the uploaded object is a JPEG ≤ 5,242,880 bytes (the size check is on the phone, before compression).
+- **Don't assert:** the compressed size.
 
 #### TC-10-G5: An image the browser can't decode is refused with the screenshot advice
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -653,6 +878,13 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** The button reads "Uploading screenshot… {n}%" with n rising, then "Saving…", then the toast.
 - **Don't assert:** the percentages seen.
 
+#### TC-10-G11: An image of 15,728,641 bytes is refused before upload (v1.1: G-6)
+**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Action:** Attach IMG-15P1.
+- **Expected:** "That image is too large. Take a screenshot instead of a photo."; no Storage request; amount, reference and date kept.
+- **Don't assert:** —
+
 ## H. Double submit, network and retries
 
 #### TC-10-H1: Pressing "Submit for approval" twice creates one payment
@@ -678,7 +910,7 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 **Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
 **Role:** Homeowner (U-CARLO). **Tags:** Staging note: drop the callable's response after commit
 - **Action:** Press "Submit for approval" again (same payment id).
-- **Expected:** "Payment submitted for checking. We'll notify you when the treasurer has checked it."; exactly one payment; no second notification; `pendingCentavos` rose once.
+- **Expected:** "Payment submitted for checking. We'll notify you when the treasurer has checked it."; exactly one payment; no second notification; `pendingCentavos` rose once; **(v1.1)** the existing payment is unchanged, including `updatedAt`.
 - **Don't assert:** —
 
 #### TC-10-H5: Submitting again once back online creates exactly one payment
@@ -688,12 +920,12 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** Exactly one payment; one screenshot object referenced by it.
 - **Don't assert:** —
 
-#### TC-10-H6: Switching to the e-wallet app and back keeps the form
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Staging note: real phone; tab may be unloaded by the OS · Gap G-10
-- **Action:** Fill amount and date, switch to another app for a minute, return.
-- **Expected (pending G-10):** the typed values are still there if the tab was kept; if the browser unloaded the tab, what is restored is G-10.
-- **Don't assert:** restore after an unload until G-10 is answered.
+#### TC-10-H6: Switching to the e-wallet app and back keeps amount, reference and date, even if the tab was unloaded (v1.1: G-10)
+**Priority** P1 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** Staging note: real phone; force the tab to unload (or reload the tab in the emulator to simulate it)
+- **Action:** Type amount 1800, reference REF-1, date Dec 2, 2026, attach IMG-OK; then reload the page by each route: **(a)** switch to another app and return so the page reloads; **(b)** (v1.1 review, merged from M3) an explicit reload (F5 / pull-to-refresh).
+- **Expected:** In both, the page loads on Dues & Payments with amount, reference and date filled with what was typed; the screenshot is not attached (a file can't be kept; the H10 line shows); no payment exists.
+- **Don't assert:** whether the tab was actually unloaded on a given phone (OS behaviour, an assumption).
 
 #### TC-10-H7: A retry with the same payment id by a different person is refused
 **Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
@@ -716,23 +948,87 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** "We couldn't submit your payment. Nothing was saved. Try again."; all fields kept; no payment exists.
 - **Don't assert:** —
 
+#### TC-10-H10: After a reload with a draft, "Proof of payment" asks for the screenshot again (v1.1: G-10)
+**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** —
+- **Setup:** As H6 (amount, reference, date typed; screenshot attached; page reloaded).
+- **Expected:** Under "Proof of payment" the page reads "We kept what you typed. Attach the screenshot again."; the attach button reads "Attach screenshot" (not "Change screenshot"). Pressing "Submit for approval" now shows "Attach the screenshot of your payment confirmation".
+- **Don't assert:** —
+
+#### TC-10-H11: After a successful submit, a reload shows a fresh form (draft cleared) (v1.1: G-10)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO). **Tags:** —
+- **Action:** Submit successfully (B1), then reload.
+- **Expected:** Reference empty; amount re-pre-filled from the new balance and awaiting (A-block rule), date today; no "We kept what you typed" line; `sessionStorage` holds no draft.
+- **Don't assert:** the storage key's name.
+
+#### TC-10-H12: Closing the tab discards the draft (v1.1: G-10)
+**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Action:** Type amount, reference and date; close the tab; open the portal in a new tab and go to Dues & Payments.
+- **Expected:** A fresh form: reference empty, amount pre-filled, no "We kept what you typed" line.
+- **Don't assert:** —
+
+#### TC-10-H13: A draft in one tab doesn't appear in another tab (v1.1: G-10)
+**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** Staging note: two tabs, same account
+- **Action:** Type a reference in tab 1; open Dues & Payments in tab 2.
+- **Expected:** Tab 2's reference is empty and shows no "We kept what you typed" line.
+- **Don't assert:** —
+
+#### TC-10-H14: Signing out leaves no draft for the next person on a shared phone (v1.1: G-10)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** U-CARLO, then U-MARIA in the same tab. **Tags:** —
+- **Action:** U-CARLO types REF-1 and an amount, signs out (leaving Dues & Payments); U-MARIA signs in in the same tab and opens Dues & Payments.
+- **Expected:** U-MARIA's form shows none of U-CARLO's typing; `sessionStorage` holds no draft with REF-1.
+- **Don't assert:** —
+
+#### TC-10-H15: A same-id retry after the payment was approved returns the existing payment (v1.1 review)
+**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, scripted retry. **Tags:** Provisional — SA-001 follow-up · Staging note: reply dropped, then S-TREAS approves (REQ-012) before the retry
+- **Action:** U-CARLO calls `submitPayment` again with the same payment id P and the same details.
+- **Expected:** The call succeeds returning payment P (status `approved`); no second payment, reservation, notification or `pendingCentavos` change; P unchanged, including `updatedAt` and `orNo`.
+- **Don't assert:** the screen copy (NG-4).
+
+#### TC-10-H16: A same-id retry after the payment was rejected returns that payment and creates no new one (v1.1 review)
+**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, scripted retry. **Tags:** Provisional — SA-001 follow-up · NG-4
+- **Setup:** P submitted with REF-1; reply dropped; S-TREAS rejects P (REQ-012), which deletes the REF-1 reservation.
+- **Action:** U-CARLO retries with id P.
+- **Expected:** Payment P (status `rejected`) is returned; no new payment; **no new `paymentRefs/4012883219554`** (the retry doesn't re-reserve the freed reference); `pendingCentavos` unchanged by the retry; no notification.
+- **Don't assert:** what the screen says (a "submitted for checking" toast would be wrong for a rejected payment; NG-4).
+
+#### TC-10-H17: A same-id retry after the payment was voided returns that payment and creates no new one (v1.1 review)
+**Priority** P3 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, scripted retry. **Tags:** Provisional — SA-001 follow-up · NG-4
+- **Setup:** P approved, then voided (REQ-014) before the retry.
+- **Expected:** Payment P (status `void`) is returned; nothing created or changed; the reservation still points at P.
+- **Don't assert:** the screen copy (NG-4).
+
+#### TC-10-H18: A same-id retry by a submitter removed since the save returns that payment and creates no new one (v1.1 review)
+**Priority** P3 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-ANA, scripted retry. **Tags:** Provisional — SA-001 follow-up · NG-4 · Staging note: removal (either path) between the save and the retry
+- **Setup:** U-ANA's payment P for HH-A saved, reply dropped; S-ADMIN removes her.
+- **Expected:** Payment P is returned (Sol Arch: the same-id check comes first); no new payment, notification or audit entry; P unchanged. The response carries none of `paymentPrivate`'s fields (full reference, proof path, `receivedFromName`), which she may no longer read (K10).
+- **Don't assert:** the screen copy (NG-4).
+
 ## I. Stale state while the form is open
 
 #### TC-10-I1: A lot deactivated after the form opened is refused
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-DORA); Admin office deactivates. **Tags:** —
-- **Setup:** U-DORA opens the form; S-ADMIN deactivates HH-D.
+**Role:** Homeowner (U-DORA). **Tags:** NG-5 (set-up only) · Staging note: HH-D set inactive by the Admin SDK
+- **Setup:** U-DORA opens the form; HH-D is set inactive with U-DORA still linked. **(v1.1 review)** The app can't make this shape (REQ-004 decision 9 (c) refuses deactivation while anyone is linked), so it is seeded; whether REQ-010's scenario is still reachable is NG-5. The server check stays worth proving as a guard.
 - **Action:** U-DORA submits.
 - **Expected:** "This lot is no longer active. Contact the admin office."; nothing saved; the uploaded screenshot is deleted on the refusal path or by the daily job.
 - **Don't assert:** which clean-up removes it.
 
-#### TC-10-I2: A member removed after the form opened is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-ANA; Admin office removes her from HH-A. **Tags:** Gap G-11
-- **Setup:** U-ANA opens the form; S-ADMIN removes her (REQ-004).
+#### TC-10-I2: A member removed after the form opened sees "You're no longer linked to this lot…"
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-ANA (screen); Admin office removes her from HH-A. **Tags:** Run per removal path ("Remove", "Change of owner")
+- **Setup:** U-ANA opens the form; S-ADMIN removes her (REQ-004), by each path in turn.
 - **Action:** U-ANA submits.
-- **Expected:** Refused (membership re-checked in the transaction); nothing saved; Storage also refuses a new upload to `proofs/HH-A/`. Message wording is G-11.
-- **Don't assert:** the message.
+- **Expected (v1.1: G-11):** "You're no longer linked to this lot, so this payment wasn't submitted. Contact the admin office." (not the inactive-lot or generic error message).
+- **Don't assert:** the data side (v1.1 review split: I10 function refusal, I11 Storage upload refusal).
 
 #### TC-10-I3: A form opened before the QR was replaced records the QR it showed
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
@@ -748,11 +1044,12 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Expected:** `qrUploadId` is the current QR; the review shows no "Paid using the QR code replaced…" line.
 - **Don't assert:** —
 
-#### TC-10-I5: A QR removed or unset after the form opened
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** Gap G-12
-- **Expected (pending G-12):** REQ-007 has no "remove QR" action; if config is unset, the server's behaviour on submit is undefined.
-- **Don't assert:** until G-12 is answered.
+#### TC-10-I5: A QR configuration missing at submit is refused with its own message (v1.1: G-12)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-CARLO). **Tags:** Staging note: `config/payment.qrUploadId` removed by the Admin SDK after the form opened (REQ-007 has no "remove QR" action)
+- **Action:** Press "Submit for approval" with a complete form.
+- **Expected:** "Online payment isn't set up right now. Nothing was saved. Pay at the admin office, or try again later."; no payment, reservation, notification or `pendingCentavos` change; the uploaded screenshot is removed on the refusal path or by the daily job.
+- **Don't assert:** which clean-up removes the screenshot.
 
 #### TC-10-I6: The owner on file is copied at submission even if it changes before approval
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
@@ -760,6 +1057,42 @@ The standing smoke pass loads the mock-up's Dues & Payments only. **Smoke additi
 - **Setup:** HH-A owner on file "ZZ Ana Reyes"; U-ANA submits.
 - **Action:** S-ADMIN changes the owner on file to "ZZ Ben Torres".
 - **Expected:** `paymentPrivate.receivedFromName` still "ZZ Ana Reyes" (TC-12 checks the receipt).
+- **Don't assert:** —
+
+#### TC-10-I7: The submit function refuses when `config/payment.qrUploadId` is missing (v1.1: G-12)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, scripted. **Tags:** Provisional — SA-001 follow-up
+- **Setup:** `config/payment` exists without `qrUploadId`.
+- **Action:** Call `submitPayment` with valid fields and a `qrUploadId` the client remembers from before.
+- **Expected:** Refused; nothing saved (a stale client-sent id does not stand in for the missing configuration).
+- **Don't assert:** error codes.
+
+#### TC-10-I8: Refusals for "no longer linked" and "QR missing" keep what was typed (v1.1: G-11, G-12)
+**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Setup:** As I2, then as I5.
+- **Expected:** After each message, amount, reference, date and the attached screenshot are still shown; "Submit for approval" is enabled again.
+- **Don't assert:** —
+
+#### TC-10-I9: A removed member's uploaded screenshot doesn't stay behind (v1.1: G-11)
+**Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** none (Storage check after I2, where the upload finished before the removal). **Tags:** Staging note: removal timed between upload and submit
+- **Expected:** The `proofs/HH-A/{paymentId}.jpg` object is deleted on the refusal path or by the next daily job (no `payments/{id}` exists).
+- **Don't assert:** which clean-up removes it.
+
+#### TC-10-I10: `submitPayment` refuses a member removed after the form opened and saves nothing (v1.1 review, split from I2)
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-ANA, scripted (or captured from I2). **Tags:** Run per removal path ("Remove", "Change of owner")
+- **Setup:** U-ANA's screenshot uploaded while she was a member; then removed.
+- **Action:** Call `submitPayment` with valid fields and a new payment id.
+- **Expected:** Refused by the membership re-check in the transaction; no payment, `paymentPrivate`, reservation, notification, audit entry or `pendingCentavos` change.
+- **Don't assert:** error codes.
+
+#### TC-10-I11: Storage refuses a new upload by a member removed after the form opened (v1.1 review, split from I2)
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-ANA, scripted upload. **Tags:** Run per removal path ("Remove", "Change of owner") · Provisional — SA-001 follow-up
+- **Action:** After the removal, upload a valid JPEG with her own `uploaderUid` to `proofs/HH-A/{newId}.jpg`.
+- **Expected:** Refused (the create rule needs a current membership).
 - **Don't assert:** —
 
 ## J. Roles and rules
@@ -783,8 +1116,8 @@ All J cases assert the refusal explicitly.
 #### TC-10-J3: A treasurer who isn't a member can't submit for the lot
 **Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
 **Role:** S-TREAS, scripted. **Tags:** —
-- **Expected:** `submitPayment` for HH-P refused; no form is shown to S-TREAS in staff views.
-- **Don't assert:** —
+- **Expected:** `submitPayment` for HH-P refused; nothing saved.
+- **Don't assert:** the screen (v1.1 review split: "no form in staff views" is M4).
 
 #### TC-10-J4: Admin office, board and guard can't submit
 **Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
@@ -815,8 +1148,8 @@ All J cases assert the refusal explicitly.
 #### TC-10-J8: Storage refuses overwriting or deleting a screenshot, even by its uploader
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
 **Role:** U-CARLO. **Tags:** Provisional — SA-001 follow-up
-- **Action:** Upload again to his existing `proofs/HH-P/{id}.jpg`; delete it.
-- **Expected:** Both refused; original unchanged.
+- **Action:** Upload again to his existing `proofs/HH-P/{id}.jpg`; delete it; **(v1.1 review)** call `updateMetadata` on it (for example changing `uploaderUid` to U-CARLO-2's uid, or adding a field).
+- **Expected:** All three refused; original object and metadata unchanged.
 - **Don't assert:** —
 
 #### TC-10-J9: The submit function refuses any kind other than dues in R1
@@ -829,16 +1162,16 @@ All J cases assert the refusal explicitly.
 #### TC-10-J10: Storage refuses an upload with someone else's uid, a non-JPEG type or over 5 MB
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
 **Role:** U-CARLO. **Tags:** Provisional — SA-001 follow-up
-- **Action:** Upload to `proofs/HH-P/{newId}.jpg` with `uploaderUid` = U-CARLO-2; with `contentType` `image/png`; with a 5.1 MB JPEG.
-- **Expected:** All three refused.
+- **Action:** Upload to `proofs/HH-P/{newId}.jpg` with `uploaderUid` = U-CARLO-2; with `contentType` `image/png`; with a 5.1 MB JPEG; **(v1.1 review)** with no `uploaderUid` metadata at all.
+- **Expected:** All four refused.
 - **Don't assert:** —
 
-#### TC-10-J11: A treasurer who is also a homeowner submits for their own household
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS-HO in "My household". **Tags:** Gap G-13
-- **Action:** Submit a payment for HH-F.
-- **Expected:** Accepted as pending. Whether S-TREAS-HO herself also gets the "{lot} submitted…" notification is G-13.
-- **Don't assert:** her own notification until G-13 is answered.
+#### TC-10-J11: A treasurer who is also a homeowner isn't notified of her own payment; the other treasurers are (v1.1: G-13)
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-HO in "My household"; S-TREAS, S-TREAS-2 read their bells. **Tags:** —
+- **Action:** S-TREAS-HO submits ₱1,800.00 for HH-F (Blk 2 Lot 10).
+- **Expected:** Accepted as pending. S-TREAS and S-TREAS-2 each have exactly one "Blk 2 Lot 10 submitted a payment of ₱1,800.00."; there is **no** `paysub_{paymentId}_{S-TREAS-HO uid}` document.
+- **Don't assert:** —
 
 #### TC-10-J12: A removed treasurer gets no submission notification
 **Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
@@ -847,37 +1180,61 @@ All J cases assert the refusal explicitly.
 - **Expected:** No `paysub_…_{S-TREAS-REMOVED uid}` document; the remaining treasurers get theirs.
 - **Don't assert:** —
 
+#### TC-10-J13: Storage accepts a 5,242,880-byte JPEG and refuses 5,242,881 bytes (v1.1: G-6)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO. **Tags:** Provisional — SA-001 follow-up
+- **Action:** Upload directly to two new `proofs/HH-P/{newId}.jpg` paths, `image/jpeg`, own `uploaderUid`: one of exactly 5,242,880 bytes, one of 5,242,881.
+- **Expected:** The first is stored; the second is refused.
+- **Don't assert:** —
+
+#### TC-10-J14: The only treasurer submitting for her own lot is accepted, notifies nobody, and waits (v1.1: G-13, REQ-012 decision 7)
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-HO under TREAS-SOLO. **Tags:** —
+- **Action:** S-TREAS-HO submits for HH-F.
+- **Expected:** Accepted as "Pending approval"; no `paysub_{paymentId}_*` document exists at all; the submission is logged (B9 style). The payment waits for a second treasurer (REQ-012 decision 7; TC-12 covers the approval side).
+- **Don't assert:** anything about board notifications (not in REQ-010).
+
+#### TC-10-J15: `submitPayment` builds and checks the screenshot path itself (v1.1 review, Sol Arch)
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO, scripted. **Tags:** Provisional — SA-001 follow-up (SA-001 Flow 1: the function builds `proofs/{householdId}/{paymentId}.jpg` and checks the object exists)
+- **Setup:** U-CARLO-2 has uploaded `proofs/HH-P/{P2}.jpg`; U-MARIA has uploaded `proofs/HH-M/{PM}.jpg`; U-CARLO has uploaded nothing for id P9.
+- **Action:** U-CARLO calls `submitPayment` with valid fields and, in turn: **(a)** a `proofPath` (or id) naming `proofs/HH-P/{P2}.jpg` (another payment's object); **(b)** naming `proofs/HH-M/{PM}.jpg` (another household's); **(c)** payment id P9, whose object doesn't exist; **(d)** id P2, whose object's `uploaderUid` is U-CARLO-2, not the caller; **(e)** a payment id containing `/`, one containing `..`, and one longer than the allowed id length.
+- **Expected:** Every call refused; no payment, `paymentPrivate`, reservation, notification, audit entry or `pendingCentavos` change; no existing object is moved, overwritten or deleted. Any client-sent path is ignored or refused; the stored `proofPath` of a later valid call is always `proofs/{caller's householdId}/{that payment id}.jpg`.
+- **Don't assert:** error codes; the maximum id length (the design's value).
+
 ## K. Screenshot and detail privacy (decision 3 (b))
 
-#### TC-10-K1: The uploader can open their own screenshot
+**(v1.1 review)** K1–K4 carry *Provisional — SA-001 follow-up*: SA-001 §4.3 still lets "that household, admin, treasurer" read screenshots; REQ-010 r6 / r8 narrowed it to the uploader (while a member) and treasurer-role holders.
+
+#### TC-10-K1: Storage allows the uploader to read his own screenshot while he is linked (v1.1: G-3, r8)
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN (uploader, HH-A). **Tags:** Gap G-3
-- **Expected:** Storage allows U-BEN to read his `proofs/HH-A/{id}.jpg`. Where the app shows it to him is G-3.
-- **Don't assert:** the UI location.
+**Role:** U-BEN (uploader, current member of HH-A), scripted read. **Tags:** Provisional — SA-001 follow-up
+- **Expected:** Storage allows U-BEN to read his `proofs/HH-A/{id}.jpg`. No R1 screen shows it to him (decision 8; K11 proves the absence).
+- **Don't assert:** any UI path to the file.
 
 #### TC-10-K2: Any treasurer-role holder can open the screenshot
 **Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
-**Role:** S-TREAS, S-TREAS-2. **Tags:** —
+**Role:** S-TREAS, S-TREAS-2. **Tags:** Provisional — SA-001 follow-up
 - **Expected:** Both can read it.
 - **Don't assert:** —
 
-#### TC-10-K3: Another member of the household can't open the screenshot
+#### TC-10-K3: Storage refuses another household member's read of the screenshot
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN-2 (spouse). **Tags:** —
-- **Expected:** She sees the payment's date, amount, "ref …{last 4}" and status but no screenshot control; Storage refuses her read of the file.
-- **Don't assert:** —
+**Role:** U-BEN-2 (spouse), scripted read. **Tags:** Provisional — SA-001 follow-up
+- **Expected:** Storage refuses her read of U-BEN's `proofs/HH-A/{id}.jpg`, though she is a current member.
+- **Don't assert:** the screen (v1.1 review split: K20).
 
 #### TC-10-K4: Admin office, board and guard can't open the screenshot
 **Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
-**Role:** S-ADMIN, S-BOARD, S-GUARD. **Tags:** —
+**Role:** S-ADMIN, S-BOARD, S-GUARD. **Tags:** Provisional — SA-001 follow-up
 - **Expected:** No screenshot shown to S-ADMIN on any payment view; Storage refuses all three.
 - **Don't assert:** —
 
-#### TC-10-K5: Payment details are readable by the submitter and staff only
+#### TC-10-K5: Payment details are readable by the submitter (while a member) and staff only
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN, U-BEN-2, S-TREAS, S-ADMIN, S-BOARD. **Tags:** Provisional — SA-001 follow-up
+**Role:** U-BEN, U-BEN-2, S-TREAS, S-ADMIN, S-BOARD, S-GUARD. **Tags:** Provisional — SA-001 follow-up
 - **Action:** Read `paymentPrivate/{id}` of U-BEN's payment.
-- **Expected:** Allowed for U-BEN, S-TREAS, S-ADMIN; refused for U-BEN-2 and S-BOARD.
+- **Expected:** Allowed for U-BEN (a current member of HH-A, **v1.1: r8**), S-TREAS, S-ADMIN; refused for U-BEN-2, S-BOARD and **(v1.1 review)** S-GUARD. The removed-submitter row is K10.
 - **Don't assert:** —
 
 #### TC-10-K6: Other members never see the full reference number
@@ -888,16 +1245,103 @@ All J cases assert the refusal explicitly.
 
 #### TC-10-K7: A new owner can't open the previous owner's screenshot
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN after the sale. **Tags:** Blocked — DPO
+**Role:** U-BEN after the sale. **Tags:** Pending DPO — decision 3 (v1.1: was *Blocked — DPO*)
 - **Setup:** U-ANA uploaded a screenshot for HH-A on Nov 25, 2026; she was removed Dec 10; U-BEN linked Dec 12.
 - **Expected:** Storage refuses U-BEN's read of U-ANA's file; `paymentPrivate` of that payment refused (statement rows: TC-09-E5).
 - **Don't assert:** —
 
-#### TC-10-K8: A removed owner keeps access to her own screenshot
+#### ~~TC-10-K8: A removed owner keeps access to her own screenshot~~ — Retired in v1.1
 **Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-ANA after removal. **Tags:** Blocked — DPO · Gap G-14
-- **Expected:** Storage allows her read of her own file (metadata rule). How she reaches it without access to the lot is G-14.
-- **Don't assert:** any UI path.
+**Retired in v1.1:** contradicted by REQ-010 r8 (G-14, TC-04-L5, S3 BA TC-13 G-8): "a removed owner keeps own screenshots" is dropped; a removed person loses access to her own screenshots and payment details. Replaced by K9 (Storage refuses) and K10 (Firestore refuses).
+
+#### TC-10-K9: Storage refuses a removed person's read of her own screenshot (v1.1: G-14)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** U-ANA after removal from HH-A, scripted read. **Tags:** Provisional — SA-001 follow-up · Run per removal path ("Remove", "Change of owner")
+- **Setup:** U-ANA uploaded `proofs/HH-A/{id}.jpg` (metadata `uploaderUid` = U-ANA) on Nov 25, 2026; S-ADMIN removed her Dec 10, by each path in turn.
+- **Action:** Read the object with U-ANA's token (the path is known).
+- **Expected:** Refused, although `uploaderUid` still matches; the same read before the removal was allowed (control).
+- **Don't assert:** the error code.
+
+#### TC-10-K10: Firestore refuses a removed submitter's read of her payment details (v1.1: G-14, r8)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** U-ANA after removal, scripted read. **Tags:** Provisional — SA-001 follow-up · Run per removal path ("Remove", "Change of owner")
+- **Setup:** As K9.
+- **Action:** Get `paymentPrivate/{id}` of her payment; **(v1.1 review)** get `payments/{id}` (the summary).
+- **Expected:** Both refused: `paymentPrivate` although `submittedBy` equals her uid (the rule also needs `members/HH-A_{U-ANA uid}`); the summary because she is no longer a member.
+- **Don't assert:** —
+
+#### TC-10-K11: The submitter's own rows show "ref …{last 4}" with no details link or screenshot (v1.1: decision 8)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** U-CARLO (the submitter). **Tags:** —
+- **Setup:** U-CARLO's pending payment with REF-1 and IMG-OK.
+- **Expected:** His row reads "Dec 3, 2026 · ₱1,800.00 · ref …9554 · Pending approval", the same as U-CARLO-2 sees; no "Details", "View screenshot" or full reference ("4012883219554" or as typed) appears anywhere on Dues & Payments or the dashboard.
+- **Don't assert:** —
+
+#### TC-10-K12: The treasurer can still read a screenshot and details whose uploader was since removed (v1.1: r8 regression)
+**Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
+**Role:** S-TREAS (not a member of HH-A). **Tags:** Provisional — SA-001 follow-up
+- **Setup:** As K9 (U-ANA's pending payment; U-ANA removed).
+- **Expected:** Storage allows S-TREAS's read of `proofs/HH-A/{id}.jpg`; `paymentPrivate/{id}` readable; the treasurer's review shows the screenshot (REQ-012). The r8 membership condition applies to the uploader branch only.
+- **Don't assert:** the review layout (TC-12).
+
+#### TC-10-K13: A new owner can read a pre-join payment's summary fields through the SDK, as accepted (v1.1: decision 7)
+**Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** U-BEN after the sale, scripted read. **Tags:** Pending DPO — decision 7 · Provisional — SA-001 follow-up
+- **Setup:** As K7; U-ANA's Nov 25 payment, plus a second pre-join HH-A payment rejected with reason "Amount doesn't match".
+- **Action:** Get both `payments/{id}` documents with U-BEN's token.
+- **Expected:** Allowed: each returns the summary, including `refLast4`, `submittedBy` (U-ANA's uid) and, on the rejected one, `reason`. Neither returns a full reference, proof path or name. The screen still shows "Made before you joined" with no reference ending (TC-09-E5).
+- **Don't assert:** — (if the DPO does not confirm decision 7, this case flips to "fields not returned" and is rewritten)
+
+#### TC-10-K14: A later member can't turn `submittedBy` into a person (v1.1: decision 7)
+**Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** U-BEN after the sale, scripted read. **Tags:** Pending DPO — decision 7
+- **Action:** Get `users/{U-ANA uid}` and `staff/{U-ANA uid}`, and query `members` for that uid.
+- **Expected:** All refused or empty; no name, email or phone for the uid is returned (decision 7's reason for accepting the uid).
+- **Don't assert:** —
+
+#### TC-10-K15: A rejection reason is on the payment summary and every current member can read it (v1.1: r8)
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS rejects (REQ-012); U-CARLO-2 reads. **Tags:** Provisional — SA-001 follow-up
+- **Setup:** U-CARLO's pending payment; S-TREAS rejects it with reason "Amount doesn't match".
+- **Expected:** `payments/{id}.reason` = "Amount doesn't match" and `updatedAt` is later than at submission; `paymentPrivate/{id}` has no reason; U-CARLO-2 (not the submitter) can read the summary including the reason.
+- **Don't assert:** how the reason is shown on screen (TC-12).
+
+#### TC-10-K16: A removed uploader who is linked again to the same lot can read her screenshot again (rule as written) (v1.1: r8)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-ANA: removed Dec 10, invited and linked again to HH-A Dec 20 (REQ-004). **Tags:** Provisional — SA-001 follow-up
+- **Action:** Read her own `proofs/HH-A/{id}.jpg` and `paymentPrivate/{id}` after re-linking.
+- **Expected:** Both allowed (uploader / submitter and a current member). No screen shows them (decision 8).
+- **Don't assert:** how the statement labels that payment for her (TC-09).
+
+#### TC-10-K17: A treasurer token that no longer matches `staff/{uid}` is refused screenshot and details reads (v1.1 review, L-004, SA-001 §8.1, R-17)
+**Priority** P1 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
+**Role:** S-TREAS-REMOVED and two seeded staff accounts, scripted reads. **Tags:** Provisional — SA-001 follow-up · Staging note: tokens minted and records seeded by the Admin SDK
+- **Setup:** U-CARLO's payment P with a screenshot. Three callers, each with a still-valid ID token: **(a)** S-TREAS-REMOVED, whose `staff/{uid}` was deleted after her token (claim `treasurer`) was issued; **(b)** a staff account whose claim says `treasurer` while `staff/{uid}` holds `admin`; **(c)** a staff account whose `staff/{uid}` says `treasurer` but whose token has no role claim.
+- **Action:** Each reads `proofs/HH-P/{P}.jpg` and `paymentPrivate/{P}`.
+- **Expected:** All six reads (two per caller) refused: the treasurer branch needs the claim **and** `staff/{uid}` to say `treasurer` (SA-001 §8.1). Control: S-TREAS (claim and record agree) is allowed both.
+- **Don't assert:** error codes.
+
+#### TC-10-K18: The board can't read the payment summary (v1.1 review)
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
+**Role:** S-BOARD, scripted read. **Tags:** Provisional — SA-001 follow-up
+- **Action:** Get `payments/{P}`; query `payments` where `householdId == HH-P`.
+- **Expected:** Both refused (REQ-010 Data changes: summary readers are members of the household, treasurer and admin office). If REQ-012 / REQ-020 later grant the board a read, this case is revised there.
+- **Don't assert:** —
+
+#### TC-10-K19: A member of an inactive lot keeps her own reads (rule as written) (v1.1 review)
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** U-DORA, scripted reads. **Tags:** NG-5 · Staging note: HH-D set inactive by the Admin SDK with U-DORA linked (the app can't make this shape)
+- **Setup:** U-DORA's pending payment P with a screenshot, then HH-D set inactive.
+- **Action:** Read `payments/{P}`, `paymentPrivate/{P}` and `proofs/HH-D/{P}.jpg`.
+- **Expected:** All three allowed (membership exists; no rule checks `active` on reads). Submitting is refused (I1).
+- **Don't assert:** any screen (whether an inactive lot's members see a notice is NG-5: decision 9 (a)'s "read-only" notice was not chosen).
+
+#### TC-10-K20: The spouse's screen shows date, amount, "ref …{last 4}" and status, with no screenshot control (v1.1 review, split from K3)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** U-BEN-2 (spouse). **Tags:** —
+- **Setup:** U-BEN's pending payment with a screenshot.
+- **Expected:** Her Dues & Payments row reads "{date} · {amount} · ref …{last 4} · Pending approval"; no "View screenshot", thumbnail or link to the file.
+- **Don't assert:** —
 
 ## M. Navigation
 
@@ -913,11 +1357,9 @@ All J cases assert the refusal explicitly.
 - **Expected:** The page stays; the new row is visible; the form is reset (reference and screenshot cleared, amount re-pre-filled).
 - **Don't assert:** scroll position.
 
-#### TC-10-M3: Reloading mid-form loses no saved data and creates nothing
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** —
-- **Expected:** After a reload with the form half filled, no payment exists and the page loads cleanly.
-- **Don't assert:** whether typing is restored (G-10).
+#### ~~TC-10-M3: Reloading mid-form restores the typing and creates nothing~~ — Retired in v1.1 (review)
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Retired in v1.1 (review):** merged into H6 (route (b), explicit reload): same behaviour, one case. The restored line is H10.
 
 #### TC-10-M4: Staff views never show Pay with QR
 **Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
@@ -937,6 +1379,20 @@ All J cases assert the refusal explicitly.
 - **Setup:** An important announcement is published (REQ-017) while the form is half filled.
 - **Expected:** If the pop-up appears, acknowledging it returns to the form with typing intact.
 - **Don't assert:** whether it appears mid-session (REQ-017 shows it on sign-in).
+
+#### TC-10-M7: Leaving Dues & Payments and coming back shows a fresh form (v1.1: G-10)
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Action:** Type amount, reference and date; open Dashboard (or any other menu item); return to Dues & Payments; then reload.
+- **Expected:** Both times the reference is empty, the amount is pre-filled, and there is no "We kept what you typed" line (the draft was cleared on leaving).
+- **Don't assert:** —
+
+#### TC-10-M8: No homeowner route opens a single payment's details (v1.1: decision 8)
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO). **Tags:** —
+- **Action:** Tap his own payment row; then open the treasurer's review route `#/approvals/payments/{id}` for his payment by URL.
+- **Expected:** Tapping the row opens nothing showing a full reference or screenshot; the review route is refused for a homeowner (lands on his own home or a not-allowed page) and shows none of the payment's details.
+- **Don't assert:** which landing page.
 
 ## N. Usability and accessibility (WCAG 2.2 AA, 375 px)
 
@@ -988,6 +1444,20 @@ All J cases assert the refusal explicitly.
 - **Charter-style check:** save the QR, open the gallery, return, type the reference, attach, submit. Note every point of hesitation.
 - **Don't assert:** a time limit.
 
+#### TC-10-N9: The restored-typing line is announced and focus lands on the attach button (v1.1: G-10)
+**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (screen reader). **Tags:** —
+- **Setup:** As H6 (reload with a draft).
+- **Expected:** "We kept what you typed. Attach the screenshot again." is associated with the "Proof of payment" field and read by the screen reader; it is not presented as an error; "Attach screenshot" is reachable as the next step without re-entering anything.
+- **Don't assert:** whether focus moves automatically.
+
+#### TC-10-N10: The "no longer linked" and "QR missing" messages are announced and say what to do (v1.1: G-11, G-12)
+**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (screen reader). **Tags:** —
+- **Setup:** As I2, then as I5.
+- **Expected:** Each message is announced (alert or live region), stays on screen until the next action, and names the next step ("Contact the admin office." / "Pay at the admin office, or try again later.").
+- **Don't assert:** the ARIA role.
+
 ## P. Copy consistency
 
 #### TC-10-P1: Nothing says "paid" or "received" for a submitted payment
@@ -1000,6 +1470,12 @@ All J cases assert the refusal explicitly.
 **Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner. **Tags:** —
 - **Expected:** "Reference number", "Proof of payment", "Pending approval", "Submit for approval" exactly; "Pending approval" (row) and "awaiting approval" (balance note) are used as the copy of record assigns them.
+- **Don't assert:** —
+
+#### TC-10-P3: The r8 lines use the same words as the rest of the page (v1.1: G-4, G-10, G-12)
+**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Expected:** "₱1,800.00 is already awaiting approval…" uses the same amount and "awaiting approval" as REQ-009's note on the same page; the restored-typing line sits under the field labelled "Proof of payment"; "Online payment isn't set up right now…" (at submit) is distinct from "Online payment isn't set up yet…" (form hidden) and each appears only in its own state.
 - **Don't assert:** —
 
 ## S. Logs, clean-up and data integrity
@@ -1027,8 +1503,9 @@ All J cases assert the refusal explicitly.
 #### TC-10-S4: The daily job never deletes a screenshot that has a payment
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
 **Role:** none (job). **Tags:** —
-- **Expected:** Every object referenced by a `payments` document (pending, approved, rejected, void) survives the job.
-- **Don't assert:** —
+- **Setup (v1.1 review, narrowed):** the fixture payments of HH-P, HH-A and HH-F, one in each status (pending, approved, rejected, void), each with its screenshot, backdated more than 24 hours.
+- **Expected:** Each of those fixture payments' screenshot objects survives the job.
+- **Don't assert:** anything about objects outside the fixture payments.
 
 #### TC-10-S5: The pending total equals the sum of pending payments
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
@@ -1036,11 +1513,18 @@ All J cases assert the refusal explicitly.
 - **Expected:** For every fixture household, `pendingCentavos` = Σ `amountCentavos` of its `pending` payments.
 - **Don't assert:** —
 
-#### TC-10-S6: Every reservation points at a payment with the same household and reference
+#### TC-10-S6: Each fixture reference's reservation points at a payment with the same household and reference
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
 **Role:** none (data check). **Tags:** Provisional — SA-001 follow-up
-- **Expected:** For every `paymentRefs` document, the payment exists, has that `householdId`, its normalised reference equals the document id, and its status is pending, approved or void (never rejected).
-- **Don't assert:** —
+- **Expected (v1.1 review, narrowed to fixture references):** for each `paymentRefs` document of the run's fixture references (REF-1, REF-2, REF-X and the per-run smoke references; C12's deliberate orphan excluded), the payment exists, has that `householdId`, its normalised reference equals the document id, and its status is pending, approved or void (never rejected).
+- **Don't assert:** anything about `paymentRefs` documents outside the fixture references.
+
+#### TC-10-S7: The `sessionStorage` draft holds amount, reference and date only (v1.1: G-10)
+**Priority** P3 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner. **Tags:** —
+- **Setup:** Amount, reference, date typed and a screenshot attached.
+- **Expected:** The draft in `sessionStorage` contains the three typed values and nothing else (no image data, file name, household id beyond what the page needs, or token); nothing is written to `localStorage` or IndexedDB for the draft.
+- **Don't assert:** the key name or encoding.
 
 ## X. Exploratory charters
 
@@ -1054,6 +1538,11 @@ All J cases assert the refusal explicitly.
 **Role:** U-MARIA with devtools. **Tags:** —
 - **Charter:** Probe reference messages and response bodies, Storage paths, timing differences between "used" and "unused" references. Time-box 15 min.
 
+#### TC-10-X3: 15 minutes trying to lose or leak a draft (v1.1: G-10)
+**Priority** P3 · **Type** Exploratory · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner on a real phone; a second account on the same phone. **Tags:** Staging note: real phone
+- **Charter:** Type, then switch apps, lock the phone, rotate, use the back button, open a notification, sign out and in, switch the treasurer-who-is-homeowner view, open a second tab. Note every case where typing is lost when it should be kept, or kept (or visible to another account) when it should be gone. Time-box 15 min.
+
 ---
 
 ## Cases that hinge on open decisions or drafts
@@ -1061,48 +1550,119 @@ All J cases assert the refusal explicitly.
 | Open item | Who decides | Cases |
 |---|---|---|
 | Do reference numbers repeat across providers (before build) | Treasurer | C13; every C case if the key changes |
-| DPO confirmation of decision 3 (b) | DPO | K7, K8 |
+| DPO confirmation of decision 3 (b) | DPO | K7 (K8 retired in v1.1) |
+| **(v1.1)** DPO confirmation of decision 7 (pre-join `refLast4`, `submittedBy`, `reason` readable through the SDK) | DPO | K13, K14 (runnable; rewrite K13 if the DPO refuses) |
 | Screenshot retention (SA-001 Q10) | DPO with the treasurer | No case yet; S3/S4 cover orphans only |
-| SA-001 follow-up (split document, `paymentRefs` without status, client-made id) | Sol Arch | Every Provisional case |
-| Gaps G-1 to G-14 | BA | As tagged |
+| SA-001 follow-up (split document, `paymentRefs` without status, client-made id; **v1.1** `updatedAt`, `reason` on `payments/{id}`, membership in the uploader / submitter read rules; **v1.1 review** §4.3 screenshot readers, server-built proof path, claim-and-record check) | Sol Arch | Every Provisional case |
+| ~~Gaps G-1 to G-14~~ | BA | **All answered** by REQ-010 r8 / r9 (v1.1) |
+| **(v1.1)** Open new gaps NG-1, NG-3, NG-4, NG-5 (NG-2 answered in review) | BA | F12; A11; H16–H18; I1, K19 |
 
 ## Coverage summary
 
-| Block | Scope | Cases | P1 |
-|---|---|---|---|
-| A | Form, pre-fill, QR | 10 | 4 |
-| B | Submit and what it saves | 12 | 9 |
-| C | Reference reservation, duplicates | 13 | 8 |
-| D | Amount validation | 9 | 5 |
-| E | Date paid validation | 6 | 5 |
-| F | Reference format | 7 | 4 |
-| G | Screenshot | 10 | 6 |
-| H | Double submit, network, retries | 9 | 5 |
-| I | Stale state | 6 | 4 |
-| J | Roles and rules | 12 | 10 |
-| K | Screenshot and detail privacy | 8 | 7 |
-| M | Navigation | 6 | 0 |
-| N | Usability, WCAG 2.2 AA | 8 | 1 |
-| P | Copy consistency | 2 | 0 |
-| S | Logs, clean-up, data integrity | 6 | 2 |
-| X | Exploratory | 2 | 0 |
-| **Total** | | **126** | **70** |
+v1.1 counts after the review fixes. "Ids" includes retired ids (kept, never reused); "Active" and "P1" exclude them. v1 had 126 cases, 70 P1.
+
+| Block | Scope | Ids | Active | P1 | v1.1 new ids |
+|---|---|---|---|---|---|
+| A | Form, pre-fill, QR | 15 | 14 | 4 | 5 (A12 since merged) |
+| B | Submit and what it saves | 15 | 15 | 9 | 3 |
+| C | Reference reservation, duplicates | 15 | 15 | 9 | 2 |
+| D | Amount validation | 14 | 14 | 5 | 5 |
+| E | Date paid validation | 8 | 8 | 5 | 2 |
+| F | Reference format | 12 | 12 | 6 | 5 |
+| G | Screenshot | 11 | 11 | 7 | 1 |
+| H | Double submit, network, retries, kept typing | 18 | 18 | 7 | 9 |
+| I | Stale state | 11 | 11 | 6 | 5 |
+| J | Roles and rules | 15 | 15 | 11 | 3 |
+| K | Screenshot and detail privacy | 20 | 19 | 13 | 12 |
+| M | Navigation | 8 | 7 | 0 | 2 |
+| N | Usability, WCAG 2.2 AA | 10 | 10 | 1 | 2 |
+| P | Copy consistency | 3 | 3 | 0 | 1 |
+| S | Logs, clean-up, data integrity | 7 | 7 | 2 | 1 |
+| X | Exploratory | 3 | 3 | 0 | 1 |
+| **Total** | | **185** | **182** | **85** | **59** |
+
+Every case is `**Layer** TBD — QE` (this plan has not been QE-triaged).
+
+## v1.1 change log (for QE)
+
+Source moved from REQ-010 **r5** (with r6 and r7 partly applied) to **r9**: r6 screenshot reads for treasurer-role holders only; r7 `paymentPrivate.receivedFromName`; r8 answers to G-1 to G-14, S3 BA requests (`reason` moves to `payments/{id}`, `updatedAt`, "removed owner keeps own screenshots" dropped, submitter reads need a current membership), new decisions 7 and 8; r9 owner approval of decisions 7 and 8 (7 still for the DPO). r6 and r7 were already reflected in v1 (K2, K4, B8, I6); no change needed for them beyond the register. A second round applies the **QA peer review ("Pass with fixes") and Sol Arch review ("Supports with fixes")** of commit 9bb1f5d; it is listed separately below.
+
+**Layers.** Not triaged: every new, changed and untouched case carries `**Layer** TBD — QE`.
+
+**Overall (v1 → v1.1):** 59 ids added (one, A12, since merged), 30 v1 cases changed, 3 ids retired (K8, M3, A12). 185 ids, 182 active, 85 P1.
+
+### Round 1 (commit 9bb1f5d)
+
+**Retired (1), id kept, never reused:**
+- **K8** "A removed owner keeps access to her own screenshot": contradicted by r8 (G-14, TC-04-L5). Replaced by K9 (Storage refuses) and K10 (Firestore refuses).
+
+**Changed: expected result now follows the r8 answer (gap tag removed)** (15):
+- G-1: **C5** (dated "approved" wording for the same lot; split, the other-lot half is new C15) · G-2: **C12** (undated even for the same household, reservation unchanged; P3 → P2) · G-3 / decision 8: **K1** (Storage read only while linked; no UI) · G-4: **A4** (empty, "already awaiting" line; P3 → P2) · G-5: **B10** (Approvals lists it on next open; badge assertion and exclusive lane dropped) · G-6: **G4** (15,728,640 bytes accepted; P3 → P2) · G-7: **D8** ("₱" and spaces accepted; P3 → P2) · G-8: **E3** (exactly 90 days accepted) · G-9: **F4** (counted after normalising) · G-10: **H6** (restored from `sessionStorage`; P2 → P1, now a Gherkin scenario), **M3** (reload restores; P3 → P2; retired in round 2) · G-11: **I2** (own message) · G-12: **I5** (own message; P3 → P2) · G-13: **J11** (not notified of her own payment; type Happy path → Security (role)) · G-14: **K7** retagged *Pending DPO — decision 3* (no expected-result change).
+
+**Changed for another r8 reason** (3): **B4** `updatedAt` set at create, no `reason`, no `orNo`. **H4** the retry leaves the payment unchanged, including `updatedAt`. **K5** the submitter's read needs a current membership.
+
+**New (45):** A11–A15 · B13, B14 · C14, C15 · D10–D12 · E7, E8 · F8–F12 · G11 · H10–H14 · I7–I9 · J13, J14 · K9–K16 · M7, M8 · N9, N10 · P3 · S7 · X3. New P1s: C15, F9, F10, G11, H14, K9, K10, K11, K12; H6 raised to P1 (70 → 80).
+
+### Round 2 (review fixes)
+
+**Must-fix, Sol Arch:**
+- **A1 → new J15** (P1): `submitPayment` builds `proofs/{householdId}/{paymentId}.jpg` itself; another payment's or household's object, a missing object, a foreign `uploaderUid`, and ids with `/`, `..` or over-long are all refused.
+- **A2 → new K17** (P1): stale treasurer token after `staff/{uid}` is deleted; claim/record mismatch; record without claim. All refused, with a control.
+- **A3 → NG-2 answered** (integer centavos; `parsePesos()` on the phone). **D7** changed: peso-string alternative dropped; `"180000"`, NaN, Infinity, 1e21, −0 added. **D11** rewritten as `parsePesos()` output → the same server outcome; NG-2 tag removed.
+- **A4 → NG-1 kept open** with both views recorded; **F12** rewritten to assert only the shared ground (no more than 60 typed on screen; prompt answer, no slow matching).
+
+**Must-fix, QA peer review:**
+- **Q1:** I2, K9, K10 (and the new I10, I11) run once per removal path, "Remove" and "Change of owner"; plan-level note added.
+- **Q2 → new H15**: same-id retry while approved returns the existing payment; reservation table cites it.
+- **Q3:** **S6** narrowed to the fixture references; **S4** narrowed to the fixture payments (no exclusive lane needed).
+
+**Should-fix:**
+- Same-id retry after reject / void / removal: **new H16, H17, H18**; screen copy is **NG-4**.
+- **K1–K4** tagged *Provisional — SA-001 follow-up* (SA-001 §4.3 still lists "that household, admin, treasurer").
+- **K5** adds S-GUARD refused; **K10** adds the removed person's summary read refused.
+- Board summary read: **new K18** (refused, per REQ-010 Data changes).
+- Deactivated-lot row: added to the access table as **new K19**, but as a *seeded* shape: REQ-004 decision 9 is option **(c)** (deactivation refused while anyone is linked), not the read-only option (a) the review cited. **I1** and fixture HH-D re-set as an Admin SDK seed; reachability is **NG-5**.
+- **B6** asserts no `auditLog` entry; its screen half moves to H9. **B14** asserts the fields the `paymentPrivate` read rule needs (copied or read from the payment; record which). **New B15**: made-up `qrUploadId` refused or replaced (record which). **C8** records transaction aborts on `households/HH-P`.
+- **NG-3** records Sol Arch's view (computed in `shared/domain`, centavos, floored at 0).
+- Money: **D8** adds "₱ 1,800.00" and points to TC-07's `parsePesos()` table; **new D13** (negative on screen), **new D14** ("1800,50").
+- Storage: **J10** adds an upload with no `uploaderUid`; **J8** adds `updateMetadata`.
+- One behaviour per case: **J3** keeps the function refusal (screen half is M4); **B6** data only (screen half H9); **K3** Storage refusal, **new K20** the spouse's screen (P1); **I2** screen message, **new I10** function refusal (P1), **new I11** Storage upload refusal (P1).
+- Merges: **M3 → H6** (H6 gains an explicit-reload route; M3 retired); **A12 → D2** (D2 gains the A4 set-up; A12 retired). "Typing kept" owned by **H9**, with what each other case adds in the plan-level note.
+- Dates: plan-level note — A1, A5, E1–E8 take "today" as a value and run in Asia/Manila and in UTC or America/Los_Angeles.
+
+**Round 2 counts:** 14 new ids (B15, D13, D14, H15–H18, I10, I11, J15, K17–K20), 2 retired (A12, M3), 24 cases changed (A11 note, B6, B14, C8, D2, D7, D8, D11, F12, H6, I1, I2, J3, J8, J10, K1, K2, K3, K4, K5, K9, K10, S4, S6). New P1s: I10, I11, J15, K17, K20 (80 → 85).
+
+**Tables updated:** round-trip register (rows 2, 3, 7, 11, 14 changed and 17–20 new in round 1; row 11 again in round 2), reservation enumeration (void, orphan, approved-retry, rejected-retry, removed-submitter rows), **screenshot and details access** table (removed summary, inactive lot, stale token, board summary, guard rows), **amount pre-fill** table, acceptance map, regression lens, failure-pattern table, scenario list.
 
 ## Requirement gaps for the BA
 
+### G-1 to G-14 (raised in v1): all answered by REQ-010 r8 / r9
+
+Every v1 gap is answered in REQ-010's **r8 gap answers** section and [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md) (TC-10); G-3 went to the owner as decision 8, approved in r9. No v1 gap is left open; cases updated are listed in the v1.1 change log.
+
+| # | Gap (v1) | Answer (REQ-010 r8 / r9) | Cases now |
+|---|---|---|---|
+| G-1 | Void reference message | **Answered:** same dated "approved" message for the same lot; undated for another | C5, C15 |
+| G-2 | Reservation without a payment | **Answered:** refused with the undated message, never repaired, reported to error monitoring (ids and reference ending only) | C12, C14 |
+| G-3 | Where the submitter sees the full number and screenshot | **Answered by decision 8 (approved):** no R1 screen; promise dropped; rule access stays (while a member) | K1, K11, M8 |
+| G-4 | Pre-fill when all is awaiting | **Answered:** empty, "{amount} is already awaiting approval. You don't need to pay it again."; no "don't owe" line | A4, D2, A13–A15 (A12 merged into D2; A11: NG-3) |
+| G-5 | Approvals badge live? | **Answered:** REQ-012's to decide; REQ-010 asserts only that Approvals lists it and the bell is live | B10, B13 |
+| G-6 | 15 MB | **Answered:** 15,728,640 bytes, inclusive, checked before compression; upload ≤ 5,242,880 bytes | G4, G11, J13 |
+| G-7 | Comma, ₱, spaces | **Answered:** accepted through the shared `parsePesos()` (on the phone; the callable takes integer centavos, NG-2) | D8, D10–D14 |
+| G-8 | Exactly 90 days | **Answered:** today − 90 to today, both inclusive, Manila | E3, E7, E8 |
+| G-9 | Reference length | **Answered:** 6–40 after normalising, screen and server; field takes 60 typed characters | F4, F8–F11 (F12: NG-1) |
+| G-10 | Tab unloaded | **Answered:** amount, reference, date in `sessionStorage`; screenshot asked again; cleared on success, leaving, tab close | H6, H10–H14, M7, S7 (M3 merged into H6) |
+| G-11 | Removed after opening | **Answered:** "You're no longer linked to this lot, so this payment wasn't submitted. Contact the admin office." | I2, I10, I11, I8, I9 |
+| G-12 | QR config missing at submit | **Answered:** "Online payment isn't set up right now. Nothing was saved. Pay at the admin office, or try again later."; `submitPayment` refuses without `qrUploadId` | I5, I7, I8 |
+| G-13 | Treasurer submits for her own lot | **Answered:** `notify()` skips the submitter; sole treasurer: REQ-012 decision 7 | J11, J14 |
+| G-14 | Removed owner's screenshots | **Answered:** no route and, from r8, no access (TC-04-L5) | K8 retired; K9, K10 |
+
+### New gaps found in v1.1
+
 | # | Gap | Where it bites |
 |---|---|---|
-| G-1 | A reference whose payment is **void** stays reserved (REQ-012, REQ-014), but REQ-010 defines dated messages for approved and pending only. REQ-014 expects the "approved" message ("…already submitted on Nov 27, 2026. Check the number on your screenshot."). Confirm for REQ-010 | C5 |
-| G-2 | A reservation whose payment doesn't exist (a failed or partial write, or a payment deleted by a developer): what does `submitPayment` do? | C12 |
-| G-3 | "The full number is shown only to the submitter and staff" and "the uploader can open the screenshot": on which homeowner screen? The list row shows "ref …9554" only | Register rows 3, 11; K1 |
-| G-4 | Pre-fill when balance minus pending is ₱0.00 but the balance isn't: monthly dues, empty, or ₱0.00? And does "You don't owe anything right now" show? | A4 |
-| G-5 | Does the treasurer's Approvals badge update live, or on the next load? | B10 |
-| G-6 | "Larger than 15 MB": 15,000,000 or 15,728,640 bytes; is exactly 15 MB accepted? | G4 |
-| G-7 | Amount typed with a comma (the pre-fill shows "1,800.00"), a "₱" or spaces: accepted or refused? | D8 |
-| G-8 | "More than 90 days ago": is exactly 90 days back accepted? | E3 |
-| G-9 | Reference length 6–40: counted on the typed text or after removing spaces and dashes? The screen and server must agree | F4 |
-| G-10 | Typed values when the phone unloads the tab while the homeowner is in the e-wallet app (REQ-012 keeps the treasurer's reason in `sessionStorage`; REQ-010 says nothing). Is anything restored? | H6, M3 |
-| G-11 | No copy of record for a submit refused because the person was removed from the lot after opening the form | I2 |
-| G-12 | What the form and `submitPayment` do if the QR configuration is missing at submit time (no "remove QR" in REQ-007, but a config reset or failed replace) | I5 |
-| G-13 | A treasurer who is also a homeowner submits for her own lot: does she get her own "{lot} submitted a payment" notification? | J11 |
-| G-14 | A removed owner keeps read access to her own screenshots (Storage metadata rule), but she has no route to them once unlinked. Is a route intended, or is the access only a side effect (DPO)? | K8 |
+| NG-1 | **Open — reviewers disagree.** G-9: the field takes at most 60 typed characters and the 6–40 limit counts the normalised reference; the server rule says "length checked before any pattern". **Sol Arch:** the server refuses any raw reference over 60 characters before normalising (S8786). **QA peer review:** G-9 counts the normalised reference, so 61 typed characters that normalise to 40 would be accepted. The BA must pick one. F12 asserts only what both agree on | F12 (and F6's "returns promptly") |
+| ~~NG-2~~ | **Answered (review, Sol Arch):** the callable takes **integer centavos**; `parsePesos()` runs on the phone from `shared/domain/money.js`. G-7's "the same on the server" means the same range rules, not a second parse | D7, D11 updated |
+| NG-3 | **Open.** G-4 when more is awaiting than is owed. Balance ₱1,800.00 with ₱3,600.00 awaiting (a pay-ahead submission): balance − awaiting is negative. The rule covers "above ₱0.00" and "₱0.00 but the balance isn't" only. Empty with the "already awaiting" line? And does that line name the awaiting total (₱3,600.00) or the balance? *Sol Arch's view:* the pre-fill is computed in `shared/domain`, in centavos, floored at 0 (which gives the empty-with-line state); the wording stays a BA question | A11 |
+| NG-4 | **Open.** A same-id retry after the payment was **rejected**, **voided**, or after the submitter was **removed**, returns that payment (Sol Arch). What does the screen say? The approved success toast ("Payment submitted for checking…") would be wrong for a rejected or void payment, and the G-11 message would contradict a payment that was in fact saved | H16, H17, H18 |
+| NG-5 | **Open — contradiction.** REQ-010's scenario "A lot that is no longer active … deactivated after Carlo opened the form" can't happen through the app: REQ-004 decision 9 is option **(c)**, which refuses deactivation while anyone is linked. Keep the scenario as a server guard for seeded or legacy data only, or drop it? And if a legacy inactive lot still has members, what may they see? (The "read-only" notice was option (a), not chosen.) | I1, K19, fixture HH-D |
