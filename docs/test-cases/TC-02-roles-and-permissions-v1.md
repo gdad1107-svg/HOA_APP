@@ -1,17 +1,17 @@
-# TC-02: Roles and permissions enforced on the server (v1)
+# TC-02: Roles and permissions enforced on the server (v1.1)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: staff roles (admin office, treasurer, board, guard) and homeowner access, enforced by Firestore and Storage rules and by Cloud Functions, not only by hiding menus |
-| Source | [REQ-002 Roles and permissions enforced on the server](../requirements/REQ-002-roles-and-permissions.md), r3, approved by the owner 2026-11-28 (Option B, removal "at once", D4 = treasurer only in R1) |
-| Depends on | REQ-001 sign-in (TC-01). Cross-references REQ-003 household directory (TC-03) and REQ-004 invitations (TC-04) |
+| Source | [REQ-002 Roles and permissions enforced on the server](../requirements/REQ-002-roles-and-permissions.md), r3, approved by the owner 2026-11-28 (Option B, removal "at once", D4 = treasurer only in R1). **v1.1: r4** (R1 menus gain Activity log, REQ-006, and Collections, REQ-008; the board gains Announcements from S3, REQ-016). See the v1.1 change log at the end |
+| Depends on | REQ-001 sign-in (TC-01). Cross-references REQ-003 household directory (TC-03) and REQ-004 invitations (TC-04). v1.1: the R1 menu entries of REQ-006 Activity log (TC-06), REQ-008 Monthly billing run (TC-08) and REQ-016 Announcements (TC-16) |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (open: phone drawer never shows on real phones; affects K7) |
 | App version | **Anticipated.** No build exists. Planned against the requirement and against the mock-ups `index.html` / `gentri-heights/index.html` (`main` at `da89072`) |
 | Source files / functions touched (anticipated, from SA-001 r2, **provisional: Draft**) | `firestore.rules`, `storage.rules` helpers `isStaff()`, `hasRole(r)`, `isMember(hh)`; Cloud Function module `setRole` plus the developer script that calls it; callables that re-check `staff/{uid}` (`decidePayment`, `voidReceipt`, household and invite functions); web app role router, menu (the mock-up's `NAV`, `index.html` line 546), role switch (the `.seg` control, line 554), no-access page, Settings → Staff |
 | Architecture read | SA-001 §3, §4.2, §8.1, §8.3, §10 and ADR-004, both **Draft** on branch `docs/sa-001-architecture`. Every case that depends on them is marked **(provisional)** |
 | Mock-up screens | [req-001-004-access-mockup.html](../mockups/req-001-004-access-mockup.html) screens 2A (menus per role), 2B (treasurer who is also a homeowner), 2C (no access, phone), 2D (Settings → Staff and roles, Option B) |
 | Environment | Firebase Emulator Suite (local, `demo-` project id) and `hoa-portal-staging` only. **Never a `-prod` project.** The one case about the script's production guard (H8) uses an emulator project id that ends in `-prod`; it never touches a real project |
-| Status | **Approved** by the owner, 2026-11-28 ("push it to main directly"). QE may start triage. Cases tied to the 13 BA gaps wait for the BA's answers |
+| Status | **v1.1 approved by the owner, 2026-12-07 ("Approve all three")** (QA, 2026-12-07; QA peer and Sol Arch reviews applied the same day). v1 was approved by the owner, 2026-11-28 ("push it to main directly"); QE triage of v1 stands, and only the three new cases wait for QE |
 | Author / date | QA, 2026-11-28 |
 
 ---
@@ -53,8 +53,8 @@ One row per value that one party writes and another reads. *(provisional)* rows 
 | `staff/{uid}.role` *(provisional)* | `setRole` only (no client writes) | Rules and callables (refuse at once when it no longer matches); the person's app listener (re-routes within a minute); Settings → Staff "Role" column, read by admin office staff and treasurer | H1, H2, I1, I3, I4 |
 | `staff/{uid}.displayName` | `setRole` | Settings → Staff "Name" column | H1 |
 | `staff/{uid}.grantedAt` | `setRole` | Settings → Staff "Since" column (mock-up 2D) | H1 |
-| `staff/{uid}.grantedBy`, `.requestRef` | `setRole`, from the developer's identity and the cited board request | **Deliberately not shown in R1.** The activity log screen is backlog story 06. Read back on the emulator / in the console only | H2 |
-| `auditLog` entry `role.set` (actor, target, before, after, requestRef, at) | `setRole` only | **Deliberately not shown in R1** (story 06; read by board and treasurer later). Read back on the emulator / in the console only | H3, I5, J6 |
+| `staff/{uid}.grantedBy`, `.requestRef` | `setRole`, from the developer's identity and the cited board request | Not shown on Settings → Staff. **v1.1 (r4):** the Activity log (next row) shows the audit entry's `actorUid` / `actorName` and `requestRef`, not this document. H3 checks that the entry's `actorUid` and `requestRef` equal `grantedBy` and `requestRef` here (same developer, same request) | H2, H3 |
+| `auditLog` entry `role.set` (actor, target, before, after, requestRef, at) | `setRole` only | **v1.1 (r4): shown in R1.** The Activity log (REQ-006) is in the R1 menu of the treasurer, the admin office and the board (A3, A5, A7). The entry's sentence ("Developer {name} made {staff} Treasurer (board request {ref})") and who may read the log are TC-06's (TC-06-A1, A2, D1–D9, including the admin office in D3); TC-02 proves the entry is written, in the shared audit helper's shape (REQ-006 r5) | H3, I5, J6; TC-06-A1, A2 |
 | Mirror `users/{uid}.staffRole` | REQ-002's Data table says `setRole`; **Sol Arch's review replaces it with `staff/{uid}`** | REQ says Settings → Staff. **Conflict, see BA gap 1.** No case asserts this field until the BA settles it | — |
 | Refresh-token revocation | `setRole`, on removal or downgrade only | Firebase Auth: the removed person's device is signed out when its token next refreshes | I6, I12, H4 (no revocation on grant) |
 | "Only treasurer" refusal | `setRole` | The developer, in the script's output | J1 |
@@ -80,6 +80,19 @@ One row per value that one party writes and another reads. *(provisional)* rows 
 
 **2. Payment status, for "a refused action is refused by the server"** *(provisional: payment statuses come from the mock-up — `pending`, `approved`, rejected, plus receipt void from SA-001 — until the payments REQ names them).* Board, admin (D4), guard and homeowner are refused for **every** prior status, not only Pending: C2–C5 for board, C6–C8 for the other roles on Pending.
 
+**3. R1 menu per role and view** *(v1.1, REQ-002 r4)*. REQ-002 r4 places two items: the treasurer's Collections comes after Approvals, and Activity log comes after Settings for the treasurer and the admin office. It lists the board's items but doesn't say their order, so the board row is a set. "From S3" means the item comes with REQ-016's code, merged in S3. SA-001 has no run-time release flag: an item ships with its screen (Sol Arch, v1.1 review).
+
+| Role / view | R1 menu | Must not be in the R1 menu (the ones that bite) | Cases |
+|---|---|---|---|
+| Homeowner; also any staff member in the "My household" view | Dashboard, Dues & Payments, Announcements (order as mock-up 2A; neither r3 nor r4 states it, and A1 doesn't assert it) | Activity log, Collections, Homeowners, Settings | A1, A2, F3 |
+| Admin office | Dashboard, Homeowners, Announcements, Settings, Activity log (Activity log after Settings, r4; the rest as mock-up 2A) | Approvals (D4), Collections (REQ-008), Accounting | A3, A4 |
+| Treasurer | Dashboard, Approvals, Collections, Homeowners, Announcements, Settings, Activity log (Collections after Approvals and Activity log after Settings, r4; the rest as mock-up 2A) | Scan Pass, Accounting | A5, A6 |
+| Board | Dashboard, Collections (read-only), Activity log; Announcements (read-only) once REQ-016 ships (S3). Order not stated | Homeowners, Settings, Approvals, Dues & Payments | A7, A8, A12 |
+| Guard (R1) | **Not stated (BA gap 5)** | Homeowners, Approvals, Dues & Payments, Accounting, Settings, Collections, Activity log | A9 |
+| Board in the "Board" view vs "My household" view (ZZ Board D2) | The board row vs the homeowner row | The other view's items | F3, F8 |
+
+Route access follows the same table: an address whose item is in the role's menu opens, any other staff address shows the no-access page (G1, G6–G8, G13). **Route access is a convenience, not security** (SA-001: the router hides, the rules refuse); the B, C and D rows are the security proof, so G13 is not a security sign-off. TC-02 owns the board's addresses and the staff addresses in its G-block; the homeowner and guard addresses of the new pages are owned by their plans: Activity log TC-06-P4, P5; Collections TC-08-P2; staff Announcements TC-16-L5.
+
 ---
 
 ## Test plan
@@ -102,12 +115,12 @@ Every Gherkin scenario in REQ-002 has at least one case, unhappy paths included:
 
 | REQ-002 scenario | Cases |
 |---|---|
-| Each role sees only its own menu (4 example rows) | A1–A8 (one per shown / hidden pair, plus the full R1 list per role) |
+| Each role sees only its own menu (4 example rows) | A1–A8 (one per shown / hidden pair, plus the full R1 list per role). **v1.1:** the board row is now "the board role \| Activity log \| Homeowners" (A8); the full lists follow r4 (A3, A5, A7, status enumeration 3); the board's Announcements from S3 (A12) |
 | A refused action is refused by the server, not only hidden | C1, plus C2–C9 (every prior status, every refused role) |
 | A homeowner's device cannot read another household | D1–D3 |
-| A board member sees figures but no controls that change them | E1, E2 (R1 Dashboard); E3–E5 (R2 Accounting, written now, run when Accounting ships: **BA gap 2**) |
+| A board member sees figures but no controls that change them | E1, E2 (R1 Dashboard); E3–E5 (R2 Accounting, written now, run when Accounting ships: **BA gap 2**). **v1.1:** r4 gives the board three read-only R1 pages, which their own plans cover once: Collections card (TC-08-A10, calls refused TC-08-K6), Activity log (TC-06-R4, writes refused TC-06-C4), Announcements (TC-16-J2, J3). Not repeated here |
 | A treasurer who is also a homeowner switches views | F1–F4 |
-| Opening a staff page without the role | G1–G5 |
+| Opening a staff page without the role | G1–G5; **v1.1:** G13 (the board's new R1 addresses open, its other staff addresses don't) |
 | Granting a role | H1–H4 |
 | Removing a role | I1–I4 |
 | The last treasurer can't be removed | J1, J2 |
@@ -128,6 +141,7 @@ Every Gherkin scenario in REQ-002 has at least one case, unhappy paths included:
 - REQ-001 (TC-01): the "not linked" screen for a person with no role and no household. TC-02 checks only the rules behind it (B42, B43).
 - REQ-003 (TC-03): "Only the office and the treasurer can change households" uses the same `hasRole` and the same no-access page (B30, G7, C12).
 - REQ-004 (TC-04): `removeMember` makes a homeowner's removal immediate through `isMember` (D5). Invite functions re-check `staff/{uid}` (C13).
+- **v1.1:** REQ-006 (TC-06), REQ-008 (TC-08) and REQ-016 (TC-16) add items to the same menu model and route table. **Overlap, so each is tested once:** TC-02 owns each role's whole R1 menu (A1–A12, F3) and the board's addresses plus the staff addresses in its G-block (G13). The homeowner and guard addresses of the new pages stay with their plans (TC-06-P4, P5; TC-08-P2; TC-16-L5). These rows elsewhere repeat a TC-02 menu assertion and should point to TC-02 when those plans are next revised: TC-06-P1's "after Settings" half (A3, A5), TC-06-P3 (A1, A9), TC-06-P2 (A7), TC-08-K2's menu half (A3), the menu-presence half of TC-16-L1 and L2 (A3, A5, A1), and TC-16's smoke item 3 and G-8 note (A7). **Block B and `auditLog`:** B6, B17, B29, B32, B51 and B52 are the same checks as TC-06-D5, C4, D1, D2, D7 and D4. TC-06's own regression section says these B rows "stay", and B32 is TC-02's only "allowed" row for the board, which the helpers' board branch needs, so **TC-02 keeps them** and TC-06's matching rows become cross-references. TC-06-D3 (admin office reads), D6, D8 and D9 have no TC-02 twin and stay in TC-06. **Rules coverage is judged on one combined emulator run of every rules spec**, so moving a row between plans can't hide a helper branch. **Owned elsewhere, not repeated:** the board's reads of `billingRuns` (TC-08-K11) and announcements (TC-16-J2, J11). **Owned by nobody yet:** `auditActors/{uid}` rules (REQ-006 r5: treasurer, board, admin office read; no client writes; homeowner, guard, signed-out refused). Assigned to TC-06's next revision.
 - EPIC-002 / EPIC-003 (no REQ yet): bills, payments, `decidePayment`, receipts. C- and D-block cases need fixture documents on the emulator until those REQs exist.
 
 **Existing specs and screens QE should re-run or retire**
@@ -163,7 +177,7 @@ All scenarios, before steps. Each states one behaviour.
 - **Negative (mandatory):** every role refused every collection and action it shouldn't have (B-matrix, C1–C9, C11–C14); cross-household reads (D1–D3); direct URL without the role (G1, G6–G8); stale and mismatched tokens (B44–B48, I1, I2); script refusals (H6, H8, H11, H12, J1, J3); client attempts to grant itself a role (B7, B8, B16, B27).
 - **Boundary (mandatory):** exactly one treasurer vs two (J1, J4); first treasurer created when there are none (H13); the "within a minute" limit for an open page (I3); a token still valid for most of its hour after removal (I1, B44); the moment between a role change and the token refresh (I13, B47, B48); one role per person (H14); a removal arriving while an action is mid-submit (I15); concurrent last-treasurer removals (J5). Not applicable: date and money edges (REQ-002 has no dates or amounts of its own; payment amounts belong to EPIC-003).
 - **Usability (mandatory):** skeleton menu while roles load (K1, K2); no-access page on a phone, its heading, focus and way back (K3, K6, G3); role switch by keyboard and screen reader (K4, K5); refused-action messages say what to do (K10); contrast and reflow (K8, K11); Settings → Staff on a phone (K9).
-- **Navigation (mandatory):** each role reaches its own pages and none of the others' (A-block, G-block); deep links and refresh on the no-access page (G5, G9, G10); back and "Go to my dashboard" (G3, G4); highlighted menu item (G11); after a role change the open page re-routes (I3); dual-role switch lands on the right dashboard (F2, F4).
+- **Navigation (mandatory):** each role reaches its own pages and none of the others' (A-block, G-block); deep links and refresh on the no-access page (G5, G9, G10); back and "Go to my dashboard" (G3, G4); highlighted menu item (G11); after a role change the open page re-routes (I3); dual-role switch lands on the right dashboard (F2, F4). **v1.1:** the board's R1 menu and addresses (A7, A8, A12, G13); a board member's household view (F3).
 - **Security / role:** B, C, D, E, I, J blocks.
 - **Integration:** a role change updates rules, the menu and Settings → Staff alike (H1–H4, I1–I4).
 - **Concurrency:** J5, I8, I15.
@@ -209,52 +223,63 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 - **Role:** ZZ Homeowner A1. Gherkin row "member of Blk 4 Lot 12 | Dues & Payments | Homeowners".
 - **Expected:** "Dues & Payments" is shown; "Homeowners" is not, at desktop width and inside the phone drawer.
 
-### TC-02-A3 Admin office staff see the R1 admin menu, without Approvals
+### TC-02-A3 Admin office staff see the R1 admin menu, without Approvals or Collections *(changed in v1.1)*
 **Priority** P1 · **Type** Happy path / security · **Layer** UI · **Writes** No
 - **Role:** ZZ Admin S1.
-- **Expected:** Dashboard, Homeowners, Announcements, Settings; **no Approvals**. *(D4-dependent: if the owner lets the admin office approve payments, Approvals appears.)*
+- **Expected:** Dashboard, Homeowners, Announcements, Settings, Activity log, with **Activity log after Settings** (r4); **no Approvals** and **no Collections** (r4: REQ-008 gives the admin office no Collections in R1). *(D4-dependent: if the owner lets the admin office approve payments, Approvals appears.)*
+- **Don't assert:** what the Activity log page shows (TC-06).
 
 ### TC-02-A4 Admin's menu does not show Accounting
 **Priority** P1 · **Type** Security / role · **Layer** Unit · **Writes** No
 - **Role:** ZZ Admin S1. Gherkin row "the admin role | Homeowners | Accounting".
 - **Expected:** "Homeowners" shown, "Accounting" absent.
 
-### TC-02-A5 Treasurer sees the R1 treasurer menu
+### TC-02-A5 Treasurer sees the R1 treasurer menu *(changed in v1.1)*
 **Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** No
 - **Role:** ZZ Treasurer T2 (single role, so no switch interferes).
-- **Expected:** Dashboard, Approvals, Homeowners, Announcements, Settings (mock-up 2A).
+- **Expected:** Dashboard, Approvals, Collections, Homeowners, Announcements, Settings, Activity log: **Collections after Approvals** and **Activity log after Settings** (r4). The rest of the order is mock-up 2A's; with that order the two land right after Approvals and last.
+- **Don't assert:** what Collections or the Activity log show (TC-08, TC-06).
 
 ### TC-02-A6 Treasurer's menu does not show Scan Pass
 **Priority** P1 · **Type** Security / role · **Layer** Unit · **Writes** No
 - **Role:** ZZ Treasurer T2. Gherkin row "the treasurer role | Approvals | Scan Pass".
 - **Expected:** "Approvals" shown, "Scan Pass" absent.
 
-### TC-02-A7 Board member sees only Dashboard in R1
+### TC-02-A7 Board member sees the R1 board menu *(changed in v1.1; was "sees only Dashboard")*
 **Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** No
-- **Role:** ZZ Board D1.
-- **Expected:** the menu shows Dashboard only (Reports and Accounting arrive in R2).
+- **Role:** ZZ Board D1, on an R1 build with S3 released.
+- **Expected:** exactly Dashboard, Collections, Announcements and Activity log (r4), and nothing else. Reports and Accounting still arrive in R2.
+- **Don't assert:** the order of the four (r4 doesn't state it), or what each page shows (TC-08-A10, TC-16-J2, TC-06).
 
-### TC-02-A8 Board member's menu does not show Homeowners
+### TC-02-A8 Board member's menu shows Activity log and not Homeowners *(changed in v1.1)*
 **Priority** P1 · **Type** Security / role · **Layer** Unit · **Writes** No
-- **Role:** ZZ Board D1. Gherkin row "the board role | Dashboard | Homeowners".
-- **Expected:** "Homeowners" absent (matches REQ-003's board refusal).
+- **Role:** ZZ Board D1. Gherkin row (r4) "the board role | Activity log | Homeowners" (was "Dashboard").
+- **Expected:** "Activity log" shown; "Homeowners" absent (matches REQ-003's board refusal).
 
-### TC-02-A9 A guard-role account sees no household, money or staff pages in R1
+### TC-02-A9 A guard-role account sees no household, money or staff pages in R1 *(changed in v1.1)*
 **Priority** P2 · **Type** Security / role · **Layer** Unit · **Writes** No
 - **Role:** ZZ Guard G1 (R1 build, gate features not released).
-- **Expected:** no Homeowners, Approvals, Dues & Payments, Accounting or Settings menu item. **What the guard does see in R1 is not stated (BA gap 5)**; until it is, assert only the absences.
+- **Expected:** no Homeowners, Approvals, Dues & Payments, Accounting, Settings, **Collections or Activity log** menu item (the last two added in v1.1: r4 gives them to staff, never to the guard). **What the guard does see in R1 is not stated (BA gap 5)**; until it is, assert only the absences.
 - **R4 follow-up:** once the gate ships, the menu is Scan Pass, Visitors Inside, Today's Log.
 
-### TC-02-A10 Menus for unreleased features appear for no role
+### TC-02-A10 Menus for unreleased features appear for no role *(changed in v1.1)*
 **Priority** P2 · **Type** Negative / navigation · **Layer** Unit · **Writes** No
 - **Roles:** each of A1, S1, T2, D1, G1 in turn.
 - **Expected:** none of Book Amenities, My Vehicles, Requests & Complaints, Guest Passes, Request a Report, Accounting, Collections & Notices, Report Requests, Visitor Log, Reports, Scan Pass appears in R1.
+- **v1.1:** R1's **"Collections"** item (the Monthly billing card, REQ-008) for the treasurer and the board is released in R1 and is not the R2 "Collections & Notices" page. Assert no item labelled "Collections & Notices". Whether R2 renames the R1 item or adds a second one is **BA gap 14**.
 
 ### TC-02-A11 Role names use the same word on every screen
 **Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 - **Roles:** ZZ Admin S2 and ZZ Treasurer T1.
 - **Action:** compare the role word on the role switch, Settings → Staff "Role" column, the menu heading, and the no-access page.
 - **Expected:** each role has one word everywhere. **Today the copy uses "Admin" (switch) and "Admin office" (mock-up 2D staff list): BA gap 7.**
+
+### TC-02-A12 No menu lists an item whose screen isn't in the build *(new in v1.1; restated after the Sol Arch review)*
+**Priority** P2 · **Type** Boundary / navigation · **Layer** TBD — QE · **Writes** No
+- **Roles:** ZZ Board D1 first (r4: the board's Announcements comes "from S3"), then A1, S1 and T2.
+- **Setup:** a build without REQ-016's Announcements screen (the state before S3 merges), with the menu built from the routes registered in that build.
+- **Expected:** no role's menu lists Announcements, and no menu item points at a route the build doesn't have. A7 covers the state with S3.
+- **Don't assert:** a run-time release flag. SA-001 has none: an item ships with its screen's code (Sol Arch, v1.1 review). Whether a sprint build counts as "released" for REQ-002's "Only menus for released features appear" is **BA gap 15**.
 
 ---
 
@@ -305,7 +330,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 | TC-02-B36 | ZZ Board D1 | Update a payment's `status` directly | Refused | P1 | Security / negative | API | Yes |
 | TC-02-B37 | ZZ Guard G1 | Read or list households | Refused | P1 | Security / negative | API | No |
 | TC-02-B38 | ZZ Guard G1 | Read bills or payments of any household | Refused (a guard never sees balances) | P1 | Security / negative | API | No |
-| TC-02-B39 | ZZ Guard G1 | Read `staff` or `auditLog` | Refused | P2 | Security / negative | API | No |
+| TC-02-B39 | ZZ Guard G1 | Read `staff` *(v1.1: the `auditLog` half moved to B52)* | Refused | P2 | Security / negative | API | No |
 | TC-02-B40 | ZZ Guard G1 | Create an announcement or write settings | Refused | P2 | Security / negative | API | Yes |
 | TC-02-B41 | ZZ Guard G1 | Read a payment proof in Storage | Refused | P1 | Security / negative | API | No |
 | TC-02-B42 | ZZ No Role N1 | Read any household, bill or payment | Refused | P1 | Security / negative | API | No |
@@ -318,6 +343,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 | TC-02-B49 | ZZ Homeowner A1 | Read a payment proof file of Household B in Storage | Refused | P1 | Security / negative | API | No |
 | TC-02-B50 | Signed out (no auth) | Read any R1 collection, including announcements | Refused | P1 | Security / negative | API | No |
 | TC-02-B51 | Claim hand-set to `treasurer` with no `staff` document (the "nobody edits claims by hand" condition) | Read `auditLog` | Refused | P2 | Security / negative | API | No |
+| TC-02-B52 | ZZ Guard G1 | Read `auditLog` *(v1.1: split from B39, same check; Layer kept)* | Refused | P2 | Security / negative | API | No |
 
 *B44–B48 and B51 need the token and `staff` document set up independently of `setRole` (emulator admin access to craft the state). That is special staging, not a layer decision.*
 
@@ -439,7 +465,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 
 ### TC-02-E1 The board's R1 dashboard shows the view-only note
 **Priority** P2 · **Type** UI/UX · **Layer** UI · **Writes** No
-- **Role:** ZZ Board D1. **Expected:** "View only. Board members can't change records." is shown. *(Which R1 page carries the note is not stated; BA gap 2.)*
+- **Role:** ZZ Board D1. **Expected:** "View only. Board members can't change records." is shown. *(Which R1 page carries the note is not stated; BA gap 2.)* **v1.1:** r4 gives the board three more read-only R1 pages; the note on the Collections card is TC-08-A10's and on the Activity log TC-06-R4. E1 stays on the Dashboard only, still blocked on gap 2 for the Dashboard.
 
 ### TC-02-E2 The board's R1 dashboard has no control that changes a record
 **Priority** P1 · **Type** Security / role · **Layer** UI · **Writes** No
@@ -447,7 +473,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 
 ### TC-02-E3 (R2) A board member opening Accounting sees collections and expenses
 **Priority** P2 · **Type** Happy path · **Layer** UI · **Writes** No
-- **Role:** ZZ Board D1, once Accounting ships (R2). **Expected:** collections and expenses are listed. **Not runnable in R1** (board's R1 menu is Dashboard only; BA gap 2).
+- **Role:** ZZ Board D1, once Accounting ships (R2). **Expected:** collections and expenses are listed. **Not runnable in R1** (Accounting is R2; the board's R1 menu, r4, is Dashboard, Collections, Announcements and Activity log; BA gap 2).
 - **Don't assert:** totals.
 
 ### TC-02-E4 (R2) Accounting has no "Save expense", "Delete" or "Approve" control for the board
@@ -476,9 +502,9 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 - **Role:** ZZ Treasurer T1. **Action:** choose "My household", open Dashboard and Dues & Payments.
 - **Expected:** only Household C's data; lands on the household dashboard.
 
-### TC-02-F3 The household view's menu has no staff items
+### TC-02-F3 The household view's menu has no staff items *(changed in v1.1)*
 **Priority** P1 · **Type** Navigation · **Layer** Unit · **Writes** No
-- **Role:** ZZ Treasurer T1 in "My household". **Expected:** the homeowner R1 menu only (as A1); no Approvals, Homeowners or Settings.
+- **Roles:** ZZ Treasurer T1, then ZZ Board D2 (v1.1), each in "My household". **Expected:** the homeowner R1 menu only (as A1); no Approvals, Homeowners or Settings, and **no Collections or Activity log** (v1.1: r4 gives these to the treasurer and the board, so they are now the items most likely to leak into the household view).
 
 ### TC-02-F4 Switching back to "Treasurer" restores the staff menu
 **Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
@@ -572,6 +598,13 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 **Priority** P2 · **Type** UI/UX / accessibility · **Layer** UI · **Writes** No
 - **Role:** ZZ Homeowner A1. **Expected:** the title is a level-1 heading with the exact copy of record; the button is a button, reachable by keyboard.
 
+### TC-02-G13 A board member's new R1 addresses open, and Approvals still doesn't *(new in v1.1)*
+**Priority** P1 · **Type** Navigation / security · **Layer** TBD — QE · **Writes** No
+- **Role:** ZZ Board D1, R1 build with S3 released.
+- **Action:** open each staff address directly (not through the menu).
+- **Expected:** Collections, Announcements and Activity log open (r4); Approvals shows "You don't have access to this page" (no other case covers the board on Approvals). Homeowners and Settings are G7 and E6, not repeated. Before r4 a board member opening Collections or the Activity log would have had the no-access page, so this is the route-table change that goes with A7. Route access is a convenience; the rules rows are the security proof.
+- **Don't assert:** what each page shows, or that its data loads (TC-08-A10, K11; TC-06-D2; TC-16-J2). The admin office's Collections address is TC-08-K2's.
+
 ---
 
 ## H. Granting a role (Option B: developer script)
@@ -587,9 +620,10 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 **Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 - **After H1, read on the emulator:** `staff/{T1 uid}` holds role `treasurer`, grantedBy = the developer's identity (not a service account), requestRef = REF-TEST-001, grantedAt set.
 
-### TC-02-H3 The grant writes an activity log entry with ids only
+### TC-02-H3 The grant writes an activity log entry in the audit helper's shape *(changed in v1.1, from REQ-006 r5)*
 **Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
-- **After H1, read on the emulator:** one `auditLog` entry `role.set`: actor = developer, target = T1's uid, before = none, after = treasurer, requestRef = REF-TEST-001, a time. No names or emails in free text (SA-001 §8.2).
+- **After H1, read on the emulator:** one `auditLog` entry with `action` `role.set`, `targetType` `role`, the `type` REQ-006 r5's catalogue gives it, `actorUid` = the developer, `actorName` and `actorRole` copied for the developer (structured fields, allowed by design), `targetId` = T1's uid, before = none, after = treasurer, `requestRef` = REF-TEST-001, `at` = server time. The entry's `actorUid` and `requestRef` equal `staff/{T1}.grantedBy` and `.requestRef` (round-trip register). In the same transaction, `auditActors/{developerUid}` is upserted. No names or emails in free text and none in `before` / `after` (SA-001 §8.2, REQ-006 r5).
+- **Don't assert:** the sentence the Activity log builds from it (TC-06-A1).
 
 ### TC-02-H4 The newly granted treasurer sees the treasurer menu next time, without signing out
 **Priority** P1 · **Type** Happy path / boundary · **Layer** UI · **Writes** Yes
@@ -870,20 +904,20 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 
 | Block | Scenario | Cases | P1 |
 |---|---|---|---|
-| A | Menus per role | 11 | 8 |
-| B | Server refusal matrix | 51 | 36 |
+| A | Menus per role (v1.1: A12 new; A3, A5, A7–A10 changed) | 12 | 8 |
+| B | Server refusal matrix (v1.1: B39 split, B52) | 52 | 36 |
 | C | Privileged actions (callables), payment status enumeration | 14 | 6 |
 | D | Household isolation | 6 | 4 |
 | E | Board figures without controls (E3–E5 run in R2) | 6 | 3 |
-| F | Staff member who is also a homeowner | 12 | 4 |
-| G | No-access page and navigation | 12 | 4 |
+| F | Staff member who is also a homeowner (v1.1: F3 changed) | 12 | 4 |
+| G | No-access page and navigation (v1.1: G13 new) | 13 | 5 |
 | H | Granting a role | 17 | 7 |
 | I | Removing, downgrading, changing; stale sessions | 16 | 9 |
 | J | The last treasurer | 6 | 5 |
 | K | Usability, states, responsive | 11 | 1 |
 | L | Back-compat | 7 | 4 |
 | M | Exploratory | 3 | 0 |
-| **Total** | | **172** | **91** |
+| **Total** | | **175** | **92** |
 
 **Cases affected by D4** (who approves payments; recorded as "treasurer only in R1" in REQ-002 r3): A3, C7, C14, G6. If the owner reverses D4, A3 gains Approvals, C7 becomes allowed and G6 opens Approvals.
 
@@ -894,7 +928,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 ## Requirement gaps for the BA
 
 1. **`users/{uid}.staffRole` vs `staff/{uid}`.** REQ-002's Data changes table still lists the `users` mirror; Sol Arch's review replaces it with `staff/{uid}` because `users` is self-written. Pick one; the round-trip register can't close until then.
-2. **Board read-only scenario isn't testable in R1.** The Gherkin has the board opening Accounting, but the board's R1 menu is Dashboard only. Either move that scenario to R2 or give an R1 page to check, and say which page carries "View only. Board members can't change records."
+2. **Board read-only scenario isn't testable in R1.** The Gherkin has the board opening Accounting, but the board's R1 menu is Dashboard only. Either move that scenario to R2 or give an R1 page to check, and say which page carries "View only. Board members can't change records." **v1.1: partly answered by r4.** The board now has three read-only R1 pages (Collections card, Announcements from S3, Activity log), and TC-08 and TC-06 place the note on the first and last. Still open: whether the board's Dashboard carries it (E1), and whether the Accounting scenario moves to R2.
 3. **Downgrades and lateral changes are undefined.** Is treasurer → board a downgrade (tokens revoked)? Admin ↔ board? Does the last-treasurer guard also refuse *downgrading* the only treasurer (J3)? The REQ only says "remove".
 4. **Removing a staff role from someone who is also a homeowner.** Revoking refresh tokens signs out the whole account, household view included. Intended?
 5. **Guard accounts in R1.** Guard menus are R4 only. What does a person with the guard role see in R1, and can they also hold a household?
@@ -906,6 +940,8 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 11. **Which payment data may the admin office read in R1** when it can't approve (D4)? The mock-up's Homeowners page shows balances; Approvals is hidden.
 12. **Non-financial settings in R1.** Which settings fields may the admin office write, and which are the treasurer's (dues, QR)? B18/B19 need the list.
 13. **The dual-role switch after a reload.** Which view does the person land in, and is the choice remembered?
+14. **(v1.1) "Collections" in R1 vs "Collections & Notices" in R2.** r4 gives the treasurer and the board an R1 item "Collections" (the Monthly billing card); the board's role row still lists "Collections & Notices" as the full page. Is it one item renamed in R2, or two items? A10 asserts only that no "Collections & Notices" item shows in R1.
+15. **(v1.1) Is a sprint build "released"?** REQ-002 says "Only menus for released features appear", and r4 says the board's Announcements appears "from S3". Does an S1 or S2 build shown at Demo count as released, so its menus show only what that build contains? **Sol Arch's answer (v1.1 review):** SA-001 has no run-time release flag; each item ships with its screen's code, so an S1 build has no S2 or S3 items. BA to confirm. A12 is written to that answer.
 
 ---
 
@@ -1058,3 +1094,72 @@ These are QE's reading of the cases, for QA to accept or reject. QE did not chan
 - **The `setRole` script must run against the emulator** (honouring `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST`), and split its checks into `runSetRole(args, deps)` so H6, H7 and H12 stay Unit. H8 relies on "production" being decided from the project id (a `-prod` suffix), which is what lets an emulator project stand in safely. Confirm that rule in SA-001.
 - **Concurrency of the script specs.** The `staff` collection and the last-treasurer count are app-wide state. QE plans exclusive specs, or one emulator project per spec file; say if SA-001 prefers one.
 - **The test folder layout and the API runner,** both raised in TC-01's triage, apply here too.
+
+---
+
+## v1.1 change log (QA, 2026-12-07; QA peer and Sol Arch reviews applied the same day)
+
+**Source:** REQ-002 r3 → **r4** (Revision row: "R1 menus gain Activity log (REQ-006) and Collections (REQ-008), answering TC-06 G-1 and TC-08 G-1; board gains Announcements (read-only) for the S3 BA (TC-16 G-8)"). The diff from r3 (`390edb6`) to r4 touches three places: the R1 menu paragraph, the Gherkin board example row ("Dashboard" → "Activity log"), and a re-sizing note with no behaviour change. r4 changes none of TC-02's rules rows, callables, `setRole`, removal, the last-treasurer guard or the role switch. It does give the board new reads elsewhere (`billingRuns`, TC-08-K11; announcements, TC-16-J2, J11), owned by those plans. H3 changes for a different reason: REQ-006 r5 moved `role.set` onto the shared audit helper (TC-06's regression section asks for it).
+
+**Does r4 change what TC-02 tests? Yes.** v1's A7 ("Board member sees only Dashboard in R1") contradicts r4, and A3, A5 and A8 assert lists or a Gherkin row that r4 changed.
+
+### Changed cases (11)
+
+| Case | Was | Now | Why |
+|---|---|---|---|
+| A3 | Admin office: Dashboard, Homeowners, Announcements, Settings | Adds Activity log after Settings; asserts no Collections | r4: "'Activity log' after Settings"; "Admin office: no Collections in R1" |
+| A5 | Treasurer: Dashboard, Approvals, Homeowners, Announcements, Settings | Adds Collections after Approvals and Activity log after Settings | r4 placement; rest of the order from mock-up 2A |
+| A7 | "Board member sees only Dashboard in R1" | Board sees exactly Dashboard, Collections, Announcements, Activity log; order not asserted | r4 board list; contradicted v1 |
+| A8 | Gherkin row "the board role \| Dashboard \| Homeowners" | Row "the board role \| Activity log \| Homeowners" | r4 Gherkin example |
+| A9 | Guard absences: Homeowners, Approvals, Dues & Payments, Accounting, Settings | Adds Collections and Activity log | r4 gives both to staff only |
+| A10 | "Collections & Notices" among unreleased items | Same list, plus: R1's "Collections" item is released and is not "Collections & Notices" | Otherwise A10 and A5/A7 contradict; label question is gap 14 |
+| B39 | Guard reads `staff` or `auditLog` | Guard reads `staff` only; the `auditLog` half is now B52 (same check, same layer) | Two checks in one row (both reviews) |
+| E1 | Board Dashboard note; gap 2 | Same case; the note on the board's Collections and Activity log is TC-08-A10's and TC-06-R4's | Test once; gap 2 partly answered |
+| E3 | "Not runnable in R1 (board's R1 menu is Dashboard only)" | "Accounting is R2" | The reason was no longer true |
+| F3 | Treasurer's household view: no Approvals, Homeowners or Settings | Treasurer and board member (D2); also no Collections or Activity log | r4's new staff items are the likeliest to leak (QA peer review) |
+| H3 | `role.set` with actor, target, before, after, requestRef, time | Audit helper shape (`action`, `type`, `targetType`, `targetId`, `actorUid`, `actorName`, `actorRole`, `requestRef`, `at`); `actorUid` and `requestRef` equal `staff.grantedBy` and `.requestRef`; `auditActors` upserted | REQ-006 r5 (Sol Arch review) |
+
+Every changed case keeps its v1 **Layer**.
+
+### New cases (3): A12 and G13 are `Layer TBD — QE`; B52 is split from B39 and keeps API
+
+| Case | Priority | What it proves | Why it is new |
+|---|---|---|---|
+| A12 | P2 | No role's menu lists an item whose screen isn't in the build (board's Announcements before S3 first) | r4's "from S3"; restated after Sol Arch: there is no run-time release flag |
+| G13 | P1 | The board's Collections, Announcements and Activity log addresses open; Approvals still shows the no-access page | Route table change that goes with A7; Homeowners and Settings stay G7 and E6 |
+| B52 | P2 | Guard reading `auditLog` is refused | Split from B39, not new behaviour; keeps B39's layer (API) |
+
+**Dropped during review:** F13 (board member's household view) became a second role in F3 (QA peer review: same menu-model rule).
+
+Considered and not added, so each scenario is tested once (owner standard, `~/.claude/CLAUDE.md`):
+- **The board's read-only pages** (no controls, view-only note, refused writes): TC-08-A10 and K6, TC-06-R4 and C4, TC-16-J2 and J3.
+- **The admin office reading the audit log:** TC-06-D3 (TC-06 asked TC-02 for a B row; D3 already is that row).
+- **Homeowner and guard on the new pages' addresses:** TC-06-P4, P5; TC-08-P2; TC-16-L5.
+- **"Activity log after Settings" as a separate case:** part of A3 and A5.
+
+### Overlaps for QE to settle (one row each)
+
+| TC-02 | Same assertion elsewhere | Suggested owner |
+|---|---|---|
+| A1, A3, A5, A9 (menus) | TC-06-P1 ("after Settings" half), P3; TC-08-K2 (menu half); TC-16-L1, L2 (menu-presence half) | TC-02 |
+| A7 | TC-06-P2; TC-16 smoke item 3 and G-8 note | TC-02 |
+| B6, B17, B29, B32, B51, B52 (`auditLog`) | TC-06-D5, C4, D1, D2, D7, D4 | **TC-02** (TC-06's regression says these B rows "stay"; B32 is TC-02's only board "allowed" row) |
+| — | `auditActors/{uid}` rules (REQ-006 r5) | **Nobody yet**: TC-06's next revision |
+
+Rules coverage is judged on one combined emulator run of every rules spec. TC-06, TC-08 and TC-16 are not edited here; their next revisions should point at TC-02.
+
+### Other edits
+
+- Header: title v1.1; Source adds r4; Depends on names TC-06, TC-08, TC-16.
+- Round-trip register: `role.set` is now shown in R1 on the Activity log; the log shows the entry's actor fields, which H3 ties to `staff.grantedBy` and `.requestRef`.
+- New status enumeration 3: R1 menu per role and view; route access is a convenience, the rules rows are the proof; which plan owns which address.
+- Acceptance, regression, scenario list updated. Coverage summary: 172 → **175** cases, 91 → **92** P1.
+- BA gaps: gap 2 partly answered; **new gap 14** (R1 "Collections" vs R2 "Collections & Notices"); **new gap 15** (does a sprint build count as "released"; Sol Arch's answer recorded, BA to confirm).
+- **Noticed, not changed (outside r4):** gap 10 says payments have no REQ; REQ-010 and REQ-012 now exist. Updating C1–C10 and D1–D4 to them is a separate revision.
+
+### Reviews of v1.1 (2026-12-07)
+
+| Review | Verdict | Must-fix applied | Listed, not applied |
+|---|---|---|---|
+| QA peer (independent `qa` agent) | **Approve with changes** | 1 B39 split (B52); 2 B51 overlap declared; 3 address ownership narrowed and declared (TC-06-P4, P5, TC-08-P2, TC-16-L5); 4 "TC-06 smoke 2" → TC-06-R4; 5 F3 updated; 6 G13 no longer repeats G7, E6. Should-fix applied: TC-16-L1/L2 named, TC-06-P1 "half", homeowner order cited to mock-up, A5 "after", gap 15 quotes the REQ, A12 pre-S3 only, F13 merged into F3, nits | — |
+| Sol Arch | **Supports with changes** | 1 A12 restated without a release flag; 2 B39 split; 3 B32 kept in TC-02, combined rules-coverage run stated; 4 H3 and the register to REQ-006 r5's helper shape; 5 `auditActors` rules declared unowned, assigned to TC-06. Notes applied: route access is a convenience; B51 overlap | Theirs: SA-001 §4.2 to list `auditActors`; SA-001 to state menus ship with their code (no run-time flags without an ADR); §10 / coding standards: rules coverage on the combined run; a LEARNINGS entry. Ask QE to place TC-16-J2's data half at API (board read of announcements) |

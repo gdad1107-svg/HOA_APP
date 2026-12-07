@@ -1,16 +1,16 @@
-# TC-03 — Household directory: add, edit and import (v1)
+# TC-03 — Household directory: add, edit and import (v1.1)
 
 | Field | Value |
 |---|---|
 | Enhancement / fix | Enhancement: household directory with CSV import (preview, then commit), add and edit forms (Block / Lot editable, decision 3), deactivate and reactivate, indexed search, phone cards |
-| Source | [REQ-003 Household directory: add, edit and import](../requirements/REQ-003-household-directory.md), **r4** (commit `79fc906`), **approved** by the owner 2026-11-28 ("Approve, apply r4"). Approved UX option: **Option A, CSV only in R1**. r4 answers TC-03 gaps Q1–Q21, records decision 2's rule (pick still waits on the admin office) and adds decision 3 (B: Block / Lot editable, lot key moved by the server) |
+| Source | [REQ-003 Household directory: add, edit and import](../requirements/REQ-003-household-directory.md), **r4** (commit `79fc906`), **approved** by the owner 2026-11-28 ("Approve, apply r4"). Approved UX option: **Option A, CSV only in R1**. r4 answers TC-03 gaps Q1–Q21, records decision 2's rule (pick still waits on the admin office) and adds decision 3 (B: Block / Lot editable, lot key moved by the server). **v1.1 source: REQ-003 r6** (approved by the owner 2026-11-28, "Approve and merge both"). **r5** (S1 follow-ups from approved REQ-008 and REQ-006; TC-08 G-2, G-17, TC-06 G-10): new households get `billedThrough: ""` and `activeSince`; reactivation sets `activeSince`; the board may read `lots`. **r6** (REQ-004 decision 9, option c): deactivation is refused while anyone is linked, checked on the server in the same transaction; an inactive household never has members; the Reactivate "with members" wording is gone |
 | Depends on | REQ-002 (roles; who may read households and contacts). Precedent read: REQ-001 (sign-in, "not linked" screen), REQ-004 (invitations read `displayName`, `contactEmail`, `active`; write `linkStatus`, `memberCount`) |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open): no viewport meta, so the phone layout never applies on a real phone. Folded into block K (responsive). No other defects exist |
 | App version | **anticipated** (the app is still the browser-only mock-up; `aHo()` at `index.html` line 758 has no add, edit or import) |
 | Source files / functions touched | **Anticipated, provisional (SA-001 Draft)**: callables `previewHouseholdImport`, `commitHouseholdImport`, `createHousehold`, `updateHousehold` (with `seenUpdatedAt`; lot-key move, decision 3), `setHouseholdActive` (SA-001 §3); REQ-004's `createInvites` (refuses an inactive household, r4); the daily job (interrupted runs, rejected-row deletion); the shared validation / normalisation module used by the import, the form and the lot-key builder; collections `households`, `lots/{lotKey}`, `householdContacts/{householdId}`, `importRuns/{importId}`, `auditLog` (§4.2); Firestore rules helpers `isStaff()`, `hasRole()`, `isMember()` (§8.1); indexes `households (active, block, lot)` and `(active, searchTokens array-contains, lotKey)`; web module `web/src/features/households/` and shared `web/src/ui/modal.js`, `table.js` (§9) |
 | Environment | **Emulator Suite or the test project `hoa-portal-staging` only** (SA-001 §10, ADR-005, provisional). Never a `-prod` project. Invented data only; staging mail allow-list applies to any invitation a case triggers |
 | Author / date | QA, 2026-11-28 |
-| Status | **Approved** by the owner, 2026-11-28 ("Yes, approve TC-03"), as v1 r3 aligned to REQ-003 r4. **Ready for QE triage.** v1 r2: cases split by behaviour for layer push-down. v1 r3: aligned to REQ-003 r4. Not covered by the approval: new gaps NG1–NG15 (see Requirement gaps for the BA) were found after the owner's review and are open for the BA; cases citing them assert only what holds under every reading. Decision 2 (admin office) and the "(prov., pending Sol Arch)" items also stay open |
+| Status | **v1.1 approved by the owner, 2026-12-07 ("Approve all three")** (QA, 2026-11-29; QA peer and Sol Arch reviews applied 2026-12-07): aligned to REQ-003 r5 and r6; see **v1.1 change log** before the Coverage summary. Ready for QE triage of the new cases. New v1.1 cases carry Layer `TBD — QE`; changed cases keep QE's layer unless the change log says otherwise. Previously: **Approved** by the owner, 2026-11-28 ("Yes, approve TC-03"), as v1 r3 aligned to REQ-003 r4. **Ready for QE triage.** v1 r2: cases split by behaviour for layer push-down. v1 r3: aligned to REQ-003 r4. Not covered by the approval: new gaps NG1–NG15 (see Requirement gaps for the BA) were found after the owner's review and are open for the BA; cases citing them assert only what holds under every reading. Decision 2 (admin office) and the "(prov., pending Sol Arch)" items also stay open |
 
 > **Provisional (SA-001 Draft).** SA-001 and its ADRs are still Draft on branch
 > `docs/sa-001-architecture`. Every statement below that names a collection, field,
@@ -41,7 +41,7 @@
 | Admin office staff (`admin`) | ZZ Test Admin 1, ZZ Test Admin 2 | Import, add, edit, deactivate, reactivate, search; read contacts |
 | Treasurer (`treasurer`) | ZZ Test Treasurer | Same as admin for households (REQ-003 "office and the treasurer"); reads the activity log record |
 | Treasurer who is also a homeowner | ZZ Test Treasurer-Homeowner (treasurer + member of ZZ Test Household E) | Role switch: staff view vs "My household" (REQ-002) |
-| Board (`board`) | ZZ Test Board Member | Refused the directory (REQ-003); reads the activity log record (REQ-003 data table) |
+| Board (`board`) | ZZ Test Board Member | Refused the directory (REQ-003); reads the activity log record (REQ-003 data table); **(v1.1, r5)** reads `lots` (lot ids only) for the Activity log's lot filter |
 | Guard (`guard`) | ZZ Test Guard | Refused households and contacts (REQ-002) |
 | Homeowner | ZZ Test Homeowner A (member of Household A), ZZ Test Homeowner B (member of Household B) | Reads own `households/{id}` only (prov.); never contacts |
 | Signed in, no role, no household | ZZ Test No-Role User | REQ-001 "not linked" screen; refused everything here |
@@ -55,19 +55,21 @@ reads it is listed. "Deliberately not shown" is the stated rule, not a gap.
 | # | Field / status | Written where, by whom | Read back where, by whom |
 |---|---|---|---|
 | R1 | Block, lot, lot label ("Blk 4 Lot 12") | Import commit, Add household form, and (decision 3) Edit form with the "Change lot" confirm; Admin, Treasurer. Stored from the **normalised** values (Import file rules): block whole number 1–999, lot "12" or "12-A". `households/{id}.block`, `.lot`, `.lotLabel` (prov.) | Directory row (lot label button) and phone card, household dialog title, duplicate messages, Change lot confirm, toasts, preview table: Admin, Treasurer. REQ-004 join screen "You're joining Blk 4 Lot 12" and invite slip: invitee / Admin (after a lot move: new gap NG7). Own household pages: Homeowner of that household (prov.: SA-001 "every member reads `households/{id}`"). **Deliberately not shown** to Guard (REQ-002) and Board (REQ-003) |
-| R2 | Lot key | Import commit, Add household; moved by `updateHousehold` on a lot change in one transaction (decision 3; prov., pending Sol Arch). Written by functions into `lots/{lotKey}` and `households/{id}.lotKey` (prov.). An inactive household keeps its lot | Never displayed. Read back as behaviour: "{lot} is already in the directory." / "{lot} is already in the directory but inactive. Reactivate it from the Inactive list." under Lot (Admin, Treasurer); "Already in the directory, skipped" / "Already in the directory (inactive), skipped" in the preview (Admin, Treasurer); after a move, the old lot can be added again (G18). **Deliberately not shown** to every other role |
+| R2 | Lot key | Import commit, Add household; moved by `updateHousehold` on a lot change in one transaction (decision 3; prov., pending Sol Arch). Written by functions into `lots/{lotKey}` and `households/{id}.lotKey` (prov.). An inactive household keeps its lot | Never displayed. Read back as behaviour: "{lot} is already in the directory." / "{lot} is already in the directory but inactive. Reactivate it from the Inactive list." under Lot (Admin, Treasurer); "Already in the directory, skipped" / "Already in the directory (inactive), skipped" in the preview (Admin, Treasurer); after a move, the old lot can be added again (G18). **(v1.1, r5)** `lots/{lotKey}` `{householdId, createdAt}` is readable by the Treasurer, Admin and **Board** (the Activity log's lot filter, REQ-006 / TC-06; M18, M19). **Deliberately not shown** to Guard, Homeowner, No-role (M20) |
 | R3 | Phase | Import (Phase column: blank, "Phase 1"–"Phase 4", "1"–"4", "P1"–"P4", normalised to "Phase N" or null), Add / Edit form ("Not set", Phase 1–4); Admin, Treasurer. Required instead of optional if decision 2 puts the phase in the key (**pending decision 2**) | Household dialog: Admin, Treasurer. **Deliberately not shown** in the R1 directory list (mock-up 3A has no phase column), to Homeowner, Guard, Board. Future reader: board financial report groups by phase (EPIC-012) |
 | R4 | Owner display name | Import, Add, Edit; Admin, Treasurer. Trimmed, up to 80 characters. `households/{id}.displayName` (prov.) | Directory row/card, search results, household dialog: Admin, Treasurer. REQ-004 join confirm screen ("owner name on file"): invitee. Own household pages: Homeowner (prov.). Future: notice letters (CN). **Deliberately not shown** to Guard, Board |
 | R5 | Search words | Functions, derived from the display name on every create and edit: accent-folded, lower-case word prefixes of 2+ characters (prov., pending Sol Arch). `households/{id}.searchTokens` (prov.) | Never displayed. Read back as the result set of "Search name or lot": Admin, Treasurer. Must refresh after a name edit (G4) |
 | R6 | Contact email | Import, Add, Edit; Admin, Treasurer. **`householdContacts/{id}.contactEmail` only** (prov.) | Directory Contact column, household dialog: Admin, Treasurer. REQ-004: the address the invitation is sent to; bulk-invite "{m} households have no email". **Deliberately not shown** to Homeowner (not even their own household's, so a new owner never sees the previous owner's), Guard, Board |
 | R7 | Contact mobile | Import, Add, Edit; Admin, Treasurer. Accepts `9XXXXXXXXX`, `09XXXXXXXXX`, `639XXXXXXXXX`, `+639XXXXXXXXX`; one leading `'` before `+` stripped on import; stored `+639…`, shown "0900 000 0001" style (Sol Arch review). `householdContacts/{id}.contactMobile` (prov.) | Directory Contact column, household dialog: Admin, Treasurer, shown in display format. **Deliberately not shown** to Homeowner, Board, Guard (whether a guard sees a number on a pass is the R4 gate REQ's decision, REQ-002) |
-| R8 | Active / inactive | Deactivate (confirm), Reactivate (confirm), Undo on the deactivate toast; Admin, Treasurer. `households/{id}.active` (prov.); each change bumps `updatedAt` (prov., pending Sol Arch). A no-op change is refused | Default list and every link-status chip exclude it; "Inactive ({n})" chip lists and counts it; household dialog shows the "Inactive" pill and Reactivate; inactive rows offer only Reactivate: Admin, Treasurer. Toasts "{lot} deactivated. Undo" / "{lot} reactivated.": Admin, Treasurer. REQ-004 code redemption: invitee sees "This invitation is no longer valid. Ask the admin office."; `createInvites` refuses with "{lot} is inactive. Reactivate it before sending an invitation." (prov., pending Sol Arch). Future: billing skips it (billing REQ). What a linked member of an inactive household sees: **deliberately not defined in R1** (REQ-003 out of scope; REQ-004 recommends read-only); the Reactivate confirm tells staff that linked members "get full access back" |
-| R9 | Link status and member count | "Not invited" / 0 set on create by import commit and Add household; recomputed on Reactivate ("Linked" if members remain, otherwise "Not invited"); other values kept by REQ-004 functions (prov.) | Directory pill and filter chips ("Not invited ({n})", active only): Admin, Treasurer. A record without the fields reads "Not invited" (Q3). **Deliberately not shown** to Homeowner, Guard, Board |
+| R8 | Active / inactive | Deactivate (confirm), Reactivate (confirm), Undo on the deactivate toast; Admin, Treasurer. `households/{id}.active` (prov.); each change bumps `updatedAt` (prov., pending Sol Arch). A no-op change is refused | Default list and every link-status chip exclude it; "Inactive ({n})" chip lists and counts it; household dialog shows the "Inactive" pill and Reactivate; inactive rows offer only Reactivate: Admin, Treasurer. Toasts "{lot} deactivated. Undo" / "{lot} reactivated.": Admin, Treasurer. REQ-004 code redemption: invitee sees "This invitation is no longer valid. Ask the admin office."; `createInvites` refuses with "{lot} is inactive. Reactivate it before sending an invitation." (prov., pending Sol Arch). Future: billing skips it (billing REQ). **(v1.1, r6)** Deactivate is **refused while anyone is linked**: "Deactivate refused" dialog ("{lot} still has {n} people linked. Remove them first, or use Change of owner."): Admin, Treasurer (K49, K50, H14, H26, H27). So an inactive household never has members; v1 r3's "linked member of an inactive household" state and the "get full access back" promise are gone |
+| R9 | Link status and member count | "Not invited" / 0 set on create by import commit and Add household; recomputed by Deactivate and Reactivate in the same transaction; **(v1.1, r6)** after Reactivate always "Not invited" / 0 (no members, no active invitation can exist); a refused Deactivate leaves them unchanged; other values kept by REQ-004 functions (prov.) | Directory pill and filter chips ("Not invited ({n})", active only): Admin, Treasurer. A record without the fields reads "Not invited" (Q3). **Deliberately not shown** to Homeowner, Guard, Board |
 | R10 | Balance placeholder "—" | Not written by REQ-003 (no balance before the first billing run) | Directory card and row: Admin, Treasurer. Homeowner balance belongs to the billing REQ |
 | R11 | Import run: state, three counts (ready, rejected, already in the directory), progress, rejected rows | `previewHouseholdImport`, `commitHouseholdImport`, Cancel / "Choose a different file", started by Admin or Treasurer; marked interrupted by a function or the daily job (prov., pending Sol Arch). `importRuns/{importId}` (prov.). Rejected rows deleted at once on Cancel, otherwise after 30 days | Preview (step 2) tiles and rows table, "Importing… {x} of {n}", finished banner, "Download them" / "Download these rows", the "stopped before it finished" message, and the "Your last import, {date}: …" line on step 1: **only the staff member who ran it** (prov., pending Sol Arch). **Deliberately not shown** to any other staff member (Admin 2, Treasurer), Board, Guard, Homeowner |
 | R12 | Change record (household.created, updated, deactivated, reactivated, relotted; import.completed with its counts) | Functions only. `auditLog` (prov.), ids only. Refused no-op changes write nothing | Board and Treasurer (REQ-003 roles; confirmed r4). **The activity log screen is backlog story 06, not built in R1**, so in R1 no screen reads it; QE reads the record in the test project (restated Gherkin 17). **Deliberately not shown** to Admin office staff (confirmed r4), Guard, Homeowner |
-| R13 | Last-changed time (`updatedAt`) | Functions on every edit, lot move, deactivate and reactivate (prov.) | Not displayed. Read back by the household dialog as `seenUpdatedAt` for the stale-edit check: Admin, Treasurer |
+| R13 | Last-changed time (`updatedAt`) | Functions on every edit, lot move, deactivate and reactivate (prov.). **(v1.1, r6)** Not on a refused Deactivate | Not displayed. Read back by the household dialog as `seenUpdatedAt` for the stale-edit check: Admin, Treasurer (G31: a refused Deactivate doesn't make an open edit stale) |
 | R14 | Ignored column names (extra headings in the file) | Not written: values are never stored | Preview line "Ignored columns: {names}." above the tiles: the staff member who ran the preview. "Row" and "Reason" (from our own download) are **deliberately not shown** |
+| R15 | **(v1.1, r5)** Billed-through marker `households/{id}.billedThrough` (prov.) | Set to `""` by `createHousehold` and `commitHouseholdImport` on every new household; after that only REQ-008's billing functions change it. Existing staging households back-filled by a developer script before S2 | Not displayed in R1. Read back by REQ-008's billing run (its late-additions query skips a household without the field): Treasurer, through TC-08. **Deliberately not shown** to anyone on the directory screens. Cases: A16, F20, D34, G30, H31, N13 |
+| R16 | **(v1.1, r5)** Active since `households/{id}.activeSince` (server time, prov.) | `createHousehold`, `commitHouseholdImport`, and `setHouseholdActive` on **reactivation** | Not displayed in R1. Read back by REQ-008's billing run, which bills only households active since before the run started: Treasurer, through TC-08. Cases: A17, F21, D34, G30, H31, N13 |
 
 No read-back cell is empty.
 
@@ -77,8 +79,8 @@ No read-back cell is empty.
 
 | Prior value | Deactivate | Reactivate | Edit (Save) | Add / import of the same lot | Copy cross-check | Cases |
 |---|---|---|---|---|---|---|
-| Active | Allowed after confirm; hidden from default list and chips, listed under Inactive, records kept; toast with Undo for 10 s | Not offered; a direct or stale call is refused, no change, no audit; stale screen shows "{lot} is already active." | Allowed | Refused: "{lot} is already in the directory." / "Already in the directory, skipped" | Deactivate confirm promises: "won't be billed" (not verifiable in R1, billing REQ), "won't be shown in the list" (H16), "unused invitation stops working" (H4), "records are kept" (H3) | H1–H5, H9, H10, H15–H17, H23, K31, K33 |
-| Inactive | Not offered; a direct or stale call is refused, no change, no audit; stale screen shows "{lot} is already inactive." | Allowed after confirm; back in the default list; link status recomputed; old invitation stays cancelled | Allowed; stays inactive (G28) | Refused with the inactive variant: "{lot} is already in the directory but inactive. Reactivate it from the Inactive list." / "Already in the directory (inactive), skipped" | Reactivate confirm promises: "billed and shown in the list again" (list: H6; billing not verifiable in R1); "its {n} linked members get full access back" (member records kept: H7; access itself is REQ-004) | H6–H8, H10, H18–H20, H24, F9, D16, D21, G28, K28, K30, K31 |
+| Active | **No one linked (v1.1, r6):** allowed after confirm; hidden from default list and chips, listed under Inactive, records kept; toast with Undo for 10 s. **Anyone linked:** refused, "Deactivate refused" instead of the confirm, nothing changes (S2 last row) | Not offered; a direct or stale call is refused, no change, no audit; stale screen shows "{lot} is already active." | Allowed | Refused: "{lot} is already in the directory." / "Already in the directory, skipped" | Deactivate confirm promises: "won't be billed" (not verifiable in R1, billing REQ), "won't be shown in the list" (H16), "unused invitation stops working" (H4), "records are kept" (H3) | H1–H5, H9, H10, H14–H17, H23, H26–H30, K31, K33, K49, K50 |
+| Inactive | Not offered; a direct or stale call is refused, no change, no audit; stale screen shows "{lot} is already inactive." | Allowed after confirm; back in the default list; link status recomputed, always "Not invited" / 0 (r6); `activeSince` set to now (r5, H31); old invitation stays cancelled | Allowed; stays inactive (G28) | Refused with the inactive variant: "{lot} is already in the directory but inactive. Reactivate it from the Inactive list." / "Already in the directory (inactive), skipped" | Reactivate confirm promises: "billed and shown in the list again" (list: H6; billing not verifiable in R1). **(v1.1, r6)** The "linked members get full access back" promise is removed | H6–H8, H10, H18, H20, H24, H31, F9, D16, D21, G28, K28, K30, K31 |
 
 **S2. Link status at the moment of Deactivate** (every value `linkStatus` can hold, REQ-003 copy of record), and what Reactivate gives back.
 
@@ -88,7 +90,12 @@ No read-back cell is empty.
 | Invited (unused invitation) | Deactivated; the invitation stops working (REQ-004 refusal copy) | Not invited (no members); old code still refused | H4, H8, H20 |
 | Invite expired | Deactivated; the expired code still refused | Not invited (no members) | H12 |
 | Email failed | Deactivated; inactive row offers only Reactivate (no Resend, Print slip or bulk select); `createInvites` refuses it (prov., pending Sol Arch) | Not invited (no members) | H13, H21, H22 |
-| Linked | Deactivated; member records unaffected (their access is out of scope, REQ-004) | Linked (members remain) | H14, H7, H19 |
+| Linked, 1 person **(v1.1, r6)** | **Refused**: "{lot} still has 1 person linked. Remove them first, or use Change of owner." instead of the confirm; `active`, link status, member count, invitations and `updatedAt` unchanged; no change record | Not reachable: an inactive household never has members | H14, K49, K50, G31, H30, H32 (counter stale, members decide) |
+| Linked, 2 or more people **(v1.1, r6)** | **Refused**, plural copy; same "nothing changes"; also when the call skips the button | Not reachable | H26, K50 |
+| Invited, code redeemed while the confirm is open **(v1.1, r6)** | **Refused** at confirm (members checked in the same transaction); 1-person copy | Not reachable | H27 |
+| Linked, then the last person removed (Remove or Change of owner) **(v1.1, r6)** | Deactivated after confirm, as "Not invited" or "Invited" above | Not invited | H28, H29, H33 (dialog opened while linked) |
+
+v1 r3's "Linked → deactivated, Reactivate gives Linked" row is gone: r6 makes it unreachable (H19 retired, H7 reworked).
 
 **S3. Import run state (rule: commit accepts only a `previewed` run of the caller's own, no older than 60 minutes; prov., pending Sol Arch).** States: previewed → running → completed, plus cancelled and interrupted.
 
@@ -109,6 +116,7 @@ No read-back cell is empty.
 | No | Saved | G1 |
 | Yes, edited by someone else | Refused with the stale-edit copy; first change kept | G6, G7 |
 | Yes, deactivated by someone else | Refused with the stale-edit copy; stays inactive (prov., pending Sol Arch: `updatedAt` bump) | G9 |
+| No: someone else's Deactivate was refused (anyone linked) **(v1.1, r6)** | Saved; a refused Deactivate doesn't touch `updatedAt` | G31 |
 | Yes, edited by the same admin in another tab | Refused with the stale-edit copy | G8 |
 | Yes, edited by someone else, and this save changes the lot | Refused as stale; the lot is not moved | G22 |
 | Yes, lot moved by someone else | Refused as stale | G23 |
@@ -133,15 +141,17 @@ mock-up's Homeowners heading loads. This change adds role-visible areas it does 
 **New for QE's smoke scope:**
 
 1. **Homeowners directory (real data)** for Admin **and Treasurer**: heading "Homeowners · {n} households", buttons Import households / Add household, search box, filter chips, empty state when there are no households.
-2. **Import households page**: step 1 (Download template, file input with label, "Your last import" line when one exists), step 2 preview, step 3 finished banner.
+2. **Import households page**: step 1 (Download template, file input with label, "Your last import" line when one exists). **(v1.1, QE finding 4 accepted)** Steps 2 (preview) and 3 (finished banner) write data, so they are proved by the Journey (D1), not smoke.
 3. **Add household dialog** opens and closes with Cancel.
 4. **Household dialog** for one fixture household, opened from the row's lot label button (desktop) and "Open" (phone): form plus Deactivate, Cancel, Save (r4 UX "Where actions live"; mock-up screen 3F still to be added).
 5. **Inactive filter** lists inactive households; an inactive household's dialog shows the "Inactive" pill and Reactivate.
 6. **Board, Guard and Homeowner** do not have Homeowners in the menu (overlaps TC-02; QE de-duplicates).
 
+**(v1.1)** r5 and r6 add no smoke item: the billing fields have no screen, and the "Deactivate refused" dialog needs a linked household and a press, so it belongs to K49, not a read-only smoke pass.
+
 ### 2. Acceptance mapping (REQ-003 r4 Gherkin → cases)
 
-r4 has 24 scenarios, numbered here in r4 order. r3's Gherkin 5 ("Two admins import the same
+r4 has 24 scenarios, numbered here in r4 order. **(v1.1)** r6 adds three, placed after #19 in the REQ and numbered 19a–19c here so the r4 numbers stay put; r5 adds data rules and no scenario (row "r5"). r3's Gherkin 5 ("Two admins import the same
 file") is r4 #5, restated; r3's Gherkin 8 ("Correct a contact number") is r4 #17, restated.
 
 | # | Gherkin scenario (r4) | Cases |
@@ -157,14 +167,18 @@ file") is r4 #5, restated; r3's Gherkin 8 ("Correct a contact number") is r4 #17
 | 9 | An interrupted import is finished by uploading the file again | D7, D23, D24, D25, D27, K44, K46 |
 | 10 | The same lot written differently is one lot | C41, C15, C16, C35, C36 |
 | 11 | Adding the lot of an inactive household | F9, K28 |
-| 12 | Reactivating does not revive a cancelled invitation | H8, H20, K30 |
+| 12 | Reactivating does not revive a cancelled invitation (**r6**: adds "no one was linked to it (always true for an inactive household)") | H8, H20, K30, H31 |
 | 13 | Escape doesn't throw away typing | K11, K39, K38, K35, K36 |
 | 14 | Correcting a mistyped lot (decision 3) | G11, G18, G19, G15, G16, G17, G20, G22, G23, G29, K29 |
 | 15 | Add one household | F1, F2, F10, F11 |
 | 16 | The same lot can't be added twice | F3, F4, F5, F6, F12, F13, K23 |
 | 17 | Correct a contact number (**restated r4**: change record holds ids and time, no name, email or mobile) | G1, G2, G3, G13 |
 | 18 | Two admins edit the same household | G6, G7, K24 |
-| 19 | A household is deactivated, not deleted | H1, H2, H3, H4, H15, H16, H17 |
+| 19 | A household is deactivated, not deleted (**r6**: new Given "has no one linked"; the unused invitation "stops working for good (cancel reason "deactivated"): Reactivate never brings it back") | H1, H2, H3, H4, H8, H15, H16, H17, H29 |
+| 19a | **(r6)** Deactivating a household that still has people linked | H14, K49, K50, H28, H30 |
+| 19b | **(r6)** The server refuses to deactivate a household with people linked | H26, H14 |
+| 19c | **(r6)** A code redeemed while the Deactivate confirm is open still blocks it | H27 |
+| r5 | **(no Gherkin)** Data: `billedThrough: ""` and `activeSince` on every new household; `activeSince` on reactivation; board reads `lots` | A16, A17, F20, F21, D34, G30, H31, N13, M18, M19, M20 |
 | 20 | Typing in a half-filled form is not lost | K9, K10 |
 | 21 | Search by block | J1, J2, J3, J19 |
 | 22 | Search by name | J4, J5, J17 |
@@ -183,7 +197,7 @@ Unhappy paths are included in every row above; the rest of the plan widens them.
 | `lots/{lotKey}` and the lot-key move (decision 3) | New write path in `updateHousehold`: create new key, free old key, relabel, in one transaction. Everything later keyed by household id must survive a relabel; a half-done move leaves two keys or none | G11, G15–G27, N4 |
 | Shared validation / normalisation module | One module for import, form and lot-key builder (r4). A change for one caller changes the others; later imports (opening balances) will reuse it | C-block, F16, F17, F19 |
 | Rules helpers `isStaff()`, `hasRole()`, `isMember()` (prov.) | Shared with every collection in REQ-002; adding household and run-creator rules can widen or break them | M-block, E9, E10; re-run TC-02 rules matrix |
-| REQ-004 invitations | Read `displayName`, `contactEmail`, `active`; write `linkStatus`, `memberCount`. r4 adds: `createInvites` refuses an inactive household; Reactivate recomputes link status; a lot move must leave invitations attached | P1–P5, H8, H19–H22, G16; re-run TC-04 invite and redeem cases |
+| REQ-004 invitations | Read `displayName`, `contactEmail`, `active`; write `linkStatus`, `memberCount`. r4 adds: `createInvites` refuses an inactive household; Reactivate recomputes link status; a lot move must leave invitations attached | P1–P5, H8, H20–H22, G16 (H19 retired, v1.1); re-run TC-04 invite and redeem cases |
 | Shared modal (`ui/modal.js`, mock-up `.modal`) | r4 adds a "dirty" rule: Escape and × with unsaved changes ask "Discard your changes…"; with none, Escape still closes. NAV-06 (Escape closes any modal) gains a case rather than breaking, but every dialog in the app shares the code | K9–K11, K35–K39; re-run NAV-06 |
 | Shared table and pills (`ui/table.js`, `.pill`) | Link status reuses payment pill colours; a change ripples to Approvals and Dues. The row is now clickable with a lot label button | K13, L16, L17; re-run SMK-admin-approvals |
 | Phone layout | DEF-001 is open: no viewport meta, so cards never appear on a real phone | K1–K4, K40 under phone emulation; re-run NAV-07, NAV-08 |
@@ -192,12 +206,15 @@ Unhappy paths are included in every row above; the rest of the plan widens them.
 | Daily job | Gains two duties: mark stuck runs interrupted, delete rejected rows after 30 days (and expired previewed runs') | D25, D26, N10 |
 | Mock-up Homeowners screen | `aHo()` is replaced; its free-text `contact` column and detail pop-up go away | Q1; re-run SMK-admin-homeowners |
 | Audit log | Written by every privileged action; r4 adds `household.relotted` and confirms no record for refused no-ops | G2, G17, H5, H10, H18, N5–N8 |
+| **(v1.1, r5)** Billing fields `billedThrough`, `activeSince` | Written here, read only by REQ-008's billing run. A household created without `billedThrough` is silently skipped by a range query; an import or edit that resets either field re-bills or skips a household. Nothing on the directory screens would show it | A16, A17, F20, F21, D34, G30, H31, N13; re-run TC-08's late-additions and active-since cases |
+| **(v1.1, r5)** `lots` read by the board | A new **allowed** read beside the board's refused household list (M1). A rules change that widens `lots` to `households` would leak names to the board | M18–M20, M1, M2; re-run TC-06's lot filter |
+| **(v1.1, r6)** `setHouseholdActive` member check | Shares a transaction shape with REQ-004's `redeemInvite`, Remove and Change of owner. A check done outside the transaction lets a redeem slip in between (H27) and leaves an inactive household with a member, which nothing in R1 handles | H14, H26–H29, G31; re-run TC-04-J19 to J25 |
 
 **Known failure patterns applied**
 
 | Pattern | Applies? | Where |
 |---|---|---|
-| Copy promises what the code doesn't do | Yes: "Import 619 households", "Imported {n}…", "{k} lots were … left unchanged", Deactivate and Reactivate confirms ("linked members get full access back"), Change lot confirm ("keeps its members and history", "becomes free to add"), "Upload the same file again to import the rest", "{lot} is already in the directory." | Copy checked once in D4, H1, J8, J9, K3, K13, K19–K25, K27–K34, K41–K48, B19–B21, B39; each promise verified at record level by A3, A8, A11, D6, D7, D23, F3, G15–G18, H3, H4, H7, H16; "won't be billed" / "will be billed" flagged as unverifiable in R1 |
+| Copy promises what the code doesn't do | Yes: "Import 619 households", "Imported {n}…", "{k} lots were … left unchanged", Deactivate and Reactivate confirms (**v1.1, r6:** the "linked members get full access back" promise is removed; the new "Deactivate refused" copy promises "Remove them first, or use Change of owner", proved by H28 and H29), Change lot confirm ("keeps its members and history", "becomes free to add"), "Upload the same file again to import the rest", "{lot} is already in the directory." | Copy checked once in D4, H1, J8, J9, K3, K13, K19–K25, K27–K34, K41–K48, B19–B21, B39; each promise verified at record level by A3, A8, A11, D6, D7, D23, F3, G15–G18, H3, H4, H16 (v1.1: H7 dropped; it no longer proves a confirm promise); "won't be billed" / "will be billed" flagged as unverifiable in R1 |
 | A value written for one role, never shown back | Yes: phase, contacts, audit, ignored columns, import run | Round-trip register R3, R6, R7, R11, R12, R14 |
 | Status-gated rule checked for one transition only | Yes: active, link status, import run state, edit freshness, lot-change target | S1–S5 tables |
 | Same concept, different word on another screen | Yes: "Import households" on every screen size (r4); "Homeowners" page vs "households" count; "Inactive" chip vs "Deactivate"; link status words in REQ-003 vs REQ-004; "Already in the directory, skipped" in preview vs "left unchanged" in the banner | K18, K25 |
@@ -226,7 +243,8 @@ Every scenario states one behaviour. The letter in brackets is the block where i
 - **Security / role:** read and write refusals per role and per collection, asserted explicitly; removed-admin stale token; import runs readable by their creator only; audit read by board and treasurer only (M, E).
 - **Integration:** REQ-004 reads name, email and active; link status starts "Not invited" and is recomputed on Reactivate; `createInvites` refuses inactive; a lot move keeps invitations; counts on other screens (P, H, G).
 - **Concurrency:** double press Import; two admins import; two admins add the same lot; two admins edit; edit vs deactivate; edit vs lot move; two moves to one lot; form vs import on the same lot (D, F, G, H).
-- **Back-compat:** greenfield, so no migrated records. Applies only to: the mock-up's 20 sample households are never imported (Q1); a household created with no phase (Q2, pending decision 2); a household doc without `linkStatus` / `memberCount` (Q3, Q4).
+- **(v1.1) r5 and r6:** billing fields set on create, import and reactivation and left alone otherwise (A16, A17, F20, F21, D34, G30, H31); back-fill check (N13); board reads `lots`, others don't (M18–M20); Deactivate refused while anyone is linked, from the dialog, from a direct call and in the confirm race, and allowed again once no one is linked (H14, H26–H30, K49, K50, G31).
+- **Back-compat:** greenfield, so no migrated records. **(v1.1)** An inactive household with members left from older data can't arise in TC-03's greenfield data; REQ-004's defensive case for it is TC-04-J25. Staging households created before r5 are back-filled with the billing fields (N13). Applies only to: the mock-up's 20 sample households are never imported (Q1); a household created with no phase (Q2, pending decision 2); a household doc without `linkStatus` / `memberCount` (Q3, Q4).
 - **Responsive:** 375 px cards, 640 / 641 px breakpoint, 320 px button stacking, no sideways scroll, real phone emulation per DEF-001, import on a phone (K).
 - **UI/UX:** copy of record word for word, including every r4 file message, the count rule and the household dialog; consistent words across screens; pill colours shared with payment status (K, B).
 - **Data integrity:** lot key uniqueness and normalisation; lot-key move in one transaction; contacts only in the staff-only record; mobile stored in one format; ñ survives; audit per action with ids only; no personal data in logs; rejected rows deleted on Cancel and after 30 days; ignored columns never stored; formula cells escaped on download and our own escape stripped on re-import; re-import idempotent; three counts add up (C, D, E, G, N).
@@ -251,6 +269,9 @@ decision 2 settles.
 | ZZ Test Household F (`ZZ-B12-L12-A`) | Blk 12 Lot 12-A | ZZ Test Owner Foxtrot | — | 0900 000 0006 | Active, Not invited, phase null |
 | ZZ Test Household G (`ZZ-B04-L12-A`) | Blk 4 Lot 12-A | ZZ Test Owner Juliet | zz-owner-g@example.test | 0900 000 0007 | Active, Not invited. Seeded only where a case says so (C14 needs it absent) |
 | ZZ Test Household H (`ZZ-B12-L12-B`) | Blk 12 Lot 12-B | ZZ Test Owner Lima | — | — | Seeded only where a case says so (G20 needs it present; G11 needs it absent) |
+| ZZ Test Household J (`ZZ-B09-L04`) **(v1.1)** | Blk 9 Lot 4 | ZZ Test Owner Juno | — | — | Active, Linked (one seeded member). **Disposable**: recreated per run (H28, H33) |
+| ZZ Test Household L (`ZZ-B09-L05`) **(v1.1)** | Blk 9 Lot 5 | ZZ Test Owner Lark | — | — | Active, Linked (two seeded members). **Disposable**: recreated per run (H29) |
+| ZZ Test Household M (`ZZ-B09-L06`) **(v1.1)** | Blk 9 Lot 6 | ZZ Test Owner Mira | — | — | Active, **link fields stale**: `linkStatus` "Not invited", `memberCount` 0, but one `members` record exists (seeded directly, a shape the functions never write). Disposable (H32) |
 | ZZ Test Household K (`ZZ-B15-L03`) | Blk 15 Lot 3 | ZZ Test Owner Kappa | — | — | **Inactive**, Not invited. Seeded only where a case says so (G26) |
 | ZZ Search Set | Blk 4 Lots 1–6, Blk 40–49 Lot 1 each, Blk 14 Lot 4 | include "ZZ Test Santos", "ZZ Test Dos Santos", "ZZ Test Santoson", "ZZ Test Peña", "ZZ Test Pena" | — | — | Active |
 | ZZ Directory 623 | 623 households from `ZZ-import-623-clean.csv` | Automation Owner 001 … 623 | automation-001@example.test … | 0900 000 1001 … | For count, paging and phone cases |
@@ -308,7 +329,8 @@ screen cases: D4 (Importing…), H1 (Deactivate confirm), J8 (no search match), 
 state), K3 (balance "—"), K13 (link status pills), K19 (page heading), K20 (preview
 heading and Import button), K21 (row reasons), K22 (finished banner), K23 (duplicate lot),
 K24 (stale edit), K25 (import hint and buttons), K27 (ignored columns), K28 (duplicate
-lot, inactive), K29 (lot change confirm), K30 (Reactivate confirm), K31 (already in
+lot, inactive), K29 (lot change confirm), K30 (Reactivate confirm), K49 and K50
+(Deactivate refused, v1.1), K31 (already in
 state), K32 (invite on inactive), K33 (toasts), K34 (household dialog), K41 (count rule),
 K43 (import in progress), K44–K46 (import stopped), K47–K48 (last import), K11 (discard
 confirm), plus B19–B21 and B39 for file messages. A refusal case's "no record written" is
@@ -426,6 +448,20 @@ new-gap reference (NG1–NG15).
 - **Action:** run the preview.
 - **Expected:** 6 ready, 2 won't be imported, 1 already in the directory; 6 + 2 + 1 = 9 (r4 "Three counts").
 - **Don't assert:** row order in the result.
+
+#### TC-03-A16 — Every household the import creates gets an empty billed-through marker *(v1.1, REQ-003 r5)*
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** empty directory; `ZZ-import-623-clean.csv` previewed.
+- **Action:** commit; read `billedThrough` (prov.) on all 623 new households.
+- **Expected:** every one holds `billedThrough: ""`, a string, present, not missing and not null (r5: Firestore range filters skip documents without the field, so REQ-008's late-additions query would miss a household created without it).
+- **Don't assert:** what billing later writes there (TC-08).
+
+#### TC-03-A17 — Every household the import creates gets an "active since" time *(v1.1, REQ-003 r5)*
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** as A16; note the time just before Import.
+- **Action:** commit; read `activeSince` (prov.) on all 623 new households.
+- **Expected:** every one holds a server timestamp between the run record's own start and completion times (`importRuns`, prov.), a server reference, not the tester's clock (r5: a billing run bills only households active since before it started, REQ-008).
+- **Don't assert:** the exact value; that all 623 share one value.
 
 ### Block B — Import: file-level boundaries and negatives
 
@@ -1279,6 +1315,13 @@ minutes old. See status table S3.
 - **Expected:** the progress value never decreases and ends at the imported count, 623 (r4: "Counts: … progress"; prov., pending Sol Arch).
 - **Don't assert:** intermediate values or step size.
 
+#### TC-03-D34 — A re-import that skips an existing household leaves its billing fields alone *(v1.1, REQ-003 r5)*
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** Household A with `billedThrough` set to a past billing month (as REQ-008's billing would leave it) and `activeSince` a month ago (both seeded, prov.); `ZZ-import-with-B04-L12.csv`.
+- **Action:** preview and commit; read Household A.
+- **Expected:** Household A is skipped as already in the directory (A9) and its `billedThrough` and `activeSince` are unchanged: not reset to "" or to now (r5: after create "only REQ-008's billing functions change it"). The 3 new households get `billedThrough: ""` and `activeSince` (A16, A17).
+- **Don't assert:** the counts (A9, A15).
+
 ### Block E — Rejected-rows report, download and import-run access
 
 #### TC-03-E1 — The download holds exactly the rejected rows with their reasons
@@ -1500,6 +1543,27 @@ minutes old. See status table S3.
 - **Expected:** each refused with the invalid-block / invalid-lot reason; no record written.
 - **Don't assert:** where on the form the message shows.
 
+#### TC-03-F20 — Adding a household sets an empty billed-through marker *(v1.1, REQ-003 r5)*
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** Blk 8 Lot 2 not in the directory.
+- **Action:** add Block 8, Lot 2 (or call `createHousehold`, prov.); read the household.
+- **Expected:** `billedThrough` is present and equals "" (r5).
+- **Don't assert:** other fields (F1, F2).
+
+#### TC-03-F21 — Adding a household sets "active since" to the time it was added *(v1.1, REQ-003 r5)*
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** as F20; note the time before Save.
+- **Action:** add Block 8, Lot 2; read `activeSince` (prov.).
+- **Expected:** a server timestamp equal to the household's own `createdAt` (both server time), or within 2 seconds of the noted time if compared with the tester's clock (r5).
+- **Don't assert:** a client-sent value (F22).
+
+#### TC-03-F22 — A client-sent "active since" is never stored *(v1.1, REQ-003 r5)*
+**Priority** P2 · **Type** Security / data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** Blk 8 Lot 3 not in the directory.
+- **Action:** call `createHousehold` (prov.) directly with a valid household plus `activeSince` set a year in the past; read the household if one was created.
+- **Expected:** either refused, or created with `activeSince` set by the server (within the call's time), never the year-old value. A back-dated `activeSince` would make a new household look billable for months it didn't exist.
+- **Don't assert:** which of the two the server does.
+
 ### Block G — Edit household and stale edits
 
 #### TC-03-G1 — A mobile edit stores the new number on the contact record
@@ -1560,7 +1624,7 @@ minutes old. See status table S3.
 
 #### TC-03-G9 — Saving an edit on a household deactivated meanwhile is refused
 **Priority** P2 · **Type** Stale reference · **Layer** API · **Writes** Yes
-- **Setup:** two sessions; Admin 1 has Household A loaded for editing; Admin 2 deactivates it.
+- **Setup:** two sessions; Admin 1 has Household F (no one linked) loaded for editing; Admin 2 deactivates it. **(v1.1, r6)** v1 r3 used Household A, which is Linked; its deactivation is now refused (H14), so it can't make the edit stale (G31).
 - **Action:** Admin 1 saves.
 - **Expected:** refused as stale (r4: deactivate counts as a change; `updatedAt` bump prov., pending Sol Arch); household stays inactive, values unchanged. Message: K24 (the standard stale-edit copy).
 - **Don't assert:** message placement.
@@ -1710,6 +1774,20 @@ The household keeps its id, members, invitations and history. All lot-move cases
 - **Expected:** a row "Blk 12 Lot 12-B" for ZZ Test Owner Foxtrot; no row "Blk 12 Lot 12-A" (Gherkin 14).
 - **Don't assert:** list position.
 
+#### TC-03-G30 — Edits and lot changes leave the billing fields alone *(v1.1, REQ-003 r5)*
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** Household F with `billedThrough` set to a past billing month and `activeSince` a month ago (seeded, prov.).
+- **Action:** change its mobile and save; then change its lot to Blk 12 Lot 12-B and confirm "Change lot"; read the household after each.
+- **Expected:** `billedThrough` and `activeSince` unchanged after both (r5: only REQ-008's billing functions change `billedThrough`; `activeSince` is set on create, import and reactivation only).
+- **Don't assert:** `updatedAt` (G-block, H25).
+
+#### TC-03-G31 — A refused Deactivate doesn't make another admin's open edit stale *(v1.1, REQ-003 r6)*
+**Priority** P3 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** Household A (Linked); Admin 1 has it open for editing; Admin 2 presses Deactivate and is refused (H14).
+- **Action:** Admin 1 changes the mobile and saves.
+- **Expected:** saved, not refused as stale (r6: "A refusal changes nothing (not `updatedAt`)"; the stale check compares `updatedAt`, S4).
+- **Don't assert:** message placement.
+
 ### Block H — Deactivate and reactivate
 
 #### TC-03-H1 — The Deactivate confirm reads the copy of record
@@ -1754,12 +1832,12 @@ The household keeps its id, members, invitations and history. All lot-move cases
 - **Expected:** `active` is true; the default query returns Blk 7 Lot 1; the Inactive query doesn't. Confirm wording: K30.
 - **Don't assert:** the confirm here (K30).
 
-#### TC-03-H7 — Reactivate keeps the name, contacts and members
+#### TC-03-H7 — Reactivate keeps the name and contacts
 **Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
-- **Setup:** Household A (Linked) deactivated, then reactivated.
-- **Action:** read the household, contact and `members` records.
-- **Expected:** same name and contacts; member record still present.
-- **Don't assert:** link status here (H19).
+- **Setup:** Household F (Not invited, no one linked) deactivated, then reactivated. **(v1.1, r6)** v1 r3 used Household A while Linked; deactivating a household with anyone linked is now refused, so that setup can't exist (H14).
+- **Action:** read the household and contact records.
+- **Expected:** same name and contacts.
+- **Don't assert:** link status here (H20).
 
 #### TC-03-H8 — Reactivate doesn't bring a cancelled invitation back
 **Priority** P1 · **Type** Integration · **Layer** API (covered by TC-04-J16; no new test) · **Writes** Yes
@@ -1803,12 +1881,12 @@ The household keeps its id, members, invitations and history. All lot-move cases
 - **Expected:** "Reactivate" is the only action; no Resend, Print slip or other invite action (r4: "Inactive rows offer only Reactivate: no invite actions").
 - **Don't assert:** which link-status pill the row shows.
 
-#### TC-03-H14 — Deactivating a "Linked" household leaves its member records in place
-**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
-- **Setup:** Household A (Linked).
-- **Action:** deactivate; read `members`.
-- **Expected:** its `members` record unchanged (prov.).
-- **Don't assert:** what Homeowner A sees afterwards (out of scope).
+#### TC-03-H14 — Deactivating a household with one person linked is refused, and nothing changes
+**Priority** P1 · **Type** Negative · **Layer** API · **Writes** No
+- **Setup:** Household A (Linked: ZZ Test Homeowner A only), with an unused invitation for a second person (REQ-004 fixture).
+- **Action:** call `setHouseholdActive` (prov.) to deactivate Household A, as the server sees it; read the household, `members`, the invitation and the audit records. (The screen's own check and wording: K49.)
+- **Expected:** **(v1.1, r6)** refused explicitly. `active` still true; link status, member count and `updatedAt` unchanged; Homeowner A's membership unchanged; the invitation still unused and still redeemable; no `household.deactivated` and no `invite.cancelled` record (REQ-003 r6 "Deactivating a household that still has people linked"). v1 r3 expected a deactivation that left the member in place; r6 refuses it instead.
+- **Don't assert:** error text. Same outcome from REQ-004's side: TC-04-J21 (one person, like this case).
 
 #### TC-03-H15 — Cancel on the Deactivate confirm leaves the household active
 **Priority** P2 · **Type** Negative · **Layer** UI · **Writes** No
@@ -1838,18 +1916,14 @@ The household keeps its id, members, invitations and history. All lot-move cases
 - **Expected:** one `household.reactivated` (prov.) with Admin 1's uid; ids only.
 - **Don't assert:** time.
 
-#### TC-03-H19 — A reactivated household that still has members gets link status "Linked"
-**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
-- **Setup:** as H7 (Household A, one member).
-- **Action:** read the household record after Reactivate.
-- **Expected:** link status Linked; member count 1 (r4: "worked out again").
-- **Don't assert:** the stored value's spelling (prov.).
+#### TC-03-H19 — *Retired in v1.1* (was: a reactivated household that still has members gets link status "Linked")
+**Retired.** REQ-003 r6: an inactive household never has members, because deactivation is refused while anyone is linked. The state this case set up can't be reached; Reactivate always gives "Not invited" / 0 (H20). The id is not reused. Not counted.
 
 #### TC-03-H20 — A reactivated household with no members gets link status "Not invited"
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 - **Setup:** as H8 (Household C was Invited, no members).
 - **Action:** read the household record after Reactivate (Gherkin 12).
-- **Expected:** link status Not invited; member count 0 (not "Invited"). Pill words: K13.
+- **Expected:** link status Not invited; member count 0 (not "Invited"). Pill words: K13. **(v1.1, r6)** This is now the only outcome of Reactivate: Deactivate and Reactivate recompute link status and member count in the same transaction, and an inactive household has no members and no active invitation.
 - **Don't assert:** the stored value's spelling (prov.).
 
 #### TC-03-H21 — An invitation for an inactive household is refused by the server
@@ -1886,6 +1960,69 @@ The household keeps its id, members, invitations and history. All lot-move cases
 - **Action:** deactivate; read; reactivate; read.
 - **Expected:** `updatedAt` later after each step (the basis for G9; r4: setHouseholdActive bumps `updatedAt`, prov., pending Sol Arch).
 - **Don't assert:** the time values.
+
+#### TC-03-H26 — A direct call to deactivate a household with two people linked is refused with no change and no record *(v1.1, REQ-003 r6)*
+**Priority** P1 · **Type** Security / negative · **Layer** TBD — QE · **Writes** No
+- **Setup:** Household B with two people linked (ZZ Test Homeowner B and a second seeded member); note `updatedAt` (prov.).
+- **Action:** Admin 1 calls `setHouseholdActive` (prov.) to deactivate B directly, not through the button.
+- **Expected:** refused explicitly, with the "Deactivate refused" text for 2 people (r6 "The server refuses…"); `active` still true; link status, member count, invitations and `updatedAt` unchanged; no change record. The check is on the server, so a page that skipped the button's check still can't deactivate.
+- **Don't assert:** the error code.
+
+#### TC-03-H27 — A code redeemed while the Deactivate confirm is open still blocks the deactivation *(v1.1, REQ-003 r6)*
+**Priority** P1 · **Type** Concurrency (stale reference) · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** Household C (Invited, no one linked, its unused email invitation, per the fixture table); Admin 1 presses Deactivate and the confirm is open.
+- **Action:** ZZ Test No-Role User redeems Household C's emailed code (a scripted call between opening the confirm and confirming, not two browsers); then Admin 1 confirms Deactivate.
+- **Expected:** refused; Admin 1 sees "Blk 7 Lot 1 still has 1 person linked. Remove them first, or use Change of owner."; Household C stays active and the new member stays linked (r6: members checked in the same transaction that sets `active: false`). **Note (Sol Arch review):** run in sequence, this case also passes if the check sits outside the transaction. The deciding test for the transaction is **TC-04-J24** (scripted simultaneous redeem and deactivate, 10 runs); this case proves the screen path and the message.
+- **Don't assert:** whether the list refreshes the household.
+
+#### TC-03-H28 — Once the last person is removed, Deactivate works *(v1.1, REQ-003 r6)*
+**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** ZZ Test Household J (Blk 9 Lot 4, one person linked; disposable, see Test data); Deactivate refused once (as H14).
+- **Action:** remove the person with REQ-004's "Remove"; press Deactivate again and confirm.
+- **Expected:** the confirm (H1) shows this time, not the refusal; the household is inactive, listed under Inactive, records kept (r6: "once no one is linked, Deactivate works as 'A household is deactivated, not deleted' describes"). REQ-004's side: TC-04-J22.
+- **Don't assert:** REQ-004's Remove screens.
+
+#### TC-03-H29 — After Change of owner leaves no one linked, Deactivate works and stops the new owner's unused invitation *(v1.1, REQ-003 r6)*
+**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** ZZ Test Household L (Blk 9 Lot 5, two people linked; disposable, see Test data).
+- **Action:** run REQ-004's "Change of owner" for it (members removed, a new owner's invitation issued and left unused); press Deactivate and confirm; redeem the new invitation's code as No-Role User.
+- **Expected:** the household is inactive; the new invitation is refused as no longer valid and never revived by Reactivate (r6 Gherkin 19: unused invitations stop for good, cancel reason "deactivated").
+- **Don't assert:** Change of owner's own screens and records (TC-04).
+
+#### TC-03-H30 — Deactivate stays visible and enabled while people are linked *(v1.1, REQ-003 r6)*
+**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+- **Setup:** Household A (Linked).
+- **Action:** open its household dialog.
+- **Expected:** "Deactivate" is shown, enabled and reachable by keyboard; it is not greyed out or hidden (r6 UX: the office learns why from the message, not from a disabled button). Pressing it: K49.
+- **Don't assert:** button styling.
+
+#### TC-03-H31 — Reactivate sets "active since" to the time of reactivation *(v1.1, REQ-003 r5)*
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** Household F with `activeSince` a month ago and `billedThrough` set to a past billing month (seeded, prov.); deactivate it; note the time before Reactivate.
+- **Action:** reactivate and confirm; read the household.
+- **Expected:** `activeSince` equals the reactivation's `updatedAt` (both server time; or within 2 seconds of the noted time if compared with the tester's clock), not the month-old value (r5: so a billing run already under way doesn't bill a household reactivated during it, REQ-008).
+- **Don't assert:** `billedThrough` (H34); whether Deactivate itself changes `activeSince` (gap NG16). Undo on the toast: NG16.
+
+#### TC-03-H34 — Deactivate and Reactivate leave the billed-through marker alone *(v1.1, REQ-003 r5)*
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** Household F with `billedThrough` set to a past billing month (seeded, prov.).
+- **Action:** deactivate; read; reactivate; read.
+- **Expected:** `billedThrough` unchanged after each step (r5: after create, only REQ-008's billing functions change it).
+- **Don't assert:** `activeSince` (H31).
+
+#### TC-03-H32 — The refusal reads the household's members, not its link-status counter *(v1.1, REQ-003 r6)*
+**Priority** P2 · **Type** Data integrity / stale reference · **Layer** TBD — QE · **Writes** No
+- **Setup:** ZZ Test Household M (link status "Not invited", member count 0, but one `members` record).
+- **Action:** call `setHouseholdActive` (prov.) to deactivate it.
+- **Expected:** refused with the 1-person "Deactivate refused" text; `active` still true (r6: `setHouseholdActive` "checking the household's **members** in the same transaction"). A check that trusted `memberCount` would deactivate a household with a member.
+- **Don't assert:** whether the call also repairs the counter.
+
+#### TC-03-H33 — A dialog opened while someone was linked doesn't refuse from stale data once they've been removed *(v1.1, REQ-003 r6)*
+**Priority** P3 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+- **Setup:** ZZ Test Household J (one person linked); Admin 1 opens its household dialog; Admin 2 then removes that person (REQ-004 "Remove").
+- **Action:** Admin 1 presses Deactivate.
+- **Expected:** the Deactivate confirm (H1) shows, not "Deactivate refused"; confirming deactivates it. The decision comes from current members, not from the state the dialog loaded with.
+- **Don't assert:** whether the dialog refreshes its People section.
 
 ### Block J — Directory list, search and paging
 
@@ -2262,12 +2399,12 @@ search applies within the chosen chip.
 - **Expected:** "Change Blk 12 Lot 12-A to Blk 12 Lot 12-B? The household keeps its members and history. Blk 12 Lot 12-A becomes free to add." with buttons "Cancel" and "Change lot". Each promise verified: members G15, history G17, free to add G18.
 - **Don't assert:** button order.
 
-#### TC-03-K30 — The Reactivate confirm reads the copy of record, with and without linked members
+#### TC-03-K30 — The Reactivate confirm reads the copy of record
 **Priority** P2 · **Type** UI/UX · **Layer** UI · **Writes** No
-- **Setup:** Household C inactive, no members; Household B inactive with two members (seed a second member).
-- **Action:** press Reactivate on each; read the confirm.
-- **Expected:** C: "Reactivate Blk 7 Lot 1? It will be billed and shown in the list again." B: "Reactivate Blk 1 Lot 3? It will be billed and shown in the list again, and its 2 linked members get full access back." Buttons "Cancel" and "Reactivate".
-- **Don't assert:** the one-member wording (new gap NG2); "will be billed" (billing REQ).
+- **Setup:** Household C inactive, no members.
+- **Action:** press Reactivate; read the confirm.
+- **Expected:** "Reactivate Blk 7 Lot 1? It will be billed and shown in the list again." Buttons "Cancel" and "Reactivate". No mention of members. **(v1.1, r6)** The "with members" variant is removed: an inactive household never has members, so v1 r3's Household B setup (inactive with two members) can't exist.
+- **Don't assert:** "will be billed" (billing REQ).
 
 #### TC-03-K31 — A stale Deactivate or Reactivate says the household is already in that state and refreshes the list
 **Priority** P3 · **Type** UI/UX · **Layer** UI · **Writes** Yes
@@ -2394,6 +2531,20 @@ search applies within the chosen chip.
 - **Action:** Admin 1 opens Import households.
 - **Expected:** "Your last import, {date}: 619 households imported." with no download link.
 - **Don't assert:** the {date} format (new gap NG10).
+
+#### TC-03-K49 — With one person linked, Deactivate shows the "Deactivate refused" dialog instead of the confirm *(v1.1, REQ-003 r6)*
+**Priority** P1 · **Type** UI/UX (copy of record) · **Layer** TBD — QE · **Writes** No
+- **Setup:** Household A (Linked: one person).
+- **Action:** open its dialog; press Deactivate; read; press OK.
+- **Expected:** no Deactivate confirm. A dialog reading "Blk 4 Lot 12 still has 1 person linked. Remove them first, or use Change of owner." with one button, "OK". OK closes it and returns focus to Deactivate; Blk 4 Lot 12 is still in the default list (r6 copy "Deactivate refused", UX "Safe actions"). Same text as REQ-004's "Deactivate refused". The Treasurer gets the same dialog (same screen, same roles as Admin, REQ-003 Roles); no separate case.
+- **Don't assert:** dialog styling. Record-level outcome: H14.
+
+#### TC-03-K50 — The "Deactivate refused" text says "people" for two or more and "person" for one *(v1.1, REQ-003 r6)*
+**Priority** P2 · **Type** Boundary (copy) · **Layer** TBD — QE · **Writes** No
+- **Setup:** the message builder with {lot} "Blk 1 Lot 3" and {n} of 1, 2 and 10.
+- **Action:** build each message.
+- **Expected:** n = 1: "Blk 1 Lot 3 still has 1 person linked. Remove them first, or use Change of owner." n = 2: "Blk 1 Lot 3 still has 2 people linked. Remove them first, or use Change of owner." n = 10: "… 10 people linked. …". The same text whether the refusal comes from the dialog's own check (K49) or from the server (H26, H27).
+- **Don't assert:** n = 0 (never shown: Deactivate goes to the confirm). Overlaps TC-04-J20: QE keeps one.
 
 ### Block L — Navigation
 
@@ -2654,6 +2805,34 @@ allowed). Where a write is attempted, no record written is the proof of the refu
 - **Expected:** each refused explicitly (r4: "admin office staff don't"; the office is overseen, not reviewing itself).
 - **Don't assert:** error text.
 
+#### TC-03-M18 — A board member can read the lot list *(v1.1, REQ-003 r5)*
+**Priority** P2 · **Type** Security / role (allowed cell) · **Layer** TBD — QE · **Writes** No
+- **Setup:** ZZ Test Board Member; Households A–F exist.
+- **Action:** read `lots/{lotKey}` (prov.) for Blk 4 Lot 12; query `lots`.
+- **Expected:** both allowed; each entry holds only `householdId` and `createdAt`, no name, email or mobile (r5: the board may read `lots` for the Activity log's lot filter, REQ-006). M1 and M2 still refuse the board the household list and contacts.
+- **Don't assert:** the Activity log screen (TC-06).
+
+#### TC-03-M19 — The treasurer and the admin office can read the lot list *(v1.1, REQ-003 r5)*
+**Priority** P2 · **Type** Security / role (allowed cell) · **Layer** TBD — QE · **Writes** No
+- **Setup:** ZZ Test Treasurer, ZZ Test Admin 1.
+- **Action:** each reads `lots/{lotKey}` (prov.) for Blk 4 Lot 12 and queries `lots`.
+- **Expected:** both allowed for both (r5: readable by the treasurer, the admin office and the board; board: M18).
+- **Don't assert:** payload beyond the two fields.
+
+#### TC-03-M21 — Board, Guard and No-role writes to the lot list are refused *(v1.1, REQ-003 r5)*
+**Priority** P2 · **Type** Security / role · **Layer** TBD — QE · **Writes** No
+- **Setup:** ZZ Test Board Member, ZZ Test Guard, ZZ Test No-Role User.
+- **Action:** each tries to create, update and delete a `lots` entry directly.
+- **Expected:** every write refused explicitly (r5: "no client writes"). With M11 (Admin, Treasurer, Homeowner) every role is covered; the board's new read grant carries no write.
+- **Don't assert:** error text.
+
+#### TC-03-M20 — Guards, homeowners and accounts with no role can't read the lot list *(v1.1, REQ-003 r5)*
+**Priority** P2 · **Type** Security / role · **Layer** TBD — QE · **Writes** No
+- **Setup:** ZZ Test Guard, ZZ Test Homeowner A, ZZ Test No-Role User.
+- **Action:** each reads `lots/{lotKey}` for Blk 4 Lot 12 and queries `lots`.
+- **Expected:** each refused explicitly (r5 names only the treasurer, the admin office and the board). Signed out: M14.
+- **Don't assert:** error text.
+
 ### Block N — Data integrity and privacy
 
 #### TC-03-N1 — No household document holds an email or mobile
@@ -2741,6 +2920,13 @@ allowed). Where a write is attempted, no record written is the proof of the refu
 - **Expected:** allowed (positive control for M6; SA-001 "every member reads `households/{id}`").
 - **Don't assert:** payload contents (N2).
 
+#### TC-03-N13 — Every household has the billing fields before S2 testing *(v1.1, REQ-003 r5)*
+**Priority** P1 · **Type** Data integrity (back-fill check) · **Layer** TBD — QE · **Writes** No
+- **Setup:** `hoa-portal-staging` after the developer's back-fill script has run (r5: "Existing staging households are back-filled … before S2 testing"); also the emulator seed.
+- **Action:** query every `households` document; check `billedThrough` and `activeSince` (prov.).
+- **Expected:** none is missing either field; `billedThrough` is a string (possibly ""); `activeSince` is a timestamp. The run reports the count checked and lists any household id missing a field (ids only). Also a gate for TC-08's late-additions cases (TC-08 G-17).
+- **Don't assert:** the values.
+
 ### Block P — Integration and derived figures
 
 #### TC-03-P1 — An invitation for an imported household goes to its contact email
@@ -2781,7 +2967,7 @@ allowed). Where a write is attempted, no record written is the proof of the refu
 #### TC-03-P6 — The heading count updates after add, import, deactivate and reactivate without a reload
 **Priority** P1 · **Type** Integration · **Layer** UI · **Writes** Yes
 - **Setup:** a known starting directory.
-- **Action:** add one; import 3; deactivate one; reactivate it.
+- **Action:** add one; import 3; deactivate one that has no one linked (v1.1, r6); reactivate it.
 - **Expected:** "Homeowners · {n} households" follows each step: +1, +3, −1, +1 (active households only, r4). Wording: K19.
 - **Lane:** exclusive — asserts the directory total.
 - **Don't assert:** the Inactive chip here (H17).
@@ -2836,18 +3022,66 @@ allowed). Where a write is attempted, no record written is the proof of the refu
 #### TC-03-X2 — Charter: two staff, one directory (30 min)
 **Priority** P2 · **Type** Exploratory · **Layer** Manual · **Writes** Yes
 - **Setup:** special staging: two sessions (Admin 1, Treasurer) at once.
-- **Action (charter):** interleave add, edit, lot change, deactivate, Undo, reactivate and import on the same lots.
-- **Expected:** look for duplicates, lost edits, wrong stale messages, counts that don't add up.
+- **Action (charter):** interleave add, edit, lot change, deactivate, Undo, reactivate and import on the same lots. **(v1.1, r6)** Also: Deactivate on a household with someone linked, and a code redeemed (third session) while the Deactivate confirm is open.
+- **Expected:** look for duplicates, lost edits, wrong stale messages, counts that don't add up, and any inactive household that ends up with a member.
 - **Don't assert:** anything beyond the charter notes.
 
 #### TC-03-X3 — Charter: phone directory one-handed (20 min)
 **Priority** P3 · **Type** Exploratory · **Layer** Manual · **Writes** Yes
 - **Setup:** Admin 1; 375 px phone emulation.
-- **Action (charter):** find a household by lot and by name, correct a mobile, deactivate, all one-handed.
+- **Action (charter):** find a household by lot and by name, correct a mobile, deactivate one with no one linked, then try one with someone linked (the "Deactivate refused" dialog), all one-handed.
 - **Expected:** look for sideways scroll, buttons hidden by the keyboard, small targets, lost focus.
 - **Don't assert:** anything beyond the charter notes.
 
+## QA response to QE's findings (v1 r3 triage)
+
+| # | QE finding | QA response (v1.1) |
+|---|---|---|
+| 1 | REQ-003 r5 not covered | **Done.** A16, A17, F20, F21, D34, G30, H31, N13, M18–M20 |
+| 2 | Q4 vs records missing `linkStatus` | For Sol Arch, as QE says. Q3 and Q4 are unchanged until Sol Arch confirms every household always carries `linkStatus` and `memberCount` |
+| 3 | Cases with two halves at two layers | **Accepted as is.** No split needed |
+| 4 | Smoke items 2 and 3 write data | **Accepted.** Smoke stops at step 1 of the import page; steps 2 and 3 are the Journey (D1) |
+| 5 | Two-browser and double-tap flows as Unit guards plus API refusals | **Accepted.** H27 (new, the Deactivate race) is written the same way: a scripted redeem between the confirm and the call, not two browsers |
+| 6 | Household dialog (3F) vs TC-04's household detail (4E) | **Agreed it needs settling** before Dev names the hook; it waits on mock-up 3F (REQ-003 Follow-ups before build). r6 adds the "Deactivate refused" dialog to 3F |
+| 7 | NG3 has no case | Noted; the case comes with the BA's answer |
+| 8 | E6 and M15 overlap on purpose | **Accepted** |
+
+## v1.1 change log (for QE)
+
+Aligned to **REQ-003 r6** (owner-approved 2026-11-28), reading every change since r4: the Revision row; r5's Data rows (billing fields, `lots` readers); r6's three scenarios, Data rows (Link status, Active), UX ("Where actions live", "Safe actions"), Copy ("Reactivate confirm", "Deactivate refused"), Out of scope, the Sol Arch notes and "r6: TC-03 cases to update". The "size re-done with mock-up reuse" note changes no behaviour.
+
+**New cases (Layer `TBD — QE`), 24:** A16, A17, D34, F20, F21, F22, G30, G31, H26, H27, H28, H29, H30, H31, H32, H33, H34, K49, K50, M18, M19, M20, M21, N13. (F22, H32, H33, H34 and M21 came from the reviews below.)
+
+| What changed | New cases | Changed or retired |
+|---|---|---|
+| r5: `billedThrough: ""` and `activeSince` on every new household (form and import) | A16, A17, F20, F21 | none |
+| r5: billing fields left alone by re-import, edit, lot move | D34, G30 | none |
+| r5: reactivation sets `activeSince` | H31 | none |
+| r5: staging back-fill before S2 | N13 | none |
+| r5: board reads `lots`; nobody writes it | M18, M19, M20 | none (M1, M2 still refuse the board the list and contacts) |
+| r6: Deactivate refused while anyone is linked (dialog, server, race) | H26, H27, K49, K50, H30 | **H14 rewritten** as the refusal (was: deactivating a Linked household leaves its members); priority P2 → P1, layer API kept |
+| r6: Deactivate works once no one is linked | H28, H29 | none |
+| r6: a refusal changes nothing, not even `updatedAt` | G31 | none |
+| r6: an inactive household never has members | none | **H7 reworked** (Household F, not a Linked one; members assertion dropped). **H19 retired** (unreachable). **H20** note: now Reactivate's only outcome. **K30** with-members variant dropped. **G9** uses Household F instead of Linked Household A |
+
+**Changed cases, 5 (QE's layer kept):** G9, H7, H14, H20, K30. **Retired, 1:** H19 (id not reused). **Re-check:** H14 is now a P1 server-call refusal (Writes No); QE's API layer still fits.
+
+**Fixtures added:** ZZ Test Households J and L (disposable, linked), M (stale link fields with a member).
+
+### Reviews of v1.1 (2026-12-07)
+
+| Review | Verdict | Applied | Left open, and why |
+|---|---|---|---|
+| **QA peer review** (independent `qa` agent) | Approve with changes | **Must fix, all 3:** regression row cited retired H19; H7 dropped from the "copy promises" proof list; H28 and H29 now use named fixtures J and L (a "copy of Household A" can't hold the same lot). **Should fix:** H14 is the server call only, asserts no `invite.cancelled`, Writes No; new H32 (refusal reads members, not the counter) and H33 (stale dialog after the last person is removed); F21 split (F22), H31 split (H34), M19 split (M21, which also covers Guard and No-role writes nobody covered); H26's overlap with TC-04-J21 marked partial; H27 uses Household C's emailed code. **Nits:** P6, X2, X3 name a household with no one linked; Q10 row marks H19 retired; R14–R16 in order; smoke note; Treasurer note in K49 | Undo on an Invited household: folded into NG16 and sent with NG8 to the BA, not written as a case, because what Undo does is the open question |
+| **Sol Arch review** | Supports with changes; **no must fix** | A17, F21, H31 compare with a server reference (run record, `createdAt`, `updatedAt`) or allow 2 s; H27 names TC-04-J24 as the deciding transaction test; the counter-vs-members cell (H32, same as the QA finding) | Uncertain, for Sol Arch: whether a members query inside an Admin SDK transaction blocks a member added between read and commit; the design relies on the household doc instead. SA-001 §4.2 still lacks `billedThrough` and `activeSince` (Sol Arch follow-up), so the (prov.) tags stand. NG16's two design options are the BA's or the owner's call |
+
+**Register and enumerations:** R2 (board, treasurer and admin read `lots`), R8 (refusal; no linked inactive state), R9 (Reactivate always "Not invited" / 0), R13 (not on a refusal), new R15 `billedThrough`, R16 `activeSince`; S1 and S2 rewritten for r6; S4 gains the refused-Deactivate row. Acceptance mapping: rows 12 and 19 updated, rows 19a–19c and r5 added. Regression: three new areas. Gaps: NG2 partly moot, NG16 new.
+
+**Cross-plan (QE de-duplicates; no second test):** H14 ↔ TC-04-J21; H26 ↔ TC-04-J21 **partial only** (J21 has one person and goes through the button; H26's plural and button-skipping call are unique, keep H26); H27 ↔ TC-04-J23, with J24 the deciding race test; H32 ↔ TC-04-J25 (related shape, different question); H28 ↔ TC-04-J22; K49 ↔ TC-04-J19; K50 ↔ TC-04-J20; M18 ↔ TC-06's lot filter; N13 ↔ TC-08 G-17. REQ-003 r6 also asks to re-run TC-04's deactivated-household cases (TC-04 QE owns them).
+
 ## Coverage summary
+
+**v1.1:** 24 new cases, H19 retired: 350 → **373** counted cases. P1 rises by 11 (135 → 146): ten new P1 cases (A16, A17, D34, F20, F21, H26, H27, H31, K49, N13) plus H14, moved from P2; the five cases added after review are P2 or P3. The block table below is updated for v1.1.
 
 r2 split 43 v1 cases by behaviour into 41 new cases (196 → 237). r3 aligns to REQ-003 r4:
 41 "assumption — pending BA" labels removed, 113 cases added (237 → 350). Ids from v1 and r2
@@ -2855,23 +3089,23 @@ are unchanged; new ids take the next free number in their block.
 
 | Block | Scope | Cases | P1 |
 |---|---|---|---|
-| A | Import: preview and happy path | 15 | 12 |
+| A | Import: preview and happy path; billing fields on import (v1.1) | 17 | 14 |
 | B | Import: file rules, limits and file messages | 40 | 14 |
 | C | Field validation and lot-key normalisation | 44 | 11 |
-| D | Commit, run states, idempotency, re-import, concurrency | 33 | 22 |
+| D | Commit, run states, idempotency, re-import, concurrency | 34 | 23 |
 | E | Rejected-rows report, download and run access | 12 | 5 |
-| F | Add household | 19 | 8 |
-| G | Edit, stale edits and lot change | 29 | 14 |
-| H | Deactivate and reactivate | 25 | 9 |
+| F | Add household | 22 | 10 |
+| G | Edit, stale edits and lot change | 31 | 14 |
+| H | Deactivate and reactivate (H19 retired) | 33 | 13 |
 | J | List, search, paging | 23 | 4 |
-| K | Responsive, usability, UI/UX, copy of record | 48 | 6 |
+| K | Responsive, usability, UI/UX, copy of record | 50 | 7 |
 | L | Navigation | 19 | 6 |
-| M | Role and security | 17 | 15 |
-| N | Data integrity and privacy | 12 | 5 |
+| M | Role and security | 21 | 15 |
+| N | Data integrity and privacy | 13 | 6 |
 | P | Integration and derived figures | 7 | 4 |
 | Q | Back-compat | 4 | 0 |
 | X | Exploratory | 3 | 0 |
-| **Total** | | **350** | **135** |
+| **Total** | | **373** | **146** |
 
 Still open and marked, never asserted: **pending decision 2 (admin office)** in C27, C28,
 C29, Q2; **(prov., pending Sol Arch)** on the r4 Sol Arch list (limits, three counts, run
@@ -2893,7 +3127,7 @@ inactive, run access, Cancel and expiry, lot-key move, prefix search).
 | Q7 | Name over 80; several problems on a row; leading apostrophe | Import file rules "Several problems on one row", "Leading apostrophe"; Copy "Row reasons", "Several reasons" | C5, C21, C30–C33, E4, E8, E12 |
 | Q8 | Normalisation; block and phase values; decision 2 | Import file rules normalisation table; decision 2 rule recorded. **Pick still open** (admin office): C27, C28, C29, Q2 stay marked pending decision 2 | C15–C18, C35–C44, F16, F17 |
 | Q9 | Inactive households: edit, lot held, no-op, stale edit | Data table (an inactive household keeps its lot); Gherkin 11; Copy "Duplicate lot, inactive", "Already in state", "Household dialog"; UX "Safe actions". Sol Arch to confirm | S1, S4, D16, D21, F9, G9, G28, H10, H25, K28, K31 |
-| Q10 | Link status after Reactivate; cancelled invitation | Gherkin 12; Copy "Reactivate confirm" | H7, H8, H19, H20, K30 |
+| Q10 | Link status after Reactivate; cancelled invitation | Gherkin 12; Copy "Reactivate confirm" | H7, H8, H19 (retired v1.1), H20, K30 |
 | Q11 | Invite actions on inactive "Email failed" / "Invite expired" | UX "Where actions live" (inactive rows offer only Reactivate); Copy "Invite on inactive"; Sol Arch list (`createInvites`) | S2, H13, H21, H22, K32 |
 | Q12 | Can one staff member see another's import run? | Data table "Read only by the staff member who ran it"; UX "Roles"; Copy "Last import"; Out of scope (shared list). Sol Arch to confirm | E9–E11, M15, K46–K48 |
 | Q13 | Cancel and reload on the preview | Data table (rejected rows deleted on Cancel; 60-minute expiry); UX "States" (reload returns to step 1). Sol Arch to confirm, plus the commit-rows design gap | A2, D28–D32, L3, L7, L15 |
@@ -2914,7 +3148,7 @@ every reading and name the gap under "Don't assert"; no case assumes an answer.
 | # | Question | Cases |
 |---|---|---|
 | NG1 | "1 MB": 1,000,000 or 1,048,576 bytes? Files between the two are untested until answered | B18, B27 |
-| NG2 | The count rule names household, row, was, it. What are the singular forms of "{k} lots were already in the directory and were left unchanged" and "its {n} linked members get full access back" for 1? | K22, K30, K41 |
+| NG2 | The count rule names household, row, was, it. What are the singular forms of "{k} lots were already in the directory and were left unchanged" and "its {n} linked members get full access back" for 1? **(v1.1)** The second text is removed by r6 (moot); the new "Deactivate refused" copy states its own singular (K50). Still open for the first | K22, K41 |
 | NG3 | Names match word starts of 2+ characters, but "4" is a listed lot form. What does a one-character name query (e.g. "s") do: nothing, or search? | none written until answered |
 | NG4 | Multi-word name queries: must every typed word match a word start (AND), or any (OR)? (Sol Arch also to design the query) | J21 |
 | NG5 | Lot-form search and suffixes: does "blk 4 lot 12" / "4-12" also return Blk 4 Lot 12-A? Is a suffixed form ("blk 12 lot 12-a") searchable? | J20 |
@@ -2928,6 +3162,7 @@ every reading and name the gap under "Don't assert"; no case assumes an answer.
 | NG13 | No copy for a commit refused because the preview is over 60 minutes old (or was cancelled in another tab). What does the admin see, and where do they go? | D30 |
 | NG14 | Escape pressed on the discard confirm itself: Keep editing or Discard? | K11 |
 | NG15 | Owner name over 80 in the Add / Edit form: does the field stop typing at 80, or show "Owner name is longer than 80 characters" under it? (r4 states the import rule only) | F18 |
+| NG16 | **(v1.1, from r5)** Undo on the deactivate toast and `activeSince`. r5 sets `activeSince` on reactivation. Is Undo within 10 seconds a reactivation for that purpose? If yes, a household deactivated by mistake and undone while a billing run is under way is skipped by that run (REQ-008 bills only households active since before it started); if no, `activeSince` keeps its old value. QA's suggestion: Undo restores the earlier `activeSince` unchanged, since the household was never meant to stop (Sol Arch: needs either Deactivate to leave `activeSince` alone plus a server-checked 10-second undo flag, or the old value stored; both small). **Same question, two more parts (peer review):** (a) does Deactivate itself change `activeSince`? (b) Undo on an **Invited** household: r6 says Deactivate cancels unused invitations "for good", so after Undo the invitation stays cancelled and the pill reads "Not invited", which Undo's wording may not lead the office to expect. Confirm that is intended. **Send to the BA together with NG8** (one decision on what Undo is) | H23, H31 |
 
 Not gaps, recorded for QE: mock-up screen 3F (household dialog) and the 3B label fix are
 r4 follow-ups before build, so K34 and K18 have no picture to compare against yet; the
