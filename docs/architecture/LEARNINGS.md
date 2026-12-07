@@ -53,5 +53,11 @@ Owner: Sol Arch. Read before every review; cite by `L-NNN`.
 ### L-009 — Never store an answer that changes with the calendar (2026-11-29)
 - **What happened:** SA-001 stored `households.standing` and `overdueCount`. The REQ-018 review found that a stored "overdue" answer is wrong from midnight on the due date until something rewrites it, and a daily job only narrows that gap and adds a job to watch.
 - **Why it happened:** "overdue" depends on today's date as well as the data, and nothing writes when the date changes.
-- **The rule now:** Store the facts (`openBills`, `oldestUnpaidDue`) and work out date-dependent answers when they are read, in `Asia/Manila` (C4). This applies to standing, notice sequence position and pass validity. SA-001 §4.2 is to drop `standing` and `overdueCount` (follow-up from the REQ-018 review).
+- **The rule now:** Store the facts (`openBills`, `oldestUnpaidDue`) and work out date-dependent answers when they are read, in `Asia/Manila` (C4). This applies to standing, notice sequence position and pass validity. SA-001 §4.2 is to drop `standing` and `overdueCount` (follow-up from the REQ-018 review). A kept total holds amounts by due date, never "overdue" (`totals/receivables`, REQ-018 review).
 - **Applies to:** overdue status, booking pause, notices, guest pass validity, and any "days since" figure.
+
+### L-010 — Reviews written in parallel must settle a shared design once (2026-11-29)
+- **What happened:** In the S4 batch (branch `docs/sa-review-046-s4`, commit `f9ff26b`), the REQ-018 review counted the delinquent summary in the browser while the REQ-025 review added a kept `totals/receivables` for the same figures and sized it, and the REQ-025 review still cited the stored sequence-start field after the REQ-020 review dropped it. The owner approved on condition both were fixed first ("Approve, fix 2 first").
+- **Why it happened:** each review was drafted against the others' drafts, and no cross-check ran before hand-over.
+- **The rule now:** before handing over a batch of reviews, grep every field, function and collection name each review introduces or drops across the whole batch. A shared piece gets one owner REQ that builds and sizes it; the others list it as reused at no cost (sizing rule 4). Applied here: `totals/receivables` is built and sized in REQ-018.
+- **Applies to:** any batch of requirement reviews, change-impact analyses or size checks done together.

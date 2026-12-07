@@ -190,10 +190,10 @@ None new, if REQ-018, REQ-023 and REQ-024 keep their totals. The page reads:
 
 ## Sol Arch review
 
-*Sol Arch, 2026-11-29, draft.* Reviewed against SA-001 r6 (Final): §3, §4.2 (`households` totals, `monthlyTotals`), §4.4 item 1, §7 (read-count test, "biggest cost risk"), §8.1, R-11, R-13. Also ADR-001 to ADR-005, CODING-STANDARDS (CS) 1, 4, 8, 9, 10, 11, 12 and 14, LEARNINGS L-002, L-006 and L-007, the approved REQ-002, REQ-006, REQ-008, REQ-011, REQ-012 and REQ-015 with their reviews, and the drafts REQ-018, REQ-020, REQ-023, REQ-024 and REQ-046. Those drafts are being reviewed in parallel and are not settled input. Baseline: `main` at `280f017`, read in the worktree on branch `docs/sa-review-046-s4`. The app has no code yet (no `web/`, `functions/` or `shared/` folder). The only code read is the mock-up: `aDash()` `index.html` 963–967, `aDashOps()` 722–735, `chartSVG()` 713–721, `pendingCounts()` 441, `fundFor()` 433–439, `periods()` 428, the nav badges 562–563, and the BA's screens 25A–25D (`req-018-027-mockup.html` 433–439).
+*Sol Arch, 2026-11-29. Status: **approved by the owner, 2026-11-29** ("Approve, fix 2 first"), r2 with the two fixes applied: one receivables design shared by REQ-018 and REQ-025, and REQ-025 brought in line with REQ-020's worked-out notice sequence.* Reviewed against SA-001 r6 (Final): §3, §4.2 (`households` totals, `monthlyTotals`), §4.4 item 1, §7 (read-count test, "biggest cost risk"), §8.1, R-11, R-13. Also ADR-001 to ADR-005, CODING-STANDARDS (CS) 1, 4, 8, 9, 10, 11, 12 and 14, LEARNINGS L-002, L-006 and L-007, the approved REQ-002, REQ-006, REQ-008, REQ-011, REQ-012 and REQ-015 with their reviews, and the drafts REQ-018, REQ-020, REQ-023, REQ-024 and REQ-046. Those drafts are being reviewed in parallel and are not settled input. Baseline: `main` at `280f017`, read in the worktree on branch `docs/sa-review-046-s4`. The app has no code yet (no `web/`, `functions/` or `shared/` folder). The only code read is the mock-up: `aDash()` `index.html` 963–967, `aDashOps()` 722–735, `chartSVG()` 713–721, `pendingCounts()` 441, `fundFor()` 433–439, `periods()` 428, the nav badges 562–563, and the BA's screens 25A–25D (`req-018-027-mockup.html` 433–439).
 
 **Verdict: Supports Option A, with changes.** A dashboard that reads about 25 documents, whatever the number of households, is feasible, and the tiles can agree with their pages by construction if each tile calls the same shared function as its page. My changes:
-- receivables, overdue and the delinquent count come from **one kept document of amounts by due date**, and "overdue" is worked out from it when read (C4)
+- receivables, overdue and the delinquent count come from **one kept document of amounts by due date**, and "overdue" is worked out from it when read (C4). That document, `totals/receivables`, is built and sized in REQ-018
 - the read budget is 30 billed reads **including the reads security rules make**, and the test proves the count does not grow with households
 - "requests with no reply" needs a different field from `lastStaffReplyAt`, so reopened requests count again
 - the admin office can still read the receivables figures, because REQ-018 decision 3 lets it see the delinquent list
@@ -203,7 +203,7 @@ None new, if REQ-018, REQ-023 and REQ-024 keep their totals. The page reads:
 
 | Option | Feasible? | BA's cost | Sol Arch |
 |---|---|---|---|
-| A: tiles, chart, "Needs attention", by role | Yes | Cheap (S) | **Agree with A**, but not cheap. The page is cheap; the receivables document it needs is not yet in any REQ, and it adds a small step to every function that changes a balance (REQ-008, 012, 014, 046, REQ-003's deactivate). Size below. |
+| A: tiles, chart, "Needs attention", by role | Yes | Cheap (S) | **Agree with A**, at about 1.25–1.5 days. The page is cheap. The receivables document it needs adds a small step to every function that changes a balance (REQ-008, 012, 014, 046, REQ-003's deactivate); it is built and sized in REQ-018, which reads it first. Size below. |
 | B: "Needs attention" only | Yes | Cheap | Agree. It needs no kept total at all: every item is a count query. It is the fallback if the owner wants R2 smaller. |
 | C: no dashboard | Yes | None | Agree it costs nothing, but the treasurer loses the only place that says a month is ready to close. |
 
@@ -213,7 +213,7 @@ None new, if REQ-018, REQ-023 and REQ-024 keep their totals. The page reads:
 
    | Approach | Reads per page open, 623 households | At 10× (6,230) | Can it give the overdue amount? | Build cost |
    |---|---|---|---|---|
-   | **Kept document `totals/receivables` (recommended)** | 1 | 1 | **Yes**, from the amounts by due date | About 0.75 day: one pure helper called by every balance writer, plus the nightly check |
+   | **Kept document `totals/receivables` (recommended)** | 1 | 1 | **Yes**, from the amounts by due date | About 0.75–1 day: one pure helper called by every balance writer, plus the nightly check. Counted once, in REQ-018's size |
    | Aggregation queries: `sum(balanceCentavos)` where `active == true` and `balanceCentavos > 0`; `count()` where `active == true` and `oldestUnpaidDue < cutoff` | 2 (each matches under 1,000 index entries) | about 14 (7 each) | **No.** The overdue part of each balance depends on today's date and lives in the `openBills` list, which `sum()` can't add up. Getting it means reading every delinquent household: at the mock-up's 51% collection rate, a few hundred reads per page open | Almost none, if the owner drops the overdue amount from the tile and from REQ-018's summary line |
    | A midnight job that stores `standing` and `overdueCount` | 1 | 1 | Yes | Rejected under C4: stale for minutes each night, and wrong all day if the job fails |
 
@@ -222,9 +222,9 @@ None new, if REQ-018, REQ-023 and REQ-024 keep their totals. The page reads:
    **How the kept document works:**
    - `totals/receivables` holds `positiveBalanceCentavos` (sum of active households' balances above zero, so credits don't reduce it), `unpaidByDueDate` (a map from due date to the amount still unpaid on bills with that due date) and `householdsByOldestDue` (a map from due date to the number of active households whose oldest unpaid bill has that due date). Entries at zero are removed. Monthly billing makes about 12 due dates a year, plus the opening-balance dates, so the document stays a few KB.
    - On read, with `cutoff` = today in Manila minus `graceDays` (REQ-018's rule in `shared/domain/aging.js`): overdue = the sum of `unpaidByDueDate` for dates before the cutoff, and delinquent households = the sum of `householdsByOldestDue` for dates before the cutoff. **Nothing stored says "overdue".** At midnight the answer changes because the cutoff moves, with no write.
-   - The same document can give REQ-018's summary line and its chip counts ("1 month", "2–3", "4+"), so the tile and the summary line agree by construction. That is for the REQ-018 review to confirm.
+   - The same document gives REQ-018's summary line through the same `aging.receivablesSummary(doc, cutoff)`, so the tile and the summary line agree by construction (REQ-018 review, answer 2). REQ-018's chip counts by months overdue come from its list, because months need each household's bills.
    - **Who writes it:** a pure helper, `receivablesDelta(householdBefore, householdAfter)`, in `shared/domain/aging.js`. It compares `openBills`, `balanceCentavos` and `active` before and after. Every function that already rewrites `households/{id}.openBills` inside its own transaction (REQ-015 review: the billing run, approvals and voids) applies the delta to `totals/receivables` in the same transaction. That list must also include `commitOpeningBalances` (REQ-008), the bill corrections (REQ-046) and `setHouseholdActive` (REQ-003), because deactivating a household that still owes removes it from receivables.
-   - **Drift check:** the nightly reconciliation job (SA-001 R-11) recomputes the document from all households (about 623 reads a night, about 1% of the free 50,000 a day), corrects it, and alerts if it differed.
+   - **Drift check:** a step in the nightly reconciliation job (SA-001 R-11; `reconcileTotals` in the REQ-024 review) recounts the document from all households (about 623 reads a night, about 1% of the free 50,000 a day) and alerts if it differs. Like the rest of that job, it does not fix anything itself. Sized with the document in REQ-018.
 
 2. **Read budget: 30 is about right, if it counts billed reads and not documents shown.** Security rules that call `get()` are billed too ("You are charged for reads that are necessary to evaluate your Cloud Firestore Security Rules", same pricing page). Every staff request pays one for `staff/{uid}` (REQ-002 decision 1).
 
@@ -249,9 +249,9 @@ None new, if REQ-018, REQ-023 and REQ-024 keep their totals. The page reads:
 
    The count is `awaitingReplySince < cutoff`, where `cutoff` is 2 working days back, worked out on the device by the same Monday-to-Friday helper as REQ-012 (G-16, no holiday list in R2). One range field, one index, one read. For the treasurer, the query adds `category == 'Billing'` if REQ-026 decision 3 keeps the treasurer to Billing requests; without that filter, rules refuse the query.
 
-4. **Size: not S.** It is about 2–2.5 days. The old 0.5–0.75 counted no back end, but the receivables document, its writers and its nightly check are new work that no other REQ counts yet. See the Size section.
+4. **Size: not S, but no back end of its own.** It is about 1.25–1.5 days. The receivables document, its writers and its nightly check are built and sized once, in REQ-018. The rise over the old 0.5–0.75 is the new "Needs attention" panel and the read-count tests. See the Size section.
 
-5. **Also checked, "households ready for their next notice":** this is REQ-020's next-step rule (delinquent, and no notice since `sequenceStart`, or the last notice's deadline has passed). It needs a range on `oldestUnpaidDue` and a range on `lastNotice.deadline` together. Firestore allows range filters on up to 10 fields in one query ([multiple-range-fields](https://firebase.google.com/docs/firestore/query-data/multiple-range-fields), fetched 2026-11-29). That page does not say whether this works for `count()`, or how a missing `lastNotice` is treated. **Uncertain.** If it can't be one or two count queries, the item reads "{n} delinquent households · Review notices" from the receivables document instead. The REQ-020 review decides.
+5. **Also checked, "households ready for their next notice":** this is REQ-020's next-step rule (delinquent, and either no notice yet counts towards the current sequence or the last notice's deadline has passed; REQ-020 review answer 3 works the sequence out from `lastNotice` and `oldestUnpaidDue`, with no stored start date). It needs a range on `oldestUnpaidDue` and a range on `lastNotice.deadline` together, and "counts towards the sequence" compares `lastNotice.date` with `oldestUnpaidDue + graceDays`, a comparison between two fields that a Firestore query can't make, so the fallback below is the likely answer. Firestore allows range filters on up to 10 fields in one query ([multiple-range-fields](https://firebase.google.com/docs/firestore/query-data/multiple-range-fields), fetched 2026-11-29). That page does not say whether this works for `count()`, or how a missing `lastNotice` is treated. **Uncertain.** If it can't be one or two count queries, the item reads "{n} delinquent households · Review notices" from the receivables document instead. The REQ-020 review decides.
 
 #### What the page reads (for Dev)
 
@@ -269,7 +269,7 @@ Each panel loads on its own, with its own error state, using one-time reads (not
 
 #### Required changes (BA to apply)
 
-1. **Data changes, Receivables row:** replace "a kept document, or an aggregation query" with `totals/receivables` as in answer 1, and name its writers.
+1. **Data changes, Receivables row:** replace "a kept document, or an aggregation query" with `totals/receivables` as in answer 1, name its writers, and say it is built in REQ-018.
 2. **"The page reads totals, not history":** change to "reads no more than 30 billed reads, counting the reads that security rules make, and the same number with 70 and with 700 households".
 3. **Requests with no reply:** replace `status == Open, lastStaffReplyAt == null, createdAt older than…` with `awaitingReplySince` older than 2 working days (answer 3). Add a scenario: a request resolved and then reopened, with no reply for 2 working days, is counted.
 4. **Admin office scenario:** "their device's request for monthly totals is refused" is right. Add that the office **can** read the receivables figures through the Delinquent accounts page (REQ-018 decision 3), so the dashboard hides that tile by choice, not because the data is protected. If the owner wants the office kept out of the money figures entirely, REQ-018 decision 3 must change too.
@@ -281,9 +281,9 @@ Each panel loads on its own, with its own error state, using one-time reads (not
 
 #### Risks not covered
 
-- **Drift between the kept document and the households** (R-11). Every new function that changes a balance must call the helper. Mitigation: one helper, a rules ban on client writes, and the nightly recompute with an alert. REQ-046 does not yet list `openBills` among the fields it rewrites (its Dev table, line 350). **Uncertain** whether that is an omission; if it is, both its statement figures and this tile would be wrong after a correction. Raise it with the REQ-046 review.
+- **Drift between the kept document and the households** (R-11). Every new function that changes a balance must call the helper. Mitigation: one helper, a rules ban on client writes, and the nightly recompute with an alert. REQ-046's Dev table (line 350) did not list `openBills`. The REQ-046 review's cross-review note confirms the omission: `adjustBill` and the bulk correction rewrite `openBills` and `oldestUnpaidDue`, and apply `receivablesDelta`, in the same transaction.
 - **Write contention during the billing run.** The worker runs one transaction per household (REQ-008 review), each now also writing `totals/receivables`. Sequential writes from one worker do not conflict with each other, but approvals during the run may wait and retry. Firestore publishes no per-document write rate ("depends highly on the workload", [best practices](https://firebase.google.com/docs/firestore/best-practices), fetched 2026-11-29). If staging shows contention, the fallback is 10 shard documents (10 reads instead of 1). Measure in staging, not the emulator.
-- **REQ-018 and REQ-015 use different names for the same thing.** Approved REQ-015 has `openBills: [{period, dueDate, outstandingCentavos}]`. Draft REQ-018 adds `unpaidBills: [{period, dueDate, unpaidCentavos}]` and `oldestUnpaidDue`. Keep one list (`openBills`) and add only `oldestUnpaidDue` as a plain field, because a list field can't be range-queried. For the REQ-018 review.
+- **REQ-018 and REQ-015 use different names for the same thing.** Approved REQ-015 has `openBills: [{period, dueDate, outstandingCentavos}]`. Draft REQ-018 adds `unpaidBills: [{period, dueDate, unpaidCentavos}]` and `oldestUnpaidDue`. Keep one list (`openBills`) and add only `oldestUnpaidDue` as a plain field, because a list field can't be range-queried. The REQ-018 review settles it this way (its required change 1).
 - **Privacy.** The activity panel shows the lot for each entry (REQ-006 decision 4). Request status changes in the log would tell the board which lot filed a complaint. The REQ-027 review asks for request entries to carry the request number only, no lot.
 - **Copy.** "You're up to date." is true only if every count loaded. If one count fails, show the failure, not "up to date".
 - **Observability.** The nightly recompute's mismatch alert is how we would know a tile is wrong. Add it to the §8.3 alert list.
@@ -297,10 +297,10 @@ Each panel loads on its own, with its own error state, using one-time reads (not
 | Stale reference | "As of {time}" says how old the figures are; no write depends on them |
 | Deletes | None |
 | Field written and never read | `awaitingReplySince` is read here and in REQ-027's list; `positiveBalanceCentavos` and both maps are read here and by REQ-018 |
-| Schema and rules as a pair | `totals/receivables`: function-written, read rule for treasurer, board and admin office, deployed before the helper |
+| Schema and rules as a pair | `totals/receivables`: function-written, read rule for treasurer, board and admin office, deployed before the helper (both built in REQ-018) |
 | Shared helper | `aging.js` (REQ-009, 015, 018, 034) and the balance writers (REQ-008, 012, 014, 046, 003). Run all their suites |
 | Copy | "As of", not "live". "Up to date" only when every count loaded |
-| Existing data | The opening-balance import must also fill `totals/receivables`, or the first nightly recompute fills it. Say which in REQ-008's import |
+| Existing data | `commitOpeningBalances` fills `totals/receivables` through `receivablesDelta`, like every balance writer (REQ-018 review). The nightly check only alerts; it does not fill |
 | Identity | Not applicable |
 | Roles | Rules refuse `monthlyTotals` to the admin office and every staff-only query to homeowners and guards |
 | Environments | One document per project; the seed data for the read-count test lives only in the emulator |
@@ -308,7 +308,7 @@ Each panel loads on its own, with its own error state, using one-time reads (not
 | Network | Each panel fails on its own (scenario "Part of the page can't load") |
 | Scale and cost | About 25 reads per open at any number of households |
 | Dependencies | None new. The chart is SVG drawn by our own code |
-| Observability | Nightly recompute alert |
+| Observability | Nightly check alert |
 
 #### SA-001 follow-ups (recommended; SA-001 is not edited here)
 
@@ -320,9 +320,9 @@ Each panel loads on its own, with its own error state, using one-time reads (not
 
 #### Size with mock-up reuse (2026-11-29)
 
-**2–2.5 person-days with Claude Code** (was 0.5–0.75 in REVIEW-sizing-reuse.md). Why it went up: the old size had no back end, but `totals/receivables`, its helper in six writers and its nightly recompute are new (about 0.75–1 day). "Needs attention" is not in `index.html`, so it is new UI. The read-count test at two seed sizes, and one test per tile against its page, add to the tests. **If the REQ-018 review counts the receivables document, take 0.75–1 day off here**; it must be counted once.
+**1.25–1.5 person-days with Claude Code** (was 0.5–0.75 in REVIEW-sizing-reuse.md; 2–2.5 in this review's first draft). The kept `totals/receivables` document, its helper in six writers and its nightly check (0.75–1 day) are now built and sized in REQ-018, and this page reuses them at no cost. Why it is still above the old size: "Needs attention" is not in `index.html`, so it is new UI, and the read-count test at two seed sizes, and one test per tile against its page, add to the tests.
 
-- **Parts** (port UI · extend UI · new UI · back end · tests): 0.25 · 0.25–0.5 · 0.25 · 0.75–1 · 0.5
-- **Reuses:** Port: `aDash()` 963 (page heading and tabs), the four tiles and `.tiles` / hero tile in `aDashOps()` 722–731, the chart drawing in `chartSVG()` 713–721 (fed from `monthlyTotals`, not `duesIn()` / `expIn()`), the "Recent activity" `.news` list 734 (its sentences come from REQ-006). Extend: role variants (25A, 25C), the phone order (25B), loading, per-panel failure and new-portal states (25D), bar values as text and "Show as table", "As of" with Refresh. New: the "Needs attention" panel. Back end: `totals/receivables`, `receivablesDelta`, the nightly recompute, read rules and indexes. At no cost, from work counted elsewhere: the app shell, tiles and ui kit (REQ-002), the activity log sentences (REQ-006), `fundSummary()` (REQ-024), the working-days helper (REQ-012).
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0.25 · 0.25–0.5 · 0.25 · 0 · 0.5
+- **Reuses:** Port: `aDash()` 963 (page heading and tabs), the four tiles and `.tiles` / hero tile in `aDashOps()` 722–731, the chart drawing in `chartSVG()` 713–721 (fed from `monthlyTotals`, not `duesIn()` / `expIn()`), the "Recent activity" `.news` list 734 (its sentences come from REQ-006). Extend: role variants (25A, 25C), the phone order (25B), loading, per-panel failure and new-portal states (25D), bar values as text and "Show as table", "As of" with Refresh. New: the "Needs attention" panel. Back end: nothing new beyond the count-query indexes, which ship with the tests. At no cost, from work counted elsewhere: `totals/receivables` with `receivablesDelta`, `receivablesSummary`, its read rule and nightly check (REQ-018), the app shell, tiles and ui kit (REQ-002), the activity log sentences (REQ-006), `fundSummary()` (REQ-024), the working-days helper (REQ-012).
 
 **Could not verify:** whether `count()` works with range filters on two fields (answer 5), and the per-document write rate at which the billing run would cause contention. Neither number is published. The design gives a fallback for each.

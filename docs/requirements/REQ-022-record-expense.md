@@ -239,7 +239,7 @@ Should PDF receipts (e-invoices) be accepted as well as photos? The BA thinks ye
 
 ## Sol Arch review
 
-*Sol Arch, 2026-11-29, draft.* Reviewed against SA-001 r6 (Final): §3, §4.2 (`monthlyTotals`, Storage `expenses/{expenseId}.jpg`), §4.4 items 1 and 12, §8.1, R-11. Also ADR-001 to ADR-005, CODING-STANDARDS (CS) 3, 4, 5, 8, 9, 12, 13, 14 and 15, LEARNINGS L-002, L-004 and L-006, the approved REQ-008, 010, 012, 013 and 014 with their reviews, and the drafts REQ-023, 024, 039 and 046. Baseline: `main` at `280f017`, read on branch `docs/sa-review-046-s4`. There is no app code yet. The only code read is the mock-up `index.html` (1,502 lines).
+*Sol Arch, 2026-11-29. Status: **approved by the owner, 2026-11-29** ("Approve, fix 2 first"), r2 with the two fixes applied: one receivables design shared by REQ-018 and REQ-025, and REQ-025 brought in line with REQ-020's worked-out notice sequence.* Reviewed against SA-001 r6 (Final): §3, §4.2 (`monthlyTotals`, Storage `expenses/{expenseId}.jpg`), §4.4 items 1 and 12, §8.1, R-11. Also ADR-001 to ADR-005, CODING-STANDARDS (CS) 3, 4, 5, 8, 9, 12, 13, 14 and 15, LEARNINGS L-002, L-004 and L-006, the approved REQ-008, 010, 012, 013 and 014 with their reviews, and the drafts REQ-023, 024, 039 and 046. Baseline: `main` at `280f017`, read on branch `docs/sa-review-046-s4`. There is no app code yet. The only code read is the mock-up `index.html` (1,502 lines).
 
 **Verdict: Supports Option A, with changes.** I confirm the BA's C5 recommendation: expenses are saved by server functions, not written by the browser with a trigger. My changes:
 - an edit that moves an expense to another month checks and updates both months
