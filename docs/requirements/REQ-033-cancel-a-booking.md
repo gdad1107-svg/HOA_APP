@@ -183,8 +183,103 @@ The booking is never deleted (CS-15): payments and the activity log point at it.
 
 ## Sol Arch review
 
-*Not yet done.* Questions for Sol Arch:
+*Sol Arch, 2026-11-29, draft.* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet, so the only code read is the mock-up. Read:
+- **Architecture:** SA-001 Final r6 §3, §4.3 Flow 2 ("Cancel, reject and admin delete must all delete the lock in the same transaction"), §11.2 (deletes don't cascade). ADR-004.
+- **Standards and lessons:** CODING-STANDARDS (CS) 5, 8, 12, 14 and 15. LEARNINGS L-002 and L-006, plus L-008 (branch `docs/sa-review-046-s4`).
+- **Approved REQs:** REQ-012 (check order; check 4 "a guard for later writers, for example REQ-031's amenity fees"), REQ-011.
+- **Drafts:** REQ-024 (bank check), 030, 031 and 032.
+- **Mock-up:** `cancelBooking` (`index.html` 1378), the Cancel button in My bookings (651). The BA's screens 33A–33B (`req-028-034-mockup.html` 601–602).
 
-1. `cancelBooking` deleting the lock in the same transaction as the status change, and the race with `decideBooking` (emulator concurrency test, CS-8).
-2. How the treasurer's payment row shows the linked booking's status without an extra read per row.
-3. Size: BA estimate **S, about 1 person-day with Claude Code** including the office cancel.
+The booking states and lock rule are in my REQ-031 review.
+
+| Searched for | Hits | Where, and what it shows |
+|---|---|---|
+| `cancelBooking` | 8 | REQ-033, the mock-up (1378), REVIEW-sizing-reuse.md, MOCKUP-REUSE.md. No other design names it |
+| `refund` | 26 | No REQ records a refund. REQ-024's bank check doesn't mention deposits held |
+| "Cancel" as both buttons | 1 | Mock-up `confirmBox` call at 1378. This REQ fixes it with "Keep booking" / "Cancel booking" |
+
+**Verdict: Supports Option A plus the office cancel (decision 2), with changes.** The cancel is a small transaction. The changes are:
+- the check order, so a double tap succeeds quietly and a stale screen asks again rather than failing
+- the payment row's booking status, kept on the payment itself
+- a notice to the treasurer when a cancelled booking has money attached, so refunds aren't missed
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: cancel any time before the slot starts | Yes | Cheap | **Agree**, with the office cancel. 1.25–1.5 days (Size below) |
+| B: cut-off per amenity | Yes | +0.5 day | Agree on cost. A cut-off needs a forfeit rule to mean anything, and the board hasn't set one |
+
+#### Answers to the BA's points
+
+1. **One transaction, and the race with `decideBooking`.** `cancelBooking({bookingId, reason, seenUpdatedAt})` checks in this order:
+   1. The caller is a current member of the booking's household, or holds the admin office or treasurer role (claim **and** `staff/{uid}`). Staff must give a reason (1–200 characters, trimmed). Board and guards are refused.
+   2. The booking is already cancelled by this caller: return success and write nothing (the double tap: one cancel, one notification).
+   3. The status isn't `pending` or `approved`: "This booking was already cancelled." or "This booking was already rejected by the admin office."
+   4. `updatedAt` differs from `seenUpdatedAt`: return the current state and ask again. "This booking was just approved. Cancel it anyway?" or "A fee was just submitted for this booking. Refunds of paid fees and deposits are handled at the admin office. Cancel it anyway?" The dialog the person saw no longer describes the booking, especially the refund line.
+   5. The slot has started (server clock, `slotStartAt`): "This booking has already started and can't be cancelled."
+   6. Cancel:
+      - set `status`, `cancelledBy`, `cancelledByKind`, `cancelledAt` and `reason`, and clear `remindAt`
+      - delete the lock **only if it points at this booking**
+      - if there is a `paymentId`, set `payments/{id}.bookingStatus: 'cancelled'` and `updatedAt`
+      - write the notifications and the activity log entry
+
+   **The race.** Cancel, approve, the fee submit and the hourly job all read the booking inside a transaction. Firestore serializes them, and whichever comes second retries and stops at check 3 or 4. **Emulator test (CS-8):** N parallel cancel and approve calls give exactly one outcome, and the lock matches the final status (no lock after a cancel; `booked` after an approval). Add a negative control: a cancel from another household is refused.
+2. **The treasurer's row: keep `bookingStatus` on the payment.** `cancelBooking` and the hourly job write `payments/{paymentId}.bookingStatus` in the same transaction as the cancel. The treasurer's list then needs no extra read per row. Writing the payment also changes its `updatedAt`. That is what REQ-012's check 4 is for: a treasurer with that payment open is told it changed, and on reload sees "Booking cancelled". The treasurer can still approve the payment (the money arrived) or reject it (REQ-031 answer 4).
+3. **Size:** 1.25–1.5 days (end of this review). BA: 1. Sizing review: 0.75. The rise is the office cancel, the ask-again step and the payment link.
+
+#### Required changes (BA to apply)
+
+1. **Data changes, Cancel row:** write the check order above. Add the ask-again copy for check 4 to the copy of record, and the scenario "The office approved while the dialog was open: Juan is asked again and can still cancel".
+2. **Data changes, Payment link row:** "Unchanged" becomes "`bookingStatus` set to `cancelled` in the same transaction; the treasurer's review screen reloads (REQ-012 check 4)".
+3. **The lock** is deleted only if it still points at this booking. Say so in the Cancel row.
+4. **Office cancel timing:** say the office, too, can cancel only before the slot starts. Misuse during a slot is handled at the facility.
+5. **New scenario: a cancelled booking with money attached.** When a booking whose fee is pending or paid is cancelled (by anyone), each treasurer gets a notification. Suggested text: "{lot}'s {amenity} booking on {date} was cancelled. Its fee is {pending approval | paid, OR …}." The treasurer then decides the pending payment knowing this, and the refund isn't forgotten. Add the row to REQ-011's catalogue.
+6. **Activity log:** ids only. The reason stays on the booking (REQ-012's rule). Change "the reason if any" in the last scenario.
+7. **REQ-030's "Cancel bookings":** say it opens Upcoming filtered to that amenity, and the office cancels one booking at a time. No bulk cancel in this REQ.
+8. **Decision 3 (refunds at the office):** link it to REQ-031's risk 1 and the new owner decision there. Without a recorded refund, REQ-024's bank check can't match while deposits are held, and refunded fees stay in collections.
+
+#### Risks not covered
+
+- **Late Function Room cancellations.** Under Option A a household can cancel the night before. That is the board's open question, not a design risk.
+- **Refunds outside the portal (cross-REQ: REQ-024).** See change 8 and REQ-031's risk 1.
+- **Staff cancelling their own household's booking.** Allowed, as a homeowner. It is not a money decision, so REQ-012's own-household rule doesn't apply. The log shows who did it.
+- **Copy (CS-12).** "The slot opens up for other homeowners" is true at once (the lock is deleted in the same transaction). "Refunds … are handled at the admin office" makes no promise about the portal.
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | In-flight flag, plus check 2 (same caller returns success) and check 3 in the transaction |
+| Stale reference | `seenUpdatedAt`, with the ask-again step (check 4). The start time comes from the server |
+| Deletes | The booking is never deleted (CS-15). The lock is deleted only if it points at this booking. The payment is kept and marked |
+| Field written and never read | `payments.bookingStatus` is read by the treasurer's row. `cancelledByKind` is read by My bookings ("Cancelled by the admin office: …") |
+| Schema and rules as a pair | No client writes. `bookingStatus` is added to the payment fields that rules already refuse to clients |
+| Shared helper | `dates.js` (has the slot started). The REQ-012 suite runs, because check 4 now fires on `amenityFee` payments |
+| Copy | Ask-again copy (change 1). Treasurer notice (change 5) |
+| Existing data | None |
+| Identity | Booking id. Household membership from `members/{hh}_{uid}` |
+| Roles | Members cancel their own household's bookings. Admin office and treasurer cancel any, with a reason. Board and guards are refused in the function |
+| Environments | Nothing specific |
+| Secrets and PII | The office's reason is shown to the household. Logs hold ids only |
+| Network | Error copy. The booking is unchanged on failure. A retry is safe (check 2) |
+| Scale and cost | One transaction per cancel. Trivial |
+| Dependencies | None new |
+| Observability | The nightly lock-and-booking reconciliation (REQ-031 risk 4) catches a lock left behind |
+
+#### SA-001 follow-ups (recommended; SA-001 not edited)
+
+1. §4.3 Flow 2: name `cancelBooking` with its check order, and add "delete the lock only if it points at this booking".
+2. §4.2 `PAYMENTS`: add `bookingStatus` for `amenityFee` payments.
+
+#### Size with mock-up reuse
+
+**1.25–1.5 person-days with Claude Code** (BA: 1; REVIEW-sizing-reuse.md: 0.75).
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0.25 · 0.25 · 0 · 0.5 · 0.25–0.5
+- **Reuses:**
+  - **Port:** the Cancel button in the My bookings row at `index.html` 651, and the confirm wording from `cancelBooking` at 1378 (copy only, with the two buttons renamed), on the shared confirm dialog (ui kit, no cost).
+  - **Extend:** the ask-again step, the refund line from the server's state, the office cancel with a reason (33B, `req-028-034-mockup.html` 602). It reuses REQ-032's reject dialog, counted there.
+  - **Back end:** `cancelBooking`, the payment link, the treasurer notice.
+  - **New UI:** none.
+  - **Not reused (L-002):** the `cancelBooking` handler, which checks neither the time nor the status.

@@ -274,11 +274,175 @@ Proposed glossary change: **Fee** "counted as collections when its payment is ap
 
 ## Sol Arch review
 
-*Not yet done.* Questions for Sol Arch:
+*Sol Arch, 2026-11-29, draft.* Baseline: `main` at `280f017`, read in the worktree on branch `claude/s5-sa-review-32f86d`. There is no app code yet (no `web/`, `functions/` or `shared/` folder), so the only code read is the mock-up. Read:
+- **Architecture:** SA-001 Final r6 §3, §4.2 (`AMENITIES`, `BOOKINGS`, `SLOT_LOCKS`, `PAYMENTS`, `RECEIPTS`, `MONTHLY_TOTALS`), §4.3 Flow 2, §4.4 items 2 and 3, §7, R-7, R-11, R-12, R-15 and §11.2. ADR-004 (role claim plus `staff/{uid}`) and ADR-005 (one project per environment).
+- **Standards and lessons:** CODING-STANDARDS (CS) 3, 4, 5, 8, 9, 10, 12, 14 and 15. LEARNINGS L-002, L-006 and L-007, plus L-008 and L-009 from the unmerged branch `docs/sa-review-046-s4`.
+- **Approved REQs and their reviews:** REQ-002, 004, 007, 009, 010, 011, 012, 013, 014 and 015.
+- **Drafts:** REQ-030 and REQ-032 to 034. The Sol Arch reviews of REQ-018, 023, 024 and 046 on `docs/sa-review-046-s4`.
+- **Plans:** RELEASE-PLAN D7, C2 and C3. The S5 rows of REVIEW-sizing-reuse.md. Test plans TC-09, TC-10 and TC-12 where they mention `amenityFee`.
+- **Mock-up:** `oAmen()` (`index.html` 637–653), `calendarHTML()` 654–662, `slotPanel()` 664–675 (fee box 672), `FORMS.book` 1446–1449, the seed amenities 484–488, the "Next booking" tile 595, `feesIn()` 430. The BA's screens 31A–31F (`req-028-034-mockup.html` 574–586).
 
-1. `slotLocks` readable by every member for availability, holding no household id (decision 4), queried by amenity and month: index and read cost per calendar open.
-2. Idempotency when the same household retries: return the existing booking when the lock already points at it, rather than an error.
-3. Passing the fee the screen showed (or the amenity's `updatedAt`) so `requestBooking` refuses a changed price.
-4. Payment kind `amenityFee` in `payments`, `submitPayment` and `decidePayment` without touching dues allocation; this REQ owns the change (decision 6), REQ-010 provides `kind` from R1. Fees reach `feesCentavos` through `decidePayment`, not `decideBooking` as SA-001 §4.3 Flow 2 has it (decision 7): confirm or reject.
-5. Manila "today" and the notice and window checks in `shared/domain/dates.js`, with tests around midnight (R-15).
-6. Size: BA estimate **L, 4–5 person-days with Claude Code** for Option B (calendar and availability, function and concurrency tests, My bookings cards, fee payment reuse); Option A about 3.5–4.
+Greps behind the claims below (repo-wide, `docs/` and `index.html`):
+
+| Searched for | Hits | Where, and what it shows |
+|---|---|---|
+| `slotIndex` | 4 | SA-001 (lock id) and REQ-030 (decision 4 replaces it). Nothing else depends on it |
+| `slotKey` | 1 | This REQ only |
+| `amenityFee` | 19 in 9 files | REQ-010 (allow-list `['dues']` in R1), REQ-023, 031–033, RELEASE-PLAN. Test plans: TC-09 G-9 (how a fee payment shows on the statement), TC-10 line 825 (`amenityFee` must be refused in R1), TC-12 G-7 |
+| `kind` in REQ-014 | 0 | The approved void function has no `amenityFee` branch |
+| `depositsCentavos` | 0 | Nothing records deposits received. REQ-023 and REQ-024 only say deposits are "held separately" and "not part of the fund summary" |
+| `pendingCentavos` | 49 in 14 files | The household's **dues** pending total. Read by the statement (REQ-009), the dashboard (REQ-015) and the delinquent list (REQ-018) |
+| `Next booking` | 6 | REQ-015 says the tile appears "with story 31". This REQ doesn't specify it |
+| `config/features` | 34 | REQ-015's `bookings: false` flag. It hides tiles only |
+| `refund` | 26 | Mock-up note "Deposit is refunded after inspection" (`index.html` 485), EPIC-010 open question. No REQ records a refund |
+
+**Verdict: Supports Option B (D7), with changes.** SA-001 Flow 2's slot hold works as designed with two changes: the lock id uses the start-time slot key, and the booking id is made by the browser so a retry finds its own booking. The fee payment fits REQ-010 and REQ-012 as an extra `kind`, without changing their R1 behaviour. But it needs branches in **three** approved functions (`submitPayment`, `decidePayment` and `voidReceipt`), not two. Two money questions are still open:
+- **Deposits.** Nothing records them, so REQ-024's bank check can never match once a deposit is held (risk 1).
+- **D5.** Whether an official receipt is issued for a fee.
+
+The REQ is a little bigger than estimated: 4.25–5 days.
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: pay with the request | Yes | 3.5–4 days | Feasible. Not recommended: every rejection becomes a refund the portal doesn't track, and the office decides a request whose money nobody has checked. The deposit problem (risk 1) stays |
+| B: request first, pay after approval | Yes | 4–5 days | **Agree.** The only new moving parts are the pay-by fields and REQ-032's hourly check. 4.25–5 days (Size below) |
+| C: pay at the office | Yes | Cheap | Feasible. Fees reach collections only if someone types them in, and it brings back cash handling. Not recommended |
+
+**D7, my recommendation to the owner and board: Option B.** Trade-off: the homeowner takes two steps, and a slot sits held at no charge for up to two days after approval. In return, a rejection never needs a refund, and one person (the treasurer) checks all money.
+
+#### Answers to the BA's points
+
+1. **Availability: the calendar queries `slotLocks`, never `bookings`.**
+   - Each lock holds `{amenityId, date, slotKey, state: 'held' | 'booked', bookingId}`. No household, name or purpose (decision 4).
+   - The calendar keeps one live listener per visible month: `slotLocks where amenityId == A and date >= first and date <= last`. Index: `slotLocks (amenityId ASC, date ASC)`.
+   - **Read cost is capped by the number of slots, not by households.** A full Pickleball month is at most 6 slots × 31 days = 186 reads; the Function Room is 93 (seed slots, `index.html` 485–487). Assume 60 calendar opens a day at about 50 reads each. That is about 3,000 reads a day against 50,000 free (SA-001 §7). At 10× households the opens grow tenfold, to about 30,000 reads. With every slot taken, that could pass the free tier. **Revisit at about 25,000 booking reads a day:** add one availability summary document per amenity and month, written in the same transaction. That means 1 read per open, at the price of more transaction retries per amenity and month.
+   - **Rules:** members of any household (through `memberOf/{uid}`, REQ-016) and staff may read. Guards and accounts not linked to a lot are refused. No client writes.
+   - **"Your booking":** the browser matches its own household's bookings to the lock ids. The lock never says whose it is.
+   - SA-001 Flow 2 says "calendar reads bookings for the month". That must change (follow-up 3), or every homeowner would need read access to everyone's bookings.
+2. **Retry by the same household: yes, through a booking id the browser makes.** This is REQ-010's payment-id pattern. The call is `requestBooking({bookingId, householdId, amenityId, date, slotKey, guests, purpose, seenFeeCentavos, seenDepositCentavos})`. Inside one transaction, in this order:
+   1. The caller is a current member of `householdId` (`members/{hh}_{uid}`), the household is `active`, and `config/features.bookings` is true. Otherwise, refuse.
+   2. `bookings/{bookingId}` already exists. If it is this caller's same request, return it as success: that is the dropped-connection retry. Otherwise, refuse.
+   3. The booking pause (REQ-034), checked before the lock, so a paused household is never told "Someone just requested".
+   4. Read `slotLocks/{amenityId}_{date}_{slotKey}`. If it points at a pending or approved booking of the same household: "Your household already requested this slot. See My bookings." Another household: "Someone just requested this slot. Pick another one." The server reads the lock's booking to tell which, so the lock itself still holds no household. If it points at a rejected, cancelled or missing booking (which should never happen), treat the slot as free, overwrite the lock and log `slotLock.repaired` (risk 4).
+   5. Amenity checks: `active`, the slot exists, guests from 1 to `maxGuests`, the fee (answer 3) and the window (answer 5).
+   6. Create the booking and the lock. Write the notifications and the audit entry.
+3. **Changed fee: compare the amounts, not `updatedAt`.** The admin office's note edits also change `updatedAt` (REQ-030 decision 2). Refusing a request because of a note edit would be wrong. So compare `seenFeeCentavos` and `seenDepositCentavos` with the amenity. A lowered guest limit is caught by the guest check anyway. Copy the fee, deposit, amenity name, slot label, start and end onto the booking, so later amenity edits never change it.
+4. **`amenityFee`: confirmed. Fees reach `feesCentavos` through `decidePayment`, not `decideBooking`.** This agrees with the REQ-023 review's answer on C3. This REQ owns an `amenityFee` branch in three approved functions (the C2 pattern). Their dues path is untouched:
+
+   | Function | The `amenityFee` branch |
+   |---|---|
+   | `submitPayment` (REQ-010) | The allow-list becomes `['dues', 'amenityFee']`. The transaction reads `bookings/{bookingId}` and requires: same household, `status == 'approved'`, `feeStatus` `due` or `rejected`, and the time before `payByAt`. **The amount comes from the booking** (`feeCentavos + depositCentavos`). A different amount from the browser is refused. Sets the booking's `feeStatus: 'pending'`, `paymentId` and `updatedAt`. Copies `bookingId`, `bookingLabel` ("Function Room, Dec 19"), `feeCentavos` and `depositCentavos` onto the payment. **It does not touch `households.pendingCentavos`**, which is the dues pending total. The reference check, screenshot and `paymentRefs` are unchanged. Each treasurer gets the "Amenity fee submitted" notification |
+   | `decidePayment` (REQ-012) | "Refuse unless `dues`" becomes the allow-list. The queue and the menu badge include `amenityFee` rows, tagged "Amenity fee · {label}". **Approve:** no dues allocation and no change to `paidCentavos`, `balanceCentavos`, `openBills` or `pendingCentavos`. Instead, `monthlyTotals/{approval period}.feesCentavos` goes up by the fee and `.depositsCentavos` by the deposit (new field, risk 1). The booking gets `feeStatus: 'paid'` (and `orNo` if D5 says yes). Approval is allowed even if the booking was cancelled meanwhile: the money arrived, and the booking stays cancelled. **Reject:** the booking gets `feeStatus: 'rejected'` and the reason. `paymentRefs` is freed as for dues. Pay-by: change 9 |
+   | `voidReceipt` (REQ-014) | Takes the fee off `feesCentavos` and the deposit off `depositsCentavos` in the month of the void (L-008). No household totals change. The booking goes back to `feeStatus: 'rejected'` with the void reason (change 10). `paymentRefs` is kept, as for dues |
+5. **Manila dates: confirmed, in `shared/domain/dates.js` (CS-9, R-15).** The slot helpers sit in `shared/domain/slots.js`, which the parallel REQ-030 review also names (`slotStart`, `lastBookableDate`), and they call `dates.js`. One module serves both REQs.
+   - **Helpers:** `todayManila(now)`. `slotStartAt(date, slot)`, built from `${date}T${start}:00+08:00` (the Philippines has no daylight saving, but the helper still owns the offset). `requestWindow(amenity, now)`.
+   - **The server refuses** when `date < today`, when `date > today + daysAhead`, or when `now > slotStartAt − noticeHours`.
+   - **Unit-test table:**
+     - 23:59:59 and 00:00:00 Manila
+     - the exact notice boundary: for a 07:00 slot with 24 hours' notice, 06:59:59 the day before is allowed and 07:00:00 is refused
+     - the last day of the window
+     - the Dubai and Honolulu phones from the scenario
+   - The browser uses the same helper to draw the calendar. The server's clock decides.
+6. **Size:** 4.25–5 days (end of this review). BA: 4–5. The sizing review's 3.25–4.25 left out the void branch, the deposit total and the dashboard tile.
+
+#### Booking states (for Dev and QE; REQ-032 to 034 use this table)
+
+| From → to | Made by | Slot lock | Notes |
+|---|---|---|---|
+| (new) → `pending` | `requestBooking` (a household member) | Created, `held` | |
+| `pending` → `approved` | `decideBooking` (admin office or treasurer, not of the booking's household) | `held` → `booked` | Sets `feeStatus` to `due` (amount > 0) or `none`, plus `payByAt` and `remindAt` |
+| `pending` → `rejected` | `decideBooking` (staff, with a reason), or `bookingChecks` (slot started, never reviewed) | Deleted | |
+| `pending` or `approved` → `cancelled` | `cancelBooking` (a household member, or staff with a reason), or `bookingChecks` (fee not submitted by the pay-by time) | Deleted | `cancelledByKind`: `household`, `office` or `system` |
+| `rejected`, `cancelled` | Final | — | Never deleted (CS-15) |
+
+**Fee status:** `none` (free) · `due` → `pending` (`submitPayment`) → `paid` (approve) or `rejected` (reject, or a void) → `pending` again (`submitPayment`).
+
+"Past" is not a status. A booking whose `slotEndAt` has passed is shown as past when read (L-009), and no job rewrites it. Every writer of a booking also sets `updatedAt`. **Every lock delete first checks `lock.bookingId == this booking`** (the same rule as `paymentRefs` in REQ-010). A function can never free a slot that a newer booking holds.
+
+#### Data and functions for Dev
+
+| Item | Design |
+|---|---|
+| `bookings/{id}` | Id made by the browser. Fields: `householdId`, `amenityId`, `amenityName`, `date`, `slotKey`, `slotLabel`, `slotStartAt`, `slotEndAt` (timestamps), `guests`, `purpose` (0–80, trimmed), `feeCentavos`, `depositCentavos`, `status`, `feeStatus`, `paymentId`, `orNo`, `payByAt`, `remindAt`, `requestedBy`, `requestedAt`, `decidedBy`, `decidedByName`, `decidedAt`, `reason`, `cancelledBy`, `cancelledByKind`, `cancelledAt`, `updatedAt`. No client writes. Read: members of the household (their query must filter on `householdId`), admin office, treasurer. Board: change 12 |
+| `slotLocks/{amenityId}_{date}_{slotKey}` | As answer 1. Written by functions only |
+| Indexes | `slotLocks (amenityId, date)`. `bookings (householdId, date desc)` for My bookings, 20 per page with "Show more". REQ-032 adds its own |
+| `monthlyTotals/{period}.depositsCentavos` | **New.** Deposits received in the month, minus deposits voided or refunded in the month. Not part of the fund formula. Read by REQ-024's bank check (risk 1) |
+| Payment fields (`amenityFee`) | `bookingId`, `bookingLabel`, `feeCentavos`, `depositCentavos`, and `bookingStatus`. REQ-033's cancel and REQ-032's job keep `bookingStatus` current, so the treasurer's row shows "Booking cancelled" without one extra read per row |
+| Receipt (if D5 issues an OR for fees) | Same gap-free series. `lines[]`: "Amenity fee: Function Room, Dec 19, 13:00–17:00" and "Refundable deposit". Also `kind`, `feeCentavos` and `depositCentavos`, as the REQ-023 review asked. REQ-013's PDF gets the two-line layout |
+| Notifications (rows for REQ-011's catalogue) | "Booking requested": each admin office member and treasurer (both decide, REQ-032 decision 6), id `bookreq_{bookingId}_{uid}`. "Amenity fee submitted": each treasurer, id `feesub_{paymentId}_{uid}`, text "{lot} submitted an amenity fee of {amount} for {amenity}, {date}." "Fee approved" and "Fee rejected": each linked member, with their own wording. Use the dues wording "Receipt … is being prepared" only if D5 issues an OR |
+| Activity log | `booking.requested` and `slotLock.repaired`. Payment actions as in REQ-010 and REQ-012, with `kind`. Ids only (CS-14) |
+| Feature flag | `requestBooking` refuses while `config/features.bookings` is false, so a feature released in staging can't be called in production |
+| Code shape | Each check is a small pure validator in `shared/domain/booking.js` that returns a refusal code. A lookup table maps codes to copy. Keeps every function at complexity 15 or less (S3776) and testable without the emulator |
+
+#### Required changes (BA to apply)
+
+1. **Data changes, Slot hold row:** the lock holds `amenityId`, `date`, `slotKey`, `state` and `bookingId`. It is deleted "only if it still points at this booking". Readable by household members and staff only, not by guards or unlinked accounts.
+2. **Data changes, Booking row:** add `amenityName`, `slotLabel`, `slotStartAt`, `slotEndAt`, `payByAt`, `remindAt`, `cancelledByKind` and `orNo`. Say the id is made by the browser. Add the states table above, or point to it in this review.
+3. **Scenario "Pressing twice…":** say the retry returns the same booking because the browser sends the same booking id.
+4. **Decision 6:** add `voidReceipt` (REQ-014) to the functions this REQ extends. A void of a fee payment takes the fee and the deposit off in the void's month, and the booking reads "Fee rejected" (change 10). Add a scenario.
+5. **Fee payment checks:** `submitPayment` takes the amount from the booking. It refuses a payment for a booking that isn't approved, is already paid or pending, is past its pay-by time, or belongs to another household. Add the scenario "Pay after the pay-by time": refused with "The pay-by time for this booking has passed."
+6. **A fee payment is not a dues payment.** It doesn't change the household's dues pending total or balance. It doesn't appear in the dues Payments list or on the statement; it shows on My bookings. This answers TC-09 G-9. Add a scenario.
+7. **Deposits:** add `monthlyTotals.depositsCentavos` to Data changes, and add a row to Owner decisions for deposit refunds (risk 1).
+8. **D5 dependency (CS-12):** "Fee paid · OR-00123" and the "Receipt ready" notification assume an official receipt is issued. Mark them as depending on D5. Give the copy for the other answer ("Fee paid · approved Dec 8"). If the answer is yes, add a REQ-013 layout line.
+9. **Open question "fee rejected after the pay-by time":** my recommendation for the board: a rejection or void within 24 hours before the pay-by time, or after it, moves `payByAt` to the end of the next Manila day, capped at the slot start. The notification gives the new date. A homeowner who paid on time is then not cancelled because the review came late.
+10. **A void of a paid fee:** the booking reads "Fee rejected: {void reason}. Pay again by {date}.", with change 9's pay-by rule.
+11. **"Next booking" dashboard tile:** REQ-015 says it arrives with story 31 (mock-up line 595). Specify it here: the soonest pending or approved booking from today, from the My bookings query with limit 1. Or move it to another REQ by name.
+12. **Board access:** say whether the board reads bookings. I recommend not: nothing in EPIC-010 needs it, and it is a smaller privacy step (RA 10173 proportionality, DPO to confirm). REQ-032's "board read-only" then means the board doesn't see Approvals → Bookings.
+13. **Notifications:** add the catalogue rows above to REQ-011. REQ-011 says each later REQ adds its own rows.
+14. **Purpose:** trimmed, 0–80 characters, shown to the admin office and treasurer only, and rendered as text (CS-10).
+15. **Feature flag:** a request is refused while bookings aren't released in that environment.
+16. **Note for QE:** TC-10's case at line 825 (`amenityFee` refused) and TC-12 G-7 change in R3. Say so under Depends on, so QE plans the re-baseline.
+
+#### Risks not covered
+
+1. **Deposits and the bank check (cross-REQ: REQ-024, REQ-033).** REQ-024 compares the bank balance with Opening + Dues + Fees − Expenses. Deposits sit in the bank, so every month-close shows a difference while any deposit is held. Refunds happen at the office, outside the portal (REQ-033 decision 3, and out of scope here), so the portal can't say how much is held. A fee refunded after a cancellation also stays in collections. Choices for the owner and the treasurer:
+   - (a) A small "Record refund" action for the treasurer on a booking, for the deposit and/or the fee. It writes a minus line in the month the refund is made (L-008), and REQ-024's bank check adds "Deposits held". About 0.75 day, as a small story in S5 or S6. **This is my recommendation**, since every Function Room booking ends in a deposit refund ("Deposit is refunded after inspection", `index.html` 485).
+   - (b) Keep refunds outside the portal, and write a note at each close to explain the difference.
+2. **Holding slots for free.** Under Option B a pending request costs nothing, and decision 5 sets no limit per household. One household could hold many slots until the office reviews. The office can reject. If this happens, a server-side cap (upcoming pending and approved bookings per household, counted in the transaction) costs about 0.25 day. Owner.
+3. **Slot changes by the developer (cross-REQ: REQ-030 decision 1).** Locks are keyed by start time. A changed slot with a new start time doesn't collide with an old lock that overlaps it. The developer's script must refuse to change or remove a slot that has bookings from today on, and refuse overlapping slots within one amenity.
+4. **A lock left behind.** If every writer uses one transaction, this can't happen. A bug would block a slot for good. `requestBooking` repairs it (answer 2), and the nightly reconciliation (R-11) checks lock against booking both ways and alerts, with ids only.
+5. **Tenants (D3).** The membership check doesn't look at the relation. If D3 says tenants can't book, it is one more check.
+6. **SonarQube and XSS.** Purpose and amenity names render through `lit-html` bindings (CS-10). The mock-up builds this page as an `innerHTML` string escaped with `esc()`. No regex on user input. Validators are kept small (Data and functions, "Code shape").
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | Request: in-flight flag, plus the browser-made booking id and the deterministic lock id. Fee: REQ-010's payment id, plus the `feeStatus` check in the transaction |
+| Stale reference | The fee is compared at request time. The amenity, window and slot are re-read in the transaction. `submitPayment` re-reads the booking (status, pay-by, amount) |
+| Deletes | Bookings are never deleted. Locks are deleted only by the booking that owns them, in the same transaction |
+| Field written and never read | `remindAt` and `payByAt` are read by REQ-032's job. `bookingStatus` is read by the treasurer's row. `depositsCentavos` is read by REQ-024 (risk 1). `slotLabel` and `amenityName` are read by My bookings and the notifications |
+| Schema and rules as a pair | Rules for `bookings` and `slotLocks` (no client writes) and the indexes deploy before hosting. The `submitPayment` and `decidePayment` branches deploy with them (CS-13) |
+| Shared helper | `dates.js` (window and slot instants) and the payment functions are shared with R1. Run the REQ-010, 012 and 014 suites, which must still refuse kinds outside the list |
+| Copy | "On hold" is true (the lock). "Fee paid · OR-…" depends on D5 (change 8). "You'll pay the fee after approval" is true under Option B |
+| Existing data | None for bookings. R1 payments carry `kind: 'dues'` from day one (REQ-010), so no back-fill is needed |
+| Identity | One active booking per amenity, date and slot, through the lock id. Household from `members/{hh}_{uid}`, never from the browser alone |
+| Roles | Household members book. Board-only, guard and unlinked accounts are refused in the function. Bookings are readable by the household and staff only |
+| Environments | `config/features.bookings` is checked by the function. Amenity seed data is per project |
+| Secrets and PII | Locks carry no household. Purpose is staff-only. Logs hold ids only |
+| Network | Offline: the button is disabled. A retry returns the same booking. A network error keeps the form filled in |
+| Scale and cost | Calendar reads are capped by slots (answer 1). Revisit at about 25,000 a day |
+| Dependencies | None new |
+| Observability | `slotLock.repaired` log, plus the nightly lock-and-booking reconciliation alert |
+
+#### SA-001 follow-ups (recommended; I have not edited SA-001)
+
+1. §4.2 `AMENITIES`: slots become `{key, label, start, end}`. Add `daysAhead`, `noticeHours`, `note`, `updatedAt` and `updatedBy`.
+2. §4.2 `BOOKINGS` and `SLOT_LOCKS`: the fields above. The lock id becomes `amenityId_date_slotKey`. Remove `ref` from bookings, because the payment holds it.
+3. §4.3 Flow 2: the browser makes the booking id. The calendar reads `slotLocks`, not `bookings`. Fee amounts are checked. The pause uses `aging.isDelinquent` (REQ-034). Fees reach `monthlyTotals` through `decidePayment` (C3). A lock is deleted only if it points at its booking.
+4. §4.2 `PAYMENTS`: add `kind` and `bookingId`. `MONTHLY_TOTALS`: add `depositsCentavos`.
+5. §7: the calendar read cost, capped by slots, with the revisit trigger at about 25,000 reads a day.
+
+#### Size with mock-up reuse
+
+**4.25–5 person-days with Claude Code**, plus 0.25–0.5 if D5 issues an OR for fees (BA: 4–5; REVIEW-sizing-reuse.md: 3.25–4.25). The rise is in the back end: the void branch, the deposit total, the browser-made id and the lock repair, plus the dashboard tile.
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0.75 · 0.75 · 0 · 2–2.5 · 0.75–1
+- **Reuses:**
+  - **Port:** from `oAmen()` at `index.html` 637–653, the step labels, the amenity buttons with `aria-pressed` and My bookings. `calendarHTML()` 654 (grid, per-day `aria-label`, legend). `slotPanel()` 664 (slot radios, guests, purpose, fee box at 672). The "Next booking" tile at 595. REQ-010's QR payment screen (built in S3, no cost here).
+  - **Extend:** phone cards with fee states and "Pay fee" (31C–31D, `req-028-034-mockup.html` 576–584), the window and notice states, "slot just taken", loading and offline (31F, 586), and Manila "today".
+  - **Back end:** `requestBooking`, the window helpers in `dates.js`, rules and indexes, the three payment branches, `depositsCentavos`, notifications.
+  - **New UI:** none.
+  - **Not reused (L-002):** `FORMS.book` 1446 and the calendar's `S.bookings` filters. `feesIn()` 430, which counts fees at booking approval (C3).
