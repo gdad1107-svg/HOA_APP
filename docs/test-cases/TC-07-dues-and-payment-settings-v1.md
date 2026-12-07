@@ -223,7 +223,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## A. Dues rate: save and what it applies to
 
 #### TC-07-A1: Saving 2000 stores ₱2,000.00 as 200000 centavos
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** Treasurer (S-TREAS). **Tags:** Provisional — design
 - **Setup:** SET-RATE, BILLED-NOV.
 - **Action:** Change "Monthly dues" to 2000; "Save settings"; read `config/payment`.
@@ -231,7 +231,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** `updatedAt` value.
 
 #### TC-07-A2: The rate-change toast names the next period and the new amount
-**Priority** P1 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** UI/UX · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** As A1; November 2026 is the last billed period; today Nov 28, 2026.
@@ -239,7 +239,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** toast duration.
 
 #### TC-07-A3: The toast's promise holds: the next billing preview uses the new rate
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Lane:** exclusive — asserts the billing card's rate and the December preview, both read from the single `config/payment`
 **Role:** Treasurer. **Tags:** —
 - **Action:** After A1, open Collections → Monthly billing and "Generate December 2026 billing".
@@ -247,7 +247,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** totals (TC-08).
 
 #### TC-07-A4: Bills already created keep their amount after a rate change
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer; data check. **Tags:** —
 - **Setup:** BILLED-NOV.
 - **Action:** Save ₱2,000.00; read every November 2026 bill; U-JUAN opens Dues & Payments.
@@ -255,7 +255,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-A5: The toast names the period correctly on the 1st, before that period is billed
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** Staging note: controllable server clock · (v1.1: G-2)
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** Today Dec 1, 2026 08:00 Manila; November billed, December not yet.
@@ -263,7 +263,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-A6: The billing card's rate line updates after a save
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** UI · **Writes** Yes
 **Lane:** exclusive — asserts the billing card's rate line, read from the single `config/payment`
 **Role:** Treasurer. **Tags:** —
 - **Action:** Save ₱2,000.00; open Collections.
@@ -271,7 +271,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** live update of an already-open Collections tab.
 
 #### TC-07-A7: After a rate change, the homeowner sub-heading shows the billed rate and "₱2,000.00 from December 2026"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Homeowner (U-JUAN, HH-A). **Tags:** (v1.1: G-3; REQ-009 r5)
 - **Setup:** BILLED-NOV; S-TREAS saves ₱2,000.00 (A1); December not billed.
 - **Action:** U-JUAN opens Dues & Payments.
@@ -279,7 +279,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** the sub-heading's position on the page.
 
 #### TC-07-A8: A payee name change is shown on the homeowner's Pay card
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** UI · **Writes** Yes
 **Role:** Treasurer saves; Homeowner (U-JUAN) reads. **Tags:** —
 - **Setup:** SET-FULL.
 - **Action:** Payee "ZZ Greenfield Homes HOA Inc."; save; U-JUAN opens Dues & Payments.
@@ -287,25 +287,25 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-A9: An account label change is shown on the Pay card
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer; Homeowner. **Tags:** —
 - **Expected:** The new label under the payee name.
 - **Don't assert:** —
 
 #### TC-07-A10: An instructions change is shown on the Pay card
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer; Homeowner. **Tags:** (v1.1: G-8)
 - **Expected:** The new instructions on U-JUAN's Pay card, as plain text. Line breaks: C12.
 - **Don't assert:** —
 
 #### TC-07-A11: Saving a rate and the payee together shows the rate toast and saves both
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Happy path · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-4)
 - **Expected:** Both stored; the rate toast "Saved. The next billing run ({period}) will bill {amount} per household." (not plain "Saved."). The two log entries are J7.
 - **Don't assert:** entry count here (J7).
 
 #### TC-07-A12: Saving with nothing changed shows "No changes to save." and sends nothing
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-5)
 - **Action:** Open the card; press "Save settings" with no edits.
 - **Expected:** "No changes to save."; no call to `saveDuesSettings`; `config/payment` values and `updatedAt` unchanged; no `settings.changed` entry.
@@ -314,7 +314,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ### A (v1.1: r5, G-2, G-3, G-5): first-run toast, homeowner sub-heading, no-change saves
 
 #### TC-07-A13: Before any run and with no first period, the toast says "The first billing run will bill ₱1,800.00 per household."
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer (S-TREAS). **Tags:** (v1.1: r5, G-2)
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** SET-RATE with a different saved rate (e.g. ₱1,700.00), NO-RUN.
@@ -323,7 +323,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** toast duration.
 
 #### TC-07-A14: Before any run with the first period set to December 2026, the toast names December 2026
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-2)
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** As A13 but FIRST-DEC.
@@ -331,42 +331,42 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-A15: Once the new rate is billed, the sub-heading shows one rate
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Homeowner (U-JUAN). **Tags:** (v1.1: r5, G-3) · uses TC-08 billing fixtures
 - **Setup:** After A7, December 2026 billed at ₱2,000.00.
 - **Expected:** "Blk 4 Lot 12 · Monthly dues ₱2,000.00, due on the last day of each month"; no "from {period}" part.
 - **Don't assert:** —
 
 #### TC-07-A16: A saved rate equal to the latest bill shows no "from" part
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer saves; Homeowner reads. **Tags:** (v1.1: r5, G-3)
 - **Setup:** BILLED-NOV; save ₱2,000.00, then save ₱1,800.00 back.
 - **Expected:** U-JUAN's sub-heading reads "Monthly dues ₱1,800.00, due on the last day of each month" ("while they differ" no longer holds).
 - **Don't assert:** —
 
 #### TC-07-A17: `saveDuesSettings` called with no changed field writes nothing and reports no change
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** (v1.1: r5, G-5) · Provisional — design
 - **Action:** Call with `changes: {}`; then with `changes` holding the values already stored.
 - **Expected:** Both report no change; `updatedAt` unchanged; no `settings.changed` entry; no error.
 - **Don't assert:** the shape of the "no change" response.
 
 #### TC-07-A18: A field changed and changed back counts as no change
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-5)
 - **Action:** Type 2000 in "Monthly dues", then type 1800 back (the saved rate); "Save settings".
 - **Expected:** "No changes to save."; no large-change dialog; nothing sent.
 - **Don't assert:** —
 
 #### TC-07-A19: Spaces added around the payee name count as no change
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-5 with G-8 trimming)
 - **Action:** Add two spaces before and after the saved payee name; save.
 - **Expected:** "No changes to save."; no `settings.changed` entry for the payee.
 - **Don't assert:** —
 
 #### TC-07-A20: With no bills yet, the sub-heading shows the saved rate alone
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Homeowner (U-JUAN). **Tags:** (v1.1: r5, G-3; REQ-009 r5 "with no bills, the saved rate")
 - **Setup:** SET-RATE (₱1,800.00), NO-RUN.
 - **Expected:** "Blk 4 Lot 12 · Monthly dues ₱1,800.00, due on the last day of each month". With no saved rate either (SET-NONE): NG-2, see S2.
@@ -375,21 +375,21 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## B. Dues: validation and boundaries
 
 #### TC-07-B1: An empty rate shows "Enter the monthly dues in pesos, more than ₱0"
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Action:** Clear "Monthly dues"; "Save settings".
 - **Expected:** That message under the field; no call to the server.
 - **Don't assert:** —
 
 #### TC-07-B2: A rate of 0 is refused like an empty one
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1 review: screen half)
 - **Action:** Enter 0; "Save settings".
 - **Expected:** "Enter the monthly dues in pesos, more than ₱0" under the field; no call sent; the saved rate unchanged. (Server half: B2s.)
 - **Don't assert:** —
 
 #### TC-07-B2s: `saveDuesSettings` refuses `monthlyDuesCentavos: 0`
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of B2) · Provisional — design
 - **Setup:** SET-RATE (₱1,800.00).
 - **Action:** Call with `changes: {monthlyDuesCentavos: 0}` and the current `seenUpdatedAt`.
@@ -397,53 +397,53 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** error code.
 
 #### TC-07-B3: An invalid rate keeps the other fields as typed
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Action:** Change payee and instructions, clear dues, save.
 - **Expected:** Payee and instructions still show what she typed; the saved values unchanged.
 - **Don't assert:** —
 
 #### TC-07-B4: The smallest rate, ₱0.01, is accepted
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Expected:** Stored as 1 centavo (after the large-change confirm, B10).
 - **Don't assert:** —
 
 #### TC-07-B5: 1850.50 is kept exactly and shown "1,850.50"
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** Provisional — design
 - **Expected:** `monthlyDuesCentavos` = 185050; the field reads "1,850.50" after reload (no 1850.4999 drift).
 - **Don't assert:** —
 
 #### TC-07-B6: 1850.555 shows "Use at most 2 decimal places"
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** That message; nothing saved; no rounding to 1,850.56.
 - **Don't assert:** —
 
 #### TC-07-B7: A non-integer centavo value sent straight to the callable is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** Provisional — design
 - **Action:** `saveDuesSettings` with `monthlyDuesCentavos` 185050.5; "185050" (string); −100; null.
 - **Expected:** All refused; saved rate unchanged.
 - **Don't assert:** —
 
 #### TC-07-B8: ₱100,000.00 is accepted; ₱100,000.01 is refused with the cap message
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Action:** Save 100000 (confirm the large change); then 100000.01.
 - **Expected:** 100000 stored as 10000000; 100000.01 shows "Monthly dues can't be more than ₱100,000.00. Check the amount." and the rate stays ₱100,000.00.
 - **Don't assert:** whether the cap message comes from the screen or the server.
 
 #### TC-07-B9: 150000 is refused by the server even if the screen check is bypassed
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** Provisional — design
 - **Action:** `saveDuesSettings` with 15000000 centavos.
 - **Expected:** Refused; saved rate unchanged; no audit entry.
 - **Don't assert:** —
 
 #### TC-07-B10: A change of more than 25% asks "Is that right?" before saving
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Setup:** Rate ₱1,800.00.
 - **Action:** Enter 18000; save.
@@ -451,13 +451,13 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-B11: "Yes, save ₱18,000.00" saves; "Go back" saves nothing and keeps the typed value
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Expected:** "Go back": dialog closes, field still reads 18000, rate still ₱1,800.00. "Yes, save": stored ₱18,000.00 and the rate toast.
 - **Don't assert:** —
 
 #### TC-07-B12: Escape closes the large-change dialog and saves nothing
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** Treasurer, keyboard. **Tags:** (v1.1 review: NAV-06 and G-20; the dialog holds no input) · NG-6
 - **Setup:** Rate ₱1,800.00; 18000 typed; "Save settings" opened the dialog.
 - **Action:** Press Escape.
@@ -465,7 +465,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** what a backdrop click does (NG-6).
 
 #### TC-07-B13: An increase of exactly 25% saves without asking; just over 25% asks
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-6)
 - **Setup:** Rate ₱1,800.00.
 - **Action:** Save 2250 (exactly +25%); reset to ₱1,800.00; enter 2250.01; then 2251.
@@ -473,7 +473,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-B14: The first-ever rate save always asks "You're setting monthly dues to ₱1,800.00 per household. Is that right?"
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-6)
 - **Setup:** SET-NONE.
 - **Action:** Enter 1800 and a payee name; save.
@@ -481,7 +481,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-B15: Letters and exponents are refused with the dues error
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-7)
 **Parser row:** PP-7, PP-8 (shared table).
 - **Action:** Type "18OO" (letter O), then "1e3"; leave the field each time.
@@ -489,7 +489,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-B16: A negative rate is refused
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-7: the minus sign is allowed only in REQ-008's opening balances)
 **Parser row:** PP-11 (shared table).
 - **Expected:** −1800 shows the dues error; nothing saved.
@@ -515,7 +515,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 | PP-12 | `1 800`, `1800.`, `.50` | NG-3 (Sol Arch recommends refused) | B21 | inner space, trailing or bare point |
 
 #### TC-07-B17: A decrease of exactly 25% saves without asking; just over 25% asks
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-6)
 - **Setup:** Rate ₱1,800.00.
 - **Action:** Save 1350 (exactly −25%); reset; enter 1349.99.
@@ -523,14 +523,14 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-B18: A dropped zero (1,800 → 180) asks before saving
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-6)
 - **Action:** Enter 180; save.
 - **Expected:** "You're changing monthly dues from ₱1,800.00 to ₱180.00. Is that right?" with "Yes, save ₱180.00"; nothing saved yet.
 - **Don't assert:** —
 
 #### TC-07-B19: "Go back" on the first-ever confirm saves nothing and keeps the typing
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-6)
 - **Setup:** SET-NONE; dues 1800 and payee typed.
 - **Action:** Save; "Go back".
@@ -538,7 +538,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-B20: "1,800.00" with a thousands comma is read as ₱1,800.00
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-7)
 **Parser row:** PP-2 (shared table).
 - **Setup:** Rate ₱1,700.00.
@@ -547,7 +547,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-B21: Spaces around the amount are removed
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-7)
 **Parser row:** PP-3; PP-12 (shared table).
 - **Action:** Type " 1800 " (leading and trailing spaces); leave the field; save.
@@ -555,21 +555,21 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** internal spaces (NG-3).
 
 #### TC-07-B22: A typed "₱" is accepted: "₱1,800" is read as ₱1,800.00
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-7)
 **Parser row:** PP-4 (shared table).
 - **Expected:** Stored as 180000; the field shows "1,800.00" without a second ₱ inside it (the prefix stays outside, Q3).
 - **Don't assert:** —
 
 #### TC-07-B23: Commas not in groups of three ("1,80,0") are refused
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-7)
 **Parser row:** PP-5 (shared table).
 - **Expected:** "Enter the monthly dues in pesos, more than ₱0"; nothing saved; the typed text kept.
 - **Don't assert:** —
 
 #### TC-07-B24: Two "₱" signs are refused
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-7 "remove one leading ₱")
 **Parser row:** PP-6 (shared table).
 - **Action:** Type "₱₱1800".
@@ -577,7 +577,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-B25: "1,800,000.00" is read as one million eight hundred thousand and refused by the cap
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-7)
 **Parser row:** PP-9 (shared table).
 - **Action:** Type "1,800,000.00"; save (confirm the large change).
@@ -591,13 +591,13 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## C. Payee name, account label, instructions
 
 #### TC-07-C1: On screen, an empty payee name shows "Enter the payee name homeowners will see in their e-wallet or bank app."
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-8) · (v1.1 review: screen half)
 - **Expected:** That message under "Payee name shown to homeowners"; no call sent; saved payee unchanged. (Server half: C1s.)
 - **Don't assert:** —
 
 #### TC-07-C1s: `saveDuesSettings` refuses an empty `payeeName`
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of C1; G-8) · Provisional — design
 - **Setup:** SET-RATE.
 - **Action:** Call with `changes: {payeeName: ""}`.
@@ -605,76 +605,76 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** error code.
 
 #### TC-07-C2: On screen, a payee name of only spaces is refused like an empty one
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-8) · (v1.1 review: screen half)
 - **Expected:** The C1 message under the field; no call sent; saved payee unchanged. (Server half: C2s.)
 - **Don't assert:** —
 
 #### TC-07-C2s: `saveDuesSettings` refuses a `payeeName` of only spaces
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of C2; G-8) · Provisional — design
 - **Action:** Call with `changes: {payeeName: "   "}`.
 - **Expected:** Refused (empty after trimming); stored `payeeName` unchanged; no entry.
 - **Don't assert:** error code.
 
 #### TC-07-C3: On screen, payee names of 1 and 80 characters are accepted; 81 shows "Use at most 80 characters (you have 81)."
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-8) · (v1.1 review: screen half)
 - **Expected:** 1 and 80 saved; 80 characters with spaces before and after is accepted (length counted after trimming); 81 shows that message and no call is sent. (Server half: C3s.)
 - **Don't assert:** —
 
 #### TC-07-C3s: `saveDuesSettings` accepts an 80-character payee and refuses 81
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of C3; G-8) · Provisional — design
 - **Action:** Call with an 80-character `payeeName`; then with 81; then with 80 plus two spaces each side.
 - **Expected:** 80 stored; 81 refused and the stored value stays the 80; 80 with padding stored as the 80 characters.
 - **Don't assert:** error code.
 
 #### TC-07-C4: On screen, instructions of 500 characters are accepted; 501 shows "Use at most 500 characters (you have 501)."
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-8) · (v1.1 review: screen half)
 - **Expected:** 500 saved; 501 shows that message and no call is sent. (Server half: C4s.)
 - **Don't assert:** —
 
 #### TC-07-C4s: `saveDuesSettings` accepts 500-character instructions and refuses 501
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of C4; G-8) · Provisional — design
 - **Expected:** 500 stored; 501 refused, stored value unchanged, no entry.
 - **Don't assert:** error code.
 
 #### TC-07-C5: Empty instructions are accepted
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Expected:** Saved; the homeowner Pay card shows no empty instruction block or placeholder text.
 - **Don't assert:** —
 
 #### TC-07-C6: On screen, an account label may be empty or 60 characters; 61 shows "Use at most 60 characters (you have 61)."
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-8) · (v1.1 review: screen half)
 - **Expected:** Empty and 60 saved (empty shows no blank label line on the Pay card); 61 shows that message and no call is sent. (Server half: C6s.)
 - **Don't assert:** —
 
 #### TC-07-C6s: `saveDuesSettings` accepts an empty or 60-character `accountLabel` and refuses 61
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of C6; G-8) · Provisional — design
 - **Expected:** "" and 60 characters stored; 61 refused, stored value unchanged, no entry.
 - **Don't assert:** error code.
 
 #### TC-07-C7: A 100,000-character payee sent straight to the callable is refused quickly
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** Provisional — design
 - **Expected:** Refused on length before any pattern check; the call returns within normal time.
 - **Don't assert:** exact time.
 
 #### TC-07-C8: Markup in the payee name or instructions is shown as text on the Pay card
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** UI · **Writes** Yes
 **Role:** Treasurer saves; Homeowner reads. **Tags:** —
 - **Action:** Payee `ZZ <img src=x onerror=alert(1)>`; instructions `<script>alert(1)</script>`.
 - **Expected:** Shown literally on the Pay card, the QR alt text and the activity log; no script runs; no element created from them.
 - **Don't assert:** —
 
 #### TC-07-C9: "ñ" and other accented characters are stored and shown unchanged
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer; Homeowner. **Tags:** —
 - **Expected:** "ZZ Asociación de Peñafrancia HOA" round-trips exactly.
 - **Don't assert:** —
@@ -682,28 +682,28 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ### C (v1.1: r5, G-8): trimming, counter, line breaks
 
 #### TC-07-C10: Spaces typed around payee, label and instructions are not saved
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer; Homeowner reads. **Tags:** (v1.1: r5, G-8) · (v1.1 review: screen half)
 - **Action:** Type "  ZZ Greenfield HOA  ", "  ZZ Collection  ", "  Pay by the 25th.  "; "Save settings"; reload.
 - **Expected:** After reload the card shows them without the spaces; the Pay card shows no padding. (Server half: C10s.)
 - **Don't assert:** —
 
 #### TC-07-C10s: `saveDuesSettings` stores payee, label and instructions trimmed
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of C10; G-8) · Provisional — design
 - **Action:** Call with the three padded values from C10.
 - **Expected:** Stored as "ZZ Greenfield HOA", "ZZ Collection", "Pay by the 25th." (the server trims even when the screen didn't).
 - **Don't assert:** —
 
 #### TC-07-C11: "Payment instructions" shows a "{n} of 500" counter that follows the typing
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, keyboard and screen reader. **Tags:** (v1.1: r5, G-8)
 - **Action:** Open the card with 120-character instructions; type 5 more; paste to 501.
 - **Expected:** "120 of 500", then "125 of 500", then "501 of 500" with the C4 error; the counter is associated with the field (described-by) and does not interrupt typing with an announcement on every key.
 - **Don't assert:** announcement timing.
 
 #### TC-07-C12: Line breaks in the instructions are kept on the Pay card, shown as plain text
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** UI · **Writes** Yes
 **Role:** Treasurer saves; Homeowner (U-JUAN) reads. **Tags:** (v1.1: r5, G-8)
 - **Action:** Save instructions of three lines ("1. Scan the code" / "2. Enter your lot" / "3. Upload the receipt").
 - **Expected:** Three lines on the Pay card, in that order; no HTML interpreted (see C8).
@@ -712,7 +712,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## D. Uploading and replacing the QR code
 
 #### TC-07-D1: The first QR upload with "REPLACE" typed becomes the current QR
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Provisional — design
 - **Setup:** SET-RATE (no QR).
 - **Action:** "Upload QR code"; choose QR-HOA; type REPLACE; "Use this QR code".
@@ -720,7 +720,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** uploadId format.
 
 #### TC-07-D2: Replacing makes the new image current
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Provisional — design
 - **Setup:** SET-FULL (QR-HOA current).
 - **Action:** "Replace QR code"; QR-HOA-2; REPLACE; confirm.
@@ -728,35 +728,35 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-D3: "Use this QR code" stays disabled until REPLACE is typed, in any case and with spaces around it
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-10)
 - **Action:** Leave empty; type "REPLAC"; "REPLACE"; " replace "; "Replace".
 - **Expected:** Disabled for empty and "REPLAC"; enabled for "REPLACE", " replace " and "Replace" (trimmed, case ignored). Misspellings and inner spaces: D23.
 - **Don't assert:** —
 
 #### TC-07-D4: The replacement dialog carries the copy of record
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-1: replacement only; the first-upload dialog is D21)
 - **Setup:** SET-FULL.
 - **Expected:** "Replace the payment QR code? Every homeowner will pay into the account in the new code. The other treasurers and the board will be told." · field labelled "Type REPLACE to confirm" · "Use this QR code" · "Cancel".
 - **Don't assert:** —
 
 #### TC-07-D5: A code with a merchant name shows "This QR code says it pays: {name}" next to the entered payee
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Blocked — spike (whether real QR Ph codes carry tag 59; test payloads do)
 - **Action:** Choose QR-HOA.
 - **Expected:** "This QR code says it pays: ZZ GREENFIELD HOA" shown beside "Payee name shown to homeowners: ZZ Greenfield Homes HOA".
 - **Don't assert:** layout.
 
 #### TC-07-D6: A code without a merchant name can still be saved, with a warning
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Action:** QR-P2P; REPLACE; confirm.
 - **Expected:** "We couldn't read a name from this code. Scan it with your own e-wallet app and check the name before saving." shown; saving still allowed and succeeds.
 - **Don't assert:** —
 
 #### TC-07-D7: An image with no QR code is refused and the current QR is unchanged
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Setup:** SET-FULL.
 - **Action:** Choose QR-NOQR.
@@ -764,87 +764,87 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-D8: A damaged QR (CRC fails) is refused like no QR
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Action:** QR-DAMAGED.
 - **Expected:** The "couldn't find a QR code" message; current QR unchanged.
 - **Don't assert:** —
 
 #### TC-07-D9: After a replacement the previous image is still in Storage
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Data check after D2. **Tags:** Staging note: admin SDK read
 - **Expected:** QR-HOA's object still exists at its path, unchanged; QR-HOA-2's object exists.
 - **Don't assert:** —
 
 #### TC-07-D10: A mistaken replacement is put back by uploading the old image again
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-13)
 - **Action:** After D2, upload QR-HOA's image again; REPLACE; confirm.
 - **Expected:** A new upload id becomes current showing the QR-HOA code; "replaced" alerts, self-alert and a `settings.qrReplaced` entry as for any replacement. Re-uploading the image that is **already** current is the same kind of replacement, with alerts (NG-4, recorded as intended: every confirm alerts; this case is not held).
 - **Don't assert:** —
 
 #### TC-07-D11: Cancelling the dialog after choosing an image leaves the current QR unchanged
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Action:** Choose QR-HOA-2; "Cancel".
 - **Expected:** `qrUploadId` unchanged; no alert; no log entry. (The uploaded object may remain as an orphan, K-block.)
 - **Don't assert:** whether the object was uploaded before confirm.
 
 #### TC-07-D12: A 9 MB file or a PDF shows "Upload a PNG or JPG image under 2 MB."
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Action:** FILE-9MB; FILE-PDF.
 - **Expected:** That message for each; current QR unchanged.
 - **Don't assert:** —
 
 #### TC-07-D13: HEIC, WebP, GIF and SVG are refused with the same message
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** "Upload a PNG or JPG image under 2 MB." for each (SVG especially: it can carry script).
 - **Don't assert:** —
 
 #### TC-07-D14: On screen, a 2,097,152-byte image is accepted; 2,097,153 bytes shows "Upload a PNG or JPG image under 2 MB."
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-9)
 - **Action:** FILE-2MB-EXACT through the dialog, confirm; then FILE-2MB-PLUS1.
 - **Expected:** The exact file becomes current; the one-byte-over file shows that message and the current QR is unchanged. Storage rule and callable at the same edge: H12, H13.
 - **Don't assert:** —
 
 #### TC-07-D15: The QR is read in browsers with and without `BarcodeDetector`
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** UI · **Writes** No
 **Role:** Treasurer in Chromium, Firefox and WebKit. **Tags:** Assumption: Chromium has `BarcodeDetector`, others fall back to jsQR
 - **Expected:** QR-HOA's name is read in each.
 - **Don't assert:** which decoder ran.
 
 #### TC-07-D16: A cut-off merchant name is shown as read, not padded or guessed
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Action:** QR-LONGNAME.
 - **Expected:** The name as encoded; no "…" added as if it were complete; saving allowed.
 - **Don't assert:** —
 
 #### TC-07-D17: A merchant name containing markup is shown as text
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Action:** QR-MARKUP.
 - **Expected:** "This QR code says it pays: <img src=x onerror=alert(1)>" literally; no script.
 - **Don't assert:** —
 
 #### TC-07-D18: An image with two QR codes shows the read-back of the first code found and is not refused
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-11)
 - **Action:** QR-TWO.
 - **Expected:** "This QR code says it pays: {name of one of the two codes}"; "Use this QR code" becomes available after REPLACE; no "two codes" warning (not detected; the whole-image view, D22, is the safeguard).
 - **Don't assert:** which of the two codes the decoder reads first.
 
 #### TC-07-D19: The QR button reads "Upload QR code" the first time and "Replace QR code" after
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** SET-RATE: "Upload QR code" with "No QR code yet. Homeowners see 'Pay at the admin office' until you upload one."; SET-FULL: "Replace QR code".
 - **Don't assert:** —
 
 #### TC-07-D20: There is no control to go back to a sample QR or remove the QR
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** No "Use sample QR" (mock-up `clearQr`) or delete control on the card.
 - **Don't assert:** —
@@ -852,7 +852,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ### D (v1.1: r5, G-1, G-10, G-11): first-upload dialog, whole-image view, typed confirmation edges
 
 #### TC-07-D21: The first-upload dialog reads "Use this QR code for payments?" and still needs REPLACE
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-1)
 - **Setup:** SET-RATE (no QR).
 - **Action:** "Upload QR code"; choose QR-HOA.
@@ -860,14 +860,14 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-D22: Every chosen image is shown whole, at full width, with "Check that the image shows only the HOA's QR code."
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, at 375 px and on a laptop. **Tags:** (v1.1: r5, G-11)
 - **Action:** Choose QR-TWO; then QR-HOA.
 - **Expected:** For each, the entire image is visible inside the dialog (not cropped to the code; both codes of QR-TWO visible) at the dialog's full width, with that hint next to it, before "Use this QR code" can be pressed.
 - **Don't assert:** pixel size.
 
 #### TC-07-D23: A misspelt or split confirmation keeps "Use this QR code" disabled
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-10: only surrounding spaces are trimmed)
 - **Action:** Type "RE PLACE", "REPLACED", "REPLACE." in turn.
 - **Expected:** Disabled for each.
@@ -876,7 +876,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## E. Officer alerts
 
 #### TC-07-E1: Every other treasurer and every board member gets the replacement alert
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Treasurer replaces; S-TREAS-2, S-BOARD-1, S-BOARD-2 read. **Tags:** —
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** SET-FULL; replace on Dec 2, 2026 (Manila).
@@ -884,69 +884,70 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** unread badge count (exclusive lane elsewhere).
 
 #### TC-07-E2: The person who replaced it gets the self-alert
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Treasurer (S-TREAS). **Tags:** —
 - **Expected:** One notification "You replaced the payment QR code on Dec 2, 2026. If this wasn't you, contact the board now." and not the officer alert.
 - **Don't assert:** —
 
 #### TC-07-E3: The admin office does not get an alert
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Admin office. **Tags:** —
 - **Expected:** No new notification for S-ADMIN.
 - **Don't assert:** —
 
 #### TC-07-E4: Homeowners and guards do not get an alert
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Homeowner, Guard. **Tags:** —
 - **Expected:** No new notification for U-JUAN, U-MARIA or S-GUARD.
 - **Don't assert:** —
 
 #### TC-07-E5: The QR, the log entry and the alerts are saved together or not at all
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Staging note: inject a failure on the notification write · Provisional — design
 - **Expected:** With the failure: `qrUploadId` unchanged, no `settings.qrReplaced` entry, no notifications. Without: all three present.
 - **Don't assert:** error text.
 
 #### TC-07-E6: The first-ever upload alerts every other treasurer and board member with "set up" wording
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Treasurer (S-TREAS) uploads; S-TREAS-2, S-BOARD-1, S-BOARD-2 read. **Tags:** (v1.1: G-1)
 - **Setup:** SET-RATE; first upload (D1) on Dec 2, 2026 (Manila).
 - **Expected:** Each of the three has one notification "The payment QR code was set up by ZZ Carmela Cruz on Dec 2, 2026. If you didn't expect this, contact the board."; none reads "replaced". Self-alert: E13; log: J5.
 - **Don't assert:** unread badge count.
 
 #### TC-07-E7: With no other officer, the dialog says "No other officer will be alerted. Ask the board to set up accounts."
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** UI · **Writes** No
 **Lane:** exclusive — asserts the app-wide officer roster (no other active treasurer or board account)
 **Role:** Treasurer, the only treasurer, no board accounts. **Tags:** Staging note: environment with one treasurer
 - **Expected:** That line inside the QR dialog. Removed officers don't count as officers (E15).
 - **Don't assert:** —
 
 #### TC-07-E8: With no other officer, the replacer still gets the self-alert
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
+**Lane:** exclusive — asserts the app-wide officer roster (no other active treasurer or board account) (QE triage, finding 1)
 **Role:** Treasurer, alone. **Tags:** —
 - **Expected:** After confirming, one self-alert; no officer alerts.
 - **Don't assert:** —
 
 #### TC-07-E9: With another officer present, the no-officer line is not shown
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer with S-BOARD-1 present. **Tags:** —
 - **Expected:** No "No other officer will be alerted" line.
 - **Don't assert:** —
 
 #### TC-07-E10: A removed board member or treasurer gets no alert
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** S-EXTREAS (removed). **Tags:** —
 - **Expected:** No new notification for the removed account (REQ-011 "A removed staff member gets no new notifications").
 - **Don't assert:** —
 
 #### TC-07-E11: A treasurer who is also a homeowner gets the officer alert once
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** S-TREAS-HO. **Tags:** —
 - **Expected:** One officer alert, visible in the treasurer view; not duplicated in "My household".
 - **Don't assert:** which view shows the bell.
 
 #### TC-07-E12: Every QR replacement, and the first upload, raises the owner's alert
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Manual (staging) · **Writes** Yes
 **Role:** Treasurer. **Tags:** Staging note: alerting policy on staging · (v1.1: G-1)
 - **Expected:** One owner alert per `settings.qrReplaced`, including the first upload (`before: null`).
 - **Don't assert:** channel.
@@ -954,14 +955,14 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ### E (v1.1: r5, G-1): first-upload self-alert and the lone treasurer
 
 #### TC-07-E13: The first uploader gets "You set up the payment QR code on Dec 2, 2026. If this wasn't you, contact the board now."
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Treasurer (S-TREAS). **Tags:** (v1.1: r5, G-1)
 - **Setup:** As E6.
 - **Expected:** One self-alert with that text; she gets no "set up by" officer alert.
 - **Don't assert:** —
 
 #### TC-07-E14: A lone treasurer's first upload shows the no-officer line and still self-alerts
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Lane:** exclusive — asserts the app-wide officer roster and the "no QR yet" state of `config/payment`
 **Role:** Treasurer, the only treasurer, no board accounts. **Tags:** (v1.1: r5, G-1) · Staging note: environment with one treasurer
 - **Setup:** SET-RATE (no QR).
@@ -969,7 +970,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-E15: Officers whose staff record was removed count as "no other officer"
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Lane:** exclusive — asserts the app-wide officer roster (only removed officers besides the replacer)
 **Role:** Treasurer (S-TREAS), the only active officer; S-EXTREAS and a removed board account (no `staff/{uid}`). **Tags:** (v1.1 review) · Staging note: environment with one active treasurer
 - **Expected:** The QR dialog shows "No other officer will be alerted. Ask the board to set up accounts."; after confirming, only S-TREAS's self-alert is written; no notification for either removed account.
@@ -978,60 +979,60 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## F. What homeowners see
 
 #### TC-07-F1: Before any QR, Dues & Payments says "Online payment isn't set up yet. Pay at the admin office for now." and hides the payment form
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** No
 **Role:** Homeowner (U-JUAN). **Tags:** —
 - **Setup:** SET-RATE.
 - **Expected:** That line in place of the QR; no payment form (REQ-010) and no reference-number field.
 - **Don't assert:** —
 
 #### TC-07-F2: With a QR set, the homeowner sees it labelled "SCAN TO PAY"
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Homeowner. **Tags:** —
 - **Setup:** SET-FULL.
 - **Expected:** The current image with "SCAN TO PAY" under it; the payment form shown.
 - **Don't assert:** —
 
 #### TC-07-F3: Under the QR: "QR code updated Dec 2, 2026"
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Homeowner. **Tags:** —
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Expected:** "QR code updated Dec 2, 2026"; no name of who replaced it.
 - **Don't assert:** —
 
 #### TC-07-F4: The QR image's alt text is "Payment QR code for {payee name}"
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** Unit · **Writes** No
 **Role:** Homeowner, screen reader. **Tags:** —
 - **Expected:** "Payment QR code for ZZ Greenfield Homes HOA".
 - **Don't assert:** —
 
 #### TC-07-F5: "SAMPLE QR" appears nowhere in the portal
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Lane:** exclusive — asserts no "SAMPLE QR" on any screen, app-wide, with and without a QR in `config/payment`
 **Role:** Homeowner, Treasurer, Admin office. **Tags:** —
 - **Expected:** No "SAMPLE QR" label or sample canvas on any screen, with or without a QR set.
 - **Don't assert:** —
 
 #### TC-07-F6: After a replacement, the homeowner sees the new QR and date on the next open
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** Journey · **Writes** Yes
 **Role:** Homeowner. **Tags:** —
 - **Action:** After D2, U-JUAN opens (or reloads) Dues & Payments.
 - **Expected:** The QR-HOA-2 image (decoding it gives QR-HOA-2's payload, never the old cached image) and the new date.
 - **Don't assert:** —
 
 #### TC-07-F7: The Pay card shows payee, account label and instructions as saved
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Homeowner. **Tags:** —
 - **Expected:** "Pay to {payee}", the account label, and the instructions, all from `config/payment`.
 - **Don't assert:** —
 
 #### TC-07-F8: A Dues & Payments page open during a replacement shows the new QR only after a reload
-**Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Stale reference · **Layer** UI · **Writes** Yes
 **Role:** Homeowner. **Tags:** (v1.1: G-12) · Staging note: two sessions
 - **Expected:** The open page keeps showing the old QR and date (no live update, no warning); after a reload or the next open, the new QR and date. REQ-010's "records which QR code was shown" covers a payment made from the open page.
 - **Don't assert:** —
 
 #### TC-07-F9: Staging shows the "TEST, DO NOT PAY" sample
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Manual (staging) · **Writes** No
 **Role:** Homeowner on `hoa-portal-staging`. **Tags:** Staging only
 - **Expected:** The staging QR is QR-TEST with "TEST, DO NOT PAY" visible in the image.
 - **Don't assert:** —
@@ -1039,44 +1040,44 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## G. Two treasurers, double taps, stale screens
 
 #### TC-07-G1: A save after someone else's save is refused with the stale-edit message
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Treasurer and second treasurer. **Tags:** Staging note: two sessions
 - **Action:** Both open Settings; S-TREAS-2 saves; S-TREAS changes dues and saves.
 - **Expected:** "Someone else changed these settings since you opened them. Reload to see the latest, then make your change again."; S-TREAS-2's values stay.
 - **Don't assert:** —
 
 #### TC-07-G2: After a stale refusal, the typing is kept and nothing typed is saved
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** UI · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Expected:** S-TREAS's typed values still on screen; `config/payment` holds S-TREAS-2's values; no audit entry for S-TREAS's attempt.
 - **Don't assert:** —
 
 #### TC-07-G3: Pressing "Save settings" twice saves and logs once
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Expected:** Button reads "Saving…" and is disabled in flight; one `settings.changed` entry for the change; no stale-edit message from the second tap.
 - **Don't assert:** —
 
 #### TC-07-G4: Pressing "Use this QR code" twice replaces once and alerts once
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** —
 - **Expected:** One `settings.qrReplaced` entry; each officer has one alert; the replacer one self-alert.
 - **Don't assert:** —
 
 #### TC-07-G5: Two treasurers replacing the QR at once leave one winner
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Treasurer and second treasurer. **Tags:** Staging note: two sessions, confirm within a second
 - **Expected:** One replacement succeeds; the other gets the stale-edit message; one set of alerts.
 - **Don't assert:** which wins.
 
 #### TC-07-G6: A dues save after a QR replacement in another session is refused as stale
-**Priority** P3 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Treasurer and second treasurer. **Tags:** —
 - **Expected:** Stale-edit message (both share `updatedAt`); the dues change is not saved.
 - **Don't assert:** —
 
 #### TC-07-G7: A save that fails to reach the server shows the save error and keeps the typing
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: block the callable
 - **Expected:** "We couldn't save. Check your connection and try again."; fields kept; button enabled again.
 - **Don't assert:** —
@@ -1084,7 +1085,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ### G (v1.1 review, Sol Arch A2, A3): direct-call concurrency, `seenUpdatedAt`, lost response
 
 #### TC-07-G8: Two `saveDuesSettings` calls at once with the same `seenUpdatedAt` save once
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Treasurer, two direct calls in parallel. **Tags:** (v1.1 review, Sol Arch A2; CS rule 5, SA-001 §9) · Staging note: two parallel calls · Provisional — design
 - **Setup:** SET-RATE.
 - **Action:** Fire two calls together, both with `changes: {monthlyDuesCentavos: 200000}` and the same `seenUpdatedAt`.
@@ -1092,7 +1093,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** which call wins.
 
 #### TC-07-G9: Two `replacePaymentQr` calls at once with the same `seenUpdatedAt` replace once
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Treasurer, two direct calls in parallel. **Tags:** (v1.1 review, Sol Arch A2; CS rule 5, SA-001 §9) · Staging note: two parallel calls · Provisional — design
 - **Setup:** SET-FULL; two unconfirmed own uploads (QR-HOA-2 and a second copy).
 - **Action:** Fire two calls together with the same `seenUpdatedAt`: once both with the same upload id, once with the two ids.
@@ -1100,7 +1101,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** which call wins.
 
 #### TC-07-G10: Once `config/payment` exists, a call with `seenUpdatedAt` absent, null or in the future is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct calls to both callables. **Tags:** (v1.1 review, Sol Arch A3) · Provisional — design
 - **Setup:** SET-FULL.
 - **Action:** Call each callable with a valid change and `seenUpdatedAt` left out; then `null`; then a time one day after the stored `updatedAt`.
@@ -1108,7 +1109,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** error code.
 
 #### TC-07-G11: Before `config/payment` exists, the first save with `seenUpdatedAt: null` is accepted
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review, Sol Arch A3) · Provisional — design
 - **Setup:** SET-NONE.
 - **Action:** Call `saveDuesSettings` with dues and payee and `seenUpdatedAt: null`.
@@ -1116,7 +1117,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-G12: A save whose response is lost, then retried, is stored once
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1 review) · NG-7 · Staging note: drop the first response (proxy or injected fault) after the transaction commits
 - **Action:** Save ₱2,000.00; the first response never arrives; the client retries, or she presses "Save settings" again, with the same `seenUpdatedAt`.
 - **Expected:** `monthlyDuesCentavos` = 200000; exactly one `settings.changed` entry; the retry refused as stale on the server. What the treasurer then sees (the stale-edit message although her own change landed, or a "Saved" outcome): NG-7.
@@ -1125,38 +1126,38 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## H. Storage rules and server checks on the QR
 
 #### TC-07-H1: The treasurer can create an object under `config/payment-qr/` with her own `uploaderUid`
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct upload. **Tags:** Provisional — design
 - **Expected:** Allowed.
 - **Don't assert:** —
 
 #### TC-07-H2: The treasurer cannot overwrite or delete an existing QR object
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct Storage calls. **Tags:** Provisional — design
 - **Expected:** Upload to an existing path refused; delete refused; the object unchanged.
 - **Don't assert:** —
 
 #### TC-07-H3: The admin office cannot upload to the QR path
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Admin office. **Tags:** —
 - **Expected:** Refused explicitly.
 - **Don't assert:** —
 
 #### TC-07-H4: Homeowner, board and guard cannot upload to the QR path
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Homeowner, Board, Guard. **Tags:** —
 - **Expected:** Each refused explicitly.
 - **Don't assert:** —
 
 #### TC-07-H5: An upload whose `uploaderUid` names someone else is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Provisional — design
 - **Action:** Upload with `uploaderUid` = S-TREAS-2's uid; and with no `uploaderUid`.
 - **Expected:** Both refused.
 - **Don't assert:** —
 
 #### TC-07-H6: `replacePaymentQr` refuses another treasurer's upload id
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** Provisional — design
 - **Setup:** S-TREAS-2 uploaded an object but didn't confirm.
 - **Action:** S-TREAS calls `replacePaymentQr` with that id.
@@ -1164,34 +1165,34 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-H7: `replacePaymentQr` refuses an upload id with no object
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** Provisional — design
 - **Expected:** Refused; unchanged.
 - **Don't assert:** —
 
 #### TC-07-H8: `replacePaymentQr` with an older upload of one's own puts it back, with alerts and a log entry
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1: G-13) · Provisional — design
 - **Action:** After D2, call with QR-HOA's original upload id (hers) and the current `seenUpdatedAt`.
 - **Expected:** Allowed: `qrUploadId` is QR-HOA's id again, `qrUpdatedAt` moves; "replaced" officer alerts, the self-alert and one `settings.qrReplaced` entry, as for any replacement. Never a change without alerts and an entry.
 - **Don't assert:** —
 
 #### TC-07-H9: `replacePaymentQr` refuses an object over the size limit or of the wrong type, even if Storage accepted it
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct calls. **Tags:** Staging note: object placed with the admin SDK · Provisional — design
 - **Action:** Objects of 3 MB PNG and of type `application/pdf` at the QR path; call with each id.
 - **Expected:** Both refused; current QR unchanged.
 - **Don't assert:** —
 
 #### TC-07-H10: A PDF named and typed as PNG, chosen in the dialog, never becomes current
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: G-14) · NG-1
 - **Action:** FILE-SPOOF through the dialog.
 - **Expected:** Refused on screen with a message; current QR unchanged; no alert, no entry. Which message (the scenario's "Upload a PNG or JPG image under 2 MB." after confirming, or the read-back's "We couldn't find a QR code in this image…" before confirm is possible): NG-1. Sol Arch recommends the screen check the first bytes before decoding, so the file error wins. The server's own refusal is H15.
 - **Don't assert:** the message wording and the step it appears at (NG-1).
 
 #### TC-07-H11: Any signed-in user can read the current QR; a signed-out visitor can't
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Homeowner, Guard; Signed-out. **Tags:** —
 - **Expected:** Signed-in reads allowed; signed-out refused.
 - **Don't assert:** —
@@ -1199,20 +1200,20 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ### H (v1.1: r5, G-9, G-13, G-14): the exact size edge, "already current", the signature check
 
 #### TC-07-H12: The Storage rule accepts 2,097,152 bytes and refuses 2,097,153
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct upload with her `uploaderUid`. **Tags:** (v1.1: r5, G-9) · Provisional — design
 - **Action:** Upload FILE-2MB-EXACT and FILE-2MB-PLUS1 straight to `config/payment-qr/{new id}`.
 - **Expected:** The first allowed; the second refused explicitly.
 - **Don't assert:** —
 
 #### TC-07-H13: `replacePaymentQr` accepts a 2,097,152-byte object and refuses 2,097,153
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1: r5, G-9) · Staging note: objects placed with the admin SDK (bypassing the Storage rule) · Provisional — design
 - **Expected:** The exact object becomes current; the one-byte-over object is refused, current QR unchanged, no alert, no entry.
 - **Don't assert:** —
 
 #### TC-07-H14: `replacePaymentQr` with the current upload id is refused with "This is already the payment QR code."
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** (v1.1: r5, G-13) · Provisional — design
 - **Setup:** SET-FULL (QR-HOA current, her upload).
 - **Action:** Call with QR-HOA's upload id and the current `seenUpdatedAt`.
@@ -1220,33 +1221,33 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** error code.
 
 #### TC-07-H15: `replacePaymentQr` refuses an object whose first bytes are not a PNG or JPEG signature
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1: r5, G-14) · Provisional — design (Sol Arch confirmed the check in the v1.1 review) · Staging note: FILE-SIGSPOOF placed at the QR path
 - **Action:** Call with FILE-SIGSPOOF's upload id (declared `image/png`, under 2 MB, her `uploaderUid`).
 - **Expected:** Refused; current QR unchanged; no alert; no `settings.qrReplaced` entry. A valid PNG (8-byte header `89 50 4E 47 0D 0A 1A 0A`) and a valid JPEG (`FF D8 FF`) with matching metadata are accepted (control).
 - **Don't assert:** that the server decodes the QR (it doesn't; read-back stays in the browser).
 
 #### TC-07-H16: Rewriting an existing QR object's metadata is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer and Second treasurer, direct Storage calls. **Tags:** (v1.1 review, Sol Arch A4a) · Provisional — design
 - **Action:** Update the metadata of an existing object under `config/payment-qr/`: S-TREAS sets `uploaderUid` on her own object to S-TREAS-2's uid; S-TREAS-2 sets it on S-TREAS's object to his own.
 - **Expected:** Both refused explicitly; metadata unchanged (so H6's ownership check can't be dodged).
 - **Don't assert:** —
 
 #### TC-07-H17: A direct upload with content type `application/pdf` is refused by the Storage rule
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct upload with her `uploaderUid`. **Tags:** (v1.1 review, Sol Arch A4b) · Provisional — design
 - **Expected:** Refused explicitly; no object created.
 - **Don't assert:** —
 
 #### TC-07-H18: An upload to the QR path while signed out is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Signed-out visitor. **Tags:** (v1.1 review, Sol Arch A4c)
 - **Expected:** Refused explicitly; no object created.
 - **Don't assert:** —
 
 #### TC-07-H19: An image whose declared type and first bytes disagree never becomes current silently
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review) · NG-1 · Provisional — design
 - **Setup:** A valid JPEG QR stored as `image/png`, and a valid PNG QR stored as `image/jpeg`, each with her `uploaderUid`.
 - **Action:** Call `replacePaymentQr` with each id.
@@ -1256,7 +1257,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## M. Who can change settings
 
 #### TC-07-M1: Firestore refuses every client write to `config/payment`, including the treasurer's
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, Admin office, Board, Homeowner, Guard. **Tags:** Provisional — design
 - **Action:** Each tries set, update and delete on `config/payment`.
 - **Expected:** All refused explicitly; document unchanged.
@@ -1267,13 +1268,13 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 **Retired in v1.1 (review):** restated A1 and D2 with no assertion of its own. The treasurer's allowed calls are owned by A1 (`saveDuesSettings`) and D2 (`replacePaymentQr`).
 
 #### TC-07-M3: The admin office's callable requests are refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Admin office. **Tags:** —
 - **Expected:** Both callables refused; nothing changes; no entry; no alert.
 - **Don't assert:** error code.
 
 #### TC-07-M4: Board, homeowner and guard callable requests are refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Board, Homeowner, Guard. **Tags:** —
 - **Expected:** All refused.
 - **Don't assert:** —
@@ -1283,38 +1284,38 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 **Retired in v1.1 (review):** re-ran M1, M4 and H4 from one account. The acceptance scenario "A homeowner cannot change settings" is owned by M1 (Firestore), M4 (callables) and H4 (Storage), each run as U-MARIA.
 
 #### TC-07-M6: A removed treasurer with a valid token, and a claim without a staff document, are refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** S-EXTREAS; claim-only account. **Tags:** L-004
 - **Expected:** Callables refused; Storage upload refused (rule's `firestore.get()` on `staff/{uid}`).
 - **Don't assert:** —
 
 #### TC-07-M7: An admin write of dues or QR keys to `config/settings` is refused by the closed key list
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Admin office (S-ADMIN); also Treasurer. **Tags:** (v1.1: G-15) · Provisional — design
 - **Action:** Write `monthlyDuesCentavos: 1`; then `qrPath: "x"`; then a key not on the list (`zzExtra: 1`) into `config/settings`.
 - **Expected:** Each refused explicitly; `config/settings` unchanged. (Reads from `config/settings` are M11.)
 - **Don't assert:** the full list of allowed keys (it grows with the booking pause).
 
 #### TC-07-M8: A signed-out visitor cannot read `config/payment`
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Signed-out. **Tags:** —
 - **Expected:** Refused explicitly.
 - **Don't assert:** —
 
 #### TC-07-M9: Every signed-in account, linked or not yet linked, can read `config/payment`
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Homeowner (U-JUAN, linked); a signed-in account with no household. **Tags:** (v1.1: G-16)
 - **Expected:** Both reads allowed (intended: no personal data; given to every household anyway).
 - **Don't assert:** —
 
 #### TC-07-M10: A guard can read `config/payment`
-**Priority** P3 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Guard (S-GUARD). **Tags:** (v1.1: G-16)
 - **Expected:** Read allowed (intended, G-16). The guard has no screen showing it (P4) and can't read any household's bills (TC-02).
 - **Don't assert:** —
 
 #### TC-07-M11: Dues or QR values found in `config/settings` are never used by billing or the Pay card
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** UI · **Writes** Yes
 **Lane:** exclusive — asserts the app-wide `config/payment` and `config/settings` documents and what billing and the Pay card read from them
 **Role:** Data setup; Treasurer and Homeowner read. **Tags:** (v1.1: r5, G-15) · Staging note: admin SDK write
 - **Setup:** SET-FULL; seed `config/settings.monthlyDuesCentavos = 100` and `config/settings.qrPath` pointing at QR-HOA-2 with the admin SDK.
@@ -1322,21 +1323,21 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-M12: The admin office can still change the allowed invitation-expiry key in `config/settings`
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Admin office (S-ADMIN); Treasurer (S-TREAS). **Tags:** (v1.1 review, Sol Arch A5: positive control for M7) · Provisional — design
 - **Action:** Change the invitation expiry by the route REQ-004 defines (TC-04 V-block).
 - **Expected:** Allowed and stored for the admin office. **Also allowed for the treasurer:** REQ-004 decision 6 (approved) lets both the admin office and the treasurer change it (TC-04-M18). The review asked for the treasurer to be refused; that would contradict decision 6, so it isn't asserted.
 - **Don't assert:** —
 
 #### TC-07-M13: Board, homeowner and guard writes of the invitation-expiry key are refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Board, Homeowner, Guard. **Tags:** (v1.1 review, Sol Arch A5) · Provisional — design
 - **Action:** Each writes the invitation-expiry key to `config/settings`.
 - **Expected:** Each refused explicitly; `config/settings` unchanged.
 - **Don't assert:** —
 
 #### TC-07-M14: A signed-out call to either callable is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Signed-out visitor. **Tags:** (v1.1 review, Sol Arch A6)
 - **Action:** Call `saveDuesSettings` and `replacePaymentQr` with no auth.
 - **Expected:** Both refused; nothing written; no entry; no alert.
@@ -1345,26 +1346,26 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## J. Activity log entries
 
 #### TC-07-J1: A dues change writes `settings.changed` with field, before and after
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer; data check. **Tags:** Provisional — design
 - **Expected:** One entry: field monthly dues, before 180000, after 200000, actor S-TREAS (Treasurer). (Sentence: TC-06-A13.)
 - **Don't assert:** —
 
 #### TC-07-J2: A payee change is logged with the old and new value
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer; Board reads the log. **Tags:** (v1.1: G-4; TC-06 G-4, REQ-007 wins)
 - **Action:** Change payee from "ZZ Greenfield Homes HOA" to "ZZ Greenfield Homes HOA Inc."; save.
 - **Expected:** One `settings.changed` entry, field payee name, before and after holding those values; the log reads "ZZ Carmela Cruz (Treasurer) changed the payee name from "ZZ Greenfield Homes HOA" to "ZZ Greenfield Homes HOA Inc."".
 - **Don't assert:** —
 
 #### TC-07-J3: A QR replacement writes `settings.qrReplaced`
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer; data check. **Tags:** Provisional — design
 - **Expected:** One entry with actor S-TREAS and the new upload id (so the clean-up job keeps the image, K2); log reads "ZZ Carmela Cruz (Treasurer) replaced the payment QR code".
 - **Don't assert:** —
 
 #### TC-07-J4: A refused save writes no entry
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer (stale), Admin office (refused). **Tags:** —
 - **Expected:** No `settings.*` entry from either attempt.
 - **Don't assert:** —
@@ -1372,21 +1373,21 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ### J (v1.1: r5, G-1, G-4): first upload, instructions, one entry per field
 
 #### TC-07-J5: The first upload is logged as `settings.qrReplaced` with `before: null`, read "set up the payment QR code"
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer; Board reads the log. **Tags:** (v1.1: r5, G-1) · Provisional — design
 - **Setup:** SET-RATE; first upload (D1).
 - **Expected:** One `settings.qrReplaced` entry, `before` null, the new upload id, actor S-TREAS; the log reads "ZZ Carmela Cruz (Treasurer) set up the payment QR code" (not "replaced").
 - **Don't assert:** —
 
 #### TC-07-J6: An instructions change is logged with the field name only, no text
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer; Board and Admin office read the log. **Tags:** (v1.1: r5, G-4; REQ-006 r5 G-5)
 - **Action:** Change the instructions to "ZZ Pay before the 25th and text ZZ-TEST-PHONE-000"; save.
 - **Expected:** One `settings.changed` entry naming the payment instructions field with no before or after text; the log reads "ZZ Carmela Cruz (Treasurer) changed the payment instructions"; neither the old nor the new instruction text appears anywhere in the entry.
 - **Don't assert:** —
 
 #### TC-07-J7: Dues and account label changed in one save write two entries, saved together with the change
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-4) · Staging note: inject a failure on the second audit write · Provisional — design
 - **Action:** Change dues to 2000 and the account label in one save; then repeat with an injected failure.
 - **Expected:** Without the failure: exactly two `settings.changed` entries (monthly dues 180000 → 200000; account label old → new with values), one per changed field, none for the unchanged fields. With the failure: neither field changed and no entry.
@@ -1395,21 +1396,21 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## K. Daily clean-up of orphaned uploads
 
 #### TC-07-K1: An orphaned upload older than 7 days is deleted
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Happy path · **Layer** Unit · **Writes** Yes
 **Role:** Daily job. **Tags:** Staging note: controllable clock, admin SDK · Provisional — design
 - **Setup:** An object uploaded 8 days ago, never current, not in any audit entry.
 - **Expected:** Deleted after the job runs.
 - **Don't assert:** job schedule.
 
 #### TC-07-K2: The current image and every image named in an audit entry are kept
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** Unit · **Writes** Yes
 **Role:** Daily job. **Tags:** Provisional — design
 - **Setup:** Current QR-HOA-2 (uploaded 30 days ago); previous QR-HOA (in a `settings.qrReplaced` entry, 60 days ago).
 - **Expected:** Both kept.
 - **Don't assert:** —
 
 #### TC-07-K3: Orphans of 6 days and of exactly 168 hours are kept
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Daily job. **Tags:** (v1.1: G-17) · Staging note: controllable clock
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** Two orphans, created 6 days and exactly 168 hours before the job's run time.
@@ -1417,14 +1418,14 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** job schedule.
 
 #### TC-07-K4: An upload in an open dialog isn't deleted from under the treasurer
-**Priority** P3 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Stale reference · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer; daily job. **Tags:** —
 - **Setup:** Upload chosen just now; job runs; confirm.
 - **Expected:** The confirm succeeds (the object is younger than 7 days).
 - **Don't assert:** —
 
 #### TC-07-K5: An orphan of 168 hours and 1 minute is deleted on that run
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Daily job. **Tags:** (v1.1: r5, G-17) · Staging note: controllable clock · Provisional — design
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** An orphan created 168 h 1 min before the job's run time, never current, in no audit entry.
@@ -1432,7 +1433,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** job schedule.
 
 #### TC-07-K6: The clean-up job touches nothing outside `config/payment-qr/`
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Daily job. **Tags:** (v1.1 review) · Staging note: controllable clock, admin SDK · Provisional — design
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** Objects older than 168 hours, never current and in no audit entry, under the REQ-010 payment-proof path, under `config/` beside the QR folder, and under a path that only starts with the same letters (`config/payment-qr-old/`).
@@ -1442,51 +1443,51 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## P. Navigation
 
 #### TC-07-P1: The treasurer reaches Settings → Dues and payment from the menu
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** Settings highlighted (one `aria-current`); both cards visible.
 - **Don't assert:** card order.
 
 #### TC-07-P2: The board has no Dues and payment card
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** —
 - **Expected:** No Settings item in the board menu (REQ-002 R1); opening the Settings address shows the no-access page or no payment card.
 - **Don't assert:** which.
 
 #### TC-07-P3: The admin office sees the card read-only with the note
-**Priority** P1 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Admin office (S-ADMIN). **Tags:** —
 - **Expected:** Values shown; "Only the treasurer can change dues and payment settings."; no editable field; no "Save settings" or "Upload/Replace QR code".
 - **Don't assert:** styling of read-only fields.
 
 #### TC-07-P4: Homeowner and guard opening the Settings address see the no-access page
-**Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Navigation · **Layer** Unit · **Writes** No
 **Role:** Homeowner, Guard. **Tags:** —
 - **Expected:** "You don't have access to this page".
 - **Don't assert:** —
 
 #### TC-07-P5: Leaving the card with unsaved typing asks "Leave without saving?"
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-18)
 - **Action:** Type a new rate; open Homeowners from the menu.
 - **Expected:** "Leave without saving? Your changes to dues and payment settings will be lost." with "Stay" and "Leave"; still on Settings until she chooses; nothing saved.
 - **Don't assert:** —
 
 #### TC-07-P6: An announcement pop-up appearing while the QR dialog is open doesn't lose the upload
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** Treasurer. **Tags:** Depends on REQ-017 (S3)
 - **Expected:** After the pop-up, the dialog still holds the chosen image and typed REPLACE; confirm works.
 - **Don't assert:** stacking.
 
 #### TC-07-P7: A board member's QR alert opens the Activity log filtered to Settings
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** Board (S-BOARD-1). **Tags:** (v1.1: G-19; REQ-011 r5) · NG-5 (REQ-011 catalogue row)
 - **Action:** After E1 (and separately after E6), press the QR alert.
 - **Expected:** The notification's stored route code is `activityLog` with type Settings; marked read; the Activity log opens with the type filter on Settings and the QR entry visible; Activity log highlighted in the menu; never the no-access page.
 - **Don't assert:** whether other filters are preset.
 
 #### TC-07-P12: A treasurer's QR alert opens Settings → Dues and payment
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Navigation · **Layer** Unit · **Writes** Yes
 **Role:** Second treasurer (S-TREAS-2). **Tags:** (v1.1: r5, G-19)
 - **Action:** After E1, press the QR alert.
 - **Expected:** The notification's stored route code is `settings`; marked read; Settings opens at the Dues and payment / Payment QR code cards; Settings highlighted.
@@ -1495,28 +1496,28 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ### P (v1.1: r5, G-18): Stay, Leave, browser warning, clean card
 
 #### TC-07-P8: "Stay" keeps the treasurer on the card with her typing
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-18)
 - **Action:** As P5; press "Stay".
 - **Expected:** Prompt closes; still on Settings; the typed rate still in the field; Settings still highlighted; focus back on the card.
 - **Don't assert:** —
 
 #### TC-07-P9: "Leave" discards the typing, saves nothing and opens the chosen page
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-18)
 - **Action:** As P5; press "Leave"; come back to Settings.
 - **Expected:** Homeowners opens; `config/payment` unchanged; on return the card shows the saved values, not the typing.
 - **Don't assert:** —
 
 #### TC-07-P10: Closing or reloading the tab with unsaved typing shows the browser's leave warning
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-18) · Staging note: browser-native dialog, check by hand in each browser
 - **Action:** Type a new rate; reload; then close the tab.
 - **Expected:** The browser's own leave warning each time (not the in-app prompt); choosing to stay keeps the typing.
 - **Don't assert:** the browser's wording.
 
 #### TC-07-P11: No leave prompt when nothing was typed or after a successful save
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Negative · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-18)
 - **Action:** Open the card and leave at once; then type a change, save successfully, and leave; then reload.
 - **Expected:** No in-app prompt and no browser warning in any of the three.
@@ -1525,69 +1526,69 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## Q. Usability and accessibility (WCAG 2.2 AA, 375 px)
 
 #### TC-07-Q1: The card is one column at 375 px and every control is usable
-**Priority** P2 · **Type** Responsive · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Responsive · **Layer** UI (mobile) · **Writes** No
 **Role:** Treasurer on a phone. **Tags:** DEF-001
 - **Expected:** No horizontal scroll; dialogs fit; typed confirmation reachable above the keyboard.
 - **Don't assert:** —
 
 #### TC-07-Q2: The homeowner Pay card at 375 px
-**Priority** P1 · **Type** Responsive · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Responsive · **Layer** UI (mobile) · **Writes** No
 **Role:** Homeowner on a phone. **Tags:** DEF-001
 - **Expected:** QR large enough to scan from another phone or to save; "SCAN TO PAY" and "QR code updated" visible; no horizontal scroll.
 - **Don't assert:** pixel size.
 
 #### TC-07-Q3: "Monthly dues" opens the decimal keypad, with "₱" outside the field
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI (mobile) · **Writes** No
 **Role:** Treasurer on a phone. **Tags:** —
 - **Expected:** `inputmode="decimal"`; the ₱ prefix is not part of the value.
 - **Don't assert:** —
 
 #### TC-07-Q4: Errors sit under their field, are announced, and validate on blur
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, screen reader. **Tags:** —
 - **Expected:** Leaving an empty dues field shows the error under it, linked to the field and announced.
 - **Don't assert:** —
 
 #### TC-07-Q5: With an image chosen, neither the backdrop nor Escape closes the QR dialog
-**Priority** P1 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-20)
 - **Action:** Choose an image, type REPLACE, click the backdrop; then press Escape.
 - **Expected:** Both times the dialog stays open with the image, the read-back and the typed REPLACE kept; "Cancel" then closes it (D11).
 - **Don't assert:** —
 
 #### TC-07-Q6: Focus moves into the dialogs and returns to the button afterwards
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, keyboard. **Tags:** —
 - **Expected:** On open, focus in the dialog; on close, back on "Replace QR code" or "Save settings".
 - **Don't assert:** —
 
 #### TC-07-Q7: Loading shows a skeleton card
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** Skeleton card, not empty fields that could be saved.
 - **Don't assert:** —
 
 #### TC-07-Q8: Saving while offline doesn't leave "Saving…" forever
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Assumption: callables fail when offline rather than queue
 - **Expected:** The save error shows; fields kept.
 - **Don't assert:** timeout.
 
 #### TC-07-Q9: Labels and hints are visible and contrast meets 4.5:1
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** Each field has a visible label and the dues hint "Applies to the next billing run. Bills already created keep their amount."
 - **Don't assert:** —
 
 #### TC-07-Q10: Escape on the QR dialog with nothing chosen or typed closes it and returns focus to the button
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer, keyboard. **Tags:** (v1.1: r5, G-20)
 - **Action:** SET-FULL: "Replace QR code", press Escape at once. SET-RATE: "Upload QR code", press Escape.
 - **Expected:** Dialog closes; focus on "Replace QR code" (or "Upload QR code" on the first-upload card); nothing uploaded.
 - **Don't assert:** —
 
 #### TC-07-Q11: One typed letter with no image is enough to stop Escape closing the QR dialog
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer, keyboard. **Tags:** (v1.1: r5, G-20 "anything is typed")
 - **Action:** Open the dialog; type "R" in the confirmation field without choosing an image; press Escape; click the backdrop; press "Cancel".
 - **Expected:** Escape and backdrop leave it open with "R" kept; "Cancel" closes it.
@@ -1596,19 +1597,19 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## R. Copy consistency
 
 #### TC-07-R1: Field labels match the copy of record, not the mock-up
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** "Monthly dues per household (₱)", "Payee name shown to homeowners" (not the mock-up's "Payee name shown on the QR"), "Account label", "Payment instructions"; dues hint as Q9 (not the mock-up's "Past bills stay the same.").
 - **Don't assert:** —
 
 #### TC-07-R2: Dates read "Dec 2, 2026" in the alert, the self-alert and "QR code updated"
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer, Board, Homeowner. **Tags:** —
 - **Expected:** The same date in the same format in all three.
 - **Don't assert:** —
 
 #### TC-07-R3: A first upload says "set up" everywhere; a later replacement says "replaced" everywhere
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer, Board. **Tags:** (v1.1: r5, G-1)
 - **Action:** First upload (D1), then a replacement (D2).
 - **Expected:** First: "Use this QR code for payments?" dialog, "set up by" officer alert, "You set up" self-alert, "set up the payment QR code" log line. Second: "Replace the payment QR code?", "replaced by", "You replaced", "replaced the payment QR code". No screen mixes the two words for one event.
@@ -1617,21 +1618,21 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## S. Back-compat and environments
 
 #### TC-07-S1: Before the first save, the card shows its "no rate" and "no QR" states
-**Priority** P1 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Back-compat · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Setup:** SET-NONE.
 - **Expected:** Dues field empty (not "0.00"); "No QR code yet…"; the billing card shows "Set the monthly dues in Settings before billing." (TC-08).
 - **Don't assert:** —
 
 #### TC-07-S2: Before the first save, the homeowner sees the "not set up" state, not an error
-**Priority** P2 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Back-compat · **Layer** Unit · **Writes** No
 **Role:** Homeowner. **Tags:** —
 - **Setup:** SET-NONE (no `config/payment` document at all).
 - **Expected:** "Online payment isn't set up yet. Pay at the admin office for now."; no load error; no "₱0.00" in the sub-heading.
 - **Don't assert:** the sub-heading's dues part with no rate and no bills (v1.1: G-3 answered for the other states, A7, A15, A16, A20; this state is NG-2).
 
 #### TC-07-S3: The first save with dues but no payee shows the payee message and saves nothing
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-8) · (v1.1 review: screen half)
 - **Setup:** SET-NONE.
 - **Action:** Enter dues 1800 only; "Save settings".
@@ -1639,7 +1640,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-S3s: The first `saveDuesSettings` call with dues but no payee is refused
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of S3; G-8) · Provisional — design
 - **Setup:** SET-NONE.
 - **Action:** Call with `changes: {monthlyDuesCentavos: 180000}` and `seenUpdatedAt: null`.
@@ -1647,13 +1648,13 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** error code.
 
 #### TC-07-S4: No production QR is ever in staging data, and staging's QR is never in production
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Integration · **Layer** Manual (staging) · **Writes** No
 **Role:** Go-live checklist (manual). **Tags:** Staging only
 - **Expected:** Staging's `config/payment-qr/` holds only test images; the go-live checklist has the line "the treasurer uploads the production QR in production only".
 - **Don't assert:** production contents (never read).
 
 #### TC-07-S5: A `saveDuesSettings` call carrying a key outside its closed list is refused
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct call. **Tags:** Provisional — design · (v1.1 review, Sol Arch A1: `changes` takes a closed key list)
 - **Setup:** SET-FULL with `maxPaymentCentavos` set by the developer script.
 - **Action:** One call each with `changes` holding `maxPaymentCentavos`, `qrPath`, `qrUploadId`, `qrUpdatedBy` or `updatedAt`, each beside a valid dues change.
@@ -1661,7 +1662,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** error code.
 
 #### TC-07-S6: The first save with a payee but no dues shows the dues error and saves nothing
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-8 "the first-ever save needs both") · (v1.1 review: screen half)
 - **Setup:** SET-NONE.
 - **Action:** Enter a payee only; "Save settings".
@@ -1669,7 +1670,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-S6s: The first `saveDuesSettings` call with a payee but no dues is refused
-**Priority** P3 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, direct call. **Tags:** (v1.1 review: server half of S6; G-8) · Provisional — design
 - **Setup:** SET-NONE.
 - **Action:** Call with `changes: {payeeName: "ZZ Greenfield HOA"}` and `seenUpdatedAt: null`.
@@ -1679,7 +1680,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## T. Dates in Manila
 
 #### TC-07-T1: A replacement at 11:30 PM Manila is dated that day everywhere
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer; Board; Homeowner. **Tags:** Staging note: controllable clock, server in UTC
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** Dec 2, 2026 23:30 Manila (15:30 UTC).
@@ -1687,7 +1688,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-T2: A replacement at 12:30 AM Manila is dated the new day, though UTC is the day before
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer; Board; Homeowner. **Tags:** Staging note: controllable clock
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** Dec 3, 2026 00:30 Manila (Dec 2 16:30 UTC).
@@ -1695,7 +1696,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Don't assert:** —
 
 #### TC-07-T3: A homeowner on a phone in another time zone sees the Manila date
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Homeowner, browser zone America/Los_Angeles. **Tags:** —
 **Clock:** "now" is passed in or set on the controllable clock, never the real date; run with the runner's zone at Asia/Manila and again at UTC (review, owner's date rule).
 - **Setup:** As T2.
@@ -1705,12 +1706,12 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 ## X. Exploratory charters
 
 #### TC-07-X1: 20 minutes trying to swap the QR without anyone noticing
-**Priority** P1 · **Type** Exploratory · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Exploratory · **Layer** Manual · **Writes** Yes
 **Role:** Treasurer, admin office and homeowner with devtools. **Tags:** —
 - **Charter:** Upload under other paths, reuse ids, race confirm and cancel, call callables with crafted payloads, upload from the admin account, try a replacement that skips the alert or the log. Any route that changes what homeowners scan without an entry and an alert is a P1 finding. Time-box 20 min.
 
 #### TC-07-X2: 15 minutes with real-looking QR images from phones
-**Priority** P2 · **Type** Exploratory · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Exploratory · **Layer** Manual · **Writes** No
 **Role:** Treasurer on a phone and a laptop. **Tags:** Blocked — spike (needs sample test codes from GCash, Maya and a bank, generated for testing, never a live account)
 - **Charter:** Screenshots with borders, rotated, low light, compressed by chat apps, cropped. Note which read, which give a name, which are refused. Time-box 15 min.
 
@@ -1756,7 +1757,7 @@ Counts are active cases; retired ids are kept struck through and not counted.
 
 By stated type: boundary 45 · security / role 39 · negative 29 · usability, UI/UX and responsive 20 · integration 19 · happy path 14 · data integrity 14 · concurrency / stale reference 11 · navigation 11 · back-compat 2 · exploratory 2.
 
-Every case is `**Layer** TBD — QE` (v1 was never QE-triaged). **Lanes:** 7 cases are `exclusive` (A3, A6, E7, E14, E15, F5, M11). **Clock:** 12 cases take "now" passed in and run in Asia/Manila and UTC (A2, A5, A13, A14, E1, F3, K3, K5, K6, T1, T2, T3).
+QE filled in every active case's **Layer** at triage on 2026-12-07 (see **QE triage** at the end; rows and statuses in [COVERAGE-MAP.md](COVERAGE-MAP.md)); the three retired cases keep `TBD — QE` and get no layer. **Lanes:** 7 cases were `exclusive` (A3, A6, E7, E14, E15, F5, M11); QE triage added E8 (finding 1), so 8. **Clock:** 12 cases take "now" passed in and run in Asia/Manila and UTC (A2, A5, A13, A14, E1, F3, K3, K5, K6, T1, T2, T3).
 
 ## v1.1 change log (for QE)
 
@@ -1871,3 +1872,302 @@ Source moved from REQ-007 **r4** to **r5** (gap answers G-1 to G-20; no new owne
 | NG-7 | **Unstated outcome (review).** A save whose response is lost after the server committed: the retry is refused as stale, so the treasurer may see "Someone else changed these settings…" although the change was her own and it landed. What should she see? (For example, the callable could treat a retry carrying the same change as success.) | None recorded | G12 (screen message only) |
 
 **No new failure pattern** beyond the owner's table was found. (The lost-response case, G12, is a variant of "Double-tap / two devices create duplicates"; the table covers it.)
+
+---
+
+## QE triage
+
+*QE-owned. Triaged 2026-12-07 against TC-07 v1.1 (owner-approved 2026-12-07; `main` at `ea1f683`; REQ-007 r5; SA-001 r3 Final, which doesn't yet carry REQ-007's shape). QA owns everything above this line. QE changed only:*
+
+- *the **Layer** field of the 206 active cases. The three retired cases (B26, M2, M5) keep `TBD — QE` and get no layer;*
+- *E8, which gained a `**Lane:** exclusive` line (finding 1);*
+- *the Lanes sentence in the Coverage summary, which said every case was `TBD — QE`.*
+
+*Nothing else in a case changed. Each case's status (Planned, Blocked, NG-n part held, provisional) is in the TC-07 section of [COVERAGE-MAP.md](COVERAGE-MAP.md), as for TC-04.*
+
+### Shape
+
+| Layer | Cases | Of the 201 automated | Blocked | NG part held | Provisional | Notes |
+|---|---|---|---|---|---|---|
+| Unit | 90 | 44.8% | 1 (D5) | 4 | 4 | `shared/domain/`, `web/src/features/settings/`, `web/src/features/dues/`, `web/src/app/`, `functions/src/jobs/` (Dev). 1 `exclusive` (F5) |
+| API | 79 | 39.3% | 0 | 2 | 45 | All on the emulator (Auth, Firestore, Functions, Storage). 4 `exclusive` (A3, E8, E14, E15). None needs staging |
+| UI | 31 | 15.4% | 1 (P6) | 1 | 0 | 3 in the `mobile` project (Q1, Q2, Q3); D22 runs in both projects; D15 in Chromium, Firefox and WebKit. 3 `exclusive` (A6, E7, M11) |
+| Journey | 1 | 0.5% | 0 | 0 | 0 | F6: the treasurer replaces the QR, then the homeowner opens Dues & Payments and the image decodes to the new payload |
+| Manual | 5 | — | 1 (X2) | 0 | 0 | E12, F9, S4 on staging; X1, X2 charters |
+| **Total** | **206** | | **3** | **7** | **49** | **203** runnable once the app exists (7 with an NG part held); 8 `exclusive` |
+
+**UI is 31 of 206 live cases, 15.0%**, at the TD-004 line, so no excess needs a reason. Unit and API carry 84%, because the feature is two callables, one Storage rule set, one daily job and a set of plain rules: the peso parser, the field validator, the 25% prompt, the next-period and sub-heading wording, the Escape rule, the orphan selector. The shape is not 70/20/10: about 80 cases are rules, Storage and callable refusals that only the emulator can prove (H-block, M-block, the server halves, the concurrency block).
+
+### Status rules applied
+
+- **Planned** unless one of the lines below applies.
+- **Blocked (3):**
+  - D5 and X2: the QR Ph tag-59 spike. QA's tag is kept (finding 2: D5's parser half could run now on the test payloads);
+  - P6: REQ-017's announcement pop-up (S3), which doesn't exist yet.
+
+  One is P1 (D5).
+- **NG-n part held (7):** automated now, without the part the NG names.
+  - A20 and S2 (NG-2: the sub-heading with no rate and no bills);
+  - B21 (NG-3: inner spaces; PP-12 in the shared table waits the same way);
+  - B12 (NG-6: backdrop click);
+  - G12 (NG-7: the screen message);
+  - H10 (NG-1: which message, at which step) and H19 (NG-1: accept or refuse a type mismatch).
+- **NG-4 holds nothing** (recorded as intended): D10 and H14 are Planned. **NG-5 holds nothing**: E1 and P7 follow REQ-011 r5's note (board → Activity log, type Settings). If the BA's catalogue fix chooses differently, E1's route-code assertion and P7 change.
+- **Provisional (49):** every *Provisional — design* case stays provisional until SA-001 carries REQ-007's shape: `config/payment` written only by the two callables, the `config/payment-qr/{uploadId}` path with `uploaderUid`, and the server's signature check. SA-001 §4.2 still lists `config/payment-qr.png` as written by the admin office. 45 of the 49 are API; 4 are Unit (B5, K1, K2, K5).
+- **Needs a seam (2):** E5 and J7 prove all-or-nothing transactions with an injected failure. They're Planned at API on an emulator-only fault hook. If Dev can't give one that is impossible to turn on in production, they become Manual (staging).
+- **DEF-001:** Q1 and Q2 are Planned and will fail until the ported app has its viewport meta.
+- **Lanes:** the 7 `exclusive` cases stay `exclusive` wherever they landed (A3, E14, E15 at API; A6, E7, M11 at UI; F5 at Unit, where the lane costs nothing). E8 joins them (finding 1).
+- **Staging notes moved to the emulator.** The emulator does everything these cases' staging notes asked for: a controllable clock, two sessions, parallel calls, Admin SDK reads and writes, direct Storage uploads, one-treasurer rosters. So these run on the emulator, or at Unit with "now" passed in:
+  - A5, T1, T2, K1, K3, K5;
+  - D9, G1, G5, G8, G9, G12;
+  - H9, H13, H15, K6, M11, F8;
+  - E7, E14, E15.
+
+  G12's dropped response is reproduced by retrying with the same `seenUpdatedAt` after the first call commits, with no proxy. Only E12, F9 and S4 need `hoa-portal-staging`, all Manual. No case depends on a composite index.
+- **Two time zones (Asia/Manila and UTC):**
+  - **Unit:** A2, A5, A13, A14 (next period); F3, R2, T1, T2 (Manila date); K1, K3, K4, K5 (the 168-hour edge). T3 also runs in America/Los_Angeles;
+  - **API:** the functions emulator is started once with `TZ=Asia/Manila` and once with `TZ=UTC` for E1, E2, E6 and E13 (the date in the alert text) and for K6 (the job's run time). Their expected date is computed from the stored `qrUpdatedAt` with `formatManilaDate`, never from the real date.
+
+  QA's clock list was A2, A5, A13, A14, E1, F3, K3, K5, K6, T1, T2, T3. QE adds R2, K1, K4, E2, E6 and E13.
+
+### Where the cases went, and why
+
+- **Unit (90).** Rules with no server in the way:
+  - **the shared peso parser and money formatting:** B5, and the parser-row screen checks B6, B8, B15, B16, B20–B25 (field text → centavos or the dues message). The PP-1 to PP-12 table itself is one table test in `shared/domain/money.test.js`, owned here;
+  - **the field validator shared by screen and callables:** B4 (₱0.01), C5 (empty instructions), C10 (trimming);
+  - **screen halves, through the controller with an injected settings port** (the message under the field, and the port never called): B1, B2, B3, C1, C2, C3, C4, C6, S3, S6;
+  - **no-change saves:** A12, A18, A19;
+  - **the 25% prompt:** B10, B13, B14, B17, B18. B19 is the first-save "Go back" in the controller;
+  - **the toast and the next period, with "now" passed in:** A2, A5, A11, A13, A14;
+  - **the homeowner sub-heading:** A7, A15, A16, A20 (TC-09-K6 to K8 test the same function: see Overlaps in COVERAGE-MAP);
+  - **the Pay card's view model:** F2, F3, F4, F7 (with A9 and A10), S2;
+  - **the QR file check and the EMVCo parser:** D8, D16, D12, D13, D14, H10 (signature check before decoding), and D5 (blocked);
+  - **read-back states from a decoder result:** D6, D7, D18;
+  - **the QR dialog:** copy (D4, D21, E9), the typed confirmation (D3, D23), the Escape rule (Q11), Cancel never confirming (D11), the in-flight guard (G4);
+  - **controller behaviour:** the in-flight guard (G3), save failure and offline (G7, with Q8), the dirty check behind the leave prompt (P11);
+  - **the card view:** R1 labels, S1 empty state, Q7 loading, D19 "Upload" vs "Replace";
+  - **copy:** R2 one date format, R3 "set up" vs "replaced" from one wording module that the functions use too;
+  - **Manila dates:** T1, T2, T3;
+  - **the orphan selector, with "now" passed in:** K1, K2, K3, K4, K5;
+  - **routes:** P2, P4 (role route table), P12 (notification route for a treasurer);
+  - **a static scan of `web/src` and the built bundle:** F5 (no "SAMPLE QR" anywhere, in any state) and D20 (no "Use sample QR", `clearQr` or delete-QR action).
+- **API (79).** What the callables, rules and job decide:
+  - **the treasurer's allowed calls:** A1 (`saveDuesSettings`) and D1, D2 (`replacePaymentQr`), which own retired M2's ground;
+  - **the server halves and direct-call refusals:** B2s, B7, B9, C1s, C2s, C3s, C4s, C6s, C7, C10s, S3s, S5, S6s, A17; C9 (accents round-trip);
+  - **bills keep their amount:** A4. **The billing preview uses the new rate:** A3 (`exclusive`);
+  - **stale and concurrent writes:** G1, G6, G8, G10, G11, G12, and G9 with G5;
+  - **QR replacement rules:** D9, D10, H6–H9, H13–H15, H19;
+  - **Storage rules:** H1–H5, H11, H12, H16–H18;
+  - **Firestore rules and the closed key lists:** M1, M7–M10, M12, M13;
+  - **callable roles:** M3, M4, M6, M14;
+  - **alerts:** E1–E4, E6, E10, E11, E13, plus E8, E14, E15 (`exclusive`, roster);
+  - **all-or-nothing:** E5, J7;
+  - **audit entries:** J1–J6, the stored entry only. The log sentence is TC-06's;
+  - **the job's real deletes stay inside the folder:** K6, with one in-folder orphan as the control.
+- **UI (31).** What only a browser shows or does:
+  - **the round trip to the homeowner's screen:** A8 (save through the card, then the Pay card shows it);
+  - **the not-set-up state hiding the payment form:** F1, wiring between REQ-007 and REQ-010;
+  - **no live update on an open page:** F8;
+  - **the billing card refreshing after a save:** A6 (`exclusive`). **Neither screen reads `config/settings`:** M11 (`exclusive`);
+  - **escaping:** C8 and D17 (script must not run); **line breaks:** C12;
+  - **dialog behaviour:** B11 (Yes / Go back wiring), B12 (Escape and focus), Q5 (Escape and backdrop with an image), Q10 (Escape on an empty dialog, focus back);
+  - **the whole image at full width:** D22. **The decoders in three browsers:** D15;
+  - **the no-officer line from the real roster:** E7 (`exclusive`);
+  - **typing kept after a refusal:** G2, the one check that a re-render doesn't wipe the fields (B3, G7 and Q8 prove the state at Unit);
+  - **navigation:** P1, P3 (the admin office's read-only card), P5, P8, P9 (leave prompt), P10 (browser `beforeunload`), P7 (board alert → Activity log);
+  - **accessibility:** C11 (counter described-by, no announcement per key), Q4 (errors linked and announced on blur), Q6 (focus), Q9 (labels and contrast);
+  - **375 px:** Q1, Q2, Q3 (`mobile`).
+
+  **A8 stays UI and A9 and A10 go to Unit,** because one round trip proves the wiring. The label and instructions mapping is the Pay card view model, in F7's test. **G2 stays UI** for the browser half; its data half (S-TREAS-2's values stay, no entry) is G1 at API.
+- **Journey (1):** F6. This is the money-critical flow: what homeowners scan to pay.
+- **Manual (5):**
+  - E12: the owner alert is a Cloud Monitoring policy, which the emulator lacks;
+  - F9: what a staging image shows is a visual check;
+  - S4: a go-live checklist line, read-only;
+  - X1, X2: charters.
+
+### Legend
+
+| Layer | Meaning here | Owner |
+|---|---|---|
+| **Unit** | Vitest on a plain module (no DOM, no Firebase, no network, no clock read): the peso parser, the shared validator, the 25% prompt, the period and wording functions, the Pay card view model, the QR file and EMVCo checks, the dialog rules, the controllers behind an injected port, the orphan selector, a static scan of the source | Dev writes, QE reviews |
+| **API** | The Auth, Firestore, Functions and Storage emulators, called directly: the two callables, `@firebase/rules-unit-testing` for Firestore and Storage rules, Admin SDK reads and seeding, the job's handler with "now" passed in. No browser | QE |
+| **UI** | Playwright against the emulator-backed app: what only a browser shows, plus the wiring from a click to a callable. *(mobile)* rows run in the `mobile` project | QE |
+| **Journey** | One end-to-end happy path crossing layers on purpose (F6) | QE |
+| **Manual (staging)** | Run by hand on `hoa-portal-staging`, read-only where it touches the environment | QE |
+| **Manual** | An exploratory charter | QE |
+
+| Status or tag (in COVERAGE-MAP) | Meaning |
+|---|---|
+| **Planned** | Will be automated as written once the app exists |
+| **Blocked: {item}** | Waits on the named open item; not automated until it closes |
+| **NG-n part held** | Automated now without the part the NG names; that part is added when the BA answers |
+| *provisional* | Rests on Sol Arch's REQ-007 shape, which SA-001 doesn't carry yet. Automated as written and re-checked when SA-001 is updated |
+| `exclusive` | Asserts an app-wide figure in `config/payment` or the officer roster. Runs in its own lane, never beside a spec that writes it |
+| **Runs in X's test** | A same-layer duplicate: one test reports both ids |
+
+**No email or SMS** leaves the building in this feature: alerts are `notifications` documents, asserted as written. **No real QR code** is used: every image is a generated test payload.
+
+### Unit scenarios for Dev
+
+Dev writes these with the feature; QE reviews them against this list. Paths are anticipated from SA-001 §9 (`shared/domain/`, `web/src/features/settings/`, `web/src/features/dues/`, `functions/src/jobs/`). Every module gets a **mutation check: at least 85% of deliberate breaks caught** (owner's standard; TD-005). The likely breaks are named.
+
+| Module (anticipated) | Cases | Seam it needs | Mutation check: breaks to catch | Zones |
+|---|---|---|---|---|
+| `shared/domain/money.js` | PP-1 to PP-12 (one table test, owned by TC-07, referenced by TC-08 and TC-10), B5 | `parsePesos(text, { allowNegative })` → centavos or a refusal code; `formatPesos(centavos)`. Integer centavos only, no float maths | Group-of-three comma rule, the one-₱ rule, the 2-decimal limit, the minus-sign option, exponent refusal, `1850.50` → 185050 drift | — |
+| `shared/domain/duesSettings.js` | B4, C5, C10 (and, through the controller, every screen half) | `validateDuesChanges(changes, stored)` → codes: dues 1–10,000,000 centavos, payee 1–80 after trimming, label ≤ 60, instructions ≤ 500, lengths before pattern, both fields on the first save, the closed key list; `diffDuesChanges(form, stored)` (trimmed; a revert is no change). **The same function inside `saveDuesSettings`** | 0 vs 1 centavo, 10,000,000 vs 10,000,001, 80/81, 60/61, 500/501, trim before count, the first-save rule | — |
+| `web/src/features/settings/dues-form.js` | B6, B8, B15, B16, B20–B25 | Field text → `parsePesos` → validator → the copy-of-record message | Each code → its message; the cap message vs the dues message | — |
+| `web/src/features/settings/large-change.js` | B10, B13, B14, B17, B18 | `largeChangePrompt(oldCentavos or null, newCentavos)` → null or { text, yesLabel }. Screen-only (G-6) | `>` vs `≥` 25%, both ways; the first save always asks; no "from" part when there's no old rate | — |
+| `shared/domain/billingPeriod.js` + `web/src/features/settings/dues-messages.js` | A2, A5, A11, A13, A14 | `nextBillingPeriod({ lastBilledPeriod, firstPeriod, now })`; `saveToast({ changedFields, newCentavos, nextPeriod })`. **"now" passed in** (TD-005). TC-08's first-period cases should call the same function | Month roll-over (Dec → Jan), the 1st of the month, `firstPeriod` vs no run, plain "Saved." when the rate didn't change | Asia/Manila, UTC |
+| `web/src/features/dues/subheading.js` | A7, A15, A16, A20 (shared with TC-09-K6 to K8) | `duesSubheading({ lot, latestBillCentavos, savedCentavos, nextPeriod })` | Equal vs different rates; no bills; the "from" part | — |
+| `web/src/features/dues/pay-card.js` | F2, F3, F4, F7 (+ A9, A10), S2 | `payCardView(configPayment)` → payee, label (left out when empty), instructions (left out when empty), alt text, "QR code updated {date}", not-set-up flag, show-payment-form flag; never `qrUpdatedBy` | A missing document vs one without a QR; an empty label line; alt text from the payee | Asia/Manila, UTC (F3) |
+| `shared/domain/dates.js` | T1, T2, T3, R2 | `formatManilaDate(instant)` → "Dec 2, 2026", explicit Asia/Manila | 15:30Z vs 16:30Z; the runner's zone leaking in | Asia/Manila, UTC; T3 also America/Los_Angeles |
+| `shared/domain/emvQr.js` | D8, D16, D5 (blocked) | `parseEmv(payload)` → { crcOk, merchantName } (tag 59, CRC tag 63) | A CRC that's ignored; the name cut or padded; a tag length off by one | — |
+| `shared/domain/imageSignature.js` + `web/src/features/settings/qr-file.js` | D12, D13, D14, H10 | `sniffImageType(firstBytes)` (PNG 8-byte header, JPEG `FF D8 FF`); `validateQrFile({ size, type, firstBytes })`, 2,097,152 bytes inclusive. **The same `sniffImageType` inside `replacePaymentQr`** (H15) | 2,097,152 vs 2,097,153; the declared type trusted over the bytes; SVG, HEIC, WebP or GIF let through | — |
+| `web/src/features/settings/qr-readback.js` | D6, D7, D18 | `readBackState(decodeResults)` → read-back line, warning or refusal, `canConfirm`. The decoder adapter (jsQR / `BarcodeDetector`) stays outside | No code vs a code without a name; the first of two codes | — |
+| `web/src/features/settings/qr-dialog.js` | D3, D4, D11, D21, D23, E9, G4, Q11 | `qrDialogCopy({ hasCurrent, otherOfficerCount })`; `isConfirmTyped(text)` (trimmed, case-insensitive); `canDismiss({ hasImage, typed })`; the confirm handler behind an injected port with an in-flight guard; Cancel never calls the port | Inner spaces accepted; a case-sensitive compare; Escape allowed with one letter typed; a second confirm while one is in flight | — |
+| `web/src/features/settings/dues-controller.js` | B1, B2, B3, B19, C1, C2, C3, C4, C6, S3, S6, A12, A18, A19, G3, G7 (+ Q8), P11 | Submit handler with an **injected settings port**: no call on any validation code or no change; Go back keeps the form; one call in flight ("Saving…"); a failed call shows the save error, keeps the form and re-enables Save; `isDirty(form, saved)` | A call sent despite an error; the form reset on error; the guard released too early; dirty after a successful save | — |
+| `web/src/features/settings/dues-card.js` | R1, S1, Q7, D19 | Card view from state: labels and hint of record, an empty dues field (not "0.00") with no rate, the "No QR code yet…" line, "Upload" vs "Replace", a skeleton while loading (no saveable fields) | "0.00" shown for no rate; Save offered while loading | — |
+| `shared/domain/qrWording.js` | R3 | One "set up" / "replaced" vocabulary for the dialog, both alerts and the log line, used by web and functions | Mixed words for one event; `before: null` not read as "set up" | — |
+| `functions/src/jobs/qr-orphans.js` | K1, K2, K3, K4 (in K3's test), K5 | `selectOrphans({ objects, currentUploadId, auditedUploadIds, now })` → ids to delete, only under `config/payment-qr/`. **"now" passed in** | 168 h kept vs 168 h + 1 min deleted; the current or an audited image deleted; a prefix without the slash | Asia/Manila, UTC |
+| `web/src/app/routes.js` | P2, P4, P12 | The role route table (shared with TC-02); `notificationRoute(code, role)` (shared with TC-11) | Board or guard let into Settings; `settings` resolving to the wrong card | — |
+| `web/src/no-sample-qr.test.js` (static scan) | F5, D20 | Reads `web/src` and the built bundle | A "SAMPLE QR" string, `clearQr`, "Use sample QR" or a delete-QR action put back | — |
+
+### Locator contract (asked of Dev)
+
+TC-01's and TC-04's hooks still apply (`data-testid="toast"`; `data-action="cancel"` on every dialog).
+
+| Screen | Element | Hook |
+|---|---|---|
+| Settings → Dues and payment | Card, read-only note, skeleton | `data-testid="settings-dues-card"`, `dues-readonly-note`, `dues-skeleton` |
+| | Fields | `data-testid="dues-monthly"`, `dues-payee`, `dues-account-label`, `dues-instructions`, `dues-instructions-counter` |
+| | Field errors; form error (stale, save failed, no change) | `data-testid="error-dues-monthly"`, `error-dues-payee`, `error-dues-account-label`, `error-dues-instructions`; `dues-form-error` |
+| | Save | `data-action="save-dues-settings"` |
+| Large-change dialog | Dialog, Yes / Go back | `data-testid="large-change-dialog"`; `data-action="confirm-large-change"` (Go back is `data-action="cancel"`) |
+| Settings → Payment QR code | Card, current image, empty line, open the dialog | `data-testid="settings-qr-card"`, `qr-current-image`, `qr-empty-note`; `data-action="open-qr-dialog"` (label "Upload QR code" / "Replace QR code") |
+| QR dialog | Dialog, file input, whole image, hint | `data-testid="qr-dialog"`, `qr-file-input`, `qr-preview-image`, `qr-whole-image-hint` |
+| | Read-back, warning, file error, no-officer line | `data-testid="qr-readback"`, `qr-readback-warning`, `error-qr-file`, `qr-no-officer-line` |
+| | Typed confirmation, confirm | `data-testid="qr-confirm-text"`; `data-action="confirm-qr"` |
+| Leave prompt | Prompt, Stay, Leave | `data-testid="leave-prompt"`; `data-action="stay"`, `data-action="leave"` |
+| Homeowner Dues & Payments | Pay card and its parts | `data-testid="pay-card"`, `pay-qr-image`, `pay-scan-label`, `pay-qr-updated`, `pay-payee`, `pay-account-label`, `pay-instructions`, `pay-not-set-up` |
+| | Payment form (REQ-010), sub-heading (REQ-009) | `data-testid="payment-form"`, `dues-subheading` |
+| Collections (REQ-008) | Billing card rate line | `data-testid="billing-rate"` (TC-08 to confirm) |
+| Bell (REQ-011), Activity log (REQ-006) | Notification item, type filter | `data-testid="notification-item"` with `data-route`; `data-testid="activity-filter-type"` (TC-11 and TC-06 to confirm) |
+
+### Spec files
+
+**New (planned, none written yet).** API specs are in `tests/specs/api/`, UI specs in `tests/specs/ui/`.
+
+| File | Layer | Cases |
+|---|---|---|
+| `api/dues-settings-save.spec.js` | API | A1, A4, A17, B2s, B7, B9, C1s, C2s, C3s, C4s, C6s, C7, C9, C10s, G11, S3s, S5, S6s |
+| `api/dues-settings-stale.spec.js` | API | G1, G6, G8, G10, G12 |
+| `api/payment-qr-replace.spec.js` | API | D1, D2, D9, D10, H6, H7, H8, H9, H13, H14, H15, H19 |
+| `api/payment-qr-race.spec.js` | API | G9 (+ G5) |
+| `api/storage-rules-payment-qr.spec.js` | API | H1, H2, H3, H4, H5, H11, H12, H16, H17, H18 |
+| `api/rules-config-payment.spec.js` | API | M1, M7, M8, M9, M10, M12, M13 |
+| `api/settings-callable-roles.spec.js` | API | M3, M4, M6, M14 |
+| `api/qr-alerts.spec.js` | API | E1, E2, E3, E4, E6, E10, E11, E13 |
+| `api/qr-alerts-roster.exclusive.spec.js` | API | E8, E14, E15 (`exclusive`: the officer roster) |
+| `api/settings-atomicity.spec.js` | API | E5, J7 (emulator-only fault hook) |
+| `api/settings-audit.spec.js` | API | J1, J2, J3, J4, J5, J6 |
+| `api/billing-reads-rate.exclusive.spec.js` | API | A3 (`exclusive`: `config/payment`) |
+| `api/qr-orphan-job.spec.js` | API | K6 |
+| `ui/dues-settings-card.spec.js` | UI | P1, P3, B11, B12, C11, G2, Q4, Q6, Q9 |
+| `ui/dues-leave-prompt.spec.js` | UI | P5, P8, P9, P10 |
+| `ui/payment-qr-dialog.spec.js` | UI | D15 (Chromium, Firefox, WebKit), D17, D22 (desktop and `mobile`), Q5, Q10, P6 (blocked) |
+| `ui/pay-card.spec.js` | UI | A8, C8, C12, F1, F8 |
+| `ui/rate-reads.exclusive.spec.js` | UI | A6, M11 (`exclusive`: `config/payment` and `config/settings`) |
+| `ui/qr-roster.exclusive.spec.js` | UI | E7 (`exclusive`: the officer roster) |
+| `ui/qr-alert-navigation.spec.js` | UI | P7 |
+| `ui/dues-phone.spec.js` | UI (`mobile`) | Q1, Q2, Q3 |
+| `ui/payment-qr.journey.spec.js` | Journey | F6 |
+
+**Smoke additions** (the plan's smoke items 1–3, rows in COVERAGE-MAP, read-only; "Save settings" and "Use this QR code" are never pressed):
+
+- `SMK-treasurer-dues-settings`: both cards, fields and buttons;
+- `SMK-admin-dues-settings-readonly`: read-only, with the note;
+- `SMK-owner-pay-card`: the QR with "SCAN TO PAY", or the not-set-up line; never "SAMPLE QR".
+
+**Changed (when the real app exists):**
+
+- `smoke.spec.js`: the three SMK rows.
+- `navigation.spec.js`: NAV-06 gains the QR dialog exception (Q5, Q10) and re-runs for empty modals.
+- Support:
+  - fixtures from this plan's tables (S-TREAS, S-TREAS-2, S-TREAS-HO, S-ADMIN, S-BOARD-1/2, S-GUARD, S-EXTREAS, U-JUAN, U-MARIA), and SET-NONE, SET-RATE, SET-FULL, BILLED-NOV, NO-RUN, FIRST-DEC as seed functions;
+  - generated test images (QR-HOA, QR-HOA-2, QR-P2P, QR-NOQR, QR-DAMAGED, QR-LONGNAME, QR-MARKUP, QR-TWO, the FILE-* set, FILE-SIGSPOOF), built by a script, never from a real account's code;
+  - Admin SDK helpers that place Storage objects past the rules (H9, H13, H15, H19) and seed `config/settings` (M11);
+  - Firefox and WebKit Playwright projects (D15);
+  - `.env.example` with names only.
+
+### Automation order (highest consequence first)
+
+1. **Harness:** environment guard, emulator seed, Admin SDK helpers, the image generator, fixtures and signed-in accounts.
+2. **Who can change what homeowners pay into:**
+   - Storage rules H1–H5, H12, H16–H18;
+   - Firestore rules M1, M7, M8, M13;
+   - callable roles M3, M4, M6, M14;
+   - the closed key list S5.
+3. **The QR becomes current only by the rules:** D1, D2, H6–H9, H13–H15, H19, H8, H14, D9, D10.
+4. **Exactly once:** G8, G9 (+ G5), G10, G11, G1, G6, G12; then E5 and J7 once the fault hook exists.
+5. **The rate and what it applies to:** A1, A4, A17, the server halves (B2s, B7, B9, C1s–C10s, C7, S3s, S6s), C9, A3.
+6. **Unit domain (Dev, with the feature):** the money parser and PP table, the validator, the controller, the 25% prompt, next period and toast, sub-heading, Pay card, dates, EMVCo and file checks, dialog, wording, orphan selector, routes, the static scan.
+7. **Alerts and audit:** E1–E4, E6, E10, E11, E13, E8, E14, E15, J1–J6.
+8. **Journey and homeowner screens:** F6, F1, A8, F8, C8, C12, D17, then smoke.
+9. **Treasurer screens and navigation:** P1, P3, B11, B12, G2, A6, M11, E7, P5, P7–P10, Q4–Q6, Q9, Q10, C11, D15, D22, Q1–Q3.
+10. **Clean-up job:** K6.
+11. **Manual:** E12, F9, S4 on staging; X1 after the API block; X2 and D5 after the spike; P6 after REQ-017.
+
+### Implementation status
+
+2026-12-07: **nothing automated.** Development is on hold (owner, since 2026-11-28) and the real app doesn't exist; `main` holds only the mock-ups. No test, rule, function or app code was written for this triage. Every row is **Planned**, **Blocked** on the item it names, or has an NG part held.
+
+### Findings for QA
+
+These are QE's reading of v1.1, for QA to accept or reject. Apart from finding 1, QE didn't change any case.
+
+1. **E8 had no lane.** It asserts "no officer alerts" with no other officer, which needs the same app-wide roster as E7, E14 and E15. QE added `**Lane:** exclusive — asserts the app-wide officer roster…` to E8, so there are 8 `exclusive` cases, not 7.
+2. **D5 is blocked as a whole, but only its relevance waits on the spike.** Your own "Cases that hinge" table says the test payloads exercise the parser either way. Consider "spike part held" for D5: its parser half (QR-HOA → "ZZ GREENFIELD HOA") could run now. QE kept your tag.
+3. **The PP table is missing rows that TC-08 and TC-10 rely on.** It should have exactly one owner (TC-07), so please add:
+   - **PP-13** `1800,50` (a comma used as a decimal point), from TC-10-D14;
+   - **PP-14** `₱ 1,800.00` (a space after the ₱), from TC-10-D8;
+   - **PP-11b** `-1800` with the opening-balance option → −180000 (TC-08's allowed minus sign).
+
+   TC-08-J19 then keeps only its screen line, and TC-10-D8, D10, D12, D13 and D14 keep only their form message.
+4. **Same-layer duplicates, each run as one test that reports every id:**
+   - A9 and A10 run in F7's test (the Pay card view model);
+   - G5 runs in G9's test (two treasurers at once are two calls with the same `seenUpdatedAt`);
+   - K4 runs in K3's test (a just-made upload is younger than 168 hours);
+   - Q8 runs in G7's test (offline is a failed call).
+5. **Screen halves are Unit and server halves are API.** The boundary arithmetic (80/81, 500/501, 0, the cap) is proven once at Unit, in the shared validator through the controller. The `…s` cases prove the callable runs that rule and writes nothing. QE didn't put the screen halves at UI; Q4 is the one browser check that an error shows under its field.
+6. **A11's "both stored" is J7's.** At Unit, A11 asserts only the toast choice. **S1's billing-card line is TC-08-A5's.**
+7. **Activity log sentences in J2, J3, J5 and J6 are TC-06's** (A13–A16, A29, A30). TC-07's API cases assert the stored entry only. C8's activity-log half (markup shown as text) belongs to TC-06 too; QE kept it in C8 until TC-06 has a display case for it.
+8. **P10 is automated in Chromium** (Playwright sees `beforeunload`). Firefox and WebKit stay a by-hand spot-check in batch regression, as your staging note asked.
+9. **G12 needs no proxy.** A lost response is a retry with the same `seenUpdatedAt` after the first call commits, and the server outcome is the same. Only the screen message waits on NG-7.
+
+### For Sol Arch (and Dev)
+
+- **49 cases wait on SA-001** carrying REQ-007's shape, and stay *provisional* until it does:
+  - `config/payment` written only by `saveDuesSettings` and `replacePaymentQr`;
+  - `config/payment-qr/{uploadId}` with `uploaderUid` and create-only rules;
+  - the server's signature check;
+  - the `config/settings` closed key list.
+
+  §4.2 still names `config/payment-qr.png`, written by the admin office.
+- **`shared/domain/` has to carry four shared rules**, or about 30 Unit cases move up:
+  - `parsePesos` (also used by TC-08 and TC-10);
+  - the dues validator, inside `saveDuesSettings` too;
+  - `sniffImageType`, inside `replacePaymentQr` too (H10 at Unit, H15 at API);
+  - `qrWording`, for the dialog, the functions' alerts and the log line.
+
+  If the validator lives only in the callable, the screen halves become UI. If it lives only in the screen, the server halves have no shared rule to run.
+- **"now" passed in (TD-005):**
+  - `nextBillingPeriod` (A2, A5, A13, A14; TC-08's first period too);
+  - `selectOrphans` in the daily job (K1–K5).
+
+  An injectable `now()` in functions is still open from TC-04. QE avoids needing it here by deriving the expected alert date from the stored `qrUpdatedAt`.
+- **An emulator-only fault hook** for E5 and J7: a way to fail the notification write or the second audit write inside the transaction. It must be impossible to enable outside the emulator. Without it, those two atomicity cases become Manual (staging).
+- **Name the officer-roster source** behind the dialog's "No other officer will be alerted" line (a callable, or a rules-gated query on `staff`). Then E15 can prove at API that removed officers don't count, and E7 stays the only UI check.
+- **Keep the QR decoder behind an adapter** (jsQR / `BarcodeDetector` → decode results), so D6, D7 and D18 test `readBackState` at Unit and only D15 needs three browsers.
+- **The billing preview:** A3 and M11 assume REQ-008's preview, or `startBillingRun`'s expected-rate check (TC-08-B10), reads `config/payment` on the server. If the preview is computed only in the browser, A3 becomes a Unit case on TC-08's preview function plus TC-08-B1's screen check.
+- **Still open from earlier triages:** the test-folder layout (`tests/rules/` and `tests/e2e/` in SA-001 vs `tests/specs/…` in the triages).

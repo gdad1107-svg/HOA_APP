@@ -227,6 +227,12 @@ No acceptance criterion is without a case.
 
 ---
 
+## Layer legend (QE)
+
+QE filled in each live case's **Layer** at triage on 2026-12-07, against this v1.1 (owner-approved 2026-12-07, REQ-006 r5). Apart from the `Provisional — design` tag added to B6, E19, E20, E21, H4 and J8 (QE triage, finding 1), nothing else in a case was changed; the retired J3 and M1 keep `TBD — QE` and get no layer. The layer meanings, the reasons, the Unit list for Dev, the locator contract, the spec list, the automation order and the findings are in **QE triage** at the end. Rows, with each case's status (Planned, Blocked, part held or provisional), go into [COVERAGE-MAP.md](COVERAGE-MAP.md) under "TC-06 Activity log (REQ-006)".
+
+---
+
 ## A. One sentence per action code
 
 Each case: the entry is created as tagged, then the treasurer opens the Activity log. **Expected** is the sentence; date and time are checked in block G. **Don't assert** for every A case: position on the page beyond "newest first" where stated.
@@ -234,158 +240,158 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 **(v1.1, G-2)** REQ-006 r5's "Sentence and type for every R1 code" is the copy of record and wins where it differs from the older "What is logged in R1" table. Every A case's sentence comes from it; no R1 code may fall back to "made a change ({code})" (sweep A34).
 
 #### TC-06-A1: A role grant reads "Developer {name} made {staff} Treasurer (board request {ref})"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer reads; developer script writes. **Tags:** Live entry (`setRole`) · Provisional — design
 - **Setup:** Run `setRole` granting S-TREAS-2 `treasurer`, request ref REF-TEST-001.
 - **Expected:** "Developer {developer name} made ZZ Second Treasurer Treasurer (board request REF-TEST-001)".
 - **Don't assert:** developer name value.
 
 #### TC-06-A2: A role removal reads "…removed the Treasurer role from {staff}"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer reads. **Tags:** Live entry (`setRole`)
 - **Expected:** "Developer {name} removed the Treasurer role from ZZ Second Treasurer".
 - **Don't assert:** —
 
 #### TC-06-A3: Adding a household reads "{staff} added Blk 8 Lot 3"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes; Treasurer reads. **Tags:** Live entry (`createHousehold`) · (v1.1 review Q1: lot moved from Blk 8 Lot 2, which E4 needs at exactly one entry)
 - **Action:** S-ADMIN adds HH-8-3 (Blk 8 Lot 3, not yet in the directory).
 - **Expected:** "ZZ Paolo Aquino (Admin office) added Blk 8 Lot 3".
 - **Don't assert:** —
 
 #### TC-06-A4: Importing households reads "{staff} imported {n} households"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes. **Tags:** Live entry (`commitHouseholdImport`)
 - **Setup:** Import a 3-row fixture file.
 - **Expected:** "ZZ Paolo Aquino (Admin office) imported 3 households".
 - **Don't assert:** —
 
 #### TC-06-A5: Deactivating reads "{staff} deactivated Blk 7 Lot 1"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes. **Tags:** Live entry
 - **Expected:** "ZZ Paolo Aquino (Admin office) deactivated Blk 7 Lot 1".
 - **Don't assert:** —
 
 #### TC-06-A6: A contact mobile edit reads "{staff} changed the contact mobile of Blk 4 Lot 12"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes; Board reads. **Tags:** Live entry (`updateHousehold`)
 - **Action:** S-ADMIN changes HH-4-12's contact mobile from +63 917 000 0412 to +63 917 000 0499.
 - **Expected:** "ZZ Paolo Aquino (Admin office) changed the contact mobile of Blk 4 Lot 12". (The absence of the numbers is H3.)
 - **Don't assert:** —
 
 #### TC-06-A7: Reactivating reads "{staff} reactivated Blk 7 Lot 1"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes; Treasurer reads. **Tags:** Live entry · (v1.1: G-2; narrowed to one code, relot moved to A26 and owner name to A25)
 - **Action:** S-ADMIN reactivates HH-7-1 (deactivated in A5).
 - **Expected:** "ZZ Paolo Aquino (Admin office) reactivated Blk 7 Lot 1"; not "made a change".
 - **Don't assert:** —
 
 #### TC-06-A8: An emailed invitation reads "{staff} invited Blk 2 Lot 7 by email"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes. **Tags:** Live entry (`createInvites`, email channel; REQ-004 Step 2) · (v1.1: G-2, G-3, "by email" added)
 - **Expected:** "ZZ Paolo Aquino (Admin office) invited Blk 2 Lot 7 by email".
 - **Don't assert:** —
 
 #### TC-06-A9: Printing slips for 20 households writes 20 entries, each "{staff} printed an invite slip for {lot}"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Admin office writes; Board reads. **Tags:** Live entry · (v1.1: G-3; was "printed 20 invite slips", the bulk example is withdrawn; P3 → P2 because the lot filter depends on it)
 - **Action:** S-ADMIN prints slips for 20 fixture households, HH-2-7 among them.
 - **Expected:** Exactly 20 new `invite.created` entries, each reading "ZZ Paolo Aquino (Admin office) printed an invite slip for {lot}" with its own lot; one of them "… for Blk 2 Lot 7". No entry reads "printed 20 invite slips".
 - **Don't assert:** the order of the 20 entries among themselves.
 
 #### TC-06-A10: Resending reads "{staff} replaced the invitation for Blk 2 Lot 7"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes. **Tags:** Live entry · (v1.1: G-2; narrowed to `invite.replaced`, cancelled moved to A28)
 - **Action:** Resend HH-2-7's invitation (the old one is replaced).
 - **Expected:** An entry "ZZ Paolo Aquino (Admin office) replaced the invitation for Blk 2 Lot 7"; not "made a change".
 - **Don't assert:** whether the new invitation's own `invite.created` entry appears beside it (TC-04 owns how many entries a resend writes).
 
 #### TC-06-A11: Removing a person reads "{staff} removed a person from Blk 2 Lot 7"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes. **Tags:** Live entry (`removeMember`)
 - **Expected:** "ZZ Paolo Aquino (Admin office) removed a person from Blk 2 Lot 7"; the removed person's name is not in the sentence.
 - **Don't assert:** —
 
 #### TC-06-A12: A person linking reads "A person linked their account to Blk 2 Lot 7"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Homeowner redeems; Treasurer reads. **Tags:** Live entry (`redeemInvite`)
 - **Expected:** "A person linked their account to Blk 2 Lot 7"; no name, no email.
 - **Don't assert:** —
 
 #### TC-06-A13: A dues change reads "{staff} changed monthly dues from ₱1,800.00 to ₱2,000.00"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes; Board reads. **Tags:** Live entry (`saveDuesSettings`)
 - **Expected:** "ZZ Carmela Cruz (Treasurer) changed monthly dues from ₱1,800.00 to ₱2,000.00".
 - **Don't assert:** —
 
 #### TC-06-A14: A payee name change reads "{staff} changed the payee name from "{old}" to "{new}""
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes; Board reads. **Tags:** Live entry (`saveDuesSettings`) · (v1.1: G-4, REQ-007 wins: values shown)
 - **Action:** Change payee from "ZZ Greenfield Homes HOA" to "ZZ Greenfield Homes HOA Inc.".
 - **Expected:** One entry: "ZZ Carmela Cruz (Treasurer) changed the payee name from "ZZ Greenfield Homes HOA" to "ZZ Greenfield Homes HOA Inc."".
 - **Don't assert:** the quote character style (straight or curly), as long as both values are shown.
 
 #### TC-06-A15: An account label change reads "{staff} changed the account label from "{old}" to "{new}""
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes. **Tags:** Live entry · (v1.1: G-4; narrowed to the account label, instructions moved to A29)
 - **Action:** Change the account label from "ZZ GCash HOA" to "ZZ GCash HOA Main".
 - **Expected:** "ZZ Carmela Cruz (Treasurer) changed the account label from "ZZ GCash HOA" to "ZZ GCash HOA Main"".
 - **Don't assert:** quote style.
 
 #### TC-06-A16: Replacing the QR code reads "{staff} replaced the payment QR code"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes; Board reads. **Tags:** Live entry (`replacePaymentQr`)
 - **Expected:** "ZZ Carmela Cruz (Treasurer) replaced the payment QR code".
 - **Don't assert:** —
 
 #### TC-06-A17: A billing run reads "{staff} generated December 2026 billing: {N} bills, {total}"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes; Board reads. **Tags:** Live entry (billing worker, TC-08) · (v1.1 review: figures derived from the fixture)
 - **Setup:** N = the number of active fixture households when the run starts; rate ₱1,800.00.
 - **Expected:** "ZZ Carmela Cruz (Treasurer) generated December 2026 billing: {N} bills, {N × ₱1,800.00}", once per run. (The REQ's example is N = 623 → ₱1,121,400.00; use those numbers only if the fixture has exactly 623 active households.)
 - **Don't assert:** a hard-coded 623 or ₱1,121,400.00.
 
 #### TC-06-A18: A late bill reads "{staff} billed Blk 6 Lot 4 for December 2026"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes. **Tags:** Live entry (`billHousehold`) · (v1.1 review: split from the skip, now A37; lot moved off Blk 8 Lot 2, Q1)
 - **Action:** HH-6-4 is added after the December run; S-TREAS bills it.
 - **Expected:** "ZZ Carmela Cruz (Treasurer) billed Blk 6 Lot 4 for December 2026".
 - **Don't assert:** —
 
 #### TC-06-A19: Loading opening balances reads "{staff} loaded opening balances for {M} households"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes. **Tags:** Live entry (`commitOpeningBalances`) · (v1.1: G-2; narrowed to `billing.opening`, start-at-zero moved to A31; review: M derived from the fixture)
 - **Setup:** M = the number of rows committed from the opening-balance fixture file.
 - **Expected:** "ZZ Carmela Cruz (Treasurer) loaded opening balances for {M} households", type Billing (G-7).
 - **Don't assert:** a hard-coded 610.
 
 #### TC-06-A20: A homeowner's submission names the lot: "Blk 5 Lot 1 submitted ₱1,800.00 (ref ending 9554)"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** Journey · **Writes** Yes
 **Role:** Homeowner (U-CARLO) writes; Treasurer reads. **Tags:** Live entry (REQ-010 submit function, S2)
 - **Action:** U-CARLO submits ₱1,800.00 with reference "0012349554".
 - **Expected:** "Blk 5 Lot 1 submitted ₱1,800.00 (ref ending 9554)".
 - **Don't assert:** —
 
 #### TC-06-A21: An approval reads "Carmela Cruz (Treasurer) approved ₱1,800.00 from Blk 5 Lot 1 (OR-00093)"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Board reads. **Tags:** Seeded entry until REQ-012 (S3) ships; then Live
 - **Expected:** "ZZ Carmela Cruz (Treasurer) approved ₱1,800.00 from Blk 5 Lot 1 (OR-00093)" as the newest entry.
 - **Don't assert:** OR number value (Live).
 
 #### TC-06-A22: A rejection reads "{staff} rejected ₱1,800.00 from Blk 5 Lot 1 (ref ending 9554)", without its reason
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer reads. **Tags:** S3 entry (REQ-012) · (v1.1: G-2; sentence now fixed, void moved to A36)
 - **Expected:** "ZZ Carmela Cruz (Treasurer) rejected ₱1,800.00 from Blk 5 Lot 1 (ref ending 9554)"; no reason text in the sentence (the data half is H5).
 - **Don't assert:** —
 
 #### TC-06-A23: A privacy notice publish names the version and its kind
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Board reads. **Tags:** Live entry (REQ-005 script, TC-05-H8) · (v1.1: G-2; a minor correction now says so)
 - **Expected:** A material version: "Developer {name} published privacy notice version 2 (material change)". A minor correction: "Developer {name} published privacy notice version 1.1 (minor correction)".
 - **Don't assert:** developer name value.
 
 #### TC-06-A24: A single bill correction reads "{staff} corrected the December 2026 bill of Blk 5 Lot 1 by −₱200.00"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer reads. **Tags:** Seeded entry · REQ-046 is a draft · (v1.1: G-2; the sentence is now in the copy of record, so it is asserted)
 - **Expected:** A seeded `bill.adjusted` entry (−20000 centavos) reads "ZZ Carmela Cruz (Treasurer) corrected the December 2026 bill of Blk 5 Lot 1 by −₱200.00", type Billing.
 - **Don't assert:** the minus sign's character (hyphen or true minus) until REQ-046's plan; that a positive correction shows "+".
@@ -393,87 +399,87 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ### A (continued). Codes added or completed in r5 (v1.1: r5, G-2, G-3, G-4, G-5)
 
 #### TC-06-A25: An owner-name edit reads "{staff} changed the owner name of Blk 4 Lot 12"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes; Treasurer reads. **Tags:** Live entry (`updateHousehold`) · v1.1: G-2 (outline row "household.updated")
 - **Action:** S-ADMIN changes HH-4-12's owner from "ZZ Juan Dela Cruz" to "ZZ Juana Dela Cruz".
 - **Expected:** "ZZ Paolo Aquino (Admin office) changed the owner name of Blk 4 Lot 12". (Neither name in the entry is H6.)
 - **Don't assert:** —
 
 #### TC-06-A26: A relot reads "{staff} changed the lot number of Blk 4 Lot 12 to Blk 4 Lot 12-A"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes; Board reads. **Tags:** Live entry (REQ-003 relot) · v1.1: G-2, G-13
 - **Action:** S-ADMIN renumbers HH-4-12 to Blk 4 Lot 12-A.
 - **Expected:** "ZZ Paolo Aquino (Admin office) changed the lot number of Blk 4 Lot 12 to Blk 4 Lot 12-A"; both labels are allowed in `before`/`after` (lot labels are not personal data).
 - **Don't assert:** which label the entry's own `lotLabel` holds (filtering is J6, J10).
 
 #### TC-06-A27: Contact email and phase edits name the field label only
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes. **Tags:** Live entry · v1.1: G-2 (field labels "contact email", "phase")
 - **Action:** Change HH-4-12's contact email to zz.juan2@example.test; change its phase.
 - **Expected:** "ZZ Paolo Aquino (Admin office) changed the contact email of Blk 4 Lot 12" and "… changed the phase of Blk 4 Lot 12"; never the raw field key (`contactEmail`) and never the email.
 - **Don't assert:** whether the phase value is shown (phase is not personal, but the table gives the field label only).
 
 #### TC-06-A28: Cancelling an invitation reads "{staff} cancelled the invitation for Blk 2 Lot 7"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Admin office writes. **Tags:** Live entry (REQ-004 "Withdraw invitation") · v1.1: G-2 (split from A10)
 - **Action:** S-ADMIN withdraws HH-2-7's unused invitation.
 - **Expected:** "ZZ Paolo Aquino (Admin office) cancelled the invitation for Blk 2 Lot 7".
 - **Don't assert:** —
 
 #### TC-06-A29: A payment instructions change reads "{staff} changed the payment instructions", with no instruction text
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes; Board reads. **Tags:** Live entry (`saveDuesSettings`) · v1.1: G-5
 - **Action:** Change the instructions to "ZZ Send to GCash 0917 000 9999 and text ZZ Rosa." (personal-looking text on purpose).
 - **Expected:** "ZZ Carmela Cruz (Treasurer) changed the payment instructions" and nothing after it; no fragment of the old or new text on the page. (The stored entry is H8.)
 - **Don't assert:** —
 
 #### TC-06-A30: A first QR upload reads "{staff} set up the payment QR code"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes; Board reads. **Tags:** Live entry (`replacePaymentQr` with no QR yet) · v1.1: G-2, REQ-007 G-1
 - **Setup:** `config/payment` has no QR.
 - **Expected:** "ZZ Carmela Cruz (Treasurer) set up the payment QR code" (`before` null); not "replaced". A second upload then reads "replaced the payment QR code" (A16).
 - **Don't assert:** —
 
 #### TC-06-A31: Starting at zero reads "{staff} started every household at ₱0.00 before December 2026"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes. **Tags:** Live entry (`startAtZero`) · v1.1: G-2, G-7
 - **Setup:** First period December 2026; opening balances not loaded.
 - **Expected:** "ZZ Carmela Cruz (Treasurer) started every household at ₱0.00 before December 2026", type Billing; not "loaded opening balances".
 - **Don't assert:** —
 
 #### TC-06-A32: Switching billing on reads "Developer {name} switched billing on for this portal"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Developer script writes; Board reads. **Tags:** Live entry (REQ-008 go-live script, on the test project only; never production) · v1.1: G-2, G-7
 - **Expected:** "Developer {name} switched billing on for this portal", type Billing.
 - **Don't assert:** developer name value.
 
 #### TC-06-A33: A bulk bill correction reads "{staff} corrected 12 December 2026 bills by −₱200.00 each"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer reads. **Tags:** Seeded entry (`billing.bulkAdjusted`, REQ-046 draft) · v1.1: G-2
 - **Expected:** "ZZ Carmela Cruz (Treasurer) corrected 12 December 2026 bills by −₱200.00 each", type Billing; one entry, not twelve.
 - **Don't assert:** minus character; REQ-046's final count wording.
 
 #### TC-06-A34: No R1 code falls back to "made a change"
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Treasurer reads. **Tags:** Seeded entry, one per code in REQ-006 r5's sentence table (30 codes including the three announcement codes, both `role.set` forms, both `invite.created` channels, both `settings.qrReplaced` forms, every `settings.changed` field, both privacy kinds) · v1.1: G-2
 - **Expected:** Every entry reads its table sentence; none contains "made a change"; none shows "undefined", "null", an empty `{…}` placeholder or a raw code.
 - **Don't assert:** wording already asserted by the single-code A cases (this is the sweep).
 
 #### TC-06-A35: Printing a slip for one household writes exactly one entry
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Admin office writes. **Tags:** Live entry · v1.1: G-3
 - **Action:** Print a slip for HH-2-7 only.
 - **Expected:** Exactly one new entry, "ZZ Paolo Aquino (Admin office) printed an invite slip for Blk 2 Lot 7".
 - **Don't assert:** —
 
 #### TC-06-A36: A void reads "{staff} voided OR-00093 (₱1,800.00, Blk 5 Lot 1)"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Board reads. **Tags:** S3 entry (REQ-014) · v1.1: G-2 (split from A22; sentence now fixed)
 - **Expected:** "ZZ Carmela Cruz (Treasurer) voided OR-00093 (₱1,800.00, Blk 5 Lot 1)"; no reason text.
 - **Don't assert:** OR number value once Live.
 
 #### TC-06-A37: A skipped late bill reads "{staff} chose not to bill Blk 6 Lot 5 for December 2026"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer writes. **Tags:** Live entry (`skipLateBill`) · v1.1 review (split from A18)
 - **Action:** HH-6-5 is added after the December run; S-TREAS chooses not to bill it.
 - **Expected:** "ZZ Carmela Cruz (Treasurer) chose not to bill Blk 6 Lot 5 for December 2026".
@@ -484,95 +490,95 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 **Failure injection (v1.1 review, B1, B2, S7, B10–B14, S8):** inject failures through a fake transaction or a stubbed collaborator at the helper or integration level. The shipped code must carry **no test-only switch** that can make it fail or refuse.
 
 #### TC-06-B1: A change that fails part-way leaves no entry
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Fake transaction that fails after the audit write is staged (no switch in shipped code) · Provisional — design
 - **Action:** Make `saveDuesSettings` fail after it has staged its `auditLog` write.
 - **Expected:** `config/payment` unchanged and no `settings.changed` entry. (REQ-006's payment-approval example is re-run with REQ-012 in S3.)
 - **Don't assert:** error message.
 
 #### TC-06-B2: An entry the helper refuses stops the change it belongs to
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Admin office. **Tags:** Helper stubbed to refuse the code at the integration level (no switch in shipped code) · Provisional — design
 - **Action:** `createHousehold` with the helper refusing `household.created`.
 - **Expected:** No household created and no entry; the function returns an error.
 - **Don't assert:** error text.
 
 #### TC-06-B3: The helper refuses an unknown action code
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** none (helper unit). **Tags:** Provisional — design
 - **Action:** Call the helper with `fund.closed`, an empty code and `PAYMENT.APPROVED`.
 - **Expected:** Each refused; nothing returned for writing.
 - **Don't assert:** error type.
 
 #### TC-06-B4: The helper refuses a field not on its code's allow-list
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** Unit · **Writes** No
 **Role:** none (helper unit). **Tags:** Provisional — design
 - **Action:** `household.updated` with `before.contactMobile: "+63 917 000 0412"`; `payment.rejected` with `reason`; `payment.submitted` with `actorName: "ZZ Carlo Mendoza"`; `payment.submitted` with a full reference number; **(v1.1, G-5)** `settings.changed` for the payment instructions with `before`/`after` holding instruction text; **(v1.1, G-2)** `household.updated` for the owner name with `before`/`after` holding a name; **(v1.1, S3)** `announcement.posted` with a `title` or `message` field.
 - **Expected:** Each refused.
 - **Don't assert:** —
 
 #### TC-06-B5: The helper accepts every code each S1 and S2 function writes, with its listed fields
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** none (helper unit). **Tags:** Provisional — design · (v1.1: G-2, G-3, G-7; code list and type check widened)
 - **Action:** For each code in the write-path list (`role.set`, `household.created` / `updated` / `relotted` / `deactivated` / `reactivated`, `import.completed`, `invite.created` with its channel (email, slip), `invite.replaced`, `invite.cancelled`, `invite.redeemed`, `member.removed`, `settings.changed` (one field per call), `settings.qrReplaced` (with and without `before`), `billing.run`, `billing.lateBill`, `billing.skip`, `billing.opening`, `billing.startAtZero`, `billing.goLive`, `bill.adjusted`, `billing.bulkAdjusted`, `payment.submitted`, `privacy.published`), and **(v1.1 review)** the S3 codes `payment.approved`, `payment.rejected`, `payment.voided`, `announcement.posted` / `edited` / `deleted`, call the helper with the fields their writers send.
 - **Expected:** Each accepted, with `targetType` and server `at` filled, and `type` equal to the group in REQ-006 r5's sentence table (for example `member.removed` and `invite.redeemed` → Invitations, `import.completed` → Households, `billing.opening` / `startAtZero` / `goLive` / `bill.adjusted` / `bulkAdjusted` → Billing, `announcement.*` → Announcements).
 - **Don't assert:** field order.
 
 #### TC-06-B6: No code in the repo writes `auditLog` or `auditActors` except through the helper
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
-**Role:** Code review check. **Tags:** (v1.1 review, Sol Arch A3: search widened; `privacy.published` and `billing.goLive` come from Admin SDK scripts outside `functions/src`)
+**Priority** P2 · **Type** Security · **Layer** Unit · **Writes** No
+**Role:** Code review check. **Tags:** Provisional — design (QE triage, finding 1) · (v1.1 review, Sol Arch A3: search widened; `privacy.published` and `billing.goLive` come from Admin SDK scripts outside `functions/src`)
 - **Action:** Search the **whole repository**, developer scripts included (publish-privacy, go-live, `setRole`), for writes to `auditLog` and `auditActors`.
 - **Expected:** Only `functions/src/audit/audit.js` writes either collection; every script that records an entry imports and calls that helper.
 - **Don't assert:** —
 
 #### TC-06-B7: No S1 or S2 entry is written by a trigger; from S3 only the announcement trigger writes one
-**Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Data integrity · **Layer** Unit · **Writes** No
 **Role:** Code review check. **Tags:** (v1.1: r5 adds REQ-016's trigger under the unavoidable-trigger rule; was "no R1 entry")
 - **Expected:** No Firestore-triggered function writes `auditLog` in S2. In S3 the only one is REQ-016's `onDocumentWritten(announcements/{id})`, and it writes through the helper with the event id as the entry id (behaviour in M7).
 - **Don't assert:** —
 
 #### TC-06-B8: An entry's time is the server's time
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer on a device with a wrong clock. **Tags:** —
 - **Action:** Save a setting from a laptop set two days ahead.
 - **Expected:** The entry shows today's Manila date and time.
 - **Don't assert:** seconds.
 
 #### TC-06-B9: A developer script writes its entry and the `auditActors` upsert in the same batch as its change
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Developer scripts (`privacy.published`, `billing.goLive`, `setRole`), on the test project only. **Tags:** v1.1 review, Sol Arch A3
 - **Expected:** For each script, the change (notice pointer, `config/billing.goLive`, role), its entry and the developer's `auditActors` upsert are committed by one batch or transaction that calls the helper; no script writes the entry in a second step.
 - **Don't assert:** the script's console output.
 
 #### TC-06-B10: When the helper refuses a privacy publish, the notice pointer doesn't move
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Developer script, test project. **Tags:** Helper stubbed to refuse `privacy.published` · v1.1 review, Sol Arch A3
 - **Action:** Run the publish script for a new version with the helper refusing the entry.
 - **Expected:** The script reports failure; the current-notice pointer still names the previous version; no `privacy.published` entry and no `auditActors` change.
 - **Don't assert:** the script's error text.
 
 #### TC-06-B11: A billing run that fails part-way leaves no `billing.run` entry
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Fake worker failure after some batches · v1.1 review, Sol Arch A4 (the run writes in batches; only its final step is one transaction with the entry)
 - **Action:** Start the December 2026 run; make it stop after some bill batches.
 - **Expected:** `billingRuns/2026-12` is still `running`; some bills exist; **no** `billing.run` entry exists.
 - **Don't assert:** how many bills were written.
 
 #### TC-06-B12: Resuming the run writes exactly one `billing.run` entry, in the step that completes it
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Continues B11 · v1.1 review, Sol Arch A4
 - **Action:** `continueBillingRun` to the end.
 - **Expected:** Exactly one `billing.run` entry, with the run's final count and total; it is written in the same transaction that sets `billingRuns/2026-12` to `completed` (a fake failure of that transaction leaves neither).
 - **Don't assert:** —
 
 #### TC-06-B13: An import writes `import.completed` once, only when the import completes
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Admin office. **Tags:** Fake failure mid-rows, then a completed re-run · v1.1 review, Sol Arch A4 (rows commit in small transactions)
 - **Expected:** After the part-way failure, no `import.completed` entry; after the import completes, exactly one, written with the step that marks the import run finished, its count equal to the households imported.
 - **Don't assert:** row order.
 
 #### TC-06-B14: Opening balances write `billing.opening` once, only when the load completes
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Fake failure mid-load, then completion · v1.1 review, Sol Arch A4
 - **Expected:** After the part-way failure, no `billing.opening` entry; after completion, exactly one, written with the step that sets `config/billing.openingClosed`.
 - **Don't assert:** —
@@ -580,46 +586,46 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## C. Nobody can change the log
 
 #### TC-06-C1: The treasurer cannot create an entry from the browser
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct write. **Tags:** —
 - **Action:** Create `auditLog/x` with a valid-looking entry.
 - **Expected:** Refused explicitly; no document exists afterwards.
 - **Don't assert:** —
 
 #### TC-06-C2: The treasurer cannot update an entry
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct write. **Tags:** —
 - **Action:** Change `amountCentavos` of an existing entry.
 - **Expected:** Refused explicitly; entry re-read unchanged.
 - **Don't assert:** —
 
 #### TC-06-C3: The treasurer cannot delete an entry
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, direct write. **Tags:** —
 - **Expected:** Refused explicitly; entry still exists.
 - **Don't assert:** —
 
 #### TC-06-C4: Board, admin office, guard and homeowner cannot create, update or delete an entry
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Board, Admin office, Guard, Homeowner (U-CARLO). **Tags:** —
 - **Expected:** Every one of the 12 attempts refused explicitly; entries unchanged.
 - **Don't assert:** —
 
 #### TC-06-C5: A signed-out visitor cannot write or read the log
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Signed-out. **Tags:** —
 - **Expected:** Create, update, delete, get and list all refused explicitly.
 - **Don't assert:** —
 
 #### TC-06-C6: A batch that hides an entry write among allowed writes is refused
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Homeowner (U-CARLO). **Tags:** —
 - **Action:** One batch: an allowed write (own `privacyAck`, TC-05) plus an `auditLog` create.
 - **Expected:** The whole batch refused; neither write lands.
 - **Don't assert:** —
 
 #### TC-06-C7: No signed-in account can create, update or delete an `auditActors` document
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Treasurer, Board, Admin office, Guard, Homeowner (U-CARLO). **Tags:** v1.1: G-8 · Sol Arch to confirm
 - **Action:** Each role tries to create `auditActors/{own uid}` with `{name: "ZZ Fake Auditor", role: "treasurer"}`, update S-ADMIN's `name`, and delete S-EXADMIN's document.
 - **Expected:** Every attempt refused explicitly; documents re-read unchanged; "ZZ Fake Auditor" never appears in the Person list.
@@ -628,86 +634,86 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## D. Who can read the log
 
 #### TC-06-D1: The treasurer can list the log
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** Query on `at` desc, limit 50, allowed.
 - **Don't assert:** —
 
 #### TC-06-D2: The board can list the log
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Board. **Tags:** —
 - **Expected:** Allowed.
 - **Don't assert:** —
 
 #### TC-06-D3: The admin office can list the log
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Admin office. **Tags:** Blocked — board (whether payment entries are visible to the admin office; recommended all)
 - **Expected:** Allowed, including payment entries (recommended answer).
 - **Don't assert:** payment entries' visibility until the board answers.
 
 #### TC-06-D4: The guard cannot read the log
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Guard. **Tags:** —
 - **Expected:** Get and list refused explicitly.
 - **Don't assert:** —
 
 #### TC-06-D5: A homeowner cannot read any entry, including one about her own lot
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Homeowner (U-CARLO). **Tags:** —
 - **Action:** List with `householdId == HH-5-1`; get one HH-5-1 entry.
 - **Expected:** Both refused explicitly.
 - **Don't assert:** —
 
 #### TC-06-D6: A removed treasurer whose token is still valid cannot read the log
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** S-EXTREAS. **Tags:** L-004
 - **Expected:** Refused explicitly on the next request.
 - **Don't assert:** —
 
 #### TC-06-D7: A hand-set claim without a staff document cannot read the log
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** S-CLAIMONLY. **Tags:** —
 - **Expected:** Refused explicitly.
 - **Don't assert:** —
 
 #### TC-06-D8: A staff document whose role differs from the claim is refused
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Claim `treasurer`, `staff/{uid}.role` = `guard`. **Tags:** —
 - **Expected:** Refused explicitly.
 - **Don't assert:** —
 
 #### TC-06-D9: A no-role, no-household account cannot read the log
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Not-linked account. **Tags:** —
 - **Expected:** Refused explicitly.
 - **Don't assert:** —
 
 #### TC-06-D10: The board can read `lots`
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Board. **Tags:** v1.1: G-10, REQ-003 r5
 - **Expected:** Get and list of `lots` allowed (the source of the board's lot suggestions); reading `households` and `householdContacts` stays refused for the board.
 - **Don't assert:** —
 
 #### TC-06-D11: The guard and a homeowner cannot read `lots`
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Guard; Homeowner (U-CARLO). **Tags:** v1.1: G-10, REQ-003 r5 (readers listed: treasurer, admin office, board)
 - **Expected:** List of `lots` refused explicitly for both. (TC-03 owns the full `lots` matrix; this row guards the widening.)
 - **Don't assert:** —
 
 #### TC-06-D12: Treasurer, board and admin office can read `auditActors`
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Treasurer, Board, Admin office. **Tags:** v1.1: G-8 · Sol Arch to confirm
 - **Expected:** List allowed for each.
 - **Don't assert:** —
 
 #### TC-06-D13: Homeowner, guard, removed treasurer and claim-only accounts cannot read `auditActors`
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** U-CARLO, S-GUARD, S-EXTREAS, S-CLAIMONLY, signed-out. **Tags:** v1.1: G-8 · L-004
 - **Expected:** Each list refused explicitly.
 - **Don't assert:** —
 
 #### TC-06-D14: A staff document whose role differs from the claim cannot read `auditActors`
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Claim `treasurer`, `staff/{uid}.role` = `guard`. **Tags:** v1.1 review (as D8, for `auditActors`)
 - **Expected:** List of `auditActors` refused explicitly.
 - **Don't assert:** —
@@ -715,7 +721,7 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## E. Filters
 
 #### TC-06-E1: Filtering by lot shows only that lot's entries, newest first
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** No
 **Role:** Board. **Tags:** Seeded entry (LOG-2300)
 - **Action:** Lot "Blk 5 Lot 1".
 - **Expected:** Exactly the 14 HH-5-1 entries, in descending time; no entry about another lot.
@@ -723,14 +729,14 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts the 14 Blk 5 Lot 1 entries (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E2: The lot filter summary reads "Blk 5 Lot 1 · 14 entries"
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Board. **Tags:** Seeded entry
 - **Expected:** "Blk 5 Lot 1 · 14 entries".
 - **Don't assert:** placement.
 - **Lane:** exclusive — asserts "Blk 5 Lot 1 · 14 entries" (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E3: The entry count includes a new entry after reapplying the filter
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer. **Tags:** Live entry
 - **Action:** With Blk 5 Lot 1 filtered, U-CARLO submits a payment; reapply the filter (or reload).
 - **Expected:** After reapplying: "Blk 5 Lot 1 · 15 entries" and the new entry on top.
@@ -738,47 +744,47 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts "Blk 5 Lot 1 · 15 entries" (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E4: A lot with one entry reads "Blk 8 Lot 2 · 1 entry"
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry (LOG-2300: one HH-8-2 entry) · (v1.1: G-6)
 - **Action:** Lot "Blk 8 Lot 2".
 - **Expected:** "Blk 8 Lot 2 · 1 entry" (never "1 entries"). Zero shows an empty-filter text instead of a count (K3, K7).
 - **Don't assert:** —
 
 #### TC-06-E5: Type "Settings" with Dec 1–Dec 31, 2026 shows only December's settings changes
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry
 - **Expected:** Every row is a settings entry dated in December 2026 (Manila); none from November or January; none of another type.
 - **Don't assert:** —
 
 #### TC-06-E6: Each type option returns only its own entries
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry (LOG-2300 plus one entry per code, as A34) · (v1.1: G-7)
 - **Action:** Pick each of Payments, Billing, Households, Invitations, Roles, Settings, Privacy (Announcements is M5).
 - **Expected:** Each returns only codes of its group in REQ-006 r5's table. In particular `member.removed` and `invite.redeemed` appear under Invitations; `import.completed` and `household.relotted` under Households; `billing.opening`, `billing.startAtZero`, `billing.goLive`, `bill.adjusted` and `billing.bulkAdjusted` under Billing; none of them under another type.
 - **Don't assert:** —
 
 #### TC-06-E7: Lot and type together
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Happy path · **Layer** API · **Writes** No
 **Role:** Board. **Tags:** Seeded entry
 - **Action:** Lot Blk 5 Lot 1, type Payments.
 - **Expected:** Only Blk 5 Lot 1's payment entries; no index error.
 - **Don't assert:** —
 
 #### TC-06-E8: Person "Paolo Aquino" with Dec 3–Dec 3 shows his 6 entries, newest first
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** No
 **Role:** Board. **Tags:** Seeded entry
 - **Expected:** Exactly the 6 entries by S-ADMIN on Dec 3, 2026 (Manila), newest first.
 - **Don't assert:** —
 - **Lane:** exclusive — asserts S-ADMIN's 6 entries on Dec 3 (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E9: The Person list offers people who have made an entry, never homeowners
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** Seeded entry plus Live A20 (a homeowner submission) · (v1.1: G-8; options come from `auditActors`; former staff are T3)
 - **Expected:** Options are the names in `auditActors` with their roles, plus "Developer {name}"; "ZZ Carlo Mendoza" (who submitted a payment) and no other homeowner name appears.
 - **Don't assert:** the order of options.
 
 #### TC-06-E10: Person with Type, and Person with Lot, return the matching entries
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** API (staging) · **Writes** No
 **Role:** Board. **Tags:** Seeded entry (LOG-2300) · **Staging note: `hoa-portal-staging` with the indexes deployed** (the emulator ignores composite indexes, so it can't prove them) · (v1.1: G-9; was Negative "prevent or handle"; three indexes added, no combination refused; review Q2, A1: lot moved to Blk 5 Lot 1, which is never renumbered, and run moved to staging)
 - **Action:** Person Paolo + type Households; then Person Paolo + lot Blk 5 Lot 1.
 - **Expected:** Each shows exactly the seeded entries that match both filters (Paolo + Blk 5 Lot 1: his 4 Households entries), newest first; no refusal, no "index required" error, no message asking to remove a filter.
@@ -786,14 +792,14 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts the Paolo + Households and Paolo + Blk 5 Lot 1 result sets (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E11: The lot search offers matching lots as the person types, without reloading on each key
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-10; the board's half is U1)
 - **Action:** Type "Blk 5 L".
 - **Expected:** Matching lots (from `lots`) offered after a short pause; the log query isn't re-run per keystroke and the page doesn't reload.
 - **Don't assert:** debounce timing.
 
 #### TC-06-E12: "From" after "To" shows "The From date is after the To date." under To and leaves the list unchanged
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry · (v1.1: G-11)
 - **Setup:** Lot Blk 5 Lot 1 applied (14 entries shown).
 - **Action:** From Dec 10, 2026, To Dec 1, 2026.
@@ -802,20 +808,20 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts the 14 Blk 5 Lot 1 entries (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E13: "Clear filters" returns to the full newest-first log
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** —
 - **Expected:** All filters reset; the first 50 entries of the whole log show.
 - **Don't assert:** —
 
 #### TC-06-E14: Only "From" set shows entries from that Manila day to now
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer, browser zones **Asia/Manila and UTC** (run in both). **Tags:** Seeded entry (LOG-EDGE) · (v1.1: G-11; narrowed to From only, only-To is V1; P3 → P2; review: two zones)
 - **Action:** From Dec 1, 2026; To empty.
 - **Expected:** Includes the Dec 1 00:00:00 Manila entry and every later one up to now; excludes Nov 30 23:58 Manila.
 - **Don't assert:** —
 
 #### TC-06-E15: With no lot, the summary reads "3 entries"
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry (LOG-2300: 3 Settings entries) · v1.1: G-6
 - **Action:** Type "Settings", no lot, no dates.
 - **Expected:** "3 entries" with no lot label in front.
@@ -823,7 +829,7 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts "3 entries" (Settings across the log) (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E16: With no lot and one match, the summary reads "1 entry"
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry · v1.1: G-6
 - **Action:** Type Settings, dates that hold exactly one of the 3.
 - **Expected:** "1 entry".
@@ -831,7 +837,7 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts "1 entry" (Settings in a date range) (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E17: Person, Type and Lot together with dates return the matching entries
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** API (staging) · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry · **Staging note: `hoa-portal-staging` with indexes deployed** · v1.1: G-9 · (review Q2, A1: lot Blk 5 Lot 1)
 - **Action:** Person Paolo, type Households, lot Blk 5 Lot 1, Dec 1–Dec 31, 2026.
 - **Expected:** Exactly the 2 seeded entries matching all four, newest first; no refusal or index error.
@@ -839,7 +845,7 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts the 2 matching entries (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E18: Person, Type and Lot together without dates return the matching entries
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Happy path · **Layer** API (staging) · **Writes** No
 **Role:** Board. **Tags:** Seeded entry · **Staging note: `hoa-portal-staging` with indexes deployed** · v1.1: G-9 · (review Q2, A1)
 - **Action:** As E17 with no dates.
 - **Expected:** The 4 matching entries across Oct–Dec, newest first.
@@ -847,21 +853,21 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts the 4 matching entries (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-E19: `firestore.indexes.json` holds the 7 composite indexes and no exemption turns off (`at` desc)
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Config check of `firestore.indexes.json`. **Tags:** v1.1: G-9 · (review, Sol Arch A2: 7 composite, not 8; (`at` desc) is an automatic single-field index)
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
+**Role:** Config check of `firestore.indexes.json`. **Tags:** Provisional — design (QE triage, finding 1) · v1.1: G-9 · (review, Sol Arch A2: 7 composite, not 8; (`at` desc) is an automatic single-field index)
 - **Expected:** Exactly these 7 composite `auditLog` indexes: (`householdId`, `at` desc); (`type`, `at` desc); (`householdId`, `type`, `at` desc); (`actorUid`, `at` desc); (`actorUid`, `type`, `at` desc); (`actorUid`, `householdId`, `at` desc); (`actorUid`, `householdId`, `type`, `at` desc). No `fieldOverrides` entry disables the automatic single-field index on `auditLog.at`.
 - **Don't assert:** index field order beyond equality-then-`at`.
 
 #### TC-06-E20: Every query the filter builder can produce has a matching index entry
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** none (query builder, plain function). **Tags:** v1.1 review, Sol Arch A1
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
+**Role:** none (query builder, plain function). **Tags:** Provisional — design (QE triage, finding 1) · v1.1 review, Sol Arch A1
 - **Action:** Enumerate every filter state the builder accepts (Person, Type, Lot each on or off; dates none, From only, To only, both) and the query it returns.
 - **Expected:** Each query's equality fields plus `at` desc match an index in `firestore.indexes.json` (or the automatic `at` index when no equality filter is set); a builder change that adds an unindexed combination makes this check fail.
 - **Don't assert:** —
 
 #### TC-06-E21: All 8 Person/Type/Lot combinations run on staging, with and without dates and with `count()`
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer. **Tags:** **Staging note: `hoa-portal-staging` after the indexes are deployed** · v1.1 review, Sol Arch A1 (the emulator ignores composite indexes)
+**Priority** P1 · **Type** Integration · **Layer** API (staging) · **Writes** No
+**Role:** Treasurer. **Tags:** Provisional — design (QE triage, finding 1) · **Staging note: `hoa-portal-staging` after the indexes are deployed** · v1.1 review, Sol Arch A1 (the emulator ignores composite indexes)
 - **Action:** For each of the 8 on/off combinations of Person, Type and Lot, run the list query with no dates and with a date range, and the matching `count()` summary.
 - **Expected:** All 16 list queries and 16 counts return without a "requires an index" error; each count equals the number of entries the list pages through.
 - **Don't assert:** response times.
@@ -869,19 +875,19 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## F. Pages
 
 #### TC-06-F1: The first page shows 50 entries
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry (LOG-2300)
 - **Expected:** Exactly 50 entries, newest first, and "Show older entries".
 - **Don't assert:** —
 
 #### TC-06-F2: "Show older entries" adds the next 50 below and keeps the first 50 in place
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry
 - **Expected:** 100 entries; entries 1–50 unchanged in order and position; 51–100 are the next older ones.
 - **Don't assert:** scroll position.
 
 #### TC-06-F3: Paging to the end shows every entry exactly once
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry (LOG-2300, LOG-EDGE)
 - **Action:** Press "Show older entries" until it disappears.
 - **Expected:** 2,300 + LOG-EDGE entries, each once; the three entries with equal timestamps each appear once although they straddle the page edge; the button disappears on the last page.
@@ -889,26 +895,26 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts every entry in the log exactly once (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-F4: Exactly 50, 51 and 0 entries
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry
 - **Expected:** 50 entries: no "Show older entries" (or one that loads nothing and then disappears; recommended none). 51: the button shows and loads 1. 0: the empty-log line (K1).
 - **Don't assert:** the 50 case's button until confirmed with Dev (one extra read).
 
 #### TC-06-F5: A new entry written while reading doesn't duplicate or drop older entries
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Treasurer reads; Admin office writes. **Tags:** Live entry
 - **Action:** Open page 1; S-ADMIN adds a household; press "Show older entries".
 - **Expected:** Page 2 starts with the entry after the last one on page 1; no entry repeated or skipped.
 - **Don't assert:** whether the new entry appears at the top (W6 owns the no-live-update rule; v1.1 review).
 
 #### TC-06-F6: "Show older entries" reads "Loading…" and is disabled while in flight
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: slowed network
 - **Expected:** "Loading…", disabled; a second tap loads one page, not two.
 - **Don't assert:** —
 
 #### TC-06-F7: Paging keeps the filters
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** Seeded entry
 - **Action:** Type Billing (60+ seeded entries); "Show older entries".
 - **Expected:** Every loaded entry is still Billing.
@@ -917,46 +923,46 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## G. Manila time
 
 #### TC-06-G1: An entry written at 9:14 AM Manila shows "Dec 3, 2026 · 9:14 AM"
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** Board. **Tags:** Staging note: controllable server clock
 - **Expected:** "Dec 3, 2026 · 9:14 AM".
 - **Don't assert:** —
 
 #### TC-06-G2: An entry at 11:58 PM Manila on Nov 30 shows that date on a laptop in another zone
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer, browser zone America/Los_Angeles and UTC. **Tags:** Seeded entry (LOG-EDGE)
 - **Expected:** "Nov 30, 2026 · 11:58 PM" in both.
 - **Don't assert:** —
 
 #### TC-06-G3: 12:00 AM and 12:xx PM show correctly
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry
 - **Expected:** An entry at 00:00 Manila shows "12:00 AM"; at 12:30 Manila "12:30 PM".
 - **Don't assert:** —
 
 #### TC-06-G4: A December range includes Dec 1 00:00:00 and Dec 31 23:59:59 Manila, and nothing either side
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer, browser zones **Asia/Manila and UTC** (run in both). **Tags:** Seeded entry (LOG-EDGE) · (v1.1 review: two zones)
 - **Action:** From Dec 1 to Dec 31, 2026.
 - **Expected:** Includes the Dec 1 00:00:00 and Dec 31 23:59:59 entries; excludes Nov 30 23:58 and Jan 1, 2027 00:00:00.
 - **Don't assert:** —
 
 #### TC-06-G5: A single-day range includes the whole Manila day
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Board, browser zones **Asia/Manila and UTC** (run in both). **Tags:** Seeded entry · (v1.1 review: two zones)
 - **Action:** Dec 3 to Dec 3.
 - **Expected:** Entries from 00:00:00 to 23:59:59 Dec 3 Manila; none from Dec 2 16:00–23:59 UTC wrongly excluded or Dec 3 16:00+ UTC wrongly included.
 - **Don't assert:** —
 
 #### TC-06-G6: A range across year end
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry
 - **Action:** Dec 31, 2026 to Jan 1, 2027.
 - **Expected:** Both days' entries, newest (January) first.
 - **Don't assert:** —
 
 #### TC-06-G7: The Manila day-range rule turns From, To and today into the right instants
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** none (date rule as a plain function, "today" passed in, no clock read). **Tags:** v1.1 review (owner's standing date practice) · G-11
 - **Action:** Feed (From, To, today) cases: Dec 1–Dec 31, 2026; Dec 3–Dec 3; Dec 31, 2026–Jan 1, 2027; From only; To only; neither; From after To; From or To after today; today = Dec 4 with the process zone at UTC and at Asia/Manila.
 - **Expected:** Start = From 00:00:00.000 Manila (Dec 1 → Nov 30 16:00:00 UTC); end = To 23:59:59.999 Manila (inclusive); a missing end is open; From after To and any day after today are refused, not converted; results are identical in both process zones.
@@ -965,55 +971,55 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## H. No personal data in the log
 
 #### TC-06-H1: An entry about Blk 5 Lot 1 shows the lot and never the owner's name, email or mobile
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** UI · **Writes** No
 **Role:** Board. **Tags:** Live entries from blocks A
 - **Expected:** Every Blk 5 Lot 1 entry's text contains "Blk 5 Lot 1" and none of "ZZ Carlo Mendoza", "zz.carlo@example.test", "+63 917 000 0101".
 - **Don't assert:** —
 
 #### TC-06-H2: The homeowner's own action stores no name
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Data check after A20. **Tags:** Provisional — design
 - **Expected:** The `payment.submitted` entry has `actorName` null and `actorRole` homeowner; no field holds the payer's name or email.
 - **Don't assert:** —
 
 #### TC-06-H3: A contact edit stores the field name and neither number
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Data check after A6. **Tags:** Provisional — design
 - **Expected:** `before`/`after` hold `{field: 'contactMobile'}` only; no field of the entry holds "+63 917 000 0412", "+63 917 000 0499" or any part of them.
 - **Don't assert:** —
 
 #### TC-06-H4: A payment entry stores and shows only the last 4 digits of the reference
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check after A20; Treasurer reads. **Tags:** —
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
+**Role:** Data check after A20; Treasurer reads. **Tags:** Provisional — design (QE triage, finding 1)
 - **Expected:** `refLast4` = "9554"; the full reference "0012349554" appears in no field and on no screen of the log.
 - **Don't assert:** —
 
 #### TC-06-H5: A rejection or void reason is not copied into the log
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Data check. **Tags:** Seeded entry until S3 (then Live)
 - **Expected:** No `reason` or note field; the sentence has no reason text.
 - **Don't assert:** —
 
 #### TC-06-H6: An owner-name edit doesn't copy the old or new name
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Data check after A25. **Tags:** (v1.1: G-2; sentence now A25)
 - **Expected:** `before`/`after` hold the field name only; neither "ZZ Juan Dela Cruz" nor "ZZ Juana Dela Cruz" appears in any field of the entry (homeowner names are personal, decision 4).
 - **Don't assert:** —
 
 #### TC-06-H7: A removed person's name is not in the removal entry
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Data check after A11. **Tags:** —
 - **Expected:** No field holds the removed person's name or email (uid only, if any).
 - **Don't assert:** —
 
 #### TC-06-H8: A payment instructions change stores the field name and none of the text
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Data check after A29. **Tags:** v1.1: G-5
 - **Expected:** `before`/`after` hold the field name only (payment instructions); no field of the entry contains "0917 000 9999", "ZZ Rosa" or any part of the old or new instructions.
 - **Don't assert:** the field key's exact spelling.
 
 #### TC-06-H9: A payee or account label change stores the old and new values
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Data check after A14, A15. **Tags:** v1.1: G-4 (HOA data, not personal; REQ-007 wins)
 - **Expected:** `before`/`after` hold "ZZ Greenfield Homes HOA" → "ZZ Greenfield Homes HOA Inc." (and the account label values). S1's personal-data sweep does not treat these HOA values as a failure.
 - **Don't assert:** —
@@ -1021,13 +1027,13 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## J. Unknown codes, old shapes, stale names
 
 #### TC-06-J1: An entry with an unknown code reads "{actor} made a change ({code})"
-**Priority** P1 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Back-compat · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry (LOG-UNKNOWN)
 - **Expected:** "ZZ Carmela Cruz (Treasurer) made a change (fund.closed)" with its date and time.
 - **Don't assert:** —
 
 #### TC-06-J2: An unknown code doesn't stop the other entries showing
-**Priority** P1 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Back-compat · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry
 - **Expected:** The entries before and after it render normally; no console error stops rendering.
 - **Don't assert:** —
@@ -1037,46 +1043,46 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 **Retired in v1.1:** G-12 answered: no old-shape entries will exist. The shared helper ships in S1 with `setRole`, staging data written earlier is reset before S2 testing, and the screen renders only the r3 shape plus the unknown-code fallback (J1). Replaced by J8 (no old-shape entry is left at S2 start).
 
 #### TC-06-J4: A staff member's later rename doesn't rewrite old entries
-**Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Stale reference · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Live entry
 - **Action:** S-ADMIN writes an entry; his `staff` display name is changed by `setRole`; he writes another.
 - **Expected:** The first shows the old name, the second the new. The Person list takes the new name from that second entry's `auditActors` upsert (T5).
 - **Don't assert:** —
 
 #### TC-06-J5: A staff member's later role change doesn't rewrite old entries
-**Priority** P3 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Stale reference · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Live entry
 - **Expected:** Entries written as "(Admin office)" stay "(Admin office)" after the person becomes treasurer.
 - **Don't assert:** —
 
 #### TC-06-J6: Picking a relotted household's new label shows the entries from before and after, each with its own label
-**Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Stale reference · **Layer** API · **Writes** Yes
 **Role:** Board. **Tags:** Live entry · (v1.1: G-13; fixture moved to the REQ's Blk 4 Lot 12 → 12-A example; old-label search is U4)
 - **Action:** HH-4-12 has entries (A6, A25); relot it to Blk 4 Lot 12-A (A26); S-ADMIN changes its phase; pick Lot "Blk 4 Lot 12-A".
 - **Expected:** Every HH-4-12 entry shows, before and after the relot, newest first. Entries written before read "Blk 4 Lot 12"; the phase edit after it reads "Blk 4 Lot 12-A".
 - **Don't assert:** which label the relot entry itself carries in `lotLabel`.
 
 #### TC-06-J7: An amount of ₱0.00 shows as ₱0.00, and a null amount shows no amount
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry
 - **Expected:** `amountCentavos: 0` → "₱0.00" in the sentence; `null` → no peso figure and never "₱NaN" or "₱0.00".
 - **Don't assert:** —
 
 #### TC-06-J8: Entries written by S1 functions already carry the helper's shape
-**Priority** P2 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
-**Role:** Data check of every `auditLog` document on staging at S2 test start. **Tags:** v1.1: G-12 (replaces J3)
+**Priority** P2 · **Type** Back-compat · **Layer** API (staging) · **Writes** No
+**Role:** Data check of every `auditLog` document on staging at S2 test start. **Tags:** Provisional — design (QE triage, finding 1) · v1.1: G-12 (replaces J3)
 - **Expected:** Every `role.set`, `household.*`, `import.completed`, `invite.*` and `member.removed` entry has `type`, `targetType`, `actorRole` and `at`; staff and developer entries have `actorName`; `role.set` has `requestRef`; no `before`/`after` holds a contact number. No entry predates the S1 helper (the reset was done).
 - **Lane:** exclusive — asserts every `auditLog` document in the environment.
 
 #### TC-06-J9: The summary after a relot uses the current label
-**Priority** P3 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Stale reference · **Layer** Unit · **Writes** Yes
 **Role:** Board. **Tags:** Live entry · v1.1: G-13
 - **Action:** After J6, read the filter summary.
 - **Expected:** "Blk 4 Lot 12-A · {n} entries", where {n} counts the entries from before and after the relot.
 - **Don't assert:** the value of {n} beyond "includes the pre-relot entries".
 
 #### TC-06-J10: A relot does not create a second household in the lot filter
-**Priority** P3 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Stale reference · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Live entry · v1.1: G-13
 - **Action:** After A26, type "Blk 4 Lot 12" in the Lot filter.
 - **Expected:** "Blk 4 Lot 12-A" is offered once; "Blk 4 Lot 12" (the old label) is not offered (it is no longer in `lots`).
@@ -1085,39 +1091,39 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## K. States
 
 #### TC-06-K1: An empty log reads "No activity yet. Changes to money and records will appear here."
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer on an empty emulator. **Tags:** —
 - **Expected:** That line; filters present; no "Show older entries".
 - **Don't assert:** —
 
 #### TC-06-K2: Loading shows skeleton rows
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: slowed network
 - **Expected:** Skeleton rows, not the empty-log line, while loading.
 - **Don't assert:** —
 
 #### TC-06-K3: A lot with no entries in a date range reads "No activity for Blk 9 Lot 3 in this period." with "Clear filters"
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** Seeded entry · (v1.1: G-6; dates now part of the setup, the no-dates text is K7; copy of record and r5 outline row 3)
 - **Action:** Lot "Blk 9 Lot 3", Dec 1–Dec 31, 2026.
 - **Expected:** That line and a "Clear filters" control that works.
 - **Don't assert:** —
 
 #### TC-06-K4: A load failure shows the error with "Try again"
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: block the query
 - **Expected:** "We couldn't load the activity log. Check your connection and try again." with "Try again".
 - **Don't assert:** —
 
 #### TC-06-K5: The filters picked are kept after a load failure and "Try again"
-**Priority** P1 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Usability · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Assumption: the failure is produced by blocking the network, not by Firestore's offline cache
 - **Action:** Pick lot Blk 5 Lot 1 and type Payments; fail the load; unblock; "Try again".
 - **Expected:** Both filters still set; results are the filtered ones.
 - **Don't assert:** —
 
 #### TC-06-K6: Empty results without a lot read "No activity matches these filters."
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry (LOG-2300: no Roles entry by S-ADMIN) · (v1.1: G-6; P3 → P2, copy now fixed)
 - **Action:** Type "Roles" and Person "Paolo Aquino", no lot.
 - **Expected:** "No activity matches these filters." with "Clear filters"; no "{lot}" placeholder and no "No activity for … in this period."
@@ -1125,14 +1131,14 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Lane:** exclusive — asserts no Roles entry by S-ADMIN in the log (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-K7: A lot with no entries and no dates reads "No activity for Blk 9 Lot 3 yet."
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** Seeded entry · v1.1: G-6 (copy of record "Empty filter, lot without dates"; r5 outline row 4)
 - **Action:** Lot "Blk 9 Lot 3", no dates.
 - **Expected:** "No activity for Blk 9 Lot 3 yet." with "Clear filters".
 - **Don't assert:** —
 
 #### TC-06-K8: An empty filter is not shown as the empty log, and the empty log is not shown as an empty filter
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** v1.1: G-6 (zero vs not set)
 - **Action:** On an empty emulator, pick Type Settings; then press "Clear filters".
 - **Expected:** Empty emulator with a filter: "No activity matches these filters." (not "No activity yet…"). Clearing filters on an empty log returns "No activity yet. Changes to money and records will appear here."
@@ -1141,50 +1147,50 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## P. Navigation
 
 #### TC-06-P1: "Activity log" sits after Settings in the treasurer's and admin office's menu
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer, Admin office. **Tags:** —
 - **Expected:** Menu item present, after Settings; selecting it highlights it (one `aria-current`, NAV-03).
 - **Don't assert:** —
 
 #### TC-06-P2: The board's menu shows Dashboard, Collections and Activity log, in that order
-**Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Board. **Tags:** (v1.1: G-1, REQ-002 r4 line 41)
 - **Expected:** In S2: "Dashboard", "Collections", "Activity log", in that order, and nothing else. From S3: "Announcements" sits between Collections and Activity log (REQ-002 r4). Selecting "Activity log" opens it and gives it the one `aria-current` (NAV-03). Same at desktop width and in the phone drawer.
 - **Don't assert:** —
 
 #### TC-06-P3: Homeowner and guard menus don't show "Activity log"
-**Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Navigation · **Layer** Unit · **Writes** No
 **Role:** Homeowner, Guard. **Tags:** —
 - **Expected:** Absent from both menus, at desktop width and in the phone drawer.
 - **Don't assert:** —
 
 #### TC-06-P4: A homeowner opening the log's address sees the no-access page
-**Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Homeowner (U-MARIA). **Tags:** —
 - **Expected:** "You don't have access to this page" with "Go to my dashboard"; no entry rendered first.
 - **Don't assert:** —
 
 #### TC-06-P5: A guard opening the log's address sees the no-access page
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Guard. **Tags:** —
 - **Expected:** As P4.
 - **Don't assert:** —
 
 #### TC-06-P6: Reloading the log clears the filters
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-14; P3 → P2; the address half is W3, Back is W4)
 - **Action:** Set Lot Blk 5 Lot 1, Type Payments and a date range; reload.
 - **Expected:** The page reloads without error showing the whole log, newest first, with every filter empty and no summary for the old lot.
 - **Don't assert:** —
 
 #### TC-06-P7: An important announcement pop-up doesn't block the log
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Board. **Tags:** Depends on REQ-017 (S3)
 - **Expected:** After dismissing the pop-up, the log and filters work; no focus trapped behind it.
 - **Don't assert:** —
 
 #### TC-06-P8: The board's QR alert opens the Activity log filtered to Settings
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** Treasurer replaces the QR; Board opens the alert. **Tags:** Live entry · v1.1: REQ-007 r5 G-19, REQ-011 r5 · NG-3
 - **Action:** S-TREAS replaces the QR (A16); S-BOARD opens the alert from the notification list.
 - **Expected:** The Activity log opens with Type "Settings" selected, the "replaced the payment QR code" entry among the results, the board note shown, and "Activity log" highlighted in the menu. The board never lands on Settings or the no-access page.
@@ -1192,7 +1198,7 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Don't assert:** the recommended half until the BA confirms NG-3.
 
 #### TC-06-P10: The board's void alert opens the Activity log filtered to Payments
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** Treasurer voids a payment; Board opens the alert. **Tags:** S3 entry (REQ-014) · **Conditional — REQ-014 decision 8** (board void alerts exist only if approved; REQ-011 r5) · v1.1 review · NG-3
 - **Action:** S-TREAS voids OR-00093; S-BOARD opens "Payment voided by …" from the notification list.
 - **Expected:** The Activity log opens with Type "Payments" selected and the "voided OR-00093 (₱1,800.00, Blk 5 Lot 1)" entry among the results; the board note shown; "Activity log" highlighted.
@@ -1200,7 +1206,7 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Don't assert:** the recommended half until NG-3.
 
 #### TC-06-P9: The admin office and treasurer reach the log by address; the board's log has no route into Settings
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Navigation · **Layer** Unit · **Writes** No
 **Role:** Admin office, Treasurer, Board. **Tags:** v1.1: G-1
 - **Action:** Open the log's address directly as each role.
 - **Expected:** The log opens for all three; the board's page and menu show no Settings link.
@@ -1209,89 +1215,89 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## Q. Usability and accessibility (WCAG 2.2 AA, 375 px)
 
 #### TC-06-Q1: At 375 px each entry is one readable sentence with no table or horizontal scroll
-**Priority** P1 · **Type** Responsive · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Responsive · **Layer** UI (mobile) · **Writes** No
 **Role:** Board on a phone. **Tags:** DEF-001
 - **Expected:** Entries wrap; date and time visible as text; no horizontal scroll.
 - **Don't assert:** line breaks.
 
 #### TC-06-Q2: On a phone the filters collapse behind a "Filter" button that opens a panel
-**Priority** P2 · **Type** Responsive · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Responsive · **Layer** UI (mobile) · **Writes** No
 **Role:** Board on a phone. **Tags:** DEF-001
 - **Expected:** "Filter" button; panel holds Type, Lot, Person, From, To, Clear filters.
 - **Don't assert:** panel style.
 
 #### TC-06-Q3: Every filter has a visible label
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, screen reader. **Tags:** —
 - **Expected:** Type, Lot, Person, From, To are labelled controls (select, search box, date inputs).
 - **Don't assert:** —
 
 #### TC-06-Q4: Closing the phone filter panel by backdrop or Escape
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI (mobile) · **Writes** No
 **Role:** Board on a phone. **Tags:** —
 - **Action:** Change two filters in the panel; dismiss by backdrop; reopen.
 - **Expected:** The list and the panel agree: either both show the new filters or both the old ones; never a list filtered differently from what the panel shows.
 - **Don't assert:** which.
 
 #### TC-06-Q5: After "Show older entries", focus is on the first new entry
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, keyboard. **Tags:** —
 - **Expected:** Focus moves to entry 51.
 - **Don't assert:** —
 
 #### TC-06-Q6: Keyboard alone can filter, page and clear
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, keyboard. **Tags:** —
 - **Expected:** Every filter, lot suggestion, "Show older entries", "Clear filters" and "Try again" reachable and operable by keyboard, with visible focus.
 - **Don't assert:** —
 
 #### TC-06-Q7: The error and empty states are announced
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, screen reader. **Tags:** —
 - **Expected:** Error, empty-filter and filter summary changes are in a polite live region.
 - **Don't assert:** —
 
 #### TC-06-Q8: Contrast is at least 4.5:1
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Board. **Tags:** —
 - **Expected:** Entry text, date and time, board note and filter labels meet 4.5:1.
 - **Don't assert:** —
 
 #### TC-06-Q9: No entry has an edit or delete control, for any role
-**Priority** P1 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Treasurer, Board, Admin office. **Tags:** —
 - **Expected:** No edit, delete, select-all or bulk-action control on the page.
 - **Don't assert:** —
 
 #### TC-06-Q10: The From-after-To message is tied to the To field and announced
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, screen reader. **Tags:** v1.1: G-11
 - **Action:** As E12.
 - **Expected:** "The From date is after the To date." sits under To, is programmatically linked to the To input (its description), is announced, and the To input is marked invalid; correcting To removes the message and applies the filter.
 - **Don't assert:** the ARIA technique used.
 
 #### TC-06-Q11: "{lot} isn't in the directory." is tied to the Lot box and keeps the typed text
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Board, keyboard and screen reader. **Tags:** v1.1: G-10
 - **Action:** As U2.
 - **Expected:** The message is linked to the Lot box and announced; focus stays in the box with "Blk 99 Lot 1" still typed, so it can be corrected.
 - **Don't assert:** —
 
 #### TC-06-Q12: Lot suggestions work as an accessible list with keyboard and 24 px targets
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI (mobile) · **Writes** No
 **Role:** Board at 375 px; keyboard user. **Tags:** v1.1: G-10 · WCAG 2.2 2.5.8, 4.1.2
 - **Expected:** Arrow keys move through suggestions, Enter picks one, Escape closes the list without clearing the box; the number of suggestions is announced; each suggestion is at least 24 × 24 px on a phone and doesn't cover the "Filter" panel's buttons.
 - **Don't assert:** the widget's library.
 
 #### TC-06-Q13: A typed date after today shows "Pick a date up to today." and is announced
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Treasurer, keyboard. **Tags:** v1.1: G-11 · Staging note: controllable clock (v1.1 review)
 - **Action:** Type tomorrow's Manila date into From.
 - **Expected:** "Pick a date up to today." under the field, linked and announced; the filter is not applied (V3 owns the list behaviour).
 - **Don't assert:** —
 
 #### TC-06-Q14: A long Person list stays usable on a phone
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI (mobile) · **Writes** No
 **Role:** Board at 375 px. **Tags:** Seeded `auditActors` with 25 people · v1.1: G-8
 - **Expected:** Every option shows "Name (Role)" or "Developer {name}" without truncating the role; the list scrolls inside the panel; the selected person is shown after the panel closes.
 - **Don't assert:** whether a former staff member is marked as former.
@@ -1299,37 +1305,37 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## R. Copy consistency
 
 #### TC-06-R1: "Activity log" everywhere, never "audit trail"
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** Menu item and heading "Activity log"; sub-heading "Every change to money and records, with who made it and when. Entries can't be edited or deleted."
 - **Don't assert:** —
 
 #### TC-06-R2: Lot, money, date and staff formats match the rest of the app
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** "Blk 5 Lot 1", "₱1,800.00", "₱1,121,400.00", "Dec 3, 2026", "9:14 AM", "Name (Role)" with role words Treasurer, Admin office, Board; developer entries read "Developer {name}".
 - **Don't assert:** —
 
 #### TC-06-R3: The sub-heading's "can't be edited or deleted" is true for every app role
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** API (covered by C1–C6; no new test) · **Writes** No
 **Role:** Treasurer. **Tags:** —
 - **Expected:** The C-block passes for every role. The developer's console access is outside the promise (REQ-006 "What nobody can edit means"); no case asserts console edits are impossible.
 - **Don't assert:** console behaviour.
 
 #### TC-06-R4: The board sees "View only. Board members can't change records."
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** —
 - **Expected:** The note shows for the board; not for the treasurer or admin office.
 - **Don't assert:** —
 
 #### TC-06-R5: The staff dashboard has no "Recent activity" card in R1
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer, Admin office, Board. **Tags:** v1.1: G-15
 - **Expected:** No "Recent activity" card or list on any staff dashboard; nothing on the dashboard reads the browser's free-text log.
 - **Don't assert:** —
 
 #### TC-06-R6: The Type options read "All · Payments · Billing · Households · Invitations · Roles · Settings · Privacy · Announcements", in that order
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** v1.1: G-7, TC-16 G-7 · (review: M1 merged in; P3 → P2)
 - **Expected:** Exactly those nine options in that order, "All" selected by default, in S2 as well as S3 (Announcements is offered before any announcement exists).
 - **Don't assert:** —
@@ -1337,60 +1343,60 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 ## S. Data integrity
 
 #### TC-06-S1: No entry written in the S1 and S2 runs holds a fixture homeowner's name, email or phone
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** No
 **Role:** Data check over all `auditLog` documents after the TC-03, TC-04, TC-07, TC-08 and this TC's runs. **Tags:** —
 - **Expected:** No field value contains any fixture homeowner name, `@example.test` homeowner email or fixture mobile number.
 - **Lane:** exclusive — asserts every `auditLog` document in the environment.
 
 #### TC-06-S2: Each change writes exactly one entry
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Live entry
 - **Action:** A save that changes only the dues; one QR replace; one billing run.
 - **Expected:** Exactly one entry each (the billing run is one `billing.run`, not one per bill). (v1.1: REQ-007 G-4 writes one entry per changed field, so the dues save changes only one field; several fields are S5.)
 - **Don't assert:** —
 
 #### TC-06-S3: Every entry carries `type`, `targetType`, `actorRole` and `at`
-**Priority** P3 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Data integrity · **Layer** Unit · **Writes** No
 **Role:** Data check. **Tags:** Provisional — design · NG-5
 - **Expected:** Every entry written by S1 and S2 code has the four fields; `targetType` is one of payment, bill, household, settings, invite, role, privacy. `targetId` may be null only for bulk codes (`billing.run`, `import.completed`, `billing.opening`, `billing.startAtZero`, `billing.bulkAdjusted`, `billing.goLive`); every other code has one. Once NG-5 is answered (Sol Arch recommends adding `announcement`), announcement entries carry that value.
 - **Don't assert:** `targetType` of announcement entries until NG-5 is answered.
 
 #### TC-06-S4: A page read costs about 50 document reads
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: read counter
 - **Expected:** Opening the log reads about 50 entries plus the count; "Show older entries" about 50 more; the lot summary is a `count()` aggregation, not a full read.
 - **Don't assert:** exact counts.
 
 #### TC-06-S5: One save of the payee name and the instructions writes exactly two entries
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer writes; Treasurer reads. **Tags:** Live entry (`saveDuesSettings`) · v1.1: G-4, G-5, REQ-007 G-4
 - **Action:** In one save, change the payee from "ZZ Greenfield Homes HOA" to "ZZ Greenfield Homes HOA Inc." and edit the instructions.
 - **Expected:** Exactly two new entries, written in the save's transaction: one "…changed the payee name from "ZZ Greenfield Homes HOA" to "ZZ Greenfield Homes HOA Inc."", one "…changed the payment instructions" with no text. Not one combined entry; not three.
 - **Don't assert:** the order of the two entries.
 
 #### TC-06-S6: A save with nothing changed writes no entry
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** No
 **Role:** Treasurer. **Tags:** Live · v1.1: REQ-007 G-5 ("No changes to save.")
 - **Action:** Open Settings and save without changing anything.
 - **Expected:** No new `settings.changed` entry; the log's newest entry is unchanged after a reload.
 - **Don't assert:** —
 
 #### TC-06-S7: A staff entry and its `auditActors` upsert succeed or fail together
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Admin office. **Tags:** Fake transaction that fails after the upsert is staged (no switch in shipped code) · v1.1: G-8 · Sol Arch to confirm
 - **Action:** S-NEVER adds a household with the transaction failing after the helper staged both writes.
 - **Expected:** No household, no entry and no `auditActors/{S-NEVER}` document.
 - **Don't assert:** error text.
 
 #### TC-06-S8: When the second of two settings entries is refused, nothing from the save lands
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Helper stubbed to refuse the second entry (instructions) at the integration level · v1.1 review (variant of S5)
 - **Action:** One save changing the payee name and the instructions, with the helper refusing the instructions entry.
 - **Expected:** `config/payment` keeps the old payee and old instructions; neither `settings.changed` entry exists; the treasurer sees the save fail.
 - **Don't assert:** error text.
 
 #### TC-06-S9: Two saves at once still write exactly one entry per change
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** S-TREAS and S-TREAS-2, two sessions. **Tags:** Live · v1.1 review (transaction contention: Firestore retries the losing transaction)
 - **Action:** At the same moment, S-TREAS changes the dues and S-TREAS-2 changes the account label (both write `config/payment`).
 - **Expected:** Both saves land (or one is refused and says so); each landed change has exactly one `settings.changed` entry; no entry is duplicated by the retry; no entry exists for a change that didn't land.
@@ -1405,51 +1411,51 @@ REQ-016's codes are written in S3 by a trigger; in S2 they are seeded (LOG-ANN).
 **Retired in v1.1 (review):** one behaviour per case; it repeated R6, which asserts the full Type list in order. Merged into R6 (now P2, "in S2 as well as S3").
 
 #### TC-06-M2: A posted announcement reads "{staff} posted an announcement"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Treasurer reads. **Tags:** S3 entry (LOG-ANN) · v1.1: TC-16 G-7 · NG-4
 - **Expected:** "ZZ Paolo Aquino (Admin office) posted an announcement", type Announcements; no title or message in the sentence.
 - **Don't assert:** whether the role in brackets is shown, until NG-4 (REQ-016 writes "{name} posted…").
 
 #### TC-06-M3: An edited announcement reads "{staff} edited an announcement"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Treasurer reads. **Tags:** S3 entry · v1.1: TC-16 G-7 · NG-4
 - **Expected:** "ZZ Paolo Aquino (Admin office) edited an announcement".
 - **Don't assert:** the role in brackets (NG-4).
 
 #### TC-06-M4: A deleted announcement reads "{staff} deleted an announcement"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Treasurer reads. **Tags:** S3 entry · v1.1: TC-16 G-7 · NG-4
 - **Expected:** An entry of type Announcements for the delete that still shows after the announcement itself is gone; with the seeded actor, it reads "ZZ Paolo Aquino (Admin office) deleted an announcement".
 - **Don't assert:** the role in brackets, or that a Live delete names the person who deleted (a trigger can't see the deleter unless the delete is soft or goes through a callable; NG-4).
 
 #### TC-06-M5: Type "Announcements" shows only announcement entries
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** Seeded (LOG-2300 + LOG-ANN) · v1.1: TC-16 G-7
 - **Expected:** Exactly the three LOG-ANN entries, newest first; no announcement entry under any other type.
 - **Don't assert:** —
 - **Lane:** exclusive — asserts exactly the three announcement entries (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-M6: An announcement entry carries no title or message text
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Data check after a Live post, edit and delete (S3). **Tags:** S3 entry (Live) · v1.1: REQ-006 r5 ("they carry no title or message text")
 - **Action:** S-ADMIN posts "ZZ Water interruption for ZZ Rosa at Blk 5 Lot 1", edits it, deletes it.
 - **Expected:** No field of the three entries contains any part of the title or message; ids only.
 - **Don't assert:** —
 
 #### TC-06-M7: A repeated trigger delivery writes no second entry
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Data check. **Tags:** S3 entry (Live) · Staging note: replay the same trigger event · v1.1: unavoidable-trigger rule
 - **Expected:** One `announcement.posted` entry whose id is the event id; replaying the event leaves one entry. (TC-16 owns the nightly missing-entry check.)
 - **Don't assert:** —
 
 #### TC-06-M8: An announcement entry is a sentence, not a link
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** S3 entry · NG-4
 - **Expected:** Per REQ-006 (Option B panels out of scope), the entry reads as plain text like every other entry.
 - **Don't assert:** that it is not a link, until NG-4 (REQ-016 says each entry opens the announcement for staff).
 
 #### TC-06-M9: Type "Announcements" before any announcement exists reads "No activity matches these filters."
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer, in S2. **Tags:** Seeded (LOG-2300 only) · v1.1: G-6
 - **Expected:** "No activity matches these filters." with "Clear filters".
 - **Don't assert:** —
@@ -1460,52 +1466,52 @@ REQ-016's codes are written in S3 by a trigger; in S2 they are seeded (LOG-ANN).
 All T cases: **Sol Arch to confirm** (G-8 is marked for Sol Arch). The atomicity half is S7; rules are C7, D12, D13.
 
 #### TC-06-T1: A staff member's first entry adds them to the Person list
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** S-NEVER writes; Board reads. **Tags:** Live entry
 - **Action:** S-NEVER adds a household; the board opens (or reopens) the Person filter.
 - **Expected:** `auditActors/{S-NEVER}` exists with name "ZZ Quiet Admin", role admin and `lastAt` equal to the entry's `at`; "ZZ Quiet Admin (Admin office)" is now offered.
 - **Don't assert:** —
 
 #### TC-06-T2: A homeowner action adds nobody to the Person list
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** U-CARLO submits a payment (A20); a new homeowner redeems an invitation (A12). **Tags:** Live entry
 - **Expected:** No `auditActors` document for either homeowner's uid; neither name is offered in the Person list.
 - **Don't assert:** —
 
 #### TC-06-T3: A former staff member can still be picked, and shows their 6 entries
-**Priority** P1 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Stale reference · **Layer** API · **Writes** Yes
 **Role:** Board. **Tags:** Live entries, then `setRole` removal of S-EXADMIN · r5 scenario G-8
 - **Action:** After S-EXADMIN's role is removed, the board opens Person and picks "ZZ Former Admin".
 - **Expected:** "ZZ Former Admin" is offered alongside "Developer {name}" and everyone else who has made an entry; picking shows exactly the 6 entries.
 - **Don't assert:** whether the option is marked as former.
 
 #### TC-06-T4: The developer is offered as "Developer {name}"
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Board. **Tags:** Live entry (`setRole`, A1; publish script, A23; go-live script, A32) · **Uncertain — design: script has no signed-in caller** (v1.1 review, Sol Arch A3)
 - **Expected:** One option "Developer {name}"; picking it shows the `role.set`, `privacy.published` and `billing.goLive` entries; all three carry the same developer `actorUid`.
 - **Don't assert:** developer name value; how the scripts obtain the uid.
 
 #### TC-06-T5: After a rename, the Person list shows the new name and the filter still returns the old-name entries
-**Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Stale reference · **Layer** API · **Writes** Yes
 **Role:** Board. **Tags:** Live entry (as J4)
 - **Action:** S-ADMIN writes an entry, is renamed, writes another; the board picks him.
 - **Expected:** After his next entry, one option with the new name (no duplicate under the old name); both entries show, each with the name it was written with (J4). A developer rename likewise updates the developer's `auditActors` record on the developer's next entry.
 - **Don't assert:** the list name between the rename and the person's next entry (v1.1 review).
 
 #### TC-06-T6: A staff member who never made an entry is not offered
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** API · **Writes** No
 **Role:** Board. **Tags:** S-NEVER before T1
 - **Expected:** "ZZ Quiet Admin" is not in the Person list.
 - **Don't assert:** —
 
 #### TC-06-T7: On an empty log the Person filter has no people and doesn't break the page
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer on an empty emulator. **Tags:** —
 - **Expected:** The Person control opens with no names (only its "all" choice, if it has one); the empty-log line stays; no error.
 - **Don't assert:** wording of any empty Person list.
 
 #### TC-06-T8: A staff member whose only entries are announcements is offered (S3)
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Board. **Tags:** S3 entry (Live trigger) · NG-4 (whether trigger-written entries update `auditActors`)
 - **Action:** A treasurer who has never made another entry posts an announcement.
 - **Expected (recommended):** They are offered in the Person list; picking shows the `announcement.posted` entry.
@@ -1514,13 +1520,13 @@ All T cases: **Sol Arch to confirm** (G-8 is marked for Sol Arch). The atomicity
 ## U. Lot suggestions and typed lots (v1.1: r5, G-10, G-13)
 
 #### TC-06-U1: The board typing "Blk 5" is offered lots starting "Blk 5", with no owner names
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Board. **Tags:** r5 scenario G-10
 - **Expected:** Suggestions include "Blk 5 Lot 1"; every suggestion is a lot label only; "ZZ Carlo Mendoza" and no other owner name or contact appears.
 - **Don't assert:** how many suggestions show, or whether "Blk 50…" lots are included.
 
 #### TC-06-U2: Typing a lot that isn't in the directory shows "Blk 99 Lot 1 isn't in the directory." and applies nothing
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** r5 scenario G-10
 - **Setup:** No filter applied; first page of the whole log showing.
 - **Action:** Type "Blk 99 Lot 1"; press Enter.
@@ -1528,7 +1534,7 @@ All T cases: **Sol Arch to confirm** (G-8 is marked for Sol Arch). The atomicity
 - **Don't assert:** —
 
 #### TC-06-U3: A typed lot is normalised before it is looked up
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** REQ-003 normalisation ("012" = "12", "12-a" = "12-A", Block "04" = "4")
 - **Action:** Type "blk 05 lot 01" and press Enter; after A26, type "Blk 4 Lot 12-a".
 - **Expected:** The first applies Blk 5 Lot 1 (14 entries); the second applies Blk 4 Lot 12-A. Neither shows "isn't in the directory."
@@ -1536,21 +1542,21 @@ All T cases: **Sol Arch to confirm** (G-8 is marked for Sol Arch). The atomicity
 - **Lane:** exclusive — asserts the 14 Blk 5 Lot 1 entries (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-U4: A relotted lot's old label, typed, is not in the directory
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** Board. **Tags:** Live (after A26) · G-13
 - **Action:** Type "Blk 4 Lot 12" and press Enter.
 - **Expected:** "Blk 4 Lot 12 isn't in the directory."; to see that household's history the board picks "Blk 4 Lot 12-A" (J6).
 - **Don't assert:** —
 
 #### TC-06-U5: A deactivated household's lot is still offered and still filters
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** Board. **Tags:** Live (after A5; REQ-003 "an inactive household keeps its lot")
 - **Action:** With HH-7-1 deactivated, type "Blk 7 Lot 1" and pick it.
 - **Expected:** Offered; its entries (including "deactivated Blk 7 Lot 1") show.
 - **Don't assert:** whether the suggestion marks the lot inactive.
 
 #### TC-06-U6: The board's lot look-ups read only `lots`
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** Board. **Tags:** Staging note: request log · G-10
 - **Action:** Type, pick, and type a missing lot.
 - **Expected:** The board's reads go to `lots` and `auditLog` only; no read of `households` or `householdContacts` is attempted; the `lots` documents returned hold the household id and created date only.
@@ -1561,34 +1567,34 @@ All T cases: **Sol Arch to confirm** (G-8 is marked for Sol Arch). The atomicity
 E12 (From after To) and E14 (only From) are revised in place in block E.
 
 #### TC-06-V1: Only "To" set shows entries up to the end of that Manila day
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer, browser zones **Asia/Manila and UTC** (run in both). **Tags:** Seeded entry (LOG-EDGE plus an entry at Dec 1, 2026 23:59:59 and Dec 2 00:00:00 Manila) · (v1.1 review: two zones)
 - **Action:** To Dec 1, 2026; From empty.
 - **Expected:** Includes Dec 1 23:59:59 Manila and every earlier entry; excludes Dec 2 00:00:00 Manila.
 - **Don't assert:** —
 
 #### TC-06-V2: Neither date picker offers a day after today in Manila
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: controllable clock
 - **Expected:** Today (Manila) is the latest selectable day in From and To; tomorrow is disabled.
 - **Don't assert:** the picker's styling.
 
 #### TC-06-V3: A typed date after today is refused with "Pick a date up to today." and the list doesn't change
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: controllable clock (never today's real date; v1.1 review)
 - **Action:** Type tomorrow's Manila date in To.
 - **Expected:** "Pick a date up to today."; the filter is not applied; the list and summary stay as they were.
 - **Don't assert:** —
 
 #### TC-06-V4: Just after Manila midnight, today is the Manila date, not the UTC one
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Treasurer, browser zones **Asia/Manila and UTC** (run in both). **Tags:** Staging note: clock at Dec 4, 2026 00:30 Manila (Dec 3 16:30 UTC); Seeded entry at Dec 4 00:10 Manila
 - **Action:** Set From and To to Dec 4, 2026.
 - **Expected:** Dec 4 is selectable (not refused as "after today"); the 00:10 entry shows.
 - **Don't assert:** —
 
 #### TC-06-V5: Clearing one date of a valid range keeps the other end
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry
 - **Action:** Dec 1–Dec 31; clear To.
 - **Expected:** The filter becomes "from Dec 1 to now" (as E14) without having to re-enter From.
@@ -1597,7 +1603,7 @@ E12 (From after To) and E14 (only From) are revised in place in block E.
 ## W. Filters held for the visit; no live updates (v1.1: r5, G-14, G-16)
 
 #### TC-06-W1: Filters are kept after visiting another page and coming back
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** Seeded entry · r5 scenario G-14
 - **Action:** Filter by Lot Blk 5 Lot 1; open Approvals from the menu; open Activity log from the menu.
 - **Expected:** Lot Blk 5 Lot 1 still applied; "Blk 5 Lot 1 · 14 entries"; the 14 entries show.
@@ -1605,61 +1611,61 @@ E12 (From after To) and E14 (only From) are revised in place in block E.
 - **Lane:** exclusive — asserts "Blk 5 Lot 1 · 14 entries" (runs on a reset LOG-2300 dataset, or alone; v1.1 review Q3).
 
 #### TC-06-W2: Every filter type is kept across the visit, not only the lot
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Navigation · **Layer** Unit · **Writes** No
 **Role:** Board. **Tags:** Seeded entry · G-14
 - **Action:** Set Type, Person, From and To; open Dashboard; come back.
 - **Expected:** All four still set and applied.
 - **Don't assert:** —
 
 #### TC-06-W3: The page address never contains a lot, a household id or a person
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** G-14, SA-001 §8.2
 - **Action:** Pick a lot (by suggestion and by typing), a person, a type and dates; page twice; fail and retry the load; open from the board's QR alert (as Board).
 - **Expected:** After every step the address bar and the history entries hold no lot label, lot key, household id, person name or uid.
 - **Don't assert:** whether Type appears in the address (NG-3).
 
 #### TC-06-W4: Browser Back leaves the page instead of stepping through filter changes
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** Treasurer. **Tags:** G-14
 - **Action:** From Dashboard open the log; change the lot filter twice; press Back; then Forward.
 - **Expected:** Back returns to Dashboard (filters are not history entries); Forward returns to the log with the last filters still set.
 - **Don't assert:** —
 
 #### TC-06-W5: Sign-out resets all page state, so nothing is carried to the next staff member
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security · **Layer** UI · **Writes** No
 **Role:** S-TREAS, then S-ADMIN on the same browser. **Tags:** NG-6 (Sol Arch's recommended answer, asserted; v1.1 review: P2 → P1)
 - **Action:** S-TREAS filters by Lot Blk 5 Lot 1 and Person, opens the Person and lot suggestions; signs out; S-ADMIN signs in and opens the log.
 - **Expected:** S-ADMIN sees the whole log with no filters; no cached `auditActors` or `lots` results from S-TREAS's session are reused (they are read again); after sign-out, the app holds none of the previous page state (a full reload on sign-out is the simplest way).
 - **Don't assert:** how the reset is done.
 
 #### TC-06-W6: The open list doesn't change when another treasurer acts
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** Unit · **Writes** Yes
 **Role:** S-TREAS reads; S-TREAS-2 writes. **Tags:** S3 entry for the approval (in S2, use a dues change) · r5 scenario G-16
 - **Action:** S-TREAS has the log open; S-TREAS-2 approves a payment.
 - **Expected:** S-TREAS's list, its order and the summary stay exactly as they were; no banner or badge appears.
 - **Don't assert:** —
 
 #### TC-06-W7: The new entry shows after a reload
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** S-TREAS. **Tags:** Continues W6 · G-16
 - **Expected:** After reload the new entry is on top (filters cleared, P6).
 - **Don't assert:** —
 
 #### TC-06-W8: The new entry shows after changing a filter
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** S-TREAS. **Tags:** Continues W6 · G-16
 - **Action:** Change Type to Payments (or Settings in S2) without reloading.
 - **Expected:** The new entry is on top of the re-read list.
 - **Don't assert:** —
 
 #### TC-06-W9: The new entry shows after "Try again"
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
 **Role:** S-TREAS. **Tags:** Continues W6 · Staging note: block then unblock the query · G-16
 - **Expected:** After the error and "Try again", the re-read list includes the new entry and keeps the filters (K5).
 - **Don't assert:** —
 
 #### TC-06-W10: The page holds no live listener on the log
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** Staging note: read counter · G-16
 - **Action:** Open the log; write 10 entries from another session; wait 1 minute.
 - **Expected:** No reads by the open page during that minute.
@@ -1668,12 +1674,12 @@ E12 (From after To) and E14 (only From) are revised in place in block E.
 ## X. Exploratory charters
 
 #### TC-06-X1: 20 minutes settling a dispute from the log on a phone
-**Priority** P2 · **Type** Exploratory · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Exploratory · **Layer** Manual · **Writes** No
 **Role:** Board at 375 px. **Tags:** —
 - **Charter:** "I paid in October and you never recorded it": find everything about one lot, one person, one month; try every filter combination (v1.1: Person, Type and Lot together; typed lots, missing lots, a relotted lot; one-ended date ranges), page deep, leave the page and come back, rotate the phone. Note anything slow, wrong or confusing. Time-box 20 min.
 
 #### TC-06-X2: 15 minutes looking for personal data in entries
-**Priority** P2 · **Type** Exploratory · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Exploratory · **Layer** Manual (staging) · **Writes** Yes
 **Role:** Admin office and treasurer making many edits; then reading raw `auditLog` documents. **Tags:** Staging note: admin SDK read
 - **Charter:** Edit names, contacts, payee, instructions with personal-looking text; remove people; submit payments. Read every entry's raw fields. Time-box 15 min.
 
@@ -1832,3 +1838,318 @@ Updated 2026-12-07 after the QA peer review and Sol Arch's review. NG-1 and NG-2
 | NG-6 | Does sign-out end "the visit"? On a shared office computer the next staff member could open the log filtered to the previous person's lot or person. | **Open, recommended answer asserted.** Sol Arch: sign-out must reset all page state, including cached `auditActors` and `lots` reads (a full reload is simplest). W5 is now P1 and asserts this | W5 |
 
 **No new failure pattern** beyond the owner's table was found.
+
+---
+
+## QE triage
+
+*QE-owned. Triaged 2026-12-07 against TC-06 v1.1 (owner-approved 2026-12-07, merge `95d70ac`; REQ-006 r5; SA-001 r3 Final with the follow-ups not yet folded in). v1 was never triaged, so this is the first triage of all 211 live cases. QA owns everything above this line. QE changed only:*
+
+- *the **Layer** field of the 211 live cases (the retired J3 and M1 keep `TBD — QE`, no layer);*
+- *the Tags line of B6, E19, E20, E21, H4 and J8, which gained `Provisional — design (QE triage, finding 1)`;*
+- *a short **Layer legend (QE)** pointer above block A (the plan had none).*
+
+### Shape
+
+| Layer | Cases | Of the 209 automated | Blocked | Part held | Notes |
+|---|---|---|---|---|---|
+| Unit | 102 | 49% | 1 (M8) | 5 (F4, M2, M3, M4, S3) | 11 modules, see *Unit scenarios for Dev*; 8 tagged `exclusive` (moot at Unit, kept) |
+| API | 75 | 36% | 1 (T8) | 1 (D3) | 70 on the emulator, **5 on staging** (E10, E17, E18, E21, J8); R3 is a cross-reference to C1–C6 (no new test); 8 `exclusive` |
+| UI | 31 | 15% (14.7% of the 211 live) | 1 (P10) | 2 (P8, W3) | **5 in the `mobile` project** (Q1, Q2, Q4, Q12, Q14; P2 also runs its drawer half there); 2 `exclusive` (E2, W1) |
+| Journey | 1 | <1% | 0 | 0 | A20: homeowner submits → treasurer's log shows "Blk 5 Lot 1 submitted ₱1,800.00 (ref ending 9554)" with its Manila time |
+| Manual | 2 | — | 0 | 0 | X1 charter; X2 charter on staging (Admin SDK read) |
+| **Total** | **211** | | **3** | **8** | **205** runnable once the app exists (4 of them only from S3: H5, M6, M7, P7); 28 provisional; 18 `exclusive` |
+
+**UI is 31 of 211 (14.7%)**, inside the 15% target (TD-004), with no excess to justify. The plan was written screen-first (most cases say "the treasurer opens the Activity log"), but nearly all of it is rules a plain function or the emulator can prove:
+
+- the sentence per code;
+- the summary and empty-state text;
+- the Manila day range and display time;
+- the query builder and its indexes;
+- the pager and the read-only re-read rules;
+- the rules on `auditLog`, `auditActors` and `lots`.
+
+Unit carries half the plan.
+
+### Status rules applied
+
+- **Planned** is the default: REQ-006 r5 answered G-1 to G-16, so no case waits on a v1 gap.
+- **Blocked (3):**
+  - M8 waits on NG-4 (b). With "not a link" held, nothing else can be asserted;
+  - T8 waits on NG-4 (d), whether trigger-written entries update `auditActors`;
+  - P10 waits on REQ-014 decision 8 (board void alerts exist only if approved). It also needs the S3 writer, and its address half is NG-3.
+- **NG-n part held (8):** these are automated now without the held part.
+  - D3: the board question on whether the admin office sees payment entries. The listing half runs now;
+  - M2, M3, M4: the role in brackets, NG-4 (a). M4 also holds who deleted, NG-4 (c);
+  - P8: the in-memory hand-over, NG-3;
+  - W3: whether Type may appear in the address, NG-3;
+  - S3: `targetType` for announcements, NG-5;
+  - F4: whether the 50-entry case shows a button, an open Dev confirmation.
+- **W5** asserts Sol Arch's recommended NG-6 answer as QA wrote it. It is **Planned**, and moves if the BA answers otherwise.
+- **Provisional (28):** rests on Sol Arch's REQ-006 review, which SA-001 doesn't carry yet (RELEASE-PLAN follow-ups).
+  - *Provisional — design* (15): A1, B1–B5, H2, H3, S3, and the six QE tagged (B6, E19, E20, E21, H4, J8);
+  - *Sol Arch to confirm*, `auditActors` (G-8) (13): C7, D12, D13, E9, S7, T1–T8. T4 is also *Uncertain — design*: the developer `actorUid` for scripts.
+- **S3 (4, Planned, run from S3):** H5 and M6 need the Live writers of REQ-012, REQ-014 and REQ-016. M7 needs REQ-016's trigger, and P7 needs REQ-017. Their S2 halves are already elsewhere:
+  - B4 refuses `reason` and announcement text at Unit;
+  - the sentences A21, A22, A36 and M2–M4 are Unit and run now.
+- **Seeded entries are made with the helper's own `buildAuditEntry`**, the pure half of the helper, never hand-written JSON. Seeds and Unit fixtures then share the writers' shape.
+- **`exclusive` stays exclusive at every layer.** At API and UI the spec runs alone on a reset LOG-2300 (files named `*.exclusive.spec.js`). At Unit, nothing is shared, so the lane holds by construction. The tag stays in the map.
+
+### Where the cases went, and why
+
+- **Unit (102).** Rules with no server in the way:
+  - **every sentence** (A1–A8, A10–A19, A21–A34, A36, A37, J1, J7, M2–M4, R2), through one `entrySentence(entry)`. The "Live entry" tag says how the entry is made. The case asserts the words, and the plan says a case "does not re-prove the writer". Each writer's plan proves its entry's fields at API (see Overlaps). A34 is the sweep over all 30 codes;
+  - **the catalogue** of code → type, target type and allowed fields: B3–B5, plus the Type filter's mapping (E6, M5) and its option list (R6). S3's four fields come from `buildAuditEntry`;
+  - **server time** (B8): the helper takes `at` from an injected server-time port and ignores any client value. The wrong-clock laptop can't reach a callable's timestamp;
+  - **Manila dates**, run in Asia/Manila and UTC:
+    - the display time: G1, G2 (G2 also in America/Los_Angeles, as written), G3;
+    - the day range: G7 is the table; E14, V1, G4, G5 and G6 are rows of the same parametrised test, each reporting its own id;
+    - "today": V2, V4;
+  - **summary and empty-state text** from the G-6 enumeration (E4, E15, E16, J9, K1, K2, K3, K6, K7, K8, M9), the board note (R4) and M8's row model;
+  - **the query builder** (F7, S4) and **its index match**. E20 enumerates every builder state against `firestore.indexes.json`. E19 reads the same file;
+  - **the log controller** with an injected data port and clock:
+    - date refusals that leave the list alone (E12, V3) and V5;
+    - clear (E13);
+    - first page, button and edge counts (F1, F4) and the in-flight guard (F6);
+    - retry keeps the filters (K5);
+    - filter memory (W2);
+    - re-reads on exactly open, filter change, paging and retry, and never on an outside write (E3, W6–W9);
+  - **lot search** with an injected timer and `lots` port (E11, U2), reusing TC-03's `shared/domain/lotKey.js` normaliser (U3);
+  - **Person options** from `auditActors` documents (E9, T7);
+  - **menu and route rules** (P3, P9) and copy (R1, R5). Smoke items 3 and 4 are their screen checks;
+  - **source checks** (B6, B7, W10), following TC-02-L4's `source-checks.test.js`:
+    - only the helper writes `auditLog` or `auditActors`, across the whole repo, scripts included;
+    - only REQ-016's trigger writes an entry;
+    - the activity-log feature never calls `onSnapshot`.
+- **API (75).** What rules, functions, scripts and Firestore queries decide:
+  - **rules:** C1–C7 and D1–D14 (R3 is the C-block, no new test);
+  - **saved together:** B1, B2 and B11–B14, with S7 and S8. These run in-process against the emulator, with the collaborator stubbed by a module mock, so the shipped code carries no switch (block B's note);
+  - **scripts:** B9 and B10;
+  - **one entry per change:** A9, A35, S2, S5, S6, and S9 (concurrency);
+  - **what entries store:** H2–H9;
+  - **real queries on the seeded log:**
+    - E1, E5, E7, E8;
+    - the cursor across equal timestamps, F3 (`exclusive`);
+    - a write between pages, F5;
+    - the relotted household's entries, J6;
+  - **write-time copies:** J4, J5;
+  - **`lots` after a relot and a deactivation:** J10, U4, U5;
+  - **`auditActors` contents:** T1–T6, T8;
+  - **the board's look-ups touch only `lots`:** U1, and U6, run as the board through the page's own data module, so a stray `households` read is refused by D10's rule;
+  - **the announcement trigger:** M6, M7 (S3);
+  - **the environment-wide personal-data sweep:** S1 (`exclusive`, runs last).
+  - **API (staging) (5):** E10, E17, E18 and E21 need the composite indexes, which the emulator ignores. J8 checks staging's own data at S2 start.
+- **UI (31).** What only a browser shows:
+  - **the result is displayed:** the filtered list with its summary (E2), page 2 appended in place (F2);
+  - **an unknown code doesn't stop rendering**, with no page error (J2);
+  - **the load-failure screen** with the network blocked (K4);
+  - **no personal data on the page** (H1, the one screen check for block H);
+  - **navigation:** P1, P2, P4, P5, P6, P7, P8, P10, W1, W4;
+  - **security only the browser shows:** the address and history (W3), and sign-out on a shared computer (W5);
+  - **usability:** Q3, Q5–Q11, Q13. Q13 runs in both browser zones with Playwright's clock;
+  - **`mobile`:** Q1, Q2, Q4, Q12, Q14.
+- **Journey (1):** A20. It is the only flow where a person outside the staff writes an entry, so it's the one end-to-end check for the log.
+- **Manual (2):** X1, X2. They are charters, so nothing can automate them.
+
+**Why some cases are not at UI.** QA wrote K5, E12, U2 and V3 as screen behaviour. Each is a controller rule: the filters are kept, the list is left alone, nothing is applied. So each is Unit. Their screen halves are K4, Q10, Q11 and Q13, which prove the message is shown, tied to its field and announced. S4 and W10 asked for a staging read counter. Their claims ("about 50 reads and a `count()`", "no live listener") are properties of the builder and of the data module, so they are Unit, and the read counter isn't needed.
+
+### Legend
+
+| Layer | Meaning here | Owner |
+|---|---|---|
+| **Unit** | Vitest on a plain module: no DOM, no Firebase, no network, no clock read. Covers the catalogue, the entry builder, sentences, Manila dates, view state, the query builder, the controller, lot search, Person options, menus and source checks | Dev writes, QE reviews |
+| **API** | Auth, Firestore and Functions emulators. Covers `@firebase/rules-unit-testing`, callables, in-process function tests with stubbed collaborators, developer scripts pointed at the emulator, and Admin SDK reads of function-only collections. No browser | QE |
+| **API (staging)** | The same kind of test on `hoa-portal-staging`, for composite indexes and staging's own data | QE |
+| **UI** | Playwright against the emulator-backed app. *(mobile)* rows run in the `mobile` project at 375 px | QE |
+| **Journey** | One end-to-end path that crosses layers on purpose (A20) | QE |
+| **Manual** / **Manual (staging)** | Exploratory charters | QE |
+
+| Status or tag | Meaning |
+|---|---|
+| **Planned** | Automatable once the app exists |
+| **Planned (S3)** | Runs once the S3 writer ships; its S2 half is elsewhere (named in the row) |
+| **Blocked: …** | Waits on the named open item; not automated until it closes |
+| **NG-n part held** | Automated now without the part the NG (or named item) holds |
+| *provisional* | Rests on Sol Arch's REQ-006 review or the `auditActors` design, not yet in SA-001 |
+| `exclusive` | Asserts a log-wide figure: runs alone on a reset LOG-2300 (moot at Unit) |
+| **two zones** | Run with `TZ=Asia/Manila` and `TZ=UTC` (Unit) or both browser `timezoneId`s (UI) |
+
+### Unit scenarios for Dev
+
+Dev writes these with the feature, and QE reviews them against this list. Paths follow SA-001 r3 §9 (`shared/domain/`, `web/src/features/…`, `functions/src/…`); the activity-log folder is anticipated as `web/src/features/activity-log/`.
+
+**Mutation check, every module:** deliberately break the code and at least 85% of the breaks must be caught. The named breaks are the minimum.
+
+| Module (anticipated) | Cases | Seam it needs | Mutation check (minimum breaks) | Two zones |
+|---|---|---|---|---|
+| `shared/domain/auditCatalogue.js` | B5, E6, M5, R6 | One table, code → `type`, `targetType`, allowed fields, bulk flag, sentence key. Imported by the helper **and** the screen | Move a code to another type; drop a field from an allow-list; reorder the Type options | — |
+| `functions/src/audit/audit-entry.js` (pure half of `audit.js`) | B3, B4, B8, S3 | `buildAuditEntry({ code, fields, actor, serverTime })` → `{ entry, actorUpsert \| null }`, or a refusal. `serverTime` is injected. The Firestore write stays in `audit.js` | Accept an unknown code; accept one unlisted field; take a client `at`; return an `actorUpsert` for a homeowner; allow a null `targetId` on a non-bulk code | — |
+| `web/src/features/activity-log/sentence.js` | A1–A8, A10–A19, A21–A34, A36, A37, J1, J7, M2, M3, M4, R2 (40) | `entrySentence(entry)` → text, using `shared/domain/money.js` and `dates.js`. Fixtures built with `buildAuditEntry` | Swap actor and lot; drop "(ref ending"; print `before`/`after` for instructions or contact fields; "₱0.00" for null; "1 entries"; lose the fallback for an unknown code | — |
+| `shared/domain/dates.js` (Manila range and display) | G1–G7, E14, V1, V2, V4 | `manilaDayRange({ from, to, today })`, `manilaToday(now)`, `formatEntryTime(at)`. "Today" and "now" passed in (TD-005) | `<=` → `<` at the end; end at 00:00 instead of 23:59:59.999; drop the +08:00; read the process zone; "12:00 PM" for midnight | **Yes:** Asia/Manila and UTC (G2 also America/Los_Angeles) |
+| `web/src/features/activity-log/view-state.js` | E4, E15, E16, J9, K1, K2, K3, K6, K7, K8, M9, R4, M8 (blocked) | `logViewState({ status, entries, filters, count, pickedLot, role })` → summary, empty text, Clear filters, Show older, skeleton, board note | Swap "yet" and "in this period"; show a count on zero; take the summary label from an entry instead of the picked lot; show the board note to the treasurer | — |
+| `web/src/features/activity-log/query-builder.js` (+ `firestore.indexes.json`) | E19, E20, F7, S4 | `buildLogQuery(filters, range, cursor)` → equalities, range, `orderBy at desc`, limit 50, cursor; `countQuery(filters, range)`. E20 enumerates every state against the index file | Add an unindexed combination; limit 51; drop a filter on page 2; summary by list instead of `count()` | Range input from `dates.js` (two zones there) |
+| `web/src/features/activity-log/log-controller.js` | E3, E12, E13, F1, F4, F6, K5, V3, V5, W2, W6, W7, W8, W9 | Injected data port (`list`, `count`) and clock. Reads only on open, filter change, Show older and Try again. One in-flight guard. Errors keep the filters | Query on From after To; apply a date after today; re-read on an outside write; lose filters on retry; allow a second page load in flight | **Yes** for V3 (injected "now" either side of Manila midnight) |
+| `web/src/features/activity-log/lot-search.js` | E11, U2, U3 | Injected `lots` port and timer; normalises with TC-03's `shared/domain/lotKey.js` | Query per keystroke; apply a lot that isn't found; skip normalising | — |
+| `web/src/features/activity-log/person-options.js` | E9, T7 | `personOptions(auditActorsDocs)` → "Name (Role)", "Developer {name}" | Drop the role; list a homeowner-role document; break on an empty list | — |
+| `web/src/app/menu.js` (role menus and route guard; TC-02's module) | P3, P9, R1, R5 | `menuFor(role)`, `canOpen(route, role)`, `dashboardCards(role)`; activity-log copy in its strings module | Show "Activity log" to the homeowner or guard; give the board a Settings link; restore the "Recent activity" card | — |
+| `tests/unit/source-checks.test.js` (TC-02-L4's file) | B6, B7, W10 | Repo scan: writes to `auditLog`/`auditActors` outside `functions/src/audit/`; Firestore triggers writing entries; `onSnapshot` under `features/activity-log/` | Plant each forbidden call in a fixture file: the scan must fail | — |
+
+### Locator contract (asked of Dev)
+
+TC-01's to TC-04's hooks still apply. New for the Activity log:
+
+| Screen | Element | Hook |
+|---|---|---|
+| Staff menu and phone drawer | Activity log item | `data-testid="nav-activity-log"` (with `aria-current="page"` when open) |
+| Activity log | Screen, heading, sub-heading, board note | `data-testid="screen-activity-log"`, `activity-heading`, `activity-subheading`, `board-view-only-note` |
+| | Filters | `data-testid="filter-type"` (select), `filter-lot` (combobox input), `filter-person`, `filter-from`, `filter-to` |
+| | Lot suggestions | `data-testid="lot-suggestions"` (listbox), `lot-suggestion` with `data-lot-key` |
+| | Field messages | `data-testid="error-filter-lot"`, `error-filter-from`, `error-filter-to` |
+| | Phone filter panel | `data-action="open-filter-panel"`, `data-testid="filter-panel"` |
+| | Clear, Show older, Try again | `data-action="clear-filters"`, `show-older`, `retry-load` |
+| | Summary, list, entry | `data-testid="activity-summary"`, `activity-list`, `activity-entry` with `data-entry-id` and `data-action-code` |
+| | Inside an entry | `data-testid="entry-sentence"`, `entry-time` (a `<time>` with an ISO `datetime`) |
+| | States | `data-testid="activity-empty"`, `activity-skeleton`, `activity-error` |
+| Notification list | The QR and void alerts | TC-11's notification hook (`data-action="open-notification"` with `data-event-code`) |
+| Routes | Activity log | A stable path named by Dev, with no lot, household, person or uid in it (W3) |
+
+### Spec files
+
+**New (planned, none written yet).** API specs are in `tests/specs/api/`, staging specs in `tests/specs/staging/`, UI specs in `tests/specs/ui/`.
+
+| File | Layer | Cases |
+|---|---|---|
+| `api/rules-audit-log.spec.js` | API | C1–C7, D1–D14 (R3 reports from C1–C6) |
+| `api/audit-atomicity.spec.js` | API | B1, B2, B11, B12, B13, B14, S7, S8 |
+| `api/audit-scripts.spec.js` | API | B9, B10 |
+| `api/audit-entries-writers.spec.js` | API | A9, A35, S2, S5, S6, S9 |
+| `api/audit-privacy.spec.js` | API | H2–H9 |
+| `api/audit-log-queries.spec.js` | API | E5, E7, F5, J6 |
+| `api/audit-log-queries.exclusive.spec.js` | API | E1, E8, F3 (`exclusive`) |
+| `api/audit-stale-refs.spec.js` | API | J4, J5, J10, U4, U5 (J10 and U4 share the relot set-up) |
+| `api/audit-actors.spec.js` | API | T1–T6, T8 (T6 is T1's before-state) |
+| `api/lot-lookup-board.spec.js` | API | U1, U6 |
+| `api/audit-announcements.spec.js` | API | M6, M7 (S3) |
+| `api/audit-sweep.exclusive.spec.js` | API | S1 (`exclusive`, runs last) |
+| `staging/audit-indexes.staging.spec.js` | API (staging) | E21, E10, E17, E18 (the last three `exclusive`) |
+| `staging/audit-shape.staging.spec.js` | API (staging) | J8 (`exclusive`) |
+| `ui/activity-log.spec.js` | UI | F2, H1, J2, K4, Q3, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q13 |
+| `ui/activity-log-counts.exclusive.spec.js` | UI | E2, W1 (`exclusive`) |
+| `ui/activity-log-nav.spec.js` | UI | P1, P2, P4, P5, P6, P7, P8, P10, W3, W4, W5 |
+| `ui/activity-log-phone.spec.js` | UI (`mobile`) | Q1, Q2, Q4, Q12, Q14 |
+| `ui/activity-log.journey.spec.js` | Journey | A20 |
+
+**Smoke** (rows, not TC-06 cases), from the plan's smoke list:
+
+1. `SMK-treasurer-activity-log` and `SMK-admin-activity-log`: the menu item and heading, plus a first page or the empty-log line.
+2. `SMK-board-activity-log`: the board menu order and the view-only note.
+3. "Activity log" is absent from the existing SMK-owner-nav and SMK-guard-nav.
+4. There is no "Recent activity" card in SMK-admin-nav.
+
+**Changed (when the real app exists):**
+
+- `smoke.spec.js`: the rows above;
+- `navigation.spec.js`: NAV-03 on the new screen (P1, P2);
+- support:
+  - an emulator seed for LOG-2300, LOG-EDGE, LOG-UNKNOWN and LOG-ANN, built with `buildAuditEntry`;
+  - fixtures HH-2-7, HH-4-12, HH-5-1, HH-6-4, HH-6-5, HH-7-1, HH-8-2, HH-8-3 and HH-9-3;
+  - accounts S-EXTREAS, S-CLAIMONLY, S-EXADMIN and S-NEVER, plus a claim/`staff` mismatch account;
+  - the staging host in the guard's allow-list, from SA-001 §10;
+  - `.env.example` with names only.
+
+### Automation order (highest consequence first)
+
+1. **Harness:** environment guard, emulator seeds, fixtures and accounts, and the staging host.
+2. **Nobody can change the log, and only staff read it:** C1–C7, D1–D14. Settle D3 against TC-03-M17 first (finding 2).
+3. **No personal data:** H2, H3, H4, H6, H8, T2, U1, U6, then S1. Dev's B4 lands with the helper.
+4. **Saved together:** B1, B2, B10, B11, B12, S7, S8, then B9, B13, B14, S2, S5, S6, S9.
+5. **Unit domain (Dev, with the helper in S1 and the screen in S2):**
+   - the catalogue and `buildAuditEntry`;
+   - sentences, with the A34 sweep;
+   - Manila dates, in two zones;
+   - view state, the query builder with E19 and E20, the controller, lot search, Person options, menus;
+   - the source checks.
+6. **Queries and stale references on the emulator:** E1, E5, E7, E8, F3, F5, J4, J5, J6, J10, U4, U5, T1, T3–T6.
+7. **Staging indexes and shape:** E21, E10, E17, E18, J8.
+8. **Journey and UI:**
+   - A20 and the smoke rows;
+   - P2, P4, P5, P1, H1, Q9, K4, J2, E2, W1, W3, W5, F2, P6, P8, W4;
+   - block Q.
+9. **S3:** H5, M6, M7, P7. Then T8, M8 and P10 once NG-4 and REQ-014 decision 8 close.
+10. **Manual:** X1, X2.
+
+### Implementation status
+
+2026-12-07: **nothing automated.** Development is on hold until the owner closes the client deal (since 2026-11-28), and no app code exists. Every row in the map is **Planned**, **Planned (S3)**, **Blocked** on the item it names, or carries a held part.
+
+### Overlaps
+
+**Inside TC-06:** none across layers. The same-layer groups are in finding 5.
+
+**With other plans (candidates for QA).** Every feature writes into this log. QE's rule:
+
+- **the writing feature's plan owns "this write produces this entry"**: count, fields, what it must not store, and atomicity;
+- **TC-06 owns how the log shows, filters, pages and protects entries.**
+
+The full list, with both ids per pair, is in the TC-06 section of COVERAGE-MAP.md. In short:
+
+- **Writer owns:**
+  - A9 and A35 → TC-04-S8;
+  - B1, S2, S5, S6, S8 and S9 → TC-07 (J1, J4, J6, J7, G3, E5);
+  - B9, B10 → TC-05-H1/H7, TC-08-L10, TC-02-H3;
+  - B11, B12 and B14 → TC-08 (F12, M1, M2, J25);
+  - B13 → TC-03-N6;
+  - H2 and H4 → TC-10-B9;
+  - H3 and H6 → TC-03-G3/N7;
+  - H5 → TC-12-D11 and TC-14-A18;
+  - H7 → TC-04-B7;
+  - H8 and H9 → TC-07-J6/J2;
+  - M6 and M7 → TC-16 (A5, G10, H4, P3).
+- **TC-06 owns:**
+  - the sentence halves of TC-10-B9, TC-07-J5, TC-08-M1/I6/I10/M3/L10, TC-12-C10/D11, TC-14-A8, TC-05-H8 and TC-16-A15/G22/H14/A16;
+  - the alert landings P8 ≡ TC-07-P7 and P10 ≡ TC-14-A14, each one UI test reporting both ids.
+- **Already owned elsewhere:**
+  - D1, D2, D4, D5, D7 and C4's admin create → TC-02-B29, B32, B39, B6, B51, B17;
+  - D10, D11 → TC-03's `lots` matrix;
+  - J10, U4, U5 → TC-03-G17 for `lots` content;
+  - U3 → TC-03-C39/C42 for the normaliser.
+
+**One conflict, not an overlap:** D3 against TC-03-M17 (finding 2).
+
+### Findings for QA
+
+These are QE's reading of v1.1, for QA to accept or reject. Apart from finding 1, QE changed no case.
+
+1. **Six cases assert Sol Arch's review details without the tag.** B6 (the helper path), E19 and E20 (the index file), E21 (the index set), H4 (`refLast4`) and J8 (`targetType`, `requestRef`) assert details the header says come from Sol Arch's REQ-006 review, not SA-001. QE added `Provisional — design (QE triage, finding 1)` to their Tags lines.
+2. **D3 contradicts TC-03-M17 (P1, both at API).** TC-03-M17 expects the admin office to be **refused** when it reads household audit entries ("admin office staff don't", REQ-003 r4). TC-06-D3 expects the admin office to **list the whole log** (REQ-006 decision 2). One of them must fail. TC-03-M17 needs updating to REQ-006, or REQ-006 decision 2 needs re-confirming. Until then, D3's row is Planned with the conflict noted, and TC-03-M17's admin half shouldn't be automated.
+3. **The REQ-046 tags are stale.** REQ-046 r2 was approved on 2026-12-07 (`ea1f683`). Its Gherkin gives exactly A24's and A33's sentences, with a true minus sign "−". The "REQ-046 is a draft" tag and the minus-sign hedge can go. Check whether r2's **bill cancel** writes its own entry or sentence: no TC-06 case covers one.
+4. **Most A cases are Unit.** The tag "Live entry (`saveDuesSettings`)" and its like say how the entry is made, but each case asserts the sentence. The writer's proof is the writer plan's API case (see Overlaps), and A20 is the one Journey. If you want every live write shown on screen, that belongs to each writer's plan, not to TC-06.
+5. **Same-layer groups, each run as one test reporting every id:**
+   - G7's table holds the rows E14, V1, G4, G5 and G6 (Unit);
+   - E6 and M5 are one type-mapping test (Unit);
+   - T6 is T1's before-state (API);
+   - J10 and U4 share one relot (API);
+   - R3 is the C-block, with no new test.
+6. **Eight `exclusive` cases are at Unit:** E3, E12, E15, E16, K6, M5, M9 and U3. Their figures come from `count()` or a query whose correctness E1, E8 (API) and E21 (staging) prove. The Unit tests prove the copy, the re-read and the look-up.
+7. **S4 and W10 dropped the staging read counter** (see *Why some cases are not at UI*). If you still want the read cost measured, it's a Manual staging check, not an automated case.
+8. **B8's wrong-clock laptop can't reach the server timestamp.** The Unit case proves the helper ignores any client `at`, which is the actual risk.
+9. **M8 has nothing left to assert until NG-4 (b)**, so it's Blocked rather than part held.
+10. **R5 and P3 overlap the smoke additions** (items 3 and 4). Unit proves the menu and dashboard composition. Smoke is the screen check, so no extra UI case is needed.
+
+### For Sol Arch (and Dev)
+
+- **28 cases wait on an SA-001 follow-up.** Fold in Sol Arch's REQ-006 review: the field list, the helper path, the 7 composite indexes, `refLast4`, `requestRef`, and the `auditActors/{uid}` design (G-8). Also settle the developer `actorUid` for Admin SDK scripts (T4).
+- **One audit catalogue in `shared/domain/`.** If the allow-list and types live only inside `functions/src/audit/audit.js`, the screen's sentences and Type filter can drift from what the helper writes. B3–B5, E6 and R6 also can't be Unit without importing Firebase.
+- **Split the helper:** a pure `buildAuditEntry` with an injected server time, and a thin Firestore write. If the callable handlers also took the transaction as a port, B1, B2, S7 and S8 could move from in-process API down to Unit. As designed, they stay API, with module stubs and no switch in shipped code.
+- **The screen needs plain modules** (TD-004, TD-005):
+  - a controller with an injected data port and clock;
+  - a pure view state;
+  - a query builder;
+  - the Manila day range in `shared/domain/dates.js`, with "today" passed in.
+
+  If any of this sits inside screen code, about 40 Unit cases move up to UI and the plan breaks the 15% line.
+- **Pagination must tie-break equal `at` values on document id** (F3).
+- **Keep `firestore.indexes.json` at a fixed path.** E19 and E20 read it from a Unit test.
+- **Still open from earlier triages:**
+  - the staging host for the guard's allow-list;
+  - the test-folder layout (`tests/rules/` and `tests/e2e/` in SA-001 against `tests/specs/…` in the triages).
