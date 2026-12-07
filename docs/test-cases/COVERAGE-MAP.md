@@ -1339,3 +1339,1895 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 | TC-03-X1 | Charter: break the import with messy spreadsheets (45 min) | exploratory | Manual | Manual: exploratory charter::TC-03-X1 | Planned |
 | TC-03-X2 | Charter: two staff, one directory (30 min) | exploratory | Manual | Manual: exploratory charter::TC-03-X2 | Planned |
 | TC-03-X3 | Charter: phone directory one-handed (20 min) | exploratory | Manual | Manual: exploratory charter::TC-03-X3 | Planned |
+
+## Sprint 2 (TC-05 to TC-11): triage summary and cross-plan ownership
+
+QE triaged the seven S2 plans on 2026-12-07, from their **v1.1** versions, which the owner approved that day ("Approve all seven"). Each plan has its own section below and its own **QE triage** section, which holds the reasons, legend, Unit list for Dev, locator contract, spec files and automation order. Like TC-01 to TC-04, these rows target the **real app**, which doesn't exist yet. Development is on hold, so nothing is automated. Each row is Planned, Blocked on the item it names, *NG part held*, or *provisional* (waiting on an SA-001 follow-up). These rules were applied (owner's standards, TD-004, TD-005):
+
+- each scenario is tested once, at the lowest layer that can prove it;
+- logic sits in plain functions, with "now" passed in;
+- every Unit module carries a mutation-check note (at least 85% of breaks caught);
+- date cases run in Asia/Manila and UTC.
+
+| Plan | Live | Unit | API | UI | Journey | Manual | UI share | Blocked |
+|---|---|---|---|---|---|---|---|---|
+| TC-05 Privacy notice | 175 | 105 | 39 | 26 | 1 | 4 | 14.9% | 0 |
+| TC-06 Activity log | 211 | 102 | 75 | 31 | 1 | 2 | 14.7% | 3 |
+| TC-07 Dues and payment settings | 206 | 90 | 79 | 31 | 1 | 5 | 15.0% | 3 |
+| TC-08 Monthly billing run | 265 | 74 | 148 | 37 | 1 | 5 | 14.0% | 5 |
+| TC-09 Statement of account | 179 | 127 | 21 | 28 | 0 | 3 | 15.6% | 19 |
+| TC-10 Submit a QR payment | 182 | 58 | 87 | 30 | 0 | 7 | 16.5% | 2 |
+| TC-11 In-app notifications | 139 | 39 | 71 | 26 | 0 | 3 | 18.7% | 5 |
+| **S2 total** | **1,357** | **595 (44.8%)** | **520 (39.2%)** | **209 (15.7%)** | **4** | **29** | | **37** |
+
+Shares are of the 1,328 automated cases. **UI is 15.7%, against TD-004's line of about 15%.** Three plans are over the line, each with a written reason in its own QE triage section:
+
+- **TC-09 (+1 case):** browser-only accessibility and navigation checks.
+- **TC-10 (+3):** accessibility wiring, browser storage and network.
+- **TC-11 (+5):** REQ-011's keyboard, screen reader and phone-panel scenarios. Without them, TC-11's UI share is 9%.
+
+The UI shares hold only if Dev builds the plain modules each section names (for example `pay-form-controller.js`, `statement-refresh.js`, the activity-log `sentence.js`). If that logic lands in screen code, UI rises to about 26 to 32% in TC-06, TC-10 and TC-11.
+
+**Gaps:** none. All 1,357 live cases have one layer and one row. A script checked each row's layer against the case's Layer field in its plan, and all seven plans match.
+
+**Cross-plan ownership inside S2.** The rule all seven triages followed:
+
+- the feature that **writes** owns "this event writes this entry, notification or total";
+- TC-06 owns how an audit entry reads and is filtered;
+- TC-11 owns how a notification is listed, counted and opened;
+- TC-09 owns how a balance is shown.
+
+The rows stay on both sides until QA accepts each pair. The non-owner's row then becomes a cross-reference, and one test reports both ids (the TC-04 / TC-02 precedent).
+
+| Shared scenario | Owner | Cross-reference rows | Agreed by both triages? |
+|---|---|---|---|
+| `parsePesos()` table (`shared/domain/money.js`) | TC-07 (`TC-07-PP`) | TC-08-J19; TC-10-D3, D8, D10, D14 | Yes. QA must add PP-13 `1800,50`, PP-14 `₱ 1,800.00` and PP-11b (minus on an opening balance) |
+| A payment can't be negative | TC-10-D13 | — | **No.** TC-07 lists D13 and D12 under PP; TC-10 keeps D13 as its own payment rule. QA to decide |
+| Unread count, live bell | TC-11-A9 | TC-08-H17, TC-10-B13 | Yes |
+| Billing writes its notifications (incl. reminder id `billrem_{period}_{yyyymm}_{uid}`) | TC-08 (H1, H4, H9, H12, H18, H19) | TC-11-C1, D1, C2, C21, H5, H1 | Yes |
+| Submitting a payment writes its notification | TC-10 (B5, J12) | TC-11-C3, D3, D4, D6 | Yes |
+| Dues and QR settings changes write staff alerts | TC-07 (E1, E3, E6, E14) | TC-11-C7, C8, C22, C23 | Yes. TC-07-E10 and E15 against TC-11-D6 still need checking: TC-11 pairs D6 with TC-10-J12 |
+| Ledger, statement and balance shown to the homeowner | TC-09 (K1, S3, ledger.js cases) | TC-08-C15, J9, N3, N4, N5, N6 | Yes |
+| Due date and the billing card's link | TC-08 (P5, due-date rule) | TC-09-L4, D5 | Yes |
+| Pending total stored / "awaiting approval" note | TC-10 owns the stored total (B3), TC-09 owns the note (B2, B3; TC-10-A13) | — | Yes |
+| Audit entry written by a feature | The writing plan: TC-07-J6 (TC-06-H8), TC-10-B9 (TC-06-H2, H4), TC-08 I6, I10, J25, L10, M1, M3, TC-05-H1, H7 (TC-06-B9, B10) | TC-06 rows named | Yes |
+| How an audit entry reads | TC-06 (A14, A16, A23, A30 …) | TC-05-H8; the sentence halves of TC-07-J2, J3, J5 | Yes |
+| Next-due wording shared with the statement | TC-09-K6, K7, K8 | TC-07-A7, A15, A20 | Proposed by TC-07 only |
+| Payment records the QR in use | TC-10-A8 (what a payment records) | TC-07-F1 (the QR setting) | **No.** TC-07 proposes it owns this; TC-10 keeps A8. QA to decide |
+| Dues save audit fields | TC-07-J7 | TC-06-S5 | **No.** TC-06 says TC-07 owns; TC-07 says they assert different fields and both stay |
+| Billing card line after a dues change | TC-08-A5 | TC-07-S1 (that half) | Proposed by TC-07 only |
+
+**Conflicts that block automation of the halves named:**
+- **TC-06-D3 against TC-03-M17.** TC-06-D3 says the admin office can list the whole log (REQ-006 decision 2). TC-03-M17 says the admin office is refused household audit entries. One of them must fail. QA and the BA must settle this before either is automated.
+- **TC-01-J17 against REQ-005 r5.** J17 says a person can't update their own person record. That becomes false once the privacy acknowledgement update ships (TC-05-C1, C9). J17 needs narrowing to TC-05-C15's rule.
+- **REQ-046 r2 was approved on 2026-12-07,** after these plans were written:
+  - 12 TC-09 cases stay Blocked until QA re-aligns them. For example, C7 should show "Cancelled", not "Paid".
+  - The "REQ-046 draft" tags on TC-06-A24 and A33 and on TC-11-C9 are stale.
+
+**Overlaps with TC-01 to TC-04, and with TC-12 to TC-17** (those plans are triaged by other sessions) are listed in each section's Overlaps. They are candidates for QA, not settled.
+
+## TC-05 Privacy notice (REQ-005): planned for the real app
+
+Triaged by QE on 2026-12-07 from [TC-05 v1.1](TC-05-privacy-notice-v1.md) (owner-approved 2026-12-07), against REQ-005 r5, REQ-001 r5 and SA-001 r3 (Final). Like the TC-01 to TC-04 rows, these target the **real app** (Firebase Auth and Firestore on the Emulator Suite, plus the developer publish script run against an emulator project). It doesn't exist yet, so nothing is automated. Every row is **Planned**; none is blocked.
+
+- **NG-n part held** marks a row where one named part waits on a new BA gap (NG-1 to NG-4). The rest of the row is automated now.
+- *provisional* marks a row that rests on a name from Sol Arch's REQ-005 review that SA-001 Final doesn't carry yet (`config/privacy`, `privacyNotices`, `privacyAck`).
+- `exclusive` rows assert app-wide state and run alone or in their own emulator project.
+- **two zones** rows run under Asia/Manila and UTC.
+
+The emulator's server clock can't be moved, so earlier acknowledgements are seeded with the Admin SDK, and Manila-midnight boundaries are proven at Unit with "now" passed in.
+
+Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-05's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `scripts/publish-privacy/`, `web/src/features/privacy/` and `web/src/app/` (paths anticipated from SA-001 r3 §9). API specs live in `tests/specs/api/` and UI specs in `tests/specs/ui/`. No row runs on staging except S9 (manual).
+
+| Layer | Cases | Share of automated | Blocked | NG part held | *provisional* |
+|---|---|---|---|---|---|
+| Unit | 105 (10 `exclusive`) | 61% | 0 | 4 | 6 |
+| API | 39 (4 `exclusive`) | 23% | 0 | 0 | 22 |
+| UI | 26 (6 `mobile`) | 15% | 0 | 0 | 0 |
+| Journey | 1 | <1% | 0 | 0 | 0 |
+| Manual | 4 (1 staging, 1 `exclusive`) | — | 0 | 0 | 0 |
+| **Total** | **175** | | **0** | **4** | **28** |
+
+All 175 rows are runnable once the app exists. P10 and P13 also wait for REQ-017 to ship (S3). UI is 26 of 175 live rows (14.9%), within the owner's 15% line. F7 was retired in v1.1 and has no row.
+
+**Gaps:** none. Every live case has a layer and a named test or manual run.
+
+**Overlaps:** none inside TC-05 across layers. **Same-layer duplicates, each one test reporting every id:**
+
+- A10 + A11 (Unit);
+- C2 + G5, C8 + E11, G3 + T9, M8 + M12 (API);
+- C13 + G6, P3 + P5, S7 + S8, A5 + F5 (Unit);
+- E5 runs in E1/E2's test (Unit);
+- D6 + P8, P7 + T8 (UI).
+
+**Cross-plan candidates**, named for both owners and not resolved here:
+
+- **With TC-01, both API:**
+  - TC-05-C16 ≡ TC-01-J11;
+  - C10 ≡ J21;
+  - C11 (delete half) ≡ J18;
+  - M7 ≡ J23;
+  - C5/C15 overlap J13 and TC-02-B8;
+  - M8 overlaps J20.
+  - **TC-01-J17 conflicts with C1/C9/C15** (TC-05 finding 7).
+- **With TC-01, Unit or UI:**
+  - Q17 ≡ TC-01-F15 (`shell-state.js`);
+  - P11 ≈ F22 (`landing.js`);
+  - P1 ≈ M3;
+  - P6 ≈ K3;
+  - Q13 ≈ F4/F19;
+  - Q8/Q15/Q16 share the 15-second helper with F26 and TC-04-Y8–Y13.
+- **With TC-02:**
+  - D5 joins `menu.test.js`;
+  - P12 ≈ E6/G6–G8 (`route-access.test.js`).
+- **With TC-04:** M10 overlaps M7–M15 (household isolation).
+- **With TC-06 (being triaged):**
+  - H8 ≡ A23 (TC-06 owns the sentence);
+  - H1 ≈ B9;
+  - H3 ≈ B10;
+  - H7 ≈ B5;
+  - H9 ≈ B7.
+- **With TC-07 (being triaged):** M2 against TC-07's `config/settings` and `config/payment` read rules.
+- **Shared modules:** F1–F3 and F6 sit in `shared/domain/dates.js` with TC-03's, TC-04-E3–E5's and TC-06-B8's date cases.
+- **With TC-17:** P10/P13 share the order rule with TC-17's pop-up cases.
+
+**Smoke additions** (new rows, not TC-05 cases; read-only). Harness items, not rows: every other smoke account is seeded with a current `privacyAck`, and version 1 is published in the smoke environment.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-privacy-gate | An account with no acknowledgement reaches the gate: heading, tick box, disabled "Continue", "I don't agree" ("Continue" never pressed) | happy | UI | smoke.spec.js::SMK-privacy-gate | Planned |
+| SMK-privacy-menu | Account menu → "Privacy notice" opens the current version | happy | UI | smoke.spec.js::SMK-privacy-menu | Planned |
+| SMK-privacy-public | The sign-in page "Privacy notice" link opens the notice signed out | happy | UI | smoke.spec.js::SMK-privacy-public | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-05-A1 | An account with no acknowledgement sees the notice before any other signed-in page | happy | UI | privacy-gate.spec.js::TC-05-A1 | Planned · notice text not asserted (DPO) |
+| TC-05-A2 | "Continue" is disabled until the box is ticked | negative | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-A2 | Planned |
+| TC-05-A3 | The sub-heading shows the version label and the effective date | happy | Unit | web/src/features/privacy/privacy-messages.test.js::TC-05-A3 | Planned · two zones |
+| TC-05-A4 | The tick box carries the copy of record | usability | Unit | web/src/features/privacy/privacy-messages.test.js::TC-05-A4 | Planned |
+| TC-05-A5 | Ticking and pressing Continue stores an acknowledgement of the current version | happy | Unit | shared/domain/privacyAck.test.js::TC-05-A5 | Planned · *provisional* · one test with F5 |
+| TC-05-A6 | The stored date is Manila's date of the acknowledgement | integration | Journey | privacy-ack.journey.spec.js::TC-05-A6 | Planned · two zones |
+| TC-05-A7 | After acknowledging, the next sign-in skips the notice | happy | Unit | shared/domain/privacyGate.test.js::TC-05-A7 | Planned |
+| TC-05-A8 | "Continue" lands a linked homeowner on the dashboard and a not-linked account on "Enter your invite code" | navigation | Unit | web/src/app/landing.test.js::TC-05-A8 | Planned |
+| TC-05-A9 | "I don't agree" signs the person out and shows the office contact | happy | UI | privacy-gate.spec.js::TC-05-A9 | Planned |
+| TC-05-A10 | "I don't agree" records no acknowledgement | negative | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-A10 | Planned · *provisional* · one test with A11 |
+| TC-05-A11 | "I don't agree" leaves the account and the household's records unchanged | data integrity | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-A11 | Planned · one test with A10 |
+| TC-05-A12 | The treasurer sees the notice before the staff dashboard | happy | Unit | web/src/app/landing.test.js::TC-05-A12 | Planned |
+| TC-05-A13 | Admin office and board accounts see the notice before their first page | happy | Unit | web/src/app/landing.test.js::TC-05-A13 | Planned |
+| TC-05-A14 | A guard sees the notice before the guard page | happy | Unit | web/src/app/landing.test.js::TC-05-A14 | Planned |
+| TC-05-A15 | A treasurer who is also a homeowner acknowledges once, for both views | happy | Unit | web/src/app/landing.test.js::TC-05-A15 | Planned |
+| TC-05-A16 | Signing in again after "I don't agree" shows the notice again | negative | Unit | shared/domain/privacyGate.test.js::TC-05-A16 | Planned |
+| TC-05-A17 | Each HOA's "I don't agree" message names its own office contact | integration | Unit | web/src/features/privacy/privacy-messages.test.js::TC-05-A17 | Planned |
+| TC-05-A18 | The office contact comes from the current version, not an older one | boundary | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-A18 | Planned |
+| TC-05-B1 | After a material change, a person who acknowledged the previous version sees "We've updated our privacy notice" | happy | Unit | shared/domain/privacyGate.test.js::TC-05-B1 | Planned |
+| TC-05-B2 | The material-change gate shows "What changed" above the full text | usability | UI | privacy-gate.spec.js::TC-05-B2 | Planned · notice text not asserted (DPO) |
+| TC-05-B3 | After a minor correction, an up-to-date person is not asked again | happy | Unit | shared/domain/privacyGate.test.js::TC-05-B3 | Planned |
+| TC-05-B4 | Acknowledging the material change clears the gate | happy | Unit | shared/domain/privacyAck.test.js::TC-05-B4 | Planned · *provisional* |
+| TC-05-B5 | Versions compare as numbers: seq 10 is newer than seq 9 | boundary | Unit | shared/domain/privacyGate.test.js::TC-05-B5 | Planned · *provisional* |
+| TC-05-B6 | A person who never acknowledged sees the corrected version after a minor correction | boundary | Unit | shared/domain/privacyGate.test.js::TC-05-B6 | Planned |
+| TC-05-B7 | A person behind only by a minor correction can still be asked to acknowledge after the next material change | boundary | Unit | shared/domain/privacyGate.test.js::TC-05-B7 | Planned |
+| TC-05-B8 | A person who skipped several versions sees only the newest, once | boundary | Unit | shared/domain/privacyGate.test.js::TC-05-B8 | Planned · two zones |
+| TC-05-B9 | A first-time reader sees the heading "Privacy notice" even when a later material version is current | boundary | Unit | shared/domain/privacyGate.test.js::TC-05-B9 | Planned |
+| TC-05-B10 | Staff see the directory row change after a person acknowledges a material change | integration | Unit | shared/domain/privacyStatus.test.js::TC-05-B10 | Planned |
+| TC-05-B11 | A material change published during an open session doesn't interrupt navigation in that session | concurrency | Unit | web/src/app/landing.test.js::TC-05-B11 | Planned |
+| TC-05-B12 | After skipping material, minor and material versions, "What changed" lists each material version's bullets, newest first | boundary | Unit | shared/domain/privacyGate.test.js::TC-05-B12 | Planned · two zones |
+| TC-05-B13 | A minor version's bullets are never shown in "What changed" | negative | Unit | shared/domain/privacyGate.test.js::TC-05-B13 | Planned |
+| TC-05-B14 | A first-time reader sees no "What changed" | negative | Unit | shared/domain/privacyGate.test.js::TC-05-B14 | Planned |
+| TC-05-B15 | A person who acknowledged a material version sees only the material versions after it | boundary | Unit | shared/domain/privacyGate.test.js::TC-05-B15 | Planned · two zones |
+| TC-05-B16 | After a mid-session material change, the next reload shows the gate before any page | concurrency | UI | privacy-midsession.spec.js::TC-05-B16 | Planned |
+| TC-05-B17 | A half-filled form is not lost when a material change is published mid-session | stale reference | UI | privacy-midsession.spec.js::TC-05-B17 | Planned |
+| TC-05-C1 | An acknowledgement naming the current version with server time is accepted | security | API | rules-privacy-ack.spec.js::TC-05-C1 | Planned · *provisional* |
+| TC-05-C2 | An acknowledgement naming an older version is refused | negative | API | rules-privacy-ack.spec.js::TC-05-C2 | Planned · *provisional* · one test with G5 |
+| TC-05-C3 | An acknowledgement naming a version not yet published is refused | negative | API | rules-privacy-ack.spec.js::TC-05-C3 | Planned · *provisional* |
+| TC-05-C4 | An acknowledgement carrying the phone's clock instead of server time is refused | negative | API | rules-privacy-ack.spec.js::TC-05-C4 | Planned · *provisional* |
+| TC-05-C5 | An acknowledgement that also changes another field is refused | security | API | rules-privacy-ack.spec.js::TC-05-C5 | Planned · *provisional* |
+| TC-05-C6 | An acknowledgement with a made-up label is refused | security | API | rules-privacy-ack.spec.js::TC-05-C6 | Planned · *provisional* · label check awaits Sol Arch (G-2) |
+| TC-05-C7 | A malformed acknowledgement, or one with an extra key, is refused | negative | API | rules-privacy-ack.spec.js::TC-05-C7 | Planned · *provisional* |
+| TC-05-C8 | A second acknowledgement of the version already stored is refused, so the first date stands | boundary | API | rules-privacy-ack.spec.js::TC-05-C8 | Planned · *provisional* · one test with E11 |
+| TC-05-C9 | A person behind by a minor correction can acknowledge the current version | happy | API | rules-privacy-ack.spec.js::TC-05-C9 | Planned · *provisional* |
+| TC-05-C10 | A person cannot write an acknowledgement on another person's record | security | API | rules-privacy-ack.spec.js::TC-05-C10 | Planned |
+| TC-05-C11 | A person cannot delete their acknowledgement | negative | API | rules-privacy-ack.spec.js::TC-05-C11 | Planned · *provisional* |
+| TC-05-C12 | An account with no person record ends up with one record holding its name and its acknowledgement | back-compat | API | rules-privacy-ack.spec.js::TC-05-C12 | Planned |
+| TC-05-C13 | A re-acknowledgement refused by the rule is treated by the app as success | integration | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-C13 | Planned · one test with G6 |
+| TC-05-C14 | A new person record that already carries `privacyAck` is refused | security | API | rules-privacy-ack.spec.js::TC-05-C14 | Planned · *provisional* |
+| TC-05-C15 | An update that changes anything but `privacyAck` is refused | security | API | rules-privacy-ack.spec.js::TC-05-C15 | Planned |
+| TC-05-C16 | Creating a person record with name, email and created date only is still allowed | security | API | rules-privacy-ack.spec.js::TC-05-C16 | Planned |
+| TC-05-C17 | An acknowledgement carrying an older version's real label is refused | boundary | API | rules-privacy-ack.spec.js::TC-05-C17 | Planned · *provisional* · label check awaits Sol Arch (G-2) |
+| TC-05-D1 | The account menu opens the current notice | happy | UI | privacy-notice-view.spec.js::TC-05-D1 | Planned · notice text not asserted (DPO) |
+| TC-05-D2 | The account menu view names the version read and the date | happy | Unit | shared/domain/privacyStatus.test.js::TC-05-D2 | Planned · two zones |
+| TC-05-D3 | The account menu view for someone who never acknowledged says so | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-D3 | Planned |
+| TC-05-D4 | After a minor correction the account menu shows the new version and names the version actually read | happy | Unit | shared/domain/privacyStatus.test.js::TC-05-D4 | Planned · two zones |
+| TC-05-D5 | Staff and the guard can open the notice from their account menu | navigation | Unit | web/src/app/menu.test.js::TC-05-D5 | Planned |
+| TC-05-D6 | The sign-in page link opens the notice without signing in | happy | UI | privacy-notice-view.spec.js::TC-05-D6 | Planned · one test with P8 |
+| TC-05-D7 | The signed-out view shows the current version after a new one is published | integration | Unit | shared/domain/privacyGate.test.js::TC-05-D7 | Planned |
+| TC-05-D8 | A person behind a minor correction sees "I've read version 1.1" on the account menu view | happy | Unit | shared/domain/privacyStatus.test.js::TC-05-D8 | Planned |
+| TC-05-D9 | The signed-out view shows no read line and no button | negative | Unit | shared/domain/privacyStatus.test.js::TC-05-D9 | Planned |
+| TC-05-D10 | "I've read version {label}" is not shown unless the person is behind a minor correction | negative | Unit | shared/domain/privacyStatus.test.js::TC-05-D10 | Planned |
+| TC-05-D11 | The account menu view never shows "What changed" | negative | Unit | shared/domain/privacyStatus.test.js::TC-05-D11 | Planned |
+| TC-05-D13 | The signed-out view never shows "What changed" | negative | Unit | shared/domain/privacyStatus.test.js::TC-05-D13 | Planned · inference (withdrawn if the BA overrules) |
+| TC-05-D12 | The account menu view for a person behind a material change, reached mid-session | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-D12 | Planned · NG-1 part held |
+| TC-05-E1 | The admin office sees "Privacy notice v1 read Dec 1, 2026" on the person's row | happy | Unit | shared/domain/privacyStatus.test.js::TC-05-E1 | Planned · two zones |
+| TC-05-E2 | A person who has not acknowledged shows "Privacy notice not read yet" | happy | Unit | shared/domain/privacyStatus.test.js::TC-05-E2 | Planned |
+| TC-05-E3 | The row for a person behind only by a minor correction still names the version read | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-E3 | Planned · two zones |
+| TC-05-E4 | The row for a person behind a material change names both the version read and the one not read | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-E4 | Planned · two zones |
+| TC-05-E5 | The row changes after the person acknowledges | integration | Unit | shared/domain/privacyStatus.test.js::TC-05-E5 | Planned · one test with E1 and E2 |
+| TC-05-E6 | Two people on one lot each show their own status | data integrity | Unit | shared/domain/privacyStatus.test.js::TC-05-E6 | Planned |
+| TC-05-E7 | The status line on a 375 px phone | responsive | UI (mobile) | privacy-phone.spec.js::TC-05-E7 | Planned |
+| TC-05-E8 | The treasurer sees the same row states as the admin office | integration | Unit | shared/domain/privacyStatus.test.js::TC-05-E8 | Planned |
+| TC-05-E9 | A person who never read any version shows "not read yet" when a material version is current | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-E9 | Planned |
+| TC-05-E10 | After "I've read version 1.1" the row names version 1.1 | integration | Unit | shared/domain/privacyStatus.test.js::TC-05-E10 | Planned · two zones |
+| TC-05-E11 | After a refused re-acknowledgement the directory still shows the first date | integration | API | rules-privacy-ack.spec.js::TC-05-E11 | Planned · one test with C8 |
+| TC-05-F1 | An acknowledgement at 11:59 PM Manila is dated that day | boundary | Unit | shared/domain/dates.test.js::TC-05-F1 | Planned · two zones |
+| TC-05-F2 | An acknowledgement at 12:00 AM Manila is dated the new day, though UTC is still the day before | boundary | Unit | shared/domain/dates.test.js::TC-05-F2 | Planned · two zones |
+| TC-05-F3 | Staff on a laptop in another time zone see the Manila date | boundary | Unit | shared/domain/dates.test.js::TC-05-F3 | Planned · two zones + America/Los_Angeles |
+| TC-05-F4 | The account menu read line uses the Manila date | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-F4 | Planned · two zones |
+| TC-05-F5 | A phone with a wrong clock still records the server's date | negative | Unit | shared/domain/privacyAck.test.js::TC-05-F5 | Planned · two zones · one test with A5 |
+| TC-05-F6 | The effective date is shown as the same calendar date in every time zone | boundary | Unit | shared/domain/dates.test.js::TC-05-F6 | Planned · two zones |
+| TC-05-G1 | "Continue" reads "Saving…" and is disabled while the save is in flight | usability | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-G1 | Planned |
+| TC-05-G2 | Pressing "Continue" twice quickly records one acknowledgement | concurrency | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-G2 | Planned |
+| TC-05-G3 | Acknowledging on two devices at once leaves one acknowledgement | concurrency | API | privacy-ack-race.spec.js::TC-05-G3 | Planned · one test with T9 |
+| TC-05-G4 | A save refused because the version changed reloads the new version and says why | concurrency | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-G4 | Planned |
+| TC-05-G5 | No acknowledgement of the old version is stored when the version changed mid-page | data integrity | API | rules-privacy-ack.spec.js::TC-05-G5 | Planned · *provisional* · one test with C2 |
+| TC-05-G6 | Acknowledging on one device while the gate is open on another | stale reference | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-G6 | Planned · one test with C13 |
+| TC-05-H1 | Publishing a material version writes the version, both pointers and the audit entry together | happy | API | privacy-publish.exclusive.spec.js::TC-05-H1 | Planned · *provisional* · `exclusive` |
+| TC-05-H2 | Publishing a minor correction raises only the current pointer | happy | API | privacy-publish.exclusive.spec.js::TC-05-H2 | Planned · *provisional* · `exclusive` |
+| TC-05-H3 | A publish that fails part-way writes nothing | data integrity | API | privacy-publish.exclusive.spec.js::TC-05-H3 | Planned · *provisional* |
+| TC-05-H4 | Old versions are never edited by a later publish | data integrity | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H4 | Planned |
+| TC-05-H5 | The script reads the text file named for the target project | security | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H5 | Planned |
+| TC-05-H6 | Publishing to a "-prod" project asks for typed confirmation and stops on a wrong answer | negative | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H6 | Planned |
+| TC-05-H7 | The audit entry carries the developer and the DPO request reference, ids only | data integrity | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H7 | Planned · *provisional* |
+| TC-05-H8 | The activity log shows the publish under Privacy | integration | Unit | web/src/features/activity/audit-sentence.test.js::TC-05-H8 | Planned |
+| TC-05-H9 | Each acknowledgement is not written to the activity log | data integrity | API | privacy-publish.exclusive.spec.js::TC-05-H9 | Planned · `exclusive` |
+| TC-05-H10 | A seq that already exists is refused | negative | API | privacy-publish.exclusive.spec.js::TC-05-H10 | Planned · *provisional* · `exclusive` |
+| TC-05-H11 | A seq other than currentSeq + 1 is refused | negative | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H11 | Planned · `exclusive` |
+| TC-05-H12 | The first version must be seq 1 and material | boundary | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H12 | Planned · NG-4 part held · `exclusive` |
+| TC-05-H13 | A label already used by an earlier version is refused | negative | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H13 | Planned · `exclusive` |
+| TC-05-H14 | An effective date after today in Manila is refused | boundary | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H14 | Planned · `exclusive` · two zones |
+| TC-05-H15 | An effective date of today in Manila is accepted just after Manila midnight, while UTC is still the day before | boundary | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H15 | Planned · `exclusive` · two zones |
+| TC-05-H16 | A version with no sections is refused | negative | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H16 | Planned · `exclusive` |
+| TC-05-H17 | A material version with 0, 1 or 6 "What changed" bullets is refused | boundary | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H17 | Planned · `exclusive` |
+| TC-05-H18 | A material version with 2 or 5 bullets is accepted | boundary | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H18 | Planned · `exclusive` |
+| TC-05-H19 | A version with an empty office contact is refused | negative | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H19 | Planned · `exclusive` |
+| TC-05-H20 | Labels are not compared as numbers: "1.10" after "1.9" is accepted | boundary | Unit | scripts/publish-privacy/publish-plan.test.js::TC-05-H20 | Planned · `exclusive` |
+| TC-05-M1 | A signed-out visitor can read the version pointer and the published notices | security | API | rules-privacy-read.spec.js::TC-05-M1 | Planned · *provisional* |
+| TC-05-M2 | A signed-out visitor cannot read any other config document | security | API | rules-privacy-read.spec.js::TC-05-M2 | Planned |
+| TC-05-M3 | A signed-out visitor cannot read users, households or the activity log | security | API | rules-privacy-read.spec.js::TC-05-M3 | Planned |
+| TC-05-M4 | No account can write a notice or the version pointer from the browser | security | API | rules-privacy-read.spec.js::TC-05-M4 | Planned · *provisional* |
+| TC-05-M5 | The treasurer can read a household member's person record | security | API | rules-privacy-read.spec.js::TC-05-M5 | Planned · *provisional* |
+| TC-05-M6 | The admin office can still read person records | security | API | rules-privacy-read.spec.js::TC-05-M6 | Planned |
+| TC-05-M7 | Board and guard cannot read person records | security | API | rules-privacy-read.spec.js::TC-05-M7 | Planned |
+| TC-05-M8 | A homeowner cannot read another person's record, even in the same household | security | API | rules-privacy-read.spec.js::TC-05-M8 | Planned · one test with M12 |
+| TC-05-M9 | Notice text that looks like HTML is shown as text, never run | security | UI | privacy-gate.spec.js::TC-05-M9 | Planned |
+| TC-05-M10 | Skipping the gate in a modified browser reveals nothing beyond the person's own household | security | API | rules-privacy-read.spec.js::TC-05-M10 | Planned |
+| TC-05-M11 | A removed treasurer with a still-valid token cannot read person records | security | API | rules-privacy-read.spec.js::TC-05-M11 | Planned |
+| TC-05-M12 | A homeowner never sees another person's acknowledgement status | security | API | rules-privacy-read.spec.js::TC-05-M12 | Planned · one test with M8 |
+| TC-05-P1 | A deep link opened before acknowledging leads through the gate to the page asked for | navigation | Unit | web/src/app/landing.test.js::TC-05-P1 | Planned |
+| TC-05-P2 | Reloading on the gate keeps the gate | navigation | UI | privacy-gate.spec.js::TC-05-P2 | Planned |
+| TC-05-P3 | Typing another signed-in address while on the gate returns to the gate | navigation | Unit | web/src/app/landing.test.js::TC-05-P3 | Planned · one test with P5 |
+| TC-05-P4 | Back after "Continue" doesn't return to the gate | navigation | Unit | web/src/app/landing.test.js::TC-05-P4 | Planned |
+| TC-05-P5 | Back from the gate doesn't reach a signed-in page | navigation | Unit | web/src/app/landing.test.js::TC-05-P5 | Planned · one test with P3 |
+| TC-05-P6 | Back after "I don't agree" shows no signed-in data | navigation | UI | privacy-gate.spec.js::TC-05-P6 | Planned |
+| TC-05-P7 | The account menu notice view has a way back | navigation | UI | privacy-notice-view.spec.js::TC-05-P7 | Planned · one test with T8 |
+| TC-05-P8 | The signed-out view returns to sign-in | navigation | UI | privacy-notice-view.spec.js::TC-05-P8 | Planned · one test with D6 |
+| TC-05-P9 | When the notice fails to load, no other page opens | negative | Unit | web/src/app/landing.test.js::TC-05-P9 | Planned |
+| TC-05-P10 | An important announcement pop-up doesn't cover or precede the notice | navigation | UI | privacy-gate.spec.js::TC-05-P10 | Planned (runs once REQ-017 ships, S3) |
+| TC-05-P11 | "What's your name?" comes before the notice, and the asked-for page after it | navigation | Unit | web/src/app/landing.test.js::TC-05-P11 | Planned |
+| TC-05-P12 | A deep link to a page the role may not open is still checked by REQ-002 after the notice | security | Unit | web/src/app/landing.test.js::TC-05-P12 | Planned |
+| TC-05-P13 | The important announcement shows after "Continue", on the page the person lands on | navigation | Unit | web/src/app/landing.test.js::TC-05-P13 | Planned (runs once REQ-017 ships, S3) |
+| TC-05-Q1 | At 375 px the tick box and "Continue" stay in a sticky footer within reach | responsive | UI (mobile) | privacy-phone.spec.js::TC-05-Q1 | Planned |
+| TC-05-Q2 | The notice text is at least 16 px with real headings | usability | UI (mobile) | privacy-phone.spec.js::TC-05-Q2 | Planned |
+| TC-05-Q3 | The box can be ticked without scrolling to the end | usability | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-Q3 | Planned |
+| TC-05-Q4 | The tick box has a 44 × 44 px tap area and a visible label | usability | UI (mobile) | privacy-phone.spec.js::TC-05-Q4 | Planned |
+| TC-05-Q5 | The load error says what to do and offers "Try again" | negative | UI | privacy-gate.spec.js::TC-05-Q5 | Planned |
+| TC-05-Q6 | "Try again" loads the notice once the read works | happy | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-Q6 | Planned |
+| TC-05-Q7 | Offline on the gate shows the offline line | usability | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-Q7 | Planned |
+| TC-05-Q8 | "Continue" with no connection gives up within 15 seconds and says what to do | negative | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-Q8 | Planned · NG-3 part held |
+| TC-05-Q14 | A waiting save that lands later lets the next press carry on | integration | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-Q14 | Planned |
+| TC-05-Q15 | A save answered at 14 seconds lands normally | boundary | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-Q15 | Planned |
+| TC-05-Q16 | After the give-up message the box stays ticked and "Continue" can be pressed again | usability | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-Q16 | Planned |
+| TC-05-Q9 | Focus starts on the page heading | usability | UI | privacy-gate.spec.js::TC-05-Q9 | Planned |
+| TC-05-Q10 | The loading state shows skeleton lines, not an empty page or a flash of the dashboard | usability | UI | privacy-gate.spec.js::TC-05-Q10 | Planned |
+| TC-05-Q11 | Contrast is at least 4.5:1 on text, hint and buttons | usability | UI | privacy-gate.spec.js::TC-05-Q11 | Planned |
+| TC-05-Q12 | The error and stale-version messages are announced | usability | UI | privacy-gate.spec.js::TC-05-Q12 | Planned |
+| TC-05-Q13 | The verification banner shows under the top bar on the signed-in notice page, without covering the footer | usability | UI (mobile) | privacy-phone.spec.js::TC-05-Q13 | Planned |
+| TC-05-Q17 | The notice opened from the sign-in page while signed out has no verification banner | negative | Unit | web/src/app/shell-state.test.js::TC-05-Q17 | Planned |
+| TC-05-R1 | "Privacy notice" is the only name used | usability | Unit | source-checks.test.js::TC-05-R1 | Planned · notice text not asserted (DPO) |
+| TC-05-R2 | The version is written the same way everywhere | usability | Unit | shared/domain/privacyStatus.test.js::TC-05-R2 | Planned |
+| TC-05-R3 | "I don't agree" is a plain secondary button, not a destructive one | usability | Manual | Manual: look-and-feel::TC-05-R3 | Planned |
+| TC-05-S1 | An account created in S1 before the notice shipped is asked at its next sign-in | back-compat | API | rules-privacy-ack.spec.js::TC-05-S1 | Planned |
+| TC-05-S2 | Before any version is published, every role goes straight on with no notice page | boundary | Unit | web/src/app/landing.test.js::TC-05-S2 | Planned |
+| TC-05-S3 | Before any version is published, directory rows carry no privacy line | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-S3 | Planned |
+| TC-05-S4 | An acknowledgement newer than the current pointer doesn't break the gate | back-compat | Unit | shared/domain/privacyGate.test.js::TC-05-S4 | Planned |
+| TC-05-S5 | Every person record holds at most one acknowledgement with three keys | data integrity | API | privacy-integrity.spec.js::TC-05-S5 | Planned · *provisional* |
+| TC-05-S6 | A load failure is reported to error monitoring | integration | Unit | web/src/features/privacy/gate-controller.test.js::TC-05-S6 | Planned |
+| TC-05-S7 | Before any version is published, the account menu says the notice hasn't been published | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-S7 | Planned · one test with S8 |
+| TC-05-S8 | Before any version is published, the sign-in page link says the same | boundary | Unit | shared/domain/privacyStatus.test.js::TC-05-S8 | Planned · one test with S7 |
+| TC-05-S9 | "Privacy notice not published" is recorded in error monitoring once per day per project | integration | Manual (staging) | Manual (staging): error monitoring::TC-05-S9 | Planned · `exclusive` · two zones |
+| TC-05-S10 | A failed read of the version pointer still blocks with the load error, unlike "nothing published" | negative | Unit | web/src/app/landing.test.js::TC-05-S10 | Planned |
+| TC-05-S11 | With nothing published, an acknowledgement write is refused | security | API | rules-privacy-ack.spec.js::TC-05-S11 | Planned · *provisional* |
+| TC-05-T1 | The button reads "Saving…" and is disabled while the save is in flight | usability | Unit | web/src/features/privacy/read-button-controller.test.js::TC-05-T1 | Planned |
+| TC-05-T2 | Pressing the button stores an acknowledgement of version 1.1 | happy | Unit | shared/domain/privacyAck.test.js::TC-05-T2 | Planned · *provisional* |
+| TC-05-T3 | After the save, the footer names version 1.1 and today, and the button is gone | happy | UI | privacy-notice-view.spec.js::TC-05-T3 | Planned · two zones |
+| TC-05-T4 | Pressing the button twice quickly shows no error and settles on the read footer | concurrency | Unit | web/src/features/privacy/read-button-controller.test.js::TC-05-T4 | Planned |
+| TC-05-T5 | After a reload the account menu view still shows version 1.1 as read | integration | Unit | shared/domain/privacyStatus.test.js::TC-05-T5 | Planned · two zones |
+| TC-05-T6 | The button is reachable by keyboard, has a visible label and a 44 × 44 px target | usability | UI (mobile) | privacy-phone.spec.js::TC-05-T6 | Planned |
+| TC-05-T7 | Pressing the button after a newer version was published while the view was open | stale reference | Unit | web/src/features/privacy/read-button-controller.test.js::TC-05-T7 | Planned · NG-2 part held |
+| TC-05-T8 | After the save he stays on the notice view, and Back returns to where he came from | navigation | UI | privacy-notice-view.spec.js::TC-05-T8 | Planned · one test with P7 |
+| TC-05-T9 | Two sessions pressing "I've read version 1.1" at once both settle with no error | concurrency | API | privacy-ack-race.spec.js::TC-05-T9 | Planned · one test with G3 |
+| TC-05-X1 | 15 minutes trying to get past the gate without acknowledging | exploratory | Manual | Manual: exploratory charter::TC-05-X1 | Planned |
+| TC-05-X2 | 10 minutes reading the notice the way a homeowner would | exploratory | Manual | Manual: exploratory charter::TC-05-X2 | Planned |
+
+## TC-06 Activity log (REQ-006): planned for the real app
+
+QE triaged this from [TC-06](TC-06-activity-log-v1.md) v1.1 on 2026-12-07. That plan was approved by the owner on 2026-12-07 against REQ-006 r5. It is the first triage of TC-06: v1 was never triaged. Like TC-01's to TC-04's rows, these target the **real app**, which doesn't exist yet: Firebase Auth, Firestore and Functions on the Emulator Suite, plus `hoa-portal-staging` for composite indexes. Development is on hold, so nothing is automated. Each row is:
+
+- **Planned**;
+- **Planned (S3)**: it runs once its S3 writer ships, and its S2 half is named;
+- or **Blocked** on an open item: NG-4 (b), NG-4 (d), or REQ-014 decision 8.
+
+**NG-n part held** marks a row where one named part waits; the rest of the row is automated now. *provisional* marks a row that rests on a detail SA-001 Final doesn't carry yet: Sol Arch's REQ-006 review (fields, helper path, indexes) or the `auditActors` design (G-8). `exclusive` rows assert a log-wide figure and run alone on a reset LOG-2300; at Unit the lane holds by construction. **two zones** rows run in Asia/Manila and UTC.
+
+Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-06's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `functions/src/audit/`, `web/src/features/activity-log/`, `web/src/app/` and `tests/unit/`, with paths anticipated from SA-001 §9. API specs live in `tests/specs/api/`, staging specs in `tests/specs/staging/`, and UI specs in `tests/specs/ui/`.
+
+| Layer | Cases | Share of automated | Blocked | Part held | Notes |
+|---|---|---|---|---|---|
+| Unit | 102 | 49% | 1 | 5 | 11 modules; 8 tagged `exclusive` |
+| API | 75 (5 on staging) | 36% | 1 | 1 | 8 `exclusive`; R3 is the C-block, no new test |
+| UI | 31 (5 `mobile`, 2 `exclusive`) | 15% (14.7% of live) | 1 | 2 | Within the 15% target (TD-004) |
+| Journey | 1 | <1% | 0 | 0 | A20: submit → log shows the lot's sentence |
+| Manual | 2 (1 staging) | — | 0 | 0 | X1, X2 charters |
+| **Total** | **211** | | **3** | **8** | |
+
+205 rows are runnable once the app exists, 4 of them only from S3 (H5, M6, M7, P7). 28 rows are *provisional* and 18 are `exclusive`. The retired J3 and M1 have no row.
+
+**Gaps:** none. Every live case has one layer and a named test or manual run.
+
+**Overlaps inside TC-06:** none across layers. Same-layer groups run as one test that reports every id (TC-06 finding 5):
+
+- G7's table holds the rows E14, V1, G4, G5 and G6 (Unit);
+- E6 and M5 are one type-mapping test (Unit);
+- T6 is T1's before-state (API);
+- J10 and U4 share one relot (API);
+- R3 is the C-block.
+
+**Cross-plan overlap candidates** (for QA to settle; no other file was edited). The rule QE proposes:
+
+- the **writing feature's plan owns "this write produces this entry"**: its count, its fields, what it must not store, and its atomicity;
+- **TC-06 owns how the log shows, filters, pages and protects entries**: sentences, types, the summary, rules on `auditLog`, `auditActors` and `lots`, and navigation.
+
+Where both plans hold the same proof, the owner's test reports both ids and the other row becomes a cross-reference.
+
+- **Writer owns; TC-06's row becomes a cross-reference:**
+  - TC-06-A9, A35 with TC-04-S8 (one `invite.created` per household): TC-04;
+  - TC-06-B1, S8 with TC-07-J4 and TC-07-E5 (a refused or failed save writes no entry): TC-07;
+  - TC-06-S2 with TC-07-J1, TC-07-G3, TC-08-M1, TC-08-M4 (one entry per change; no per-bill entries): TC-07 and TC-08;
+  - TC-06-S5 with TC-07-J7 (two fields in one save → two entries; TC-07 uses dues + account label, TC-06 payee + instructions): TC-07, if it takes the payee + instructions pair;
+  - TC-06-S6 with TC-07's no-change save (REQ-007 G-5): TC-07;
+  - TC-06-S9 with TC-07-G3 (two saves, one entry each): TC-07;
+  - TC-06-B10 and B9 (publish half) with TC-05-H1 and TC-05-H7: TC-05;
+  - TC-06-B9 (go-live half) with TC-08-L10: TC-08;
+  - TC-06-B9 (`setRole` half) with TC-02-H3: TC-02;
+  - TC-06-B11, B12 with TC-08-F12, TC-08-M1, TC-08-M2 (no entry until the run completes; one entry on resume): TC-08;
+  - TC-06-B13 with TC-03-N6 (one import completion record): TC-03;
+  - TC-06-B14 with TC-08-J25 (opening entry once): TC-08;
+  - TC-06-H2, H4 with TC-10-B9 (submission stores the lot, no name, last four digits): TC-10;
+  - TC-06-H3, H6 with TC-03-G3 and TC-03-N7 (household entries hold ids and field names only): TC-03;
+  - TC-06-H5 with TC-12-D11 and TC-14-A18 (no reject or void reason): TC-12 and TC-14 (S3);
+  - TC-06-H7 with TC-04-B7 (no removed person's name): TC-04;
+  - TC-06-H8 with TC-07-J6 (instructions: field name only); TC-06-H9 with TC-07-J2 (payee values): TC-07;
+  - TC-06-M6 with TC-16-A5, TC-16-G10, TC-16-H4 (announcement entries, ids only); TC-06-M7 with TC-16-P3 (a retried trigger writes one entry): TC-16 (S3).
+- **TC-06 owns; the other plan's sentence or filter check becomes a cross-reference:**
+  - TC-06-A20 (Journey) and the A34 sweep with TC-10-B9's sentence half. TC-10 should keep only the entry's fields;
+  - TC-06-A13, A14, A16, A29, A30 with TC-07-J5's "read 'set up the payment QR code'";
+  - TC-06-A17, A18, A31, A32, A37 with TC-08-M1, I6, I10, M3, L10 (the sentences);
+  - TC-06-A21, A22, A36 with TC-12-C10, TC-12-D11, TC-14-A8 (the sentences);
+  - TC-06-A23 with TC-05-H8 (the publish under Privacy);
+  - TC-06-M2–M5 with TC-16-A15, G22, H14, A16 (announcement sentences and the Announcements filter).
+- **Navigation into the log, one UI test reporting both ids:**
+  - TC-06-P8 ≡ TC-07-P7 (the board's QR alert opens the log filtered to Settings): TC-06, with TC-11's alert-target cases as cross-references;
+  - TC-06-P10 ≡ TC-14-A14 (void alert → Payments): TC-06.
+- **Rules already in TC-02 or TC-03, at API:**
+  - TC-06-D1 ≡ TC-02-B29, D2 ≡ TC-02-B32, D4 ⊂ TC-02-B39, D5 ⊃ TC-02-B6, D7 ≡ TC-02-B51, and C4's admin-create attempt ≡ TC-02-B17. TC-02 owns these rows already triaged; TC-06 keeps the `auditLog` rows TC-02 lacks: admin office read (D3), D6, D8, D9, C1–C3, C5–C7, D12–D14;
+  - TC-06-D10, D11 with TC-03's `lots` rules matrix: TC-03 owns the matrix, and TC-06 keeps the board-read widening only;
+  - TC-06-J10, U4, U5 with TC-03-G17 (relot keeps history, old `lots` key removed): TC-03 owns `lots`' content. TC-06 owns the suggestion and look-up behaviour;
+  - TC-06-U3 with TC-03-C39 and TC-03-C42 (normalisation, Unit): TC-03 owns the normaliser, and TC-06 proves the log uses it.
+- **Not an overlap but a conflict:** TC-06-D3 (admin office lists the log, REQ-006 decision 2) contradicts **TC-03-M17** (admin office refused household audit entries). QA has to settle it before either is automated (TC-06 finding 2).
+- **J8** (staging S1 entries carry the helper shape) sweeps the environment, while TC-02-H3, TC-03-G3 and TC-04-S8 each check their own write. They complement each other, and both are kept.
+
+**Smoke additions** (new rows, not TC-06 cases):
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-treasurer-activity-log | "Activity log" after Settings in the treasurer's menu opens with heading, sub-heading and a first page or the empty-log line | happy | UI | smoke.spec.js::SMK-treasurer-activity-log | Planned |
+| SMK-admin-activity-log | The same for admin office staff | happy | UI | smoke.spec.js::SMK-admin-activity-log | Planned |
+| SMK-board-activity-log | The board menu shows Dashboard, Collections, Activity log (Announcements before Activity log from S3); the log shows "View only. Board members can't change records." | happy | UI | smoke.spec.js::SMK-board-activity-log | Planned |
+| SMK-owner-nav / SMK-guard-nav (extended) | No "Activity log" in the homeowner or guard menu | security | UI | smoke.spec.js::SMK-owner-nav, SMK-guard-nav | Planned |
+| SMK-admin-nav (extended) | No "Recent activity" card on the staff dashboard | regression | UI | smoke.spec.js::SMK-admin-nav | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-06-A1 | A role grant reads "Developer {name} made {staff} Treasurer (board request {ref})" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A1 | Planned · *provisional* |
+| TC-06-A2 | A role removal reads "…removed the Treasurer role from {staff}" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A2 | Planned |
+| TC-06-A3 | Adding a household reads "{staff} added Blk 8 Lot 3" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A3 | Planned |
+| TC-06-A4 | Importing households reads "{staff} imported {n} households" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A4 | Planned |
+| TC-06-A5 | Deactivating reads "{staff} deactivated Blk 7 Lot 1" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A5 | Planned |
+| TC-06-A6 | A contact mobile edit reads "{staff} changed the contact mobile of Blk 4 Lot 12" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A6 | Planned |
+| TC-06-A7 | Reactivating reads "{staff} reactivated Blk 7 Lot 1" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A7 | Planned |
+| TC-06-A8 | An emailed invitation reads "{staff} invited Blk 2 Lot 7 by email" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A8 | Planned |
+| TC-06-A9 | Printing slips for 20 households writes 20 entries, each "{staff} printed an invite slip for {lot}" | integration | API | api/audit-entries-writers.spec.js::TC-06-A9 | Planned |
+| TC-06-A10 | Resending reads "{staff} replaced the invitation for Blk 2 Lot 7" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A10 | Planned |
+| TC-06-A11 | Removing a person reads "{staff} removed a person from Blk 2 Lot 7" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A11 | Planned |
+| TC-06-A12 | A person linking reads "A person linked their account to Blk 2 Lot 7" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A12 | Planned |
+| TC-06-A13 | A dues change reads "{staff} changed monthly dues from ₱1,800.00 to ₱2,000.00" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A13 | Planned |
+| TC-06-A14 | A payee name change reads "{staff} changed the payee name from "{old}" to "{new}"" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A14 | Planned |
+| TC-06-A15 | An account label change reads "{staff} changed the account label from "{old}" to "{new}"" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A15 | Planned |
+| TC-06-A16 | Replacing the QR code reads "{staff} replaced the payment QR code" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A16 | Planned |
+| TC-06-A17 | A billing run reads "{staff} generated December 2026 billing: {N} bills, {total}" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A17 | Planned |
+| TC-06-A18 | A late bill reads "{staff} billed Blk 6 Lot 4 for December 2026" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A18 | Planned |
+| TC-06-A19 | Loading opening balances reads "{staff} loaded opening balances for {M} households" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A19 | Planned |
+| TC-06-A20 | A homeowner's submission names the lot: "Blk 5 Lot 1 submitted ₱1,800.00 (ref ending 9554)" | integration | Journey | ui/activity-log.journey.spec.js::TC-06-A20 | Planned |
+| TC-06-A21 | An approval reads "Carmela Cruz (Treasurer) approved ₱1,800.00 from Blk 5 Lot 1 (OR-00093)" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A21 | Planned |
+| TC-06-A22 | A rejection reads "{staff} rejected ₱1,800.00 from Blk 5 Lot 1 (ref ending 9554)", without its reason | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A22 | Planned |
+| TC-06-A23 | A privacy notice publish names the version and its kind | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A23 | Planned |
+| TC-06-A24 | A single bill correction reads "{staff} corrected the December 2026 bill of Blk 5 Lot 1 by −₱200.00" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A24 | Planned |
+| TC-06-A25 | An owner-name edit reads "{staff} changed the owner name of Blk 4 Lot 12" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A25 | Planned |
+| TC-06-A26 | A relot reads "{staff} changed the lot number of Blk 4 Lot 12 to Blk 4 Lot 12-A" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A26 | Planned |
+| TC-06-A27 | Contact email and phase edits name the field label only | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A27 | Planned |
+| TC-06-A28 | Cancelling an invitation reads "{staff} cancelled the invitation for Blk 2 Lot 7" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A28 | Planned |
+| TC-06-A29 | A payment instructions change reads "{staff} changed the payment instructions", with no instruction text | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A29 | Planned |
+| TC-06-A30 | A first QR upload reads "{staff} set up the payment QR code" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A30 | Planned |
+| TC-06-A31 | Starting at zero reads "{staff} started every household at ₱0.00 before December 2026" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A31 | Planned |
+| TC-06-A32 | Switching billing on reads "Developer {name} switched billing on for this portal" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A32 | Planned |
+| TC-06-A33 | A bulk bill correction reads "{staff} corrected 12 December 2026 bills by −₱200.00 each" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A33 | Planned |
+| TC-06-A34 | No R1 code falls back to "made a change" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A34 | Planned |
+| TC-06-A35 | Printing a slip for one household writes exactly one entry | boundary | API | api/audit-entries-writers.spec.js::TC-06-A35 | Planned |
+| TC-06-A36 | A void reads "{staff} voided OR-00093 (₱1,800.00, Blk 5 Lot 1)" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A36 | Planned |
+| TC-06-A37 | A skipped late bill reads "{staff} chose not to bill Blk 6 Lot 5 for December 2026" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-A37 | Planned |
+| TC-06-B1 | A change that fails part-way leaves no entry | data integrity | API | api/audit-atomicity.spec.js::TC-06-B1 | Planned · *provisional* |
+| TC-06-B2 | An entry the helper refuses stops the change it belongs to | data integrity | API | api/audit-atomicity.spec.js::TC-06-B2 | Planned · *provisional* |
+| TC-06-B3 | The helper refuses an unknown action code | negative | Unit | functions/src/audit/audit-entry.test.js::TC-06-B3 | Planned · *provisional* |
+| TC-06-B4 | The helper refuses a field not on its code's allow-list | security | Unit | functions/src/audit/audit-entry.test.js::TC-06-B4 | Planned · *provisional* |
+| TC-06-B5 | The helper accepts every code each S1 and S2 function writes, with its listed fields | happy path | Unit | shared/domain/auditCatalogue.test.js::TC-06-B5 | Planned · *provisional* |
+| TC-06-B6 | No code in the repo writes `auditLog` or `auditActors` except through the helper | security | Unit | tests/unit/source-checks.test.js::TC-06-B6 | Planned · *provisional* |
+| TC-06-B7 | No S1 or S2 entry is written by a trigger; from S3 only the announcement trigger writes one | data integrity | Unit | tests/unit/source-checks.test.js::TC-06-B7 | Planned |
+| TC-06-B8 | An entry's time is the server's time | data integrity | Unit | functions/src/audit/audit-entry.test.js::TC-06-B8 | Planned |
+| TC-06-B9 | A developer script writes its entry and the `auditActors` upsert in the same batch as its change | data integrity | API | api/audit-scripts.spec.js::TC-06-B9 | Planned |
+| TC-06-B10 | When the helper refuses a privacy publish, the notice pointer doesn't move | data integrity | API | api/audit-scripts.spec.js::TC-06-B10 | Planned |
+| TC-06-B11 | A billing run that fails part-way leaves no `billing.run` entry | data integrity | API | api/audit-atomicity.spec.js::TC-06-B11 | Planned |
+| TC-06-B12 | Resuming the run writes exactly one `billing.run` entry, in the step that completes it | data integrity | API | api/audit-atomicity.spec.js::TC-06-B12 | Planned |
+| TC-06-B13 | An import writes `import.completed` once, only when the import completes | data integrity | API | api/audit-atomicity.spec.js::TC-06-B13 | Planned |
+| TC-06-B14 | Opening balances write `billing.opening` once, only when the load completes | data integrity | API | api/audit-atomicity.spec.js::TC-06-B14 | Planned |
+| TC-06-C1 | The treasurer cannot create an entry from the browser | security | API | api/rules-audit-log.spec.js::TC-06-C1 | Planned |
+| TC-06-C2 | The treasurer cannot update an entry | security | API | api/rules-audit-log.spec.js::TC-06-C2 | Planned |
+| TC-06-C3 | The treasurer cannot delete an entry | security | API | api/rules-audit-log.spec.js::TC-06-C3 | Planned |
+| TC-06-C4 | Board, admin office, guard and homeowner cannot create, update or delete an entry | security | API | api/rules-audit-log.spec.js::TC-06-C4 | Planned |
+| TC-06-C5 | A signed-out visitor cannot write or read the log | security | API | api/rules-audit-log.spec.js::TC-06-C5 | Planned |
+| TC-06-C6 | A batch that hides an entry write among allowed writes is refused | security | API | api/rules-audit-log.spec.js::TC-06-C6 | Planned |
+| TC-06-C7 | No signed-in account can create, update or delete an `auditActors` document | security | API | api/rules-audit-log.spec.js::TC-06-C7 | Planned · *provisional* |
+| TC-06-D1 | The treasurer can list the log | security | API | api/rules-audit-log.spec.js::TC-06-D1 | Planned |
+| TC-06-D2 | The board can list the log | security | API | api/rules-audit-log.spec.js::TC-06-D2 | Planned |
+| TC-06-D3 | The admin office can list the log | security | API | api/rules-audit-log.spec.js::TC-06-D3 | Planned · board question part held (admin office sees payment entries) · conflicts with TC-03-M17 (finding 2) |
+| TC-06-D4 | The guard cannot read the log | security | API | api/rules-audit-log.spec.js::TC-06-D4 | Planned |
+| TC-06-D5 | A homeowner cannot read any entry, including one about her own lot | security | API | api/rules-audit-log.spec.js::TC-06-D5 | Planned |
+| TC-06-D6 | A removed treasurer whose token is still valid cannot read the log | security | API | api/rules-audit-log.spec.js::TC-06-D6 | Planned |
+| TC-06-D7 | A hand-set claim without a staff document cannot read the log | security | API | api/rules-audit-log.spec.js::TC-06-D7 | Planned |
+| TC-06-D8 | A staff document whose role differs from the claim is refused | security | API | api/rules-audit-log.spec.js::TC-06-D8 | Planned |
+| TC-06-D9 | A no-role, no-household account cannot read the log | security | API | api/rules-audit-log.spec.js::TC-06-D9 | Planned |
+| TC-06-D10 | The board can read `lots` | security | API | api/rules-audit-log.spec.js::TC-06-D10 | Planned |
+| TC-06-D11 | The guard and a homeowner cannot read `lots` | security | API | api/rules-audit-log.spec.js::TC-06-D11 | Planned |
+| TC-06-D12 | Treasurer, board and admin office can read `auditActors` | security | API | api/rules-audit-log.spec.js::TC-06-D12 | Planned · *provisional* |
+| TC-06-D13 | Homeowner, guard, removed treasurer and claim-only accounts cannot read `auditActors` | security | API | api/rules-audit-log.spec.js::TC-06-D13 | Planned · *provisional* |
+| TC-06-D14 | A staff document whose role differs from the claim cannot read `auditActors` | security | API | api/rules-audit-log.spec.js::TC-06-D14 | Planned |
+| TC-06-E1 | Filtering by lot shows only that lot's entries, newest first | happy path | API (`exclusive`) | api/audit-log-queries.exclusive.spec.js::TC-06-E1 | Planned |
+| TC-06-E2 | The lot filter summary reads "Blk 5 Lot 1 · 14 entries" | ui/ux | UI (`exclusive`) | ui/activity-log-counts.exclusive.spec.js::TC-06-E2 | Planned |
+| TC-06-E3 | The entry count includes a new entry after reapplying the filter | integration | Unit (`exclusive`) | web/src/features/activity-log/log-controller.test.js::TC-06-E3 | Planned |
+| TC-06-E4 | A lot with one entry reads "Blk 8 Lot 2 · 1 entry" | boundary | Unit | web/src/features/activity-log/view-state.test.js::TC-06-E4 | Planned |
+| TC-06-E5 | Type "Settings" with Dec 1–Dec 31, 2026 shows only December's settings changes | happy path | API | api/audit-log-queries.spec.js::TC-06-E5 | Planned |
+| TC-06-E6 | Each type option returns only its own entries | happy path | Unit | shared/domain/auditCatalogue.test.js::TC-06-E6 | Planned |
+| TC-06-E7 | Lot and type together | happy path | API | api/audit-log-queries.spec.js::TC-06-E7 | Planned |
+| TC-06-E8 | Person "Paolo Aquino" with Dec 3–Dec 3 shows his 6 entries, newest first | happy path | API (`exclusive`) | api/audit-log-queries.exclusive.spec.js::TC-06-E8 | Planned |
+| TC-06-E9 | The Person list offers people who have made an entry, never homeowners | security | Unit | web/src/features/activity-log/person-options.test.js::TC-06-E9 | Planned · *provisional* |
+| TC-06-E10 | Person with Type, and Person with Lot, return the matching entries | happy path | API (staging) (`exclusive`) | staging/audit-indexes.staging.spec.js::TC-06-E10 | Planned |
+| TC-06-E11 | The lot search offers matching lots as the person types, without reloading on each key | usability | Unit | web/src/features/activity-log/lot-search.test.js::TC-06-E11 | Planned |
+| TC-06-E12 | "From" after "To" shows "The From date is after the To date." under To and leaves the list unchanged | negative | Unit (`exclusive`) | web/src/features/activity-log/log-controller.test.js::TC-06-E12 | Planned |
+| TC-06-E13 | "Clear filters" returns to the full newest-first log | happy path | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-E13 | Planned |
+| TC-06-E14 | Only "From" set shows entries from that Manila day to now | boundary | Unit | shared/domain/dates.test.js::TC-06-E14 | Planned · two zones |
+| TC-06-E15 | With no lot, the summary reads "3 entries" | ui/ux | Unit (`exclusive`) | web/src/features/activity-log/view-state.test.js::TC-06-E15 | Planned |
+| TC-06-E16 | With no lot and one match, the summary reads "1 entry" | boundary | Unit (`exclusive`) | web/src/features/activity-log/view-state.test.js::TC-06-E16 | Planned |
+| TC-06-E17 | Person, Type and Lot together with dates return the matching entries | happy path | API (staging) (`exclusive`) | staging/audit-indexes.staging.spec.js::TC-06-E17 | Planned |
+| TC-06-E18 | Person, Type and Lot together without dates return the matching entries | happy path | API (staging) (`exclusive`) | staging/audit-indexes.staging.spec.js::TC-06-E18 | Planned |
+| TC-06-E19 | `firestore.indexes.json` holds the 7 composite indexes and no exemption turns off (`at` desc) | integration | Unit | web/src/features/activity-log/query-builder.test.js::TC-06-E19 | Planned · *provisional* |
+| TC-06-E20 | Every query the filter builder can produce has a matching index entry | integration | Unit | web/src/features/activity-log/query-builder.test.js::TC-06-E20 | Planned · *provisional* |
+| TC-06-E21 | All 8 Person/Type/Lot combinations run on staging, with and without dates and with `count()` | integration | API (staging) | staging/audit-indexes.staging.spec.js::TC-06-E21 | Planned · *provisional* |
+| TC-06-F1 | The first page shows 50 entries | happy path | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-F1 | Planned |
+| TC-06-F2 | "Show older entries" adds the next 50 below and keeps the first 50 in place | happy path | UI | ui/activity-log.spec.js::TC-06-F2 | Planned |
+| TC-06-F3 | Paging to the end shows every entry exactly once | data integrity | API (`exclusive`) | api/audit-log-queries.exclusive.spec.js::TC-06-F3 | Planned |
+| TC-06-F4 | Exactly 50, 51 and 0 entries | boundary | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-F4 | Planned · 50-entry button part held (Dev to confirm) |
+| TC-06-F5 | A new entry written while reading doesn't duplicate or drop older entries | concurrency | API | api/audit-log-queries.spec.js::TC-06-F5 | Planned |
+| TC-06-F6 | "Show older entries" reads "Loading…" and is disabled while in flight | ui/ux | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-F6 | Planned |
+| TC-06-F7 | Paging keeps the filters | happy path | Unit | web/src/features/activity-log/query-builder.test.js::TC-06-F7 | Planned |
+| TC-06-G1 | An entry written at 9:14 AM Manila shows "Dec 3, 2026 · 9:14 AM" | boundary | Unit | shared/domain/dates.test.js::TC-06-G1 | Planned · two zones |
+| TC-06-G2 | An entry at 11:58 PM Manila on Nov 30 shows that date on a laptop in another zone | boundary | Unit | shared/domain/dates.test.js::TC-06-G2 | Planned · two zones |
+| TC-06-G3 | 12:00 AM and 12:xx PM show correctly | boundary | Unit | shared/domain/dates.test.js::TC-06-G3 | Planned · two zones |
+| TC-06-G4 | A December range includes Dec 1 00:00:00 and Dec 31 23:59:59 Manila, and nothing either side | boundary | Unit | shared/domain/dates.test.js::TC-06-G4 | Planned · two zones |
+| TC-06-G5 | A single-day range includes the whole Manila day | boundary | Unit | shared/domain/dates.test.js::TC-06-G5 | Planned · two zones |
+| TC-06-G6 | A range across year end | boundary | Unit | shared/domain/dates.test.js::TC-06-G6 | Planned · two zones |
+| TC-06-G7 | The Manila day-range rule turns From, To and today into the right instants | boundary | Unit | shared/domain/dates.test.js::TC-06-G7 | Planned · two zones |
+| TC-06-H1 | An entry about Blk 5 Lot 1 shows the lot and never the owner's name, email or mobile | security | UI | ui/activity-log.spec.js::TC-06-H1 | Planned |
+| TC-06-H2 | The homeowner's own action stores no name | security | API | api/audit-privacy.spec.js::TC-06-H2 | Planned · *provisional* |
+| TC-06-H3 | A contact edit stores the field name and neither number | security | API | api/audit-privacy.spec.js::TC-06-H3 | Planned · *provisional* |
+| TC-06-H4 | A payment entry stores and shows only the last 4 digits of the reference | security | API | api/audit-privacy.spec.js::TC-06-H4 | Planned · *provisional* |
+| TC-06-H5 | A rejection or void reason is not copied into the log | security | API | api/audit-privacy.spec.js::TC-06-H5 | Planned (S3): Live REQ-012 / REQ-014 writers; S2 half is B4 |
+| TC-06-H6 | An owner-name edit doesn't copy the old or new name | security | API | api/audit-privacy.spec.js::TC-06-H6 | Planned |
+| TC-06-H7 | A removed person's name is not in the removal entry | security | API | api/audit-privacy.spec.js::TC-06-H7 | Planned |
+| TC-06-H8 | A payment instructions change stores the field name and none of the text | security | API | api/audit-privacy.spec.js::TC-06-H8 | Planned |
+| TC-06-H9 | A payee or account label change stores the old and new values | data integrity | API | api/audit-privacy.spec.js::TC-06-H9 | Planned |
+| TC-06-J1 | An entry with an unknown code reads "{actor} made a change ({code})" | back-compat | Unit | web/src/features/activity-log/sentence.test.js::TC-06-J1 | Planned |
+| TC-06-J2 | An unknown code doesn't stop the other entries showing | back-compat | UI | ui/activity-log.spec.js::TC-06-J2 | Planned |
+| TC-06-J4 | A staff member's later rename doesn't rewrite old entries | stale reference | API | api/audit-stale-refs.spec.js::TC-06-J4 | Planned |
+| TC-06-J5 | A staff member's later role change doesn't rewrite old entries | stale reference | API | api/audit-stale-refs.spec.js::TC-06-J5 | Planned |
+| TC-06-J6 | Picking a relotted household's new label shows the entries from before and after, each with its own label | stale reference | API | api/audit-log-queries.spec.js::TC-06-J6 | Planned |
+| TC-06-J7 | An amount of ₱0.00 shows as ₱0.00, and a null amount shows no amount | boundary | Unit | web/src/features/activity-log/sentence.test.js::TC-06-J7 | Planned |
+| TC-06-J8 | Entries written by S1 functions already carry the helper's shape | back-compat | API (staging) (`exclusive`) | staging/audit-shape.staging.spec.js::TC-06-J8 | Planned · *provisional* |
+| TC-06-J9 | The summary after a relot uses the current label | stale reference | Unit | web/src/features/activity-log/view-state.test.js::TC-06-J9 | Planned |
+| TC-06-J10 | A relot does not create a second household in the lot filter | stale reference | API | api/audit-stale-refs.spec.js::TC-06-J10 | Planned |
+| TC-06-K1 | An empty log reads "No activity yet. Changes to money and records will appear here." | ui/ux | Unit | web/src/features/activity-log/view-state.test.js::TC-06-K1 | Planned |
+| TC-06-K2 | Loading shows skeleton rows | ui/ux | Unit | web/src/features/activity-log/view-state.test.js::TC-06-K2 | Planned |
+| TC-06-K3 | A lot with no entries in a date range reads "No activity for Blk 9 Lot 3 in this period." with "Clear filters" | negative | Unit | web/src/features/activity-log/view-state.test.js::TC-06-K3 | Planned |
+| TC-06-K4 | A load failure shows the error with "Try again" | negative | UI | ui/activity-log.spec.js::TC-06-K4 | Planned |
+| TC-06-K5 | The filters picked are kept after a load failure and "Try again" | usability | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-K5 | Planned |
+| TC-06-K6 | Empty results without a lot read "No activity matches these filters." | boundary | Unit (`exclusive`) | web/src/features/activity-log/view-state.test.js::TC-06-K6 | Planned |
+| TC-06-K7 | A lot with no entries and no dates reads "No activity for Blk 9 Lot 3 yet." | negative | Unit | web/src/features/activity-log/view-state.test.js::TC-06-K7 | Planned |
+| TC-06-K8 | An empty filter is not shown as the empty log, and the empty log is not shown as an empty filter | boundary | Unit | web/src/features/activity-log/view-state.test.js::TC-06-K8 | Planned |
+| TC-06-P1 | "Activity log" sits after Settings in the treasurer's and admin office's menu | navigation | UI | ui/activity-log-nav.spec.js::TC-06-P1 | Planned |
+| TC-06-P2 | The board's menu shows Dashboard, Collections and Activity log, in that order | navigation | UI | ui/activity-log-nav.spec.js::TC-06-P2 | Planned |
+| TC-06-P3 | Homeowner and guard menus don't show "Activity log" | navigation | Unit | web/src/app/menu.test.js::TC-06-P3 | Planned |
+| TC-06-P4 | A homeowner opening the log's address sees the no-access page | navigation | UI | ui/activity-log-nav.spec.js::TC-06-P4 | Planned |
+| TC-06-P5 | A guard opening the log's address sees the no-access page | navigation | UI | ui/activity-log-nav.spec.js::TC-06-P5 | Planned |
+| TC-06-P6 | Reloading the log clears the filters | navigation | UI | ui/activity-log-nav.spec.js::TC-06-P6 | Planned |
+| TC-06-P7 | An important announcement pop-up doesn't block the log | navigation | UI | ui/activity-log-nav.spec.js::TC-06-P7 | Planned (S3): REQ-017 pop-up |
+| TC-06-P8 | The board's QR alert opens the Activity log filtered to Settings | navigation | UI | ui/activity-log-nav.spec.js::TC-06-P8 | Planned · NG-3 part held (in-memory hand-over) |
+| TC-06-P10 | The board's void alert opens the Activity log filtered to Payments | navigation | UI | ui/activity-log-nav.spec.js::TC-06-P10 | Blocked: REQ-014 decision 8 (board void alerts) · S3 writer · NG-3 part held |
+| TC-06-P9 | The admin office and treasurer reach the log by address; the board's log has no route into Settings | navigation | Unit | web/src/app/menu.test.js::TC-06-P9 | Planned |
+| TC-06-Q1 | At 375 px each entry is one readable sentence with no table or horizontal scroll | responsive | UI (mobile) | ui/activity-log-phone.spec.js::TC-06-Q1 | Planned |
+| TC-06-Q2 | On a phone the filters collapse behind a "Filter" button that opens a panel | responsive | UI (mobile) | ui/activity-log-phone.spec.js::TC-06-Q2 | Planned |
+| TC-06-Q3 | Every filter has a visible label | usability | UI | ui/activity-log.spec.js::TC-06-Q3 | Planned |
+| TC-06-Q4 | Closing the phone filter panel by backdrop or Escape | usability | UI (mobile) | ui/activity-log-phone.spec.js::TC-06-Q4 | Planned |
+| TC-06-Q5 | After "Show older entries", focus is on the first new entry | usability | UI | ui/activity-log.spec.js::TC-06-Q5 | Planned |
+| TC-06-Q6 | Keyboard alone can filter, page and clear | usability | UI | ui/activity-log.spec.js::TC-06-Q6 | Planned |
+| TC-06-Q7 | The error and empty states are announced | usability | UI | ui/activity-log.spec.js::TC-06-Q7 | Planned |
+| TC-06-Q8 | Contrast is at least 4.5:1 | ui/ux | UI | ui/activity-log.spec.js::TC-06-Q8 | Planned |
+| TC-06-Q9 | No entry has an edit or delete control, for any role | ui/ux | UI | ui/activity-log.spec.js::TC-06-Q9 | Planned |
+| TC-06-Q10 | The From-after-To message is tied to the To field and announced | usability | UI | ui/activity-log.spec.js::TC-06-Q10 | Planned |
+| TC-06-Q11 | "{lot} isn't in the directory." is tied to the Lot box and keeps the typed text | usability | UI | ui/activity-log.spec.js::TC-06-Q11 | Planned |
+| TC-06-Q12 | Lot suggestions work as an accessible list with keyboard and 24 px targets | usability | UI (mobile) | ui/activity-log-phone.spec.js::TC-06-Q12 | Planned |
+| TC-06-Q13 | A typed date after today shows "Pick a date up to today." and is announced | usability | UI | ui/activity-log.spec.js::TC-06-Q13 | Planned · two zones |
+| TC-06-Q14 | A long Person list stays usable on a phone | usability | UI (mobile) | ui/activity-log-phone.spec.js::TC-06-Q14 | Planned |
+| TC-06-R1 | "Activity log" everywhere, never "audit trail" | ui/ux | Unit | web/src/app/menu.test.js::TC-06-R1 | Planned |
+| TC-06-R2 | Lot, money, date and staff formats match the rest of the app | ui/ux | Unit | web/src/features/activity-log/sentence.test.js::TC-06-R2 | Planned |
+| TC-06-R3 | The sub-heading's "can't be edited or deleted" is true for every app role | ui/ux | API | api/rules-audit-log.spec.js::TC-06-R3 | Covered by C1–C6: no new test · Planned |
+| TC-06-R4 | The board sees "View only. Board members can't change records." | ui/ux | Unit | web/src/features/activity-log/view-state.test.js::TC-06-R4 | Planned |
+| TC-06-R5 | The staff dashboard has no "Recent activity" card in R1 | ui/ux | Unit | web/src/app/menu.test.js::TC-06-R5 | Planned |
+| TC-06-R6 | The Type options read "All · Payments · Billing · Households · Invitations · Roles · Settings · Privacy · Announcements", in that order | ui/ux | Unit | shared/domain/auditCatalogue.test.js::TC-06-R6 | Planned |
+| TC-06-S1 | No entry written in the S1 and S2 runs holds a fixture homeowner's name, email or phone | data integrity | API (`exclusive`) | api/audit-sweep.exclusive.spec.js::TC-06-S1 | Planned |
+| TC-06-S2 | Each change writes exactly one entry | data integrity | API | api/audit-entries-writers.spec.js::TC-06-S2 | Planned |
+| TC-06-S3 | Every entry carries `type`, `targetType`, `actorRole` and `at` | data integrity | Unit | functions/src/audit/audit-entry.test.js::TC-06-S3 | Planned · NG-5 part held (announcement `targetType`) · *provisional* |
+| TC-06-S4 | A page read costs about 50 document reads | integration | Unit | web/src/features/activity-log/query-builder.test.js::TC-06-S4 | Planned |
+| TC-06-S5 | One save of the payee name and the instructions writes exactly two entries | data integrity | API | api/audit-entries-writers.spec.js::TC-06-S5 | Planned |
+| TC-06-S6 | A save with nothing changed writes no entry | data integrity | API | api/audit-entries-writers.spec.js::TC-06-S6 | Planned |
+| TC-06-S7 | A staff entry and its `auditActors` upsert succeed or fail together | data integrity | API | api/audit-atomicity.spec.js::TC-06-S7 | Planned · *provisional* |
+| TC-06-S8 | When the second of two settings entries is refused, nothing from the save lands | data integrity | API | api/audit-atomicity.spec.js::TC-06-S8 | Planned |
+| TC-06-S9 | Two saves at once still write exactly one entry per change | concurrency | API | api/audit-entries-writers.spec.js::TC-06-S9 | Planned |
+| TC-06-M2 | A posted announcement reads "{staff} posted an announcement" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-M2 | Planned · NG-4 part held (role in brackets) |
+| TC-06-M3 | An edited announcement reads "{staff} edited an announcement" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-M3 | Planned · NG-4 part held (role in brackets) |
+| TC-06-M4 | A deleted announcement reads "{staff} deleted an announcement" | integration | Unit | web/src/features/activity-log/sentence.test.js::TC-06-M4 | Planned · NG-4 part held (role in brackets; who deleted) |
+| TC-06-M5 | Type "Announcements" shows only announcement entries | happy path | Unit (`exclusive`) | shared/domain/auditCatalogue.test.js::TC-06-M5 | Planned |
+| TC-06-M6 | An announcement entry carries no title or message text | security | API | api/audit-announcements.spec.js::TC-06-M6 | Planned (S3): Live REQ-016 trigger; S2 half is B4 |
+| TC-06-M7 | A repeated trigger delivery writes no second entry | data integrity | API | api/audit-announcements.spec.js::TC-06-M7 | Planned (S3): REQ-016 trigger replay |
+| TC-06-M8 | An announcement entry is a sentence, not a link | ui/ux | Unit | web/src/features/activity-log/view-state.test.js::TC-06-M8 | Blocked: NG-4 (b), whether an announcement entry is a link |
+| TC-06-M9 | Type "Announcements" before any announcement exists reads "No activity matches these filters." | boundary | Unit (`exclusive`) | web/src/features/activity-log/view-state.test.js::TC-06-M9 | Planned |
+| TC-06-T1 | A staff member's first entry adds them to the Person list | integration | API | api/audit-actors.spec.js::TC-06-T1 | Planned · *provisional* |
+| TC-06-T2 | A homeowner action adds nobody to the Person list | security | API | api/audit-actors.spec.js::TC-06-T2 | Planned · *provisional* |
+| TC-06-T3 | A former staff member can still be picked, and shows their 6 entries | stale reference | API | api/audit-actors.spec.js::TC-06-T3 | Planned · *provisional* |
+| TC-06-T4 | The developer is offered as "Developer {name}" | integration | API | api/audit-actors.spec.js::TC-06-T4 | Planned · *provisional* (`auditActors`; developer `actorUid`, Uncertain — design) |
+| TC-06-T5 | After a rename, the Person list shows the new name and the filter still returns the old-name entries | stale reference | API | api/audit-actors.spec.js::TC-06-T5 | Planned · *provisional* |
+| TC-06-T6 | A staff member who never made an entry is not offered | boundary | API | api/audit-actors.spec.js::TC-06-T6 | Planned · *provisional* |
+| TC-06-T7 | On an empty log the Person filter has no people and doesn't break the page | boundary | Unit | web/src/features/activity-log/person-options.test.js::TC-06-T7 | Planned |
+| TC-06-T8 | A staff member whose only entries are announcements is offered (S3) | integration | API | api/audit-actors.spec.js::TC-06-T8 | Blocked: NG-4 (d), whether trigger entries update `auditActors` · *provisional* |
+| TC-06-U1 | The board typing "Blk 5" is offered lots starting "Blk 5", with no owner names | security | API | api/lot-lookup-board.spec.js::TC-06-U1 | Planned |
+| TC-06-U2 | Typing a lot that isn't in the directory shows "Blk 99 Lot 1 isn't in the directory." and applies nothing | negative | Unit | web/src/features/activity-log/lot-search.test.js::TC-06-U2 | Planned |
+| TC-06-U3 | A typed lot is normalised before it is looked up | boundary | Unit (`exclusive`) | web/src/features/activity-log/lot-search.test.js::TC-06-U3 | Planned |
+| TC-06-U4 | A relotted lot's old label, typed, is not in the directory | negative | API | api/audit-stale-refs.spec.js::TC-06-U4 | Planned |
+| TC-06-U5 | A deactivated household's lot is still offered and still filters | boundary | API | api/audit-stale-refs.spec.js::TC-06-U5 | Planned |
+| TC-06-U6 | The board's lot look-ups read only `lots` | security | API | api/lot-lookup-board.spec.js::TC-06-U6 | Planned |
+| TC-06-V1 | Only "To" set shows entries up to the end of that Manila day | boundary | Unit | shared/domain/dates.test.js::TC-06-V1 | Planned · two zones |
+| TC-06-V2 | Neither date picker offers a day after today in Manila | boundary | Unit | shared/domain/dates.test.js::TC-06-V2 | Planned · two zones |
+| TC-06-V3 | A typed date after today is refused with "Pick a date up to today." and the list doesn't change | negative | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-V3 | Planned · two zones |
+| TC-06-V4 | Just after Manila midnight, today is the Manila date, not the UTC one | boundary | Unit | shared/domain/dates.test.js::TC-06-V4 | Planned · two zones |
+| TC-06-V5 | Clearing one date of a valid range keeps the other end | usability | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-V5 | Planned |
+| TC-06-W1 | Filters are kept after visiting another page and coming back | navigation | UI (`exclusive`) | ui/activity-log-counts.exclusive.spec.js::TC-06-W1 | Planned |
+| TC-06-W2 | Every filter type is kept across the visit, not only the lot | navigation | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-W2 | Planned |
+| TC-06-W3 | The page address never contains a lot, a household id or a person | security | UI | ui/activity-log-nav.spec.js::TC-06-W3 | Planned · NG-3 part held (Type in the address) |
+| TC-06-W4 | Browser Back leaves the page instead of stepping through filter changes | navigation | UI | ui/activity-log-nav.spec.js::TC-06-W4 | Planned |
+| TC-06-W5 | Sign-out resets all page state, so nothing is carried to the next staff member | security | UI | ui/activity-log-nav.spec.js::TC-06-W5 | Planned · asserts the recommended NG-6 answer |
+| TC-06-W6 | The open list doesn't change when another treasurer acts | concurrency | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-W6 | Planned |
+| TC-06-W7 | The new entry shows after a reload | integration | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-W7 | Planned |
+| TC-06-W8 | The new entry shows after changing a filter | integration | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-W8 | Planned |
+| TC-06-W9 | The new entry shows after "Try again" | integration | Unit | web/src/features/activity-log/log-controller.test.js::TC-06-W9 | Planned |
+| TC-06-W10 | The page holds no live listener on the log | integration | Unit | tests/unit/source-checks.test.js::TC-06-W10 | Planned |
+| TC-06-X1 | 20 minutes settling a dispute from the log on a phone | exploratory | Manual | Manual: exploratory charter::TC-06-X1 | Planned |
+| TC-06-X2 | 15 minutes looking for personal data in entries | exploratory | Manual (staging) | Manual: exploratory charter::TC-06-X2 | Planned |
+
+## TC-07 Dues and payment settings (REQ-007): planned for the real app
+
+Triaged by QE from [TC-07](TC-07-dues-and-payment-settings-v1.md) v1.1 (owner-approved 2026-12-07, REQ-007 r5) on 2026-12-07. Like TC-01's and TC-04's rows, these target the **real app** (Firebase Auth, Firestore, Functions and Storage on the Emulator Suite), which doesn't exist yet. Development is on hold, so nothing is automated. Each row is:
+
+- **Planned**;
+- or **Blocked** on an open item: the QR Ph tag-59 spike (D5, X2) or REQ-017's announcement pop-up (P6).
+
+**NG-n part held** marks a row where one named part waits on a new BA gap (NG-1, NG-2, NG-3, NG-6, NG-7); the rest of the row is automated now. *provisional* marks a row that rests on Sol Arch's REQ-007 shape (`config/payment` written by callables, `config/payment-qr/{uploadId}`, the signature check, the `config/settings` closed key list), which SA-001 Final doesn't carry yet. `exclusive` marks a row that asserts an app-wide figure in `config/payment` or the officer roster. QR alerts are asserted as `notifications` documents, and every QR image is a generated test payload.
+
+Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-07's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `web/src/features/settings/`, `web/src/features/dues/`, `web/src/app/` and `functions/src/jobs/` (paths anticipated from SA-001 §9). API specs live in `tests/specs/api/` and UI specs in `tests/specs/ui/`.
+
+| Layer | Cases | Share of automated | Blocked | NG part held | Provisional |
+|---|---|---|---|---|---|
+| Unit | 90 (1 `exclusive`) | 44.8% | 1 | 4 | 4 |
+| API | 79 (4 `exclusive`) | 39.3% | 0 | 2 | 45 |
+| UI | 31 (3 `mobile`, 3 `exclusive`) | 15.4% | 1 | 1 | 0 |
+| Journey | 1 | 0.5% | 0 | 0 | 0 |
+| Manual | 5 (3 staging) | — | 1 | 0 | 0 |
+| **Total** | **206** | | **3** | **7** | **49** |
+
+203 rows are runnable once the app exists, 7 of them with an NG part held. UI is 31 of 206 live rows (15.0%), at the TD-004 line. B26, M2 and M5 were retired in v1.1 and have no rows.
+
+**Gaps:** none. Every case has a layer and a named test or manual run.
+
+**Overlaps:**
+
+- **Inside TC-07, at the same layer:**
+  - A9 and A10 run in F7's test (Unit);
+  - G5 runs in G9's test (API);
+  - K4 runs in K3's test (Unit);
+  - Q8 runs in G7's test (Unit).
+
+  Each runs as one test reporting every id (TC-07 finding 4).
+- **The shared `parsePesos()` table, owned by TC-07:** PP-1 to PP-12 are one table test in `shared/domain/money.test.js`. TC-08-J19 (opening balances) and TC-10-D8, D10, D12, D13 and D14 (payment amount) should reference these rows and keep only their own screen message, so the parser is tested once. Rows they need that the table lacks (PP-13 `1800,50`, PP-14 `₱ 1,800.00`, PP-11b the opening-balance minus sign) are TC-07 finding 3.
+- **With TC-09 (homeowner sub-heading), both at Unit:** TC-07-A7 with TC-09-K7, TC-07-A15 with TC-09-K6, and TC-07-A20 with TC-09-K8 test the same `duesSubheading` function. Proposed owner: **TC-09**, because the sub-heading is REQ-009's screen. Each pair runs as one test reporting both ids. TC-07-A16 (saved rate equal to the latest bill) stays TC-07's.
+- **With TC-06 (activity log):**
+  - TC-07-J6 with TC-06-H8 (instructions stored by field name only, both API). Proposed owner: **TC-07**, the writer; TC-06-H8 becomes a cross-reference;
+  - TC-07-J7 with TC-06-S5 (one entry per changed field). The fields differ, so keep both;
+  - the log sentences in TC-07-J2, J3 and J5 are TC-06-A14, A16 and A30's. TC-07 asserts only the stored entry;
+  - TC-07-C8's activity-log half (markup shown as text) belongs with TC-06's display cases, if TC-06 has one.
+- **With TC-04 (invitation expiry on `config/settings`, already triaged):**
+  - TC-07-M13 with TC-04-V10 (board, guard and homeowner refused the expiry key; both API). Proposed owner: **TC-04**; TC-07-M13 runs in TC-04-V10's test, reporting both ids;
+  - TC-07-M12 with TC-04-M18 (the treasurer may change expiry; both API). Proposed owner: **TC-04** for the treasurer half; TC-07-M12 keeps the admin-office positive control for M7's closed key list;
+  - TC-07-M7 (dues and QR keys refused in `config/settings`) has no TC-04 counterpart and stays TC-07's.
+- **With TC-10 (payment form), both UI:** TC-07-F1 with TC-10-A8 (no QR set up: the form is hidden and the office message shows). Proposed owner: **TC-07** (REQ-007's acceptance scenario). TC-10-A8 runs in F1's test, reporting both ids.
+- **With TC-08 (billing):**
+  - TC-07-S1's billing-card line is TC-08-A5's;
+  - TC-07-A3 (preview uses the new rate, API) sits beside TC-08-B1 (preview states the rate, screen). Different layers, different contracts: no overlap;
+  - TC-07-A6 (billing card refreshes after a save) sits beside TC-08-A2 (ready card shows the rate). Same layer, but A6 is about the refresh, so keep both.
+- **With TC-11 (notifications), both API:**
+  - TC-07-E1 and E6 with TC-11-C7 ("QR code replaced" recipients and route). Proposed owner: **TC-07** for the stored alert, its text and route code. TC-11-C7 keeps only what pressing it does;
+  - TC-07-E10 and E15 with TC-11-D6 (a removed staff member gets nothing). TC-07 keeps E15 (the roster rule); E10 runs in TC-11-D6's test if TC-11 places it at API.
+- **With TC-02 (rules matrix):** no existing `config/payment` or Storage `config/payment-qr/` rows. TC-07's M1, M8, M9, M10 and H-block are the new rows TC-07's regression lens asks for; TC-02 should cross-reference them, not repeat them.
+
+**Smoke additions** (new rows, not TC-07 cases; the plan's smoke items 1–3). Read-only: "Save settings" and "Use this QR code" are never pressed.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-treasurer-dues-settings | Settings shows the "Dues and payment" and "Payment QR code" cards for the treasurer, with fields and buttons and no page error | happy | UI | smoke.spec.js::SMK-treasurer-dues-settings | Planned |
+| SMK-admin-dues-settings-readonly | The same cards render read-only for the admin office with "Only the treasurer can change dues and payment settings." | happy | UI | smoke.spec.js::SMK-admin-dues-settings-readonly | Planned |
+| SMK-owner-pay-card | The homeowner's Dues & Payments shows the QR with "SCAN TO PAY" or "Online payment isn't set up yet…", never "SAMPLE QR" | happy | UI | smoke.spec.js::SMK-owner-pay-card | Planned |
+
+**Shared table (owned here)**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-07-PP | `parsePesos()` rows PP-1 to PP-12: commas in groups of three, one leading ₱, surrounding spaces, at most 2 decimals, exponent and letters refused, the minus-sign option | boundary | Unit | shared/domain/money.test.js::TC-07-PP-1 to PP-12 | Planned (PP-12: NG-3 part held) |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-07-A1 | Saving 2000 stores ₱2,000.00 as 200000 centavos | happy | API | dues-settings-save.spec.js::TC-07-A1 | Planned · *provisional* |
+| TC-07-A2 | The rate-change toast names the next period and the new amount | usability | Unit | web/src/features/settings/dues-messages.test.js::TC-07-A2 | Planned |
+| TC-07-A3 | The toast's promise holds: the next billing preview uses the new rate | integration | API | billing-reads-rate.exclusive.spec.js::TC-07-A3 | Planned · `exclusive` |
+| TC-07-A4 | Bills already created keep their amount after a rate change | data integrity | API | dues-settings-save.spec.js::TC-07-A4 | Planned |
+| TC-07-A5 | The toast names the period correctly on the 1st, before that period is billed | boundary | Unit | web/src/features/settings/dues-messages.test.js::TC-07-A5 | Planned |
+| TC-07-A6 | The billing card's rate line updates after a save | integration | UI | rate-reads.exclusive.spec.js::TC-07-A6 | Planned · `exclusive` |
+| TC-07-A7 | After a rate change, the homeowner sub-heading shows the billed rate and "₱2,000.00 from December 2026" | integration | Unit | web/src/features/dues/subheading.test.js::TC-07-A7 | Planned |
+| TC-07-A8 | A payee name change is shown on the homeowner's Pay card | integration | UI | pay-card.spec.js::TC-07-A8 | Planned |
+| TC-07-A9 | An account label change is shown on the Pay card | integration | Unit | web/src/features/dues/pay-card.test.js::TC-07-A9 | Planned (runs in F7's test) |
+| TC-07-A10 | An instructions change is shown on the Pay card | integration | Unit | web/src/features/dues/pay-card.test.js::TC-07-A10 | Planned (runs in F7's test) |
+| TC-07-A11 | Saving a rate and the payee together shows the rate toast and saves both | happy | Unit | web/src/features/settings/dues-messages.test.js::TC-07-A11 | Planned |
+| TC-07-A12 | Saving with nothing changed shows "No changes to save." and sends nothing | boundary | Unit | web/src/features/settings/dues-controller.test.js::TC-07-A12 | Planned |
+| TC-07-A13 | Before any run and with no first period, the toast says "The first billing run will bill ₱1,800.00 per household." | boundary | Unit | web/src/features/settings/dues-messages.test.js::TC-07-A13 | Planned |
+| TC-07-A14 | Before any run with the first period set to December 2026, the toast names December 2026 | boundary | Unit | web/src/features/settings/dues-messages.test.js::TC-07-A14 | Planned |
+| TC-07-A15 | Once the new rate is billed, the sub-heading shows one rate | integration | Unit | web/src/features/dues/subheading.test.js::TC-07-A15 | Planned |
+| TC-07-A16 | A saved rate equal to the latest bill shows no "from" part | boundary | Unit | web/src/features/dues/subheading.test.js::TC-07-A16 | Planned |
+| TC-07-A17 | `saveDuesSettings` called with no changed field writes nothing and reports no change | boundary | API | dues-settings-save.spec.js::TC-07-A17 | Planned · *provisional* |
+| TC-07-A18 | A field changed and changed back counts as no change | boundary | Unit | web/src/features/settings/dues-controller.test.js::TC-07-A18 | Planned |
+| TC-07-A19 | Spaces added around the payee name count as no change | boundary | Unit | web/src/features/settings/dues-controller.test.js::TC-07-A19 | Planned |
+| TC-07-A20 | With no bills yet, the sub-heading shows the saved rate alone | boundary | Unit | web/src/features/dues/subheading.test.js::TC-07-A20 | Planned · NG-2 part held (the SET-NONE wording) |
+| TC-07-B1 | An empty rate shows "Enter the monthly dues in pesos, more than ₱0" | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-B1 | Planned |
+| TC-07-B2 | A rate of 0 is refused like an empty one | boundary | Unit | web/src/features/settings/dues-controller.test.js::TC-07-B2 | Planned |
+| TC-07-B2s | `saveDuesSettings` refuses `monthlyDuesCentavos: 0` | security | API | dues-settings-save.spec.js::TC-07-B2s | Planned · *provisional* |
+| TC-07-B3 | An invalid rate keeps the other fields as typed | usability | Unit | web/src/features/settings/dues-controller.test.js::TC-07-B3 | Planned |
+| TC-07-B4 | The smallest rate, ₱0.01, is accepted | boundary | Unit | shared/domain/duesSettings.test.js::TC-07-B4 | Planned |
+| TC-07-B5 | 1850.50 is kept exactly and shown "1,850.50" | boundary | Unit | shared/domain/money.test.js::TC-07-B5 | Planned · *provisional* |
+| TC-07-B6 | 1850.555 shows "Use at most 2 decimal places" | negative | Unit | web/src/features/settings/dues-form.test.js::TC-07-B6 | Planned |
+| TC-07-B7 | A non-integer centavo value sent straight to the callable is refused | security | API | dues-settings-save.spec.js::TC-07-B7 | Planned · *provisional* |
+| TC-07-B8 | ₱100,000.00 is accepted; ₱100,000.01 is refused with the cap message | boundary | Unit | web/src/features/settings/dues-form.test.js::TC-07-B8 | Planned |
+| TC-07-B9 | 150000 is refused by the server even if the screen check is bypassed | security | API | dues-settings-save.spec.js::TC-07-B9 | Planned · *provisional* |
+| TC-07-B10 | A change of more than 25% asks "Is that right?" before saving | happy | Unit | web/src/features/settings/large-change.test.js::TC-07-B10 | Planned |
+| TC-07-B11 | "Yes, save ₱18,000.00" saves; "Go back" saves nothing and keeps the typed value | happy | UI | dues-settings-card.spec.js::TC-07-B11 | Planned |
+| TC-07-B12 | Escape closes the large-change dialog and saves nothing | negative | UI | dues-settings-card.spec.js::TC-07-B12 | Planned · NG-6 part held (backdrop click) |
+| TC-07-B13 | An increase of exactly 25% saves without asking; just over 25% asks | boundary | Unit | web/src/features/settings/large-change.test.js::TC-07-B13 | Planned |
+| TC-07-B14 | The first-ever rate save always asks "You're setting monthly dues to ₱1,800.00 per household. Is that right?" | boundary | Unit | web/src/features/settings/large-change.test.js::TC-07-B14 | Planned |
+| TC-07-B15 | Letters and exponents are refused with the dues error | negative | Unit | web/src/features/settings/dues-form.test.js::TC-07-B15 | Planned |
+| TC-07-B16 | A negative rate is refused | negative | Unit | web/src/features/settings/dues-form.test.js::TC-07-B16 | Planned |
+| TC-07-B17 | A decrease of exactly 25% saves without asking; just over 25% asks | boundary | Unit | web/src/features/settings/large-change.test.js::TC-07-B17 | Planned |
+| TC-07-B18 | A dropped zero (1,800 → 180) asks before saving | negative | Unit | web/src/features/settings/large-change.test.js::TC-07-B18 | Planned |
+| TC-07-B19 | "Go back" on the first-ever confirm saves nothing and keeps the typing | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-B19 | Planned |
+| TC-07-B20 | "1,800.00" with a thousands comma is read as ₱1,800.00 | boundary | Unit | web/src/features/settings/dues-form.test.js::TC-07-B20 | Planned |
+| TC-07-B21 | Spaces around the amount are removed | boundary | Unit | web/src/features/settings/dues-form.test.js::TC-07-B21 | Planned · NG-3 part held (inner spaces, PP-12) |
+| TC-07-B22 | A typed "₱" is accepted: "₱1,800" is read as ₱1,800.00 | boundary | Unit | web/src/features/settings/dues-form.test.js::TC-07-B22 | Planned |
+| TC-07-B23 | Commas not in groups of three ("1,80,0") are refused | negative | Unit | web/src/features/settings/dues-form.test.js::TC-07-B23 | Planned |
+| TC-07-B24 | Two "₱" signs are refused | negative | Unit | web/src/features/settings/dues-form.test.js::TC-07-B24 | Planned |
+| TC-07-B25 | "1,800,000.00" is read as one million eight hundred thousand and refused by the cap | boundary | Unit | web/src/features/settings/dues-form.test.js::TC-07-B25 | Planned |
+| TC-07-C1 | On screen, an empty payee name shows "Enter the payee name homeowners will see in their e-wallet or bank app." | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-C1 | Planned |
+| TC-07-C1s | `saveDuesSettings` refuses an empty `payeeName` | security | API | dues-settings-save.spec.js::TC-07-C1s | Planned · *provisional* |
+| TC-07-C2 | On screen, a payee name of only spaces is refused like an empty one | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-C2 | Planned |
+| TC-07-C2s | `saveDuesSettings` refuses a `payeeName` of only spaces | security | API | dues-settings-save.spec.js::TC-07-C2s | Planned · *provisional* |
+| TC-07-C3 | On screen, payee names of 1 and 80 characters are accepted; 81 shows "Use at most 80 characters (you have 81)." | boundary | Unit | web/src/features/settings/dues-controller.test.js::TC-07-C3 | Planned |
+| TC-07-C3s | `saveDuesSettings` accepts an 80-character payee and refuses 81 | boundary | API | dues-settings-save.spec.js::TC-07-C3s | Planned · *provisional* |
+| TC-07-C4 | On screen, instructions of 500 characters are accepted; 501 shows "Use at most 500 characters (you have 501)." | boundary | Unit | web/src/features/settings/dues-controller.test.js::TC-07-C4 | Planned |
+| TC-07-C4s | `saveDuesSettings` accepts 500-character instructions and refuses 501 | boundary | API | dues-settings-save.spec.js::TC-07-C4s | Planned · *provisional* |
+| TC-07-C5 | Empty instructions are accepted | boundary | Unit | shared/domain/duesSettings.test.js::TC-07-C5 | Planned |
+| TC-07-C6 | On screen, an account label may be empty or 60 characters; 61 shows "Use at most 60 characters (you have 61)." | boundary | Unit | web/src/features/settings/dues-controller.test.js::TC-07-C6 | Planned |
+| TC-07-C6s | `saveDuesSettings` accepts an empty or 60-character `accountLabel` and refuses 61 | boundary | API | dues-settings-save.spec.js::TC-07-C6s | Planned · *provisional* |
+| TC-07-C7 | A 100,000-character payee sent straight to the callable is refused quickly | security | API | dues-settings-save.spec.js::TC-07-C7 | Planned · *provisional* |
+| TC-07-C8 | Markup in the payee name or instructions is shown as text on the Pay card | security | UI | pay-card.spec.js::TC-07-C8 | Planned |
+| TC-07-C9 | "ñ" and other accented characters are stored and shown unchanged | boundary | API | dues-settings-save.spec.js::TC-07-C9 | Planned |
+| TC-07-C10 | Spaces typed around payee, label and instructions are not saved | data integrity | Unit | shared/domain/duesSettings.test.js::TC-07-C10 | Planned |
+| TC-07-C10s | `saveDuesSettings` stores payee, label and instructions trimmed | data integrity | API | dues-settings-save.spec.js::TC-07-C10s | Planned · *provisional* |
+| TC-07-C11 | "Payment instructions" shows a "{n} of 500" counter that follows the typing | usability | UI | dues-settings-card.spec.js::TC-07-C11 | Planned |
+| TC-07-C12 | Line breaks in the instructions are kept on the Pay card, shown as plain text | integration | UI | pay-card.spec.js::TC-07-C12 | Planned |
+| TC-07-D1 | The first QR upload with "REPLACE" typed becomes the current QR | happy | API | payment-qr-replace.spec.js::TC-07-D1 | Planned · *provisional* |
+| TC-07-D2 | Replacing makes the new image current | happy | API | payment-qr-replace.spec.js::TC-07-D2 | Planned · *provisional* |
+| TC-07-D3 | "Use this QR code" stays disabled until REPLACE is typed, in any case and with spaces around it | negative | Unit | web/src/features/settings/qr-dialog.test.js::TC-07-D3 | Planned |
+| TC-07-D4 | The replacement dialog carries the copy of record | usability | Unit | web/src/features/settings/qr-dialog.test.js::TC-07-D4 | Planned |
+| TC-07-D5 | A code with a merchant name shows "This QR code says it pays: {name}" next to the entered payee | happy | Unit | shared/domain/emvQr.test.js::TC-07-D5 | Blocked: QR Ph tag-59 spike |
+| TC-07-D6 | A code without a merchant name can still be saved, with a warning | happy | Unit | web/src/features/settings/qr-readback.test.js::TC-07-D6 | Planned |
+| TC-07-D7 | An image with no QR code is refused and the current QR is unchanged | negative | Unit | web/src/features/settings/qr-readback.test.js::TC-07-D7 | Planned |
+| TC-07-D8 | A damaged QR (CRC fails) is refused like no QR | negative | Unit | shared/domain/emvQr.test.js::TC-07-D8 | Planned |
+| TC-07-D9 | After a replacement the previous image is still in Storage | data integrity | API | payment-qr-replace.spec.js::TC-07-D9 | Planned |
+| TC-07-D10 | A mistaken replacement is put back by uploading the old image again | happy | API | payment-qr-replace.spec.js::TC-07-D10 | Planned |
+| TC-07-D11 | Cancelling the dialog after choosing an image leaves the current QR unchanged | negative | Unit | web/src/features/settings/qr-dialog.test.js::TC-07-D11 | Planned |
+| TC-07-D12 | A 9 MB file or a PDF shows "Upload a PNG or JPG image under 2 MB." | negative | Unit | web/src/features/settings/qr-file.test.js::TC-07-D12 | Planned |
+| TC-07-D13 | HEIC, WebP, GIF and SVG are refused with the same message | negative | Unit | web/src/features/settings/qr-file.test.js::TC-07-D13 | Planned |
+| TC-07-D14 | On screen, a 2,097,152-byte image is accepted; 2,097,153 bytes shows "Upload a PNG or JPG image under 2 MB." | boundary | Unit | web/src/features/settings/qr-file.test.js::TC-07-D14 | Planned |
+| TC-07-D15 | The QR is read in browsers with and without `BarcodeDetector` | integration | UI | payment-qr-dialog.spec.js::TC-07-D15 | Planned |
+| TC-07-D16 | A cut-off merchant name is shown as read, not padded or guessed | boundary | Unit | shared/domain/emvQr.test.js::TC-07-D16 | Planned |
+| TC-07-D17 | A merchant name containing markup is shown as text | security | UI | payment-qr-dialog.spec.js::TC-07-D17 | Planned |
+| TC-07-D18 | An image with two QR codes shows the read-back of the first code found and is not refused | boundary | Unit | web/src/features/settings/qr-readback.test.js::TC-07-D18 | Planned |
+| TC-07-D19 | The QR button reads "Upload QR code" the first time and "Replace QR code" after | usability | Unit | web/src/features/settings/dues-card.test.js::TC-07-D19 | Planned |
+| TC-07-D20 | There is no control to go back to a sample QR or remove the QR | negative | Unit | web/src/no-sample-qr.test.js::TC-07-D20 | Planned |
+| TC-07-D21 | The first-upload dialog reads "Use this QR code for payments?" and still needs REPLACE | usability | Unit | web/src/features/settings/qr-dialog.test.js::TC-07-D21 | Planned |
+| TC-07-D22 | Every chosen image is shown whole, at full width, with "Check that the image shows only the HOA's QR code." | usability | UI | payment-qr-dialog.spec.js::TC-07-D22 | Planned |
+| TC-07-D23 | A misspelt or split confirmation keeps "Use this QR code" disabled | negative | Unit | web/src/features/settings/qr-dialog.test.js::TC-07-D23 | Planned |
+| TC-07-E1 | Every other treasurer and every board member gets the replacement alert | integration | API | qr-alerts.spec.js::TC-07-E1 | Planned |
+| TC-07-E2 | The person who replaced it gets the self-alert | integration | API | qr-alerts.spec.js::TC-07-E2 | Planned |
+| TC-07-E3 | The admin office does not get an alert | security | API | qr-alerts.spec.js::TC-07-E3 | Planned |
+| TC-07-E4 | Homeowners and guards do not get an alert | security | API | qr-alerts.spec.js::TC-07-E4 | Planned |
+| TC-07-E5 | The QR, the log entry and the alerts are saved together or not at all | data integrity | API | settings-atomicity.spec.js::TC-07-E5 | Planned (needs the emulator-only fault hook) · *provisional* |
+| TC-07-E6 | The first-ever upload alerts every other treasurer and board member with "set up" wording | integration | API | qr-alerts.spec.js::TC-07-E6 | Planned |
+| TC-07-E7 | With no other officer, the dialog says "No other officer will be alerted. Ask the board to set up accounts." | boundary | UI | qr-roster.exclusive.spec.js::TC-07-E7 | Planned · `exclusive` |
+| TC-07-E8 | With no other officer, the replacer still gets the self-alert | happy | API | qr-alerts-roster.exclusive.spec.js::TC-07-E8 | Planned · `exclusive` |
+| TC-07-E9 | With another officer present, the no-officer line is not shown | negative | Unit | web/src/features/settings/qr-dialog.test.js::TC-07-E9 | Planned |
+| TC-07-E10 | A removed board member or treasurer gets no alert | security | API | qr-alerts.spec.js::TC-07-E10 | Planned |
+| TC-07-E11 | A treasurer who is also a homeowner gets the officer alert once | boundary | API | qr-alerts.spec.js::TC-07-E11 | Planned |
+| TC-07-E12 | Every QR replacement, and the first upload, raises the owner's alert | integration | Manual (staging) | Manual: alert policy check on staging::TC-07-E12 | Planned |
+| TC-07-E13 | The first uploader gets "You set up the payment QR code on Dec 2, 2026. If this wasn't you, contact the board now." | integration | API | qr-alerts.spec.js::TC-07-E13 | Planned |
+| TC-07-E14 | A lone treasurer's first upload shows the no-officer line and still self-alerts | boundary | API | qr-alerts-roster.exclusive.spec.js::TC-07-E14 | Planned · `exclusive` |
+| TC-07-E15 | Officers whose staff record was removed count as "no other officer" | boundary | API | qr-alerts-roster.exclusive.spec.js::TC-07-E15 | Planned · `exclusive` |
+| TC-07-F1 | Before any QR, Dues & Payments says "Online payment isn't set up yet. Pay at the admin office for now." and hides the payment form | happy | UI | pay-card.spec.js::TC-07-F1 | Planned |
+| TC-07-F2 | With a QR set, the homeowner sees it labelled "SCAN TO PAY" | happy | Unit | web/src/features/dues/pay-card.test.js::TC-07-F2 | Planned |
+| TC-07-F3 | Under the QR: "QR code updated Dec 2, 2026" | happy | Unit | web/src/features/dues/pay-card.test.js::TC-07-F3 | Planned |
+| TC-07-F4 | The QR image's alt text is "Payment QR code for {payee name}" | usability | Unit | web/src/features/dues/pay-card.test.js::TC-07-F4 | Planned |
+| TC-07-F5 | "SAMPLE QR" appears nowhere in the portal | negative | Unit | web/src/no-sample-qr.test.js::TC-07-F5 | Planned · `exclusive` |
+| TC-07-F6 | After a replacement, the homeowner sees the new QR and date on the next open | integration | Journey | payment-qr.journey.spec.js::TC-07-F6 | Planned |
+| TC-07-F7 | The Pay card shows payee, account label and instructions as saved | integration | Unit | web/src/features/dues/pay-card.test.js::TC-07-F7 | Planned |
+| TC-07-F8 | A Dues & Payments page open during a replacement shows the new QR only after a reload | concurrency | UI | pay-card.spec.js::TC-07-F8 | Planned |
+| TC-07-F9 | Staging shows the "TEST, DO NOT PAY" sample | integration | Manual (staging) | Manual: staging sample QR check::TC-07-F9 | Planned |
+| TC-07-G1 | A save after someone else's save is refused with the stale-edit message | concurrency | API | dues-settings-stale.spec.js::TC-07-G1 | Planned |
+| TC-07-G2 | After a stale refusal, the typing is kept and nothing typed is saved | concurrency | UI | dues-settings-card.spec.js::TC-07-G2 | Planned |
+| TC-07-G3 | Pressing "Save settings" twice saves and logs once | concurrency | Unit | web/src/features/settings/dues-controller.test.js::TC-07-G3 | Planned |
+| TC-07-G4 | Pressing "Use this QR code" twice replaces once and alerts once | concurrency | Unit | web/src/features/settings/qr-dialog.test.js::TC-07-G4 | Planned |
+| TC-07-G5 | Two treasurers replacing the QR at once leave one winner | concurrency | API | payment-qr-race.spec.js::TC-07-G5 | Planned (runs in G9's test) |
+| TC-07-G6 | A dues save after a QR replacement in another session is refused as stale | concurrency | API | dues-settings-stale.spec.js::TC-07-G6 | Planned |
+| TC-07-G7 | A save that fails to reach the server shows the save error and keeps the typing | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-G7 | Planned |
+| TC-07-G8 | Two `saveDuesSettings` calls at once with the same `seenUpdatedAt` save once | concurrency | API | dues-settings-stale.spec.js::TC-07-G8 | Planned · *provisional* |
+| TC-07-G9 | Two `replacePaymentQr` calls at once with the same `seenUpdatedAt` replace once | concurrency | API | payment-qr-race.spec.js::TC-07-G9 | Planned · *provisional* |
+| TC-07-G10 | Once `config/payment` exists, a call with `seenUpdatedAt` absent, null or in the future is refused | security | API | dues-settings-stale.spec.js::TC-07-G10 | Planned · *provisional* |
+| TC-07-G11 | Before `config/payment` exists, the first save with `seenUpdatedAt: null` is accepted | boundary | API | dues-settings-save.spec.js::TC-07-G11 | Planned · *provisional* |
+| TC-07-G12 | A save whose response is lost, then retried, is stored once | concurrency | API | dues-settings-stale.spec.js::TC-07-G12 | Planned · NG-7 part held (the screen message) |
+| TC-07-H1 | The treasurer can create an object under `config/payment-qr/` with her own `uploaderUid` | security | API | storage-rules-payment-qr.spec.js::TC-07-H1 | Planned · *provisional* |
+| TC-07-H2 | The treasurer cannot overwrite or delete an existing QR object | security | API | storage-rules-payment-qr.spec.js::TC-07-H2 | Planned · *provisional* |
+| TC-07-H3 | The admin office cannot upload to the QR path | security | API | storage-rules-payment-qr.spec.js::TC-07-H3 | Planned |
+| TC-07-H4 | Homeowner, board and guard cannot upload to the QR path | security | API | storage-rules-payment-qr.spec.js::TC-07-H4 | Planned |
+| TC-07-H5 | An upload whose `uploaderUid` names someone else is refused | security | API | storage-rules-payment-qr.spec.js::TC-07-H5 | Planned · *provisional* |
+| TC-07-H6 | `replacePaymentQr` refuses another treasurer's upload id | security | API | payment-qr-replace.spec.js::TC-07-H6 | Planned · *provisional* |
+| TC-07-H7 | `replacePaymentQr` refuses an upload id with no object | negative | API | payment-qr-replace.spec.js::TC-07-H7 | Planned · *provisional* |
+| TC-07-H8 | `replacePaymentQr` with an older upload of one's own puts it back, with alerts and a log entry | boundary | API | payment-qr-replace.spec.js::TC-07-H8 | Planned · *provisional* |
+| TC-07-H9 | `replacePaymentQr` refuses an object over the size limit or of the wrong type, even if Storage accepted it | security | API | payment-qr-replace.spec.js::TC-07-H9 | Planned · *provisional* |
+| TC-07-H10 | A PDF named and typed as PNG, chosen in the dialog, never becomes current | security | Unit | web/src/features/settings/qr-file.test.js::TC-07-H10 | Planned · NG-1 part held (which message, at which step) |
+| TC-07-H11 | Any signed-in user can read the current QR; a signed-out visitor can't | security | API | storage-rules-payment-qr.spec.js::TC-07-H11 | Planned |
+| TC-07-H12 | The Storage rule accepts 2,097,152 bytes and refuses 2,097,153 | boundary | API | storage-rules-payment-qr.spec.js::TC-07-H12 | Planned · *provisional* |
+| TC-07-H13 | `replacePaymentQr` accepts a 2,097,152-byte object and refuses 2,097,153 | boundary | API | payment-qr-replace.spec.js::TC-07-H13 | Planned · *provisional* |
+| TC-07-H14 | `replacePaymentQr` with the current upload id is refused with "This is already the payment QR code." | negative | API | payment-qr-replace.spec.js::TC-07-H14 | Planned · *provisional* |
+| TC-07-H15 | `replacePaymentQr` refuses an object whose first bytes are not a PNG or JPEG signature | security | API | payment-qr-replace.spec.js::TC-07-H15 | Planned · *provisional* |
+| TC-07-H16 | Rewriting an existing QR object's metadata is refused | security | API | storage-rules-payment-qr.spec.js::TC-07-H16 | Planned · *provisional* |
+| TC-07-H17 | A direct upload with content type `application/pdf` is refused by the Storage rule | security | API | storage-rules-payment-qr.spec.js::TC-07-H17 | Planned · *provisional* |
+| TC-07-H18 | An upload to the QR path while signed out is refused | security | API | storage-rules-payment-qr.spec.js::TC-07-H18 | Planned |
+| TC-07-H19 | An image whose declared type and first bytes disagree never becomes current silently | negative | API | payment-qr-replace.spec.js::TC-07-H19 | Planned · NG-1 part held (accept or refuse a type mismatch) · *provisional* |
+| TC-07-M1 | Firestore refuses every client write to `config/payment`, including the treasurer's | security | API | rules-config-payment.spec.js::TC-07-M1 | Planned · *provisional* |
+| TC-07-M3 | The admin office's callable requests are refused | security | API | settings-callable-roles.spec.js::TC-07-M3 | Planned |
+| TC-07-M4 | Board, homeowner and guard callable requests are refused | security | API | settings-callable-roles.spec.js::TC-07-M4 | Planned |
+| TC-07-M6 | A removed treasurer with a valid token, and a claim without a staff document, are refused | security | API | settings-callable-roles.spec.js::TC-07-M6 | Planned |
+| TC-07-M7 | An admin write of dues or QR keys to `config/settings` is refused by the closed key list | security | API | rules-config-payment.spec.js::TC-07-M7 | Planned · *provisional* |
+| TC-07-M8 | A signed-out visitor cannot read `config/payment` | security | API | rules-config-payment.spec.js::TC-07-M8 | Planned |
+| TC-07-M9 | Every signed-in account, linked or not yet linked, can read `config/payment` | security | API | rules-config-payment.spec.js::TC-07-M9 | Planned |
+| TC-07-M10 | A guard can read `config/payment` | security | API | rules-config-payment.spec.js::TC-07-M10 | Planned |
+| TC-07-M11 | Dues or QR values found in `config/settings` are never used by billing or the Pay card | integration | UI | rate-reads.exclusive.spec.js::TC-07-M11 | Planned · `exclusive` |
+| TC-07-M12 | The admin office can still change the allowed invitation-expiry key in `config/settings` | security | API | rules-config-payment.spec.js::TC-07-M12 | Planned · *provisional* |
+| TC-07-M13 | Board, homeowner and guard writes of the invitation-expiry key are refused | security | API | rules-config-payment.spec.js::TC-07-M13 | Planned · *provisional* |
+| TC-07-M14 | A signed-out call to either callable is refused | security | API | settings-callable-roles.spec.js::TC-07-M14 | Planned |
+| TC-07-J1 | A dues change writes `settings.changed` with field, before and after | data integrity | API | settings-audit.spec.js::TC-07-J1 | Planned · *provisional* |
+| TC-07-J2 | A payee change is logged with the old and new value | data integrity | API | settings-audit.spec.js::TC-07-J2 | Planned |
+| TC-07-J3 | A QR replacement writes `settings.qrReplaced` | data integrity | API | settings-audit.spec.js::TC-07-J3 | Planned · *provisional* |
+| TC-07-J4 | A refused save writes no entry | data integrity | API | settings-audit.spec.js::TC-07-J4 | Planned |
+| TC-07-J5 | The first upload is logged as `settings.qrReplaced` with `before: null`, read "set up the payment QR code" | data integrity | API | settings-audit.spec.js::TC-07-J5 | Planned · *provisional* |
+| TC-07-J6 | An instructions change is logged with the field name only, no text | data integrity | API | settings-audit.spec.js::TC-07-J6 | Planned |
+| TC-07-J7 | Dues and account label changed in one save write two entries, saved together with the change | data integrity | API | settings-atomicity.spec.js::TC-07-J7 | Planned (needs the emulator-only fault hook) · *provisional* |
+| TC-07-K1 | An orphaned upload older than 7 days is deleted | happy | Unit | functions/src/jobs/qr-orphans.test.js::TC-07-K1 | Planned · *provisional* |
+| TC-07-K2 | The current image and every image named in an audit entry are kept | data integrity | Unit | functions/src/jobs/qr-orphans.test.js::TC-07-K2 | Planned · *provisional* |
+| TC-07-K3 | Orphans of 6 days and of exactly 168 hours are kept | boundary | Unit | functions/src/jobs/qr-orphans.test.js::TC-07-K3 | Planned |
+| TC-07-K4 | An upload in an open dialog isn't deleted from under the treasurer | concurrency | Unit | functions/src/jobs/qr-orphans.test.js::TC-07-K4 | Planned (runs in K3's test) |
+| TC-07-K5 | An orphan of 168 hours and 1 minute is deleted on that run | boundary | Unit | functions/src/jobs/qr-orphans.test.js::TC-07-K5 | Planned · *provisional* |
+| TC-07-K6 | The clean-up job touches nothing outside `config/payment-qr/` | data integrity | API | qr-orphan-job.spec.js::TC-07-K6 | Planned · *provisional* |
+| TC-07-P1 | The treasurer reaches Settings → Dues and payment from the menu | navigation | UI | dues-settings-card.spec.js::TC-07-P1 | Planned |
+| TC-07-P2 | The board has no Dues and payment card | navigation | Unit | web/src/app/routes.test.js::TC-07-P2 | Planned |
+| TC-07-P3 | The admin office sees the card read-only with the note | usability | UI | dues-settings-card.spec.js::TC-07-P3 | Planned |
+| TC-07-P4 | Homeowner and guard opening the Settings address see the no-access page | navigation | Unit | web/src/app/routes.test.js::TC-07-P4 | Planned |
+| TC-07-P5 | Leaving the card with unsaved typing asks "Leave without saving?" | navigation | UI | dues-leave-prompt.spec.js::TC-07-P5 | Planned |
+| TC-07-P6 | An announcement pop-up appearing while the QR dialog is open doesn't lose the upload | navigation | UI | payment-qr-dialog.spec.js::TC-07-P6 | Blocked: REQ-017 announcement pop-up (S3) |
+| TC-07-P7 | A board member's QR alert opens the Activity log filtered to Settings | navigation | UI | qr-alert-navigation.spec.js::TC-07-P7 | Planned |
+| TC-07-P8 | "Stay" keeps the treasurer on the card with her typing | navigation | UI | dues-leave-prompt.spec.js::TC-07-P8 | Planned |
+| TC-07-P9 | "Leave" discards the typing, saves nothing and opens the chosen page | navigation | UI | dues-leave-prompt.spec.js::TC-07-P9 | Planned |
+| TC-07-P10 | Closing or reloading the tab with unsaved typing shows the browser's leave warning | navigation | UI | dues-leave-prompt.spec.js::TC-07-P10 | Planned |
+| TC-07-P11 | No leave prompt when nothing was typed or after a successful save | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-P11 | Planned |
+| TC-07-P12 | A treasurer's QR alert opens Settings → Dues and payment | navigation | Unit | web/src/app/routes.test.js::TC-07-P12 | Planned |
+| TC-07-Q1 | The card is one column at 375 px and every control is usable | usability | UI (mobile) | dues-phone.spec.js::TC-07-Q1 | Planned (fails until DEF-001 is fixed in the ported app) |
+| TC-07-Q2 | The homeowner Pay card at 375 px | usability | UI (mobile) | dues-phone.spec.js::TC-07-Q2 | Planned (fails until DEF-001 is fixed in the ported app) |
+| TC-07-Q3 | "Monthly dues" opens the decimal keypad, with "₱" outside the field | usability | UI (mobile) | dues-phone.spec.js::TC-07-Q3 | Planned |
+| TC-07-Q4 | Errors sit under their field, are announced, and validate on blur | usability | UI | dues-settings-card.spec.js::TC-07-Q4 | Planned |
+| TC-07-Q5 | With an image chosen, neither the backdrop nor Escape closes the QR dialog | usability | UI | payment-qr-dialog.spec.js::TC-07-Q5 | Planned |
+| TC-07-Q6 | Focus moves into the dialogs and returns to the button afterwards | usability | UI | dues-settings-card.spec.js::TC-07-Q6 | Planned |
+| TC-07-Q7 | Loading shows a skeleton card | usability | Unit | web/src/features/settings/dues-card.test.js::TC-07-Q7 | Planned |
+| TC-07-Q8 | Saving while offline doesn't leave "Saving…" forever | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-Q8 | Planned (runs in G7's test) |
+| TC-07-Q9 | Labels and hints are visible and contrast meets 4.5:1 | usability | UI | dues-settings-card.spec.js::TC-07-Q9 | Planned |
+| TC-07-Q10 | Escape on the QR dialog with nothing chosen or typed closes it and returns focus to the button | navigation | UI | payment-qr-dialog.spec.js::TC-07-Q10 | Planned |
+| TC-07-Q11 | One typed letter with no image is enough to stop Escape closing the QR dialog | boundary | Unit | web/src/features/settings/qr-dialog.test.js::TC-07-Q11 | Planned |
+| TC-07-R1 | Field labels match the copy of record, not the mock-up | usability | Unit | web/src/features/settings/dues-card.test.js::TC-07-R1 | Planned |
+| TC-07-R2 | Dates read "Dec 2, 2026" in the alert, the self-alert and "QR code updated" | usability | Unit | shared/domain/dates.test.js::TC-07-R2 | Planned |
+| TC-07-R3 | A first upload says "set up" everywhere; a later replacement says "replaced" everywhere | usability | Unit | shared/domain/qrWording.test.js::TC-07-R3 | Planned |
+| TC-07-S1 | Before the first save, the card shows its "no rate" and "no QR" states | back-compat | Unit | web/src/features/settings/dues-card.test.js::TC-07-S1 | Planned |
+| TC-07-S2 | Before the first save, the homeowner sees the "not set up" state, not an error | back-compat | Unit | web/src/features/dues/pay-card.test.js::TC-07-S2 | Planned · NG-2 part held (the sub-heading with no rate and no bills) |
+| TC-07-S3 | The first save with dues but no payee shows the payee message and saves nothing | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-S3 | Planned |
+| TC-07-S3s | The first `saveDuesSettings` call with dues but no payee is refused | security | API | dues-settings-save.spec.js::TC-07-S3s | Planned · *provisional* |
+| TC-07-S4 | No production QR is ever in staging data, and staging's QR is never in production | integration | Manual (staging) | Manual: go-live checklist on staging::TC-07-S4 | Planned |
+| TC-07-S5 | A `saveDuesSettings` call carrying a key outside its closed list is refused | security | API | dues-settings-save.spec.js::TC-07-S5 | Planned · *provisional* |
+| TC-07-S6 | The first save with a payee but no dues shows the dues error and saves nothing | negative | Unit | web/src/features/settings/dues-controller.test.js::TC-07-S6 | Planned |
+| TC-07-S6s | The first `saveDuesSettings` call with a payee but no dues is refused | security | API | dues-settings-save.spec.js::TC-07-S6s | Planned · *provisional* |
+| TC-07-T1 | A replacement at 11:30 PM Manila is dated that day everywhere | boundary | Unit | shared/domain/dates.test.js::TC-07-T1 | Planned |
+| TC-07-T2 | A replacement at 12:30 AM Manila is dated the new day, though UTC is the day before | boundary | Unit | shared/domain/dates.test.js::TC-07-T2 | Planned |
+| TC-07-T3 | A homeowner on a phone in another time zone sees the Manila date | boundary | Unit | shared/domain/dates.test.js::TC-07-T3 | Planned |
+| TC-07-X1 | 20 minutes trying to swap the QR without anyone noticing | exploratory | Manual | Manual: exploratory charter::TC-07-X1 | Planned |
+| TC-07-X2 | 15 minutes with real-looking QR images from phones | exploratory | Manual | Manual: exploratory charter::TC-07-X2 | Blocked: QR Ph tag-59 spike (sample test codes) |
+
+## TC-08 Monthly billing run (REQ-008): planned for the real app
+
+QE triaged these rows from [TC-08](TC-08-monthly-billing-run-v1.md) v1.1 on 2026-12-07 (owner-approved the same day; REQ-008 r6). Like the TC-01 to TC-04 rows, they target the **real app**: Firebase Auth, Firestore, and Functions with task queues and the scheduler, on the Emulator Suite. That app doesn't exist yet, and development is on hold, so nothing is automated. Each row is one of these:
+
+- **Planned**;
+- **Blocked** on an open decision: the treasurer's first period or "as of" date, or REQ-046, which has no plan;
+- Planned with an **NG-n part held**: the part a new BA gap names isn't asserted yet, and the rest is automated.
+
+*provisional* marks a row that rests on Sol Arch's REQ-008 review, which SA-001 doesn't carry yet (r4 owed). Date rows run in two zones: Asia/Manila and UTC on the server, and Asia/Manila and America/Los_Angeles in the browser. "Now" is always passed in.
+
+The reasons, the Unit list for Dev (with mutation-check notes), the locator contract and the automation order are in TC-08's **QE triage** section.
+
+Where the files live:
+- Unit files are Dev's, under `shared/domain/` and `web/src/features/collections/`. Five rows sit in TC-09's and TC-03's modules. Paths are anticipated from SA-001 §9.
+- API specs live in `tests/specs/api/`.
+- Staging specs live in `tests/specs/staging/`.
+- UI specs live in `tests/specs/ui/`.
+
+| Layer | Cases | Share of automated | Blocked | NG-n part held | Provisional |
+|---|---|---|---|---|---|
+| Unit | 74 | 28% | 1 | 4 | 3 |
+| API | 148 (1 on staging, 3 `exclusive`) | 57% | 3 | 6 | 41 |
+| UI | 37 (4 `mobile`, 1 on staging) | 14% | 0 | 1 | 0 |
+| Journey | 1 | <1% | 0 | 0 | 0 |
+| Manual | 5 (1 staging) | — | 1 | 0 | 0 |
+| **Total** | **265** | | **5** | **11** | **44** |
+
+260 rows are automated, and 255 of them are runnable once the app exists. UI is 14.0% of the live cases, under the 15% target (TD-004). H3, I14 and L4 are retired, and they have no rows.
+
+**Gaps:** none. Every live case has one layer and a named test or manual run.
+
+**Overlaps:**
+
+- **Inside TC-08, at the same layer.** Each group runs as one test that reports every id:
+  - F7 + F11 (one lease function, Unit);
+  - A6 + D1 + P7 + Q8 (one progress flow, UI);
+  - H23 + I5 + I22's repeat presses (API);
+  - E4 + E5, D12 + D13, F2–F5 + M2 (API).
+
+  No scenario is proven at two layers.
+- **With TC-06 (activity log):** TC-08-I6, I10, J25, L10, M1 and M3 against TC-06-A17–A19.
+  - TC-08 should own each `billing.*` entry being written exactly once, with its type and fields, at API.
+  - TC-06 should own the sentence each entry renders as.
+- **With TC-11 (in-app notifications):** TC-08-H1, H4, H17, P5 and P11.
+  - TC-08 should own each notification being written: recipients, text, `stmt_` / `billrem_` / `billstop_` ids, and once only.
+  - TC-11 should own the bell, the unread count (propose moving H17 there) and opening the linked page.
+- **With TC-09 (statement of account):** TC-08-C15, J9, N3, N5 and N6, plus the statement halves of J32, J40 and the N2 Journey.
+  - TC-09 should own the bill status and ledger rules, and these TC-08 rows become cross-references.
+  - TC-08 owns the bill data the statement reads (C5, B7, J8, J10).
+- **With TC-07 and TC-10 (shared `parsePesos()` in `shared/domain/money.js`):** TC-08-J19.
+  - TC-07 should own the parser's unit table, as proposed.
+  - TC-08-J19 is one row in it, reporting both ids.
+  - B11's integer totalling stays TC-08's.
+- **With TC-03 (household directory):**
+  - TC-08-N1 against TC-03-K3: TC-03 owns the "—" rule, and N1 adds the value after the first run;
+  - TC-08-S1 (`billedThrough: ""` on create and import): TC-08 owns it until TC-03's regression adds it;
+  - J32's directory half.
+- **With TC-02 (roles):** TC-08-K2, P2, P9 and P10 (Collections in each role's menu and route guard). They overlap TC-02's board and admin menu cases. TC-08 keeps the Collections-specific checks, and TC-02 should cross-reference them.
+- **With REQ-046 (adjust or cancel a bill; no plan yet):** TC-08-B8, S3 and R3 are its plug-in points.
+  - The REQ-046 plan should own adjustments, and S3 then excludes `adjustedCentavos`.
+  - R3 stays Blocked until that plan exists.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-08-A1 | Before the opening choice, generate is disabled with "Load opening balances, or start everyone at ₱0.00, first." | usability | Unit | web/src/features/collections/billing-card.test.js::TC-08-A1 | Planned |
+| TC-08-A2 | The ready card shows last period, rate and active households | usability | UI | billing-card.spec.js::TC-08-A2 | Planned |
+| TC-08-A3 | The active-household count excludes deactivated households | boundary | API | billing-start.spec.js::TC-08-A3 | Planned |
+| TC-08-A4 | With no active households, generate is disabled with "Add households in Homeowners before billing." | negative | Unit | web/src/features/collections/billing-card.test.js::TC-08-A4 | Planned |
+| TC-08-A5 | With no rate saved, generate is disabled with "Set the monthly dues in Settings before billing." | negative | Unit | web/src/features/collections/billing-card.test.js::TC-08-A5 | Planned |
+| TC-08-A6 | While running, the progress line replaces the button | usability | UI | billing-card.spec.js::TC-08-A6 | Planned |
+| TC-08-A7 | After the run the card shows the done line and the next period disabled with its date | usability | Unit | web/src/features/collections/billing-card.test.js::TC-08-A7 | Planned |
+| TC-08-A8 | A start that fails says "We couldn't start billing. Nothing was created. Try again." | negative | Unit | web/src/features/collections/billing-controller.test.js::TC-08-A8 | Planned |
+| TC-08-A9 | Before any opening decision, the "Start with everyone at ₱0.00" choice is shown only once nothing is billed | usability | Unit | web/src/features/collections/billing-card.test.js::TC-08-A9 | Planned |
+| TC-08-A10 | The board sees the card read-only with the last result | security | Unit | web/src/features/collections/billing-card.test.js::TC-08-A10 | Planned |
+| TC-08-A11 | The server refuses a first run before the opening choice is made | negative | API | billing-start.spec.js::TC-08-A11 | Planned · *provisional* |
+| TC-08-A12 | The server refuses a run with no active households, with "Add households in Homeowners before billing.", and writes no run record | negative | API | billing-start.spec.js::TC-08-A12 | Planned |
+| TC-08-A13 | The server refuses a run when no monthly dues are saved | negative | API | billing-start.spec.js::TC-08-A13 | Planned |
+| TC-08-B1 | The preview states count, rate, total, due date and deactivated households | happy | UI | billing-card.spec.js::TC-08-B1 | Planned |
+| TC-08-B2 | No deactivated household gets a bill | data integrity | API | billing-run.spec.js::TC-08-B2 | Planned |
+| TC-08-B3 | With 0 deactivated households the deactivated sentence is left out of the preview | boundary | Unit | web/src/features/collections/billing-preview.test.js::TC-08-B3 | Planned |
+| TC-08-B4 | The due date is the last day of the period in Manila | boundary | Unit | shared/domain/dates.test.js::TC-08-B4 | Planned · *provisional* |
+| TC-08-B5 | Cancel (or dismissing the preview) creates nothing | negative | UI | billing-card.spec.js::TC-08-B5 | Planned |
+| TC-08-B6 | "Generate billing" creates the run with the rate snapshot | happy | API | billing-start.spec.js::TC-08-B6 | Planned · *provisional* |
+| TC-08-B7 | Each active household has exactly one December 2026 bill of ₱1,800.00 due Dec 31, 2026 | data integrity | API | billing-run.spec.js::TC-08-B7 | Planned · *provisional* |
+| TC-08-B8 | New bills carry `adjustedCentavos` 0 | data integrity | API | billing-run.spec.js::TC-08-B8 | Planned · *provisional* |
+| TC-08-B9 | If the dues changed since the preview opened, "Generate billing" is refused and nothing is created | stale reference | Unit | web/src/features/collections/billing-controller.test.js::TC-08-B9 | Planned |
+| TC-08-B10 | `startBillingRun` with a stale expected rate is refused by the server | security | API | billing-start.spec.js::TC-08-B10 | Planned · *provisional* |
+| TC-08-B11 | A centavo rate is totalled exactly | boundary | Unit | shared/domain/money.test.js::TC-08-B11 | Planned |
+| TC-08-B12 | A household added after the preview opened refuses "Generate billing" with "The number of households changed since you opened this preview. Check the new figures." | stale reference | UI | billing-card.spec.js::TC-08-B12 | Planned |
+| TC-08-B13 | A household deactivated after the preview opened also refuses the start | stale reference | API | billing-start.spec.js::TC-08-B13 | Planned |
+| TC-08-B14 | `startBillingRun` with a stale `expectedHouseholdCount` is refused by the server | security | API | billing-start.spec.js::TC-08-B14 | Planned · *provisional* |
+| TC-08-B15 | The run record stores `startedAt` and the household count it was started with | data integrity | API | billing-start.spec.js::TC-08-B15 | Planned · *provisional* |
+| TC-08-B16 | With 1 deactivated household the preview says "1 deactivated household is not billed." | boundary | Unit | web/src/features/collections/billing-preview.test.js::TC-08-B16 | Planned |
+| TC-08-B17 | One household added and one deactivated between preview and start leaves the count unchanged and the run bills the current active set | boundary | API | billing-start.spec.js::TC-08-B17 | Planned |
+| TC-08-C1 | Before the 1st, generate is disabled with "Available from Dec 1, 2026" | negative | Unit | web/src/features/collections/billing-card.test.js::TC-08-C1 | Planned |
+| TC-08-C2 | The server refuses a December run requested before Dec 1 Manila | security | API | billing-start.spec.js::TC-08-C2 | Planned · *provisional* |
+| TC-08-C3 | 23:59:59 on Nov 30 Manila is refused; 00:00:00 Dec 1 Manila is allowed, with the server clock in UTC | boundary | Unit | shared/domain/billingStart.test.js::TC-08-C3 | Planned |
+| TC-08-C4 | Only the month after the last completed run can be started | negative | Unit | shared/domain/billingStart.test.js::TC-08-C4 | Planned · *provisional* |
+| TC-08-C5 | A missed month is billed first and keeps its own, past due date | boundary | API | billing-start.spec.js::TC-08-C5 | Planned |
+| TC-08-C6 | December rolls over to January 2027, due Jan 31, 2027 | boundary | Unit | shared/domain/dates.test.js::TC-08-C6 | Planned |
+| TC-08-C7 | February is due on the 28th, and on the 29th in a leap year | boundary | Unit | shared/domain/dates.test.js::TC-08-C7 | Planned |
+| TC-08-C8 | A 30-day month is due on the 30th | boundary | Unit | shared/domain/dates.test.js::TC-08-C8 | Planned |
+| TC-08-C9 | The next period can't start while the current run is running or stopped | negative | API | billing-start.spec.js::TC-08-C9 | Planned |
+| TC-08-C10 | After a completed run the next period opens on its 1st | boundary | Unit | web/src/features/collections/billing-card.test.js::TC-08-C10 | Planned |
+| TC-08-C11 | The first period is the one set by the opening-balance step | happy | API | billing-start.spec.js::TC-08-C11 | Blocked: treasurer (first period) · *provisional* |
+| TC-08-C12 | The done time shows in Manila on a laptop in another zone | boundary | Unit | shared/domain/dates.test.js::TC-08-C12 | Planned |
+| TC-08-C13 | A period billed after it ended warns "These bills are due Dec 31, 2026, which has passed, so they will show as overdue at once." | usability | Unit | web/src/features/collections/billing-preview.test.js::TC-08-C13 | Planned |
+| TC-08-C14 | The overdue-at-once warning appears only once the due date has passed in Manila | boundary | Unit | web/src/features/collections/billing-preview.test.js::TC-08-C14 | Planned |
+| TC-08-C15 | Bills from a catch-up run show "Overdue" on the statement at once | integration | Unit | shared/domain/ledger.test.js::TC-08-C15 | Planned |
+| TC-08-C16 | The statement notification from a catch-up run states the period's past due date | integration | API | billing-notifications.spec.js::TC-08-C16 | Planned |
+| TC-08-C17 | After a catch-up run completes, the next period can be generated at once | boundary | Unit | web/src/features/collections/billing-card.test.js::TC-08-C17 | Planned |
+| TC-08-C18 | A catch-up bill carries no penalty or extra charge | data integrity | API | billing-run.spec.js::TC-08-C18 | Planned |
+| TC-08-C19 | While December is running or stopped on Jan 1, the card shows December's progress or stopped line, not a January button | usability | Unit | web/src/features/collections/billing-card.test.js::TC-08-C19 | Planned |
+| TC-08-D1 | Progress counts up from "0 of 623" | happy | UI | billing-card.spec.js::TC-08-D1 | Planned |
+| TC-08-D2 | The done line names the period, count, total, date, time and treasurer | happy | Unit | shared/domain/billingCopy.test.js::TC-08-D2 | Planned |
+| TC-08-D3 | Each billed household's billed total and balance rise by exactly ₱1,800.00 | data integrity | API | billing-run.spec.js::TC-08-D3 | Planned · *provisional* |
+| TC-08-D4 | Each billed household's `billedThrough` becomes "2026-12" | data integrity | API | billing-run.spec.js::TC-08-D4 | Planned · *provisional* |
+| TC-08-D5 | `monthlyTotals/2026-12.billedCentavos` equals the sum of the period's bills | data integrity | API | billing-run.spec.js::TC-08-D5 | Planned · *provisional* |
+| TC-08-D6 | Page edges: 1, 100, 101 and 623 households | boundary | API | billing-run.spec.js::TC-08-D6 | Planned |
+| TC-08-D7 | The run record ends `completed` with created count and total | data integrity | API | billing-run.spec.js::TC-08-D7 | Planned · *provisional* |
+| TC-08-D8 | Bill ids are `{period}_{householdId}` | data integrity | API | billing-run.spec.js::TC-08-D8 | Planned · *provisional* |
+| TC-08-D9 | The worker updates the heartbeat after each page | data integrity | API | billing-run.spec.js::TC-08-D9 | Planned · *provisional* |
+| TC-08-D10 | Leaving the page during a run doesn't stop it | integration | UI | billing-card.spec.js::TC-08-D10 | Planned |
+| TC-08-D11 | A household added during the run is not billed by it and is listed under late additions | stale reference | API | billing-run.spec.js::TC-08-D11 | Planned · *provisional* |
+| TC-08-D12 | A household deactivated during the run has at most one bill | stale reference | API | billing-run.spec.js::TC-08-D12 | Planned |
+| TC-08-D13 | A run that bills fewer than planned still completes and says what it did | boundary | API | billing-run.spec.js::TC-08-D13 | Planned |
+| TC-08-D14 | 700 households finish within one task's time | integration | API (staging) | billing-load.staging.spec.js::TC-08-D14 | Planned |
+| TC-08-D15 | A household reactivated during the run is skipped even if active when its page is read, and is listed under late additions | stale reference | API | billing-run.spec.js::TC-08-D15 | Planned · *provisional* |
+| TC-08-D16 | A household whose `activeSince` equals the run's `startedAt` is billed | boundary | Unit | shared/domain/billingEligibility.test.js::TC-08-D16 | Planned |
+| TC-08-D17 | A household deactivated after its page was read but before its own transaction gets no bill | stale reference | API | billing-run.spec.js::TC-08-D17 | Planned · *provisional* |
+| TC-08-E1 | Pressing "Generate billing" twice quickly makes 623 bills | concurrency | Unit | web/src/features/collections/billing-controller.test.js::TC-08-E1 | Planned |
+| TC-08-E2 | Two treasurers pressing at once start one run; the second sees "December 2026 is already being billed." | concurrency | UI | billing-two-treasurers.spec.js::TC-08-E2 | Planned |
+| TC-08-E3 | Starting a completed period is refused with "December 2026 is already billed." | negative | Unit | web/src/features/collections/billing-controller.test.js::TC-08-E3 | Planned |
+| TC-08-E4 | Ten parallel starts create one run and 623 bills | concurrency | API | billing-idempotency.spec.js::TC-08-E4 | Planned · *provisional* |
+| TC-08-E5 | A notification is not duplicated by parallel starts | concurrency | API | billing-idempotency.spec.js::TC-08-E5 | Planned · *provisional* |
+| TC-08-E6 | Two treasurers pressing "Continue billing" at once start one worker | concurrency | API | billing-idempotency.spec.js::TC-08-E6 | Planned |
+| TC-08-E7 | "Continue" while a live worker holds the lease is refused | negative | API | billing-idempotency.spec.js::TC-08-E7 | Planned · *provisional* |
+| TC-08-E8 | "Continue" on a completed or non-existent run is refused | negative | API | billing-idempotency.spec.js::TC-08-E8 | Planned |
+| TC-08-E9 | A stale tab showing "Continue billing" after someone else continued | stale reference | Unit | web/src/features/collections/billing-controller.test.js::TC-08-E9 | Planned |
+| TC-08-E10 | "Generate" on a stopped run is refused as already being billed | negative | API | billing-start.spec.js::TC-08-E10 | Planned |
+| TC-08-E11 | The server refuses starting a completed period and creates nothing | negative | API | billing-start.spec.js::TC-08-E11 | Planned |
+| TC-08-F1 | With no progress for 5 minutes after 410 of 623, the card shows the stopped line with "Continue billing" | happy | UI | billing-card.spec.js::TC-08-F1 | Planned |
+| TC-08-F2 | "Continue billing" creates the remaining 213 bills | happy | API | billing-resume.spec.js::TC-08-F2 | Planned |
+| TC-08-F3 | After resuming, exactly 623 bills exist | data integrity | API | billing-resume.spec.js::TC-08-F3 | Planned |
+| TC-08-F4 | After resuming, each balance went up by ₱1,800.00 exactly once | data integrity | API | billing-resume.spec.js::TC-08-F4 | Planned · *provisional* |
+| TC-08-F5 | A resumed run gives nobody a second notification | data integrity | API | billing-resume.spec.js::TC-08-F5 | Planned · *provisional* |
+| TC-08-F6 | A worker killed in the middle of one household leaves that household all-or-nothing | data integrity | API | billing-resume.spec.js::TC-08-F6 | Planned |
+| TC-08-F7 | The heartbeat threshold: 4 minutes 59 seconds is still running; 5 minutes 1 second is stopped | boundary | Unit | shared/domain/billingLease.test.js::TC-08-F7 | Planned |
+| TC-08-F8 | A stale heartbeat older than 10 minutes raises the owner's alert | integration | Manual (staging) | Manual: alerting policy on staging::TC-08-F8 | Planned |
+| TC-08-F9 | A paused worker that wakes after Continue started a second worker stops at its next page | concurrency | API | billing-resume.spec.js::TC-08-F9 | Planned · *provisional* |
+| TC-08-F10 | After a worker crash, the task queue's automatic retry resumes from the cursor and raises totals once | data integrity | API | billing-resume.spec.js::TC-08-F10 | Planned |
+| TC-08-F11 | `continueBillingRun` is refused at 4 minutes 59 seconds without a heartbeat and accepted at 5 minutes 1 second | boundary | Unit | shared/domain/billingLease.test.js::TC-08-F11 | Planned · *provisional* |
+| TC-08-F12 | A worker stopped after writing the month total but before `completed` writes one `billing.run` entry on retry | data integrity | API | billing-resume.spec.js::TC-08-F12 | Planned |
+| TC-08-G1 | A rate change during the run doesn't change any of its bills | stale reference | API | billing-run.spec.js::TC-08-G1 | Planned |
+| TC-08-G2 | The next period's preview uses the new rate | integration | Unit | web/src/features/collections/billing-preview.test.js::TC-08-G2 | Planned |
+| TC-08-G3 | A resumed run uses the snapshot, not the current rate | stale reference | API | billing-resume.spec.js::TC-08-G3 | Planned |
+| TC-08-H1 | Each linked person gets "Your December 2026 statement is ready: ₱1,800.00 due Dec 31, 2026." | integration | API | billing-notifications.spec.js::TC-08-H1 | Planned |
+| TC-08-H2 | A household with nobody linked gets a bill and no notification | boundary | API | billing-notifications.spec.js::TC-08-H2 | Planned |
+| TC-08-H4 | Two people in one household each get their own notification | happy | API | billing-notifications.spec.js::TC-08-H4 | Planned |
+| TC-08-H5 | Nobody gets a notification about another household | security | API | billing-notifications.spec.js::TC-08-H5 | Planned |
+| TC-08-H6 | People still linked to a deactivated household get no bill and no billing notification | negative | API | billing-notifications.spec.js::TC-08-H6 | Planned |
+| TC-08-H7 | A treasurer who is a homeowner gets her household's statement notification | boundary | API | billing-notifications.spec.js::TC-08-H7 | Planned |
+| TC-08-H8 | A person removed from a household before the run gets no notification | security | API | billing-notifications.spec.js::TC-08-H8 | Planned |
+| TC-08-H9 | At 9:00 AM Manila on Dec 1, every treasurer gets "December 2026 isn't billed yet. Open Collections to generate it." | happy | API | billing-reminder.spec.js::TC-08-H9 | Planned |
+| TC-08-H10 | The reminder is sent once per period | concurrency | API | billing-reminder.spec.js::TC-08-H10 | Planned · NG-4 part held · *provisional* |
+| TC-08-H11 | No reminder when the run already exists | negative | Unit | shared/domain/billingReminder.test.js::TC-08-H11 | Planned |
+| TC-08-H12 | The admin office, board and homeowners get no reminder | security | API | billing-reminder.spec.js::TC-08-H12 | Planned |
+| TC-08-H13 | The reminder runs at 9:00 Manila, not 9:00 UTC | boundary | Unit | shared/domain/billingReminder.test.js::TC-08-H13 | Planned |
+| TC-08-H14 | A removed treasurer gets no reminder | security | API | billing-reminder.spec.js::TC-08-H14 | Planned |
+| TC-08-H15 | A late bill sends each linked person of the household "Your December 2026 statement is ready: ₱1,800.00 due Dec 31, 2026." | integration | API | billing-notifications.spec.js::TC-08-H15 | Planned |
+| TC-08-H16 | The statement notification amount is the household's bill, not the household's balance | data integrity | API | billing-notifications.spec.js::TC-08-H16 | Planned |
+| TC-08-H17 | The unread count rises by one per new notification | integration | API (`exclusive`) | billing-notifications-unread.exclusive.spec.js::TC-08-H17 | Planned |
+| TC-08-H18 | A run stopped before 9:00 on the 1st sends every treasurer "December 2026 billing stopped at 410 of 623. Open Collections to finish it." | happy | API | billing-reminder.spec.js::TC-08-H18 | Planned |
+| TC-08-H19 | The stopped-run reminder is sent once per period | concurrency | API | billing-reminder.spec.js::TC-08-H19 | Planned · *provisional* |
+| TC-08-H20 | A run still progressing at 9:00 gets no reminder of either kind | negative | Unit | shared/domain/billingReminder.test.js::TC-08-H20 | Planned |
+| TC-08-H21 | At 9:00 a heartbeat 4 minutes 59 seconds old sends no stopped reminder; 5 minutes 1 second old sends one | boundary | Unit | shared/domain/billingReminder.test.js::TC-08-H21 | Planned |
+| TC-08-H22 | A stopped run gets the stopped reminder, not "isn't billed yet" | negative | Unit | shared/domain/billingReminder.test.js::TC-08-H22 | Planned |
+| TC-08-H23 | Pressing "Bill for December 2026" twice sends the household's people one notification each | concurrency | API | billing-notifications.spec.js::TC-08-H23 | Planned |
+| TC-08-H24 | A late bill for a household with nobody linked creates the bill and no notification | boundary | API | billing-notifications.spec.js::TC-08-H24 | Planned |
+| TC-08-H25 | On Jan 1 with December never billed, each treasurer gets one reminder naming December 2026 | boundary | Unit | shared/domain/billingReminder.test.js::TC-08-H25 | Planned · NG-4 part held |
+| TC-08-H26 | In a "-prod" project before go-live, no billing reminder is written | negative | API | billing-reminder.spec.js::TC-08-H26 | Planned · NG-3 part held |
+| TC-08-I1 | A household added after the period was billed gets no bill automatically | negative | API | billing-late-additions.spec.js::TC-08-I1 | Planned |
+| TC-08-I2 | The card lists it: "1 household added since December 2026 was billed: Blk 8 Lot 2" | usability | UI (staging) | billing-late-additions.staging.spec.js::TC-08-I2 | Planned |
+| TC-08-I3 | "Bill for December 2026" asks "Bill Blk 8 Lot 2 ₱1,800.00 for December 2026, due Dec 31, 2026?" | usability | Unit | shared/domain/billingCopy.test.js::TC-08-I3 | Planned |
+| TC-08-I4 | Confirming creates one December bill and updates the household | happy | API | billing-late-additions.spec.js::TC-08-I4 | Planned · *provisional* |
+| TC-08-I5 | Pressing it again does not create a second bill | concurrency | API | billing-late-additions.spec.js::TC-08-I5 | Planned |
+| TC-08-I6 | The late bill is logged | integration | API | billing-audit.spec.js::TC-08-I6 | Planned |
+| TC-08-I7 | "Don't bill" asks "Don't bill Blk 8 Lot 2 for December 2026? It will be billed with everyone from January 2027." | usability | Unit | shared/domain/billingCopy.test.js::TC-08-I7 | Planned |
+| TC-08-I8 | Confirming "Don't bill" removes it from the list with no bill | happy | API | billing-late-additions.spec.js::TC-08-I8 | Planned · *provisional* |
+| TC-08-I9 | A skipped household is billed with everyone the next month | integration | API | billing-late-additions.spec.js::TC-08-I9 | Planned |
+| TC-08-I10 | The skip is logged | integration | API | billing-audit.spec.js::TC-08-I10 | Planned |
+| TC-08-I11 | A household reactivated after the period was billed is listed for that period only | boundary | API | billing-late-additions.spec.js::TC-08-I11 | Planned |
+| TC-08-I12 | A household added before the run is billed with everyone | happy | API | billing-run.spec.js::TC-08-I12 | Planned |
+| TC-08-I13 | Several late additions are listed together | boundary | Unit | shared/domain/billingCopy.test.js::TC-08-I13 | Planned |
+| TC-08-I15 | A late bill after the rate changed uses the period's run snapshot, ₱1,800.00 | boundary | API | billing-late-additions.spec.js::TC-08-I15 | Planned |
+| TC-08-I16 | A household deactivated and reactivated after it was already billed is not listed again | boundary | API | billing-late-additions.spec.js::TC-08-I16 | Planned |
+| TC-08-I17 | The late-additions list appears only after a period is billed | boundary | Unit | web/src/features/collections/billing-card.test.js::TC-08-I17 | Planned |
+| TC-08-I18 | `billHousehold` refuses any period but the latest billed one | security | API | billing-late-additions.spec.js::TC-08-I18 | Planned · *provisional* |
+| TC-08-I19 | `billHousehold` refuses a household that already has the bill, or is inactive | negative | API | billing-late-additions.spec.js::TC-08-I19 | Planned |
+| TC-08-I20 | `skipLateBill` refuses an already-billed household | negative | API | billing-late-additions.spec.js::TC-08-I20 | Planned |
+| TC-08-I21 | Two treasurers choose "Bill" and "Don't bill" at once | concurrency | API | billing-late-additions.spec.js::TC-08-I21 | Planned |
+| TC-08-I22 | A late bill raises December's month total by ₱1,800.00 exactly once | data integrity | API | billing-late-additions.spec.js::TC-08-I22 | Planned · *provisional* |
+| TC-08-I23 | On Jan 1 the January preview lists an undecided late addition: "Decide on 1 household added since December 2026 was billed before generating January 2027 billing: Blk 8 Lot 2" | usability | Unit | web/src/features/collections/billing-preview.test.js::TC-08-I23 | Planned |
+| TC-08-I24 | "Generate billing" stays disabled while a late addition is undecided | negative | Unit | web/src/features/collections/billing-preview.test.js::TC-08-I24 | Planned |
+| TC-08-I25 | The server refuses a January run while a December late addition is undecided | security | API | billing-start.spec.js::TC-08-I25 | Planned · *provisional* |
+| TC-08-I26 | Pressing "Bill for December 2026" in the January preview bills December and then lets January start | happy | UI | billing-late-additions.spec.js::TC-08-I26 | Planned |
+| TC-08-I27 | Pressing "Don't bill" in the January preview skips December and then lets January start | happy | API | billing-late-additions.spec.js::TC-08-I27 | Planned |
+| TC-08-I28 | Three undecided late additions read "Decide on 3 households added since December 2026 was billed before generating January 2027 billing: …" | boundary | Unit | web/src/features/collections/billing-preview.test.js::TC-08-I28 | Planned |
+| TC-08-I29 | A household added on Jan 2, before January is billed, is a December late addition that must be decided first | boundary | API | billing-late-additions.spec.js::TC-08-I29 | Planned |
+| TC-08-I30 | The first run ever is not blocked by households that have never been billed | boundary | API | billing-start.spec.js::TC-08-I30 | Planned |
+| TC-08-I31 | `billHousehold` and `skipLateBill` for a period are refused while that period's run is running or stopped | negative | API | billing-late-additions.spec.js::TC-08-I31 | Planned · NG-7 part held · *provisional* |
+| TC-08-J1 | Checking the file reports "623 rows: 610 ready, 13 with problems" with each problem row | happy | UI | billing-opening.spec.js::TC-08-J1 | Planned |
+| TC-08-J2 | Checking saves nothing to households or bills | negative | API | billing-opening.spec.js::TC-08-J2 | Planned |
+| TC-08-J3 | A negative row reads "Blk 6 Lot 4: credit of ₱1,200.00" | boundary | Unit | shared/domain/openingBalances.test.js::TC-08-J3 | Planned |
+| TC-08-J4 | A lot not in the directory reads "Blk 99 Lot 1 isn't in the directory." | negative | Unit | shared/domain/openingBalances.test.js::TC-08-J4 | Planned |
+| TC-08-J5 | A bad amount reads "Amount must be a number, like 5400.00" | negative | Unit | shared/domain/openingBalances.test.js::TC-08-J5 | Planned |
+| TC-08-J6 | A lot listed twice reads "{lot} appears twice in the file." | negative | Unit | shared/domain/openingBalances.test.js::TC-08-J6 | Planned |
+| TC-08-J7 | A negative or non-whole months owed is a problem row | negative | Unit | shared/domain/openingBalances.test.js::TC-08-J7 | Planned · NG-2 part held |
+| TC-08-J8 | Loading creates one "Balance before December 2026" line per positive amount | happy | API | billing-opening.spec.js::TC-08-J8 | Blocked: treasurer (first period, "as of" date) · *provisional* |
+| TC-08-J9 | An opening balance counts as overdue from the "as of" date | integration | Unit | shared/domain/ledger.test.js::TC-08-J9 | Blocked: treasurer ("as of" date) |
+| TC-08-J10 | A negative amount is stored as credit, not as a bill | data integrity | API | billing-opening.spec.js::TC-08-J10 | Planned · *provisional* |
+| TC-08-J11 | Months owed, where given, is stored | data integrity | API | billing-opening.spec.js::TC-08-J11 | Planned |
+| TC-08-J12 | Households not in the file start at ₱0.00 | boundary | API | billing-opening.spec.js::TC-08-J12 | Planned |
+| TC-08-J13 | After loading, "Load opening balances" is gone and the server refuses a second load | negative | API | billing-opening.spec.js::TC-08-J13 | Planned |
+| TC-08-J14 | Pressing "Load 610 opening balances" twice loads once | concurrency | API | billing-opening.spec.js::TC-08-J14 | Planned |
+| TC-08-J15 | "Start with everyone at ₱0.00" asks "Start every household at ₱0.00? You won't be able to load opening balances afterwards." | happy | Unit | shared/domain/billingCopy.test.js::TC-08-J15 | Planned |
+| TC-08-J16 | Confirming start-at-zero hides the load and makes the first billing available | happy | API | billing-opening.spec.js::TC-08-J16 | Blocked: treasurer (first period) · *provisional* |
+| TC-08-J17 | Opening balances can't be loaded once any period is billed | negative | API | billing-opening.spec.js::TC-08-J17 | Planned |
+| TC-08-J18 | An amount of 0.00 reads "Blk 3 Lot 9: nothing owed, no line added" and stores nothing | boundary | API | billing-opening.spec.js::TC-08-J18 | Planned · NG-6 part held |
+| TC-08-J19 | The shared peso parser accepts a peso sign, thousands commas and spaces, and refuses three decimals | negative | Unit | shared/domain/money.test.js::TC-08-J19 | Planned |
+| TC-08-J20 | A row for a deactivated household is ready and marked "(inactive)" | boundary | Unit | shared/domain/openingBalances.test.js::TC-08-J20 | Planned |
+| TC-08-J21 | Loading raises an owing household's billed total and balance by the opening amount, in the same transaction | data integrity | API | billing-opening.spec.js::TC-08-J21 | Planned |
+| TC-08-J22 | An amount of ₱1,000,000.00 is accepted; ₱1,000,000.01 reads "Amount can't be more than ₱1,000,000.00. Check the amount." | boundary | Unit | shared/domain/openingBalances.test.js::TC-08-J22 | Planned |
+| TC-08-J23 | The check result is kept for 30 days then deleted | data integrity | API | billing-opening.spec.js::TC-08-J23 | Planned |
+| TC-08-J24 | Only the treasurer can check, load or start at zero | security | API | billing-roles.spec.js::TC-08-J24 | Planned |
+| TC-08-J25 | The opening entry is logged once with its count | integration | API | billing-audit.spec.js::TC-08-J25 | Planned |
+| TC-08-J26 | The commit button reads "Load {r} opening balances" from the check result | usability | Unit | shared/domain/billingCopy.test.js::TC-08-J26 | Planned |
+| TC-08-J27 | "Start with everyone at ₱0.00" twice, or after a load, changes nothing more | concurrency | API | billing-opening.spec.js::TC-08-J27 | Planned |
+| TC-08-J28 | Loading and starting at zero at the same time from two sessions | concurrency | API | billing-opening.spec.js::TC-08-J28 | Planned |
+| TC-08-J29 | An opening credit lowers the household's balance only | data integrity | API | billing-opening.spec.js::TC-08-J29 | Planned |
+| TC-08-J30 | Opening lines are not added to any month's total | data integrity | API | billing-opening.spec.js::TC-08-J30 | Planned |
+| TC-08-J31 | Loading opening balances leaves `billedThrough` unchanged | data integrity | API | billing-opening.spec.js::TC-08-J31 | Planned |
+| TC-08-J32 | After loading, the directory and the statement agree: Blk 3 Lot 9 ₱9,000.00; Blk 6 Lot 4 ₱0.00 with ₱1,200.00 credit | integration | UI | billing-opening.spec.js::TC-08-J32 | Planned · NG-1 part held |
+| TC-08-J33 | Choosing an .xlsx file shows "Save your spreadsheet as CSV (comma separated), then upload that file." and checks nothing | negative | Unit | shared/domain/openingBalances.test.js::TC-08-J33 | Planned |
+| TC-08-J34 | Headings are matched in any order and any case | boundary | Unit | shared/domain/openingBalances.test.js::TC-08-J34 | Planned |
+| TC-08-J35 | A Phase column is used when lots are keyed by phase | boundary | Unit | shared/domain/openingBalances.test.js::TC-08-J35 | Planned |
+| TC-08-J36 | Months owed on a credit row reads "Months owed can't be given for a credit." | negative | Unit | shared/domain/openingBalances.test.js::TC-08-J36 | Planned |
+| TC-08-J37 | Months owed 0 is stored as 0; a blank months owed stores none | boundary | API | billing-opening.spec.js::TC-08-J37 | Planned |
+| TC-08-J38 | Months owed 999 is accepted; 1000 is a problem row | boundary | Unit | shared/domain/openingBalances.test.js::TC-08-J38 | Planned · NG-2 part held |
+| TC-08-J39 | The opening balances card tells the treasurer to save as CSV and names the columns | usability | Unit | shared/domain/billingCopy.test.js::TC-08-J39 | Planned |
+| TC-08-J40 | A deactivated household's loaded opening balance shows on its statement | integration | API | billing-opening.spec.js::TC-08-J40 | Planned |
+| TC-08-J41 | An opening load interrupted after some households is finished by retrying the same check result, once per household | data integrity | API | billing-opening.spec.js::TC-08-J41 | Planned · *provisional* |
+| TC-08-K1 | The treasurer's start, continue, late-bill and skip calls are allowed | security | API | billing-roles.spec.js::TC-08-K1 | Planned |
+| TC-08-K2 | The admin office doesn't see Collections or "Generate billing" | navigation | UI | billing-access.spec.js::TC-08-K2 | Planned |
+| TC-08-K3 | The billing functions refuse the admin office | security | API | billing-roles.spec.js::TC-08-K3 | Planned |
+| TC-08-K4 | Firestore refuses any bill written from any browser | security | API | rules-billing.spec.js::TC-08-K4 | Planned |
+| TC-08-K5 | No client can write runs, totals, `billedThrough` or billing config | security | API | rules-billing.spec.js::TC-08-K5 | Planned · *provisional* |
+| TC-08-K6 | The board's calls are refused | security | API | billing-roles.spec.js::TC-08-K6 | Planned |
+| TC-08-K7 | Homeowner and guard calls are refused | security | API | billing-roles.spec.js::TC-08-K7 | Planned |
+| TC-08-K8 | A removed treasurer with a valid token, and a claim without a staff document, are refused | security | API | billing-roles.spec.js::TC-08-K8 | Planned |
+| TC-08-K9 | A homeowner reads her own household's bills and not another's | security | API | rules-billing.spec.js::TC-08-K9 | Planned |
+| TC-08-K10 | Homeowners and guards can't read run records, monthly totals or billing configuration | security | API | rules-billing.spec.js::TC-08-K10 | Planned |
+| TC-08-K11 | The board can read the run record for the card | security | API | rules-billing.spec.js::TC-08-K11 | Planned |
+| TC-08-K12 | The admin office reads `config/billing` but not run records or monthly totals | security | API | rules-billing.spec.js::TC-08-K12 | Planned |
+| TC-08-K13 | The board and the treasurer read monthly totals and billing configuration | security | API | rules-billing.spec.js::TC-08-K13 | Planned |
+| TC-08-L1 | In a "-prod" project without go-live, a run is refused with "Billing isn't switched on for this portal yet. Ask the developer." | negative | API | billing-go-live.spec.js::TC-08-L1 | Planned · *provisional* |
+| TC-08-L2 | With `config/billing.goLive` set, the same project bills | happy | API | billing-go-live.spec.js::TC-08-L2 | Planned |
+| TC-08-L3 | Staging and emulator projects bill without go-live | boundary | Unit | shared/domain/billingStart.test.js::TC-08-L3 | Planned |
+| TC-08-L5 | In a "-prod" project without go-live, `billHousehold` is refused with the not-live message | negative | API | billing-go-live.spec.js::TC-08-L5 | Planned |
+| TC-08-L6 | In a "-prod" project without go-live, `skipLateBill` is refused | negative | API | billing-go-live.spec.js::TC-08-L6 | Planned |
+| TC-08-L7 | In a "-prod" project without go-live, "Continue billing" is refused | negative | API | billing-go-live.spec.js::TC-08-L7 | Planned |
+| TC-08-L8 | In a "-prod" project without go-live, opening balances and "Start with everyone at ₱0.00" are allowed | boundary | API | billing-go-live.spec.js::TC-08-L8 | Planned |
+| TC-08-L9 | The go-live script prints the project and sets go-live only after typed confirmation | negative | API | billing-go-live.spec.js::TC-08-L9 | Planned |
+| TC-08-L10 | Switching billing on is logged "Developer {name} switched billing on for this portal" | integration | API | billing-go-live.spec.js::TC-08-L10 | Planned |
+| TC-08-M1 | The run is logged once with count and total | integration | API | billing-audit.spec.js::TC-08-M1 | Planned |
+| TC-08-M2 | A resumed run writes no second run entry | data integrity | API | billing-resume.spec.js::TC-08-M2 | Planned |
+| TC-08-M3 | Start at zero is logged | integration | API | billing-audit.spec.js::TC-08-M3 | Planned |
+| TC-08-M4 | No per-bill entries are written | data integrity | API (`exclusive`) | billing-audit-count.exclusive.spec.js::TC-08-M4 | Planned |
+| TC-08-N1 | The directory balance changes from "—" after the first run | integration | Unit | web/src/features/households/household-balance.test.js::TC-08-N1 | Planned · NG-1 part held |
+| TC-08-N2 | The homeowner's statement shows the December line | integration | Journey | billing-run.journey.spec.js::TC-08-N2 | Planned |
+| TC-08-N3 | Before any run, the statement reads "No bills yet…" | boundary | Unit | web/src/features/dues/statement-view.test.js::TC-08-N3 | Planned |
+| TC-08-N4 | Stored household totals equal the sum of the household's bills | data integrity | API | billing-integrity.spec.js::TC-08-N4 | Planned |
+| TC-08-N5 | An opening balance and the first bill add up on the statement | integration | Unit | shared/domain/ledger.test.js::TC-08-N5 | Planned |
+| TC-08-N6 | Opening credit pays the first bill | integration | Unit | shared/domain/ledger.test.js::TC-08-N6 | Planned |
+| TC-08-P1 | Collections opens on the Monthly billing card for the treasurer | navigation | UI | billing-card.spec.js::TC-08-P1 | Planned |
+| TC-08-P2 | Homeowner and guard opening the Collections address see the no-access page | navigation | UI | billing-access.spec.js::TC-08-P2 | Planned |
+| TC-08-P3 | Reloading during a run shows the server's progress | navigation | UI | billing-card.spec.js::TC-08-P3 | Planned |
+| TC-08-P4 | A second treasurer opening Collections mid-run sees the progress, not a button | navigation | Unit | web/src/features/collections/billing-card.test.js::TC-08-P4 | Planned |
+| TC-08-P5 | The reminder opens Collections; the statement notification opens Dues & Payments | navigation | API | billing-reminder.spec.js::TC-08-P5 | Planned |
+| TC-08-P6 | Cancel in each confirm returns focus to the button that opened it | navigation | UI | billing-card.spec.js::TC-08-P6 | Planned |
+| TC-08-P7 | After "Generate billing" the treasurer stays on the card | navigation | UI | billing-card.spec.js::TC-08-P7 | Planned |
+| TC-08-P8 | An announcement pop-up during a run doesn't stop the run or the progress | navigation | UI | billing-card.spec.js::TC-08-P8 | Planned (needs REQ-017, S3) |
+| TC-08-P9 | The board opens Collections from its own menu, and Collections is highlighted | navigation | UI | billing-access.spec.js::TC-08-P9 | Planned |
+| TC-08-P10 | A board member reloading Collections stays on the read-only card | navigation | UI | billing-access.spec.js::TC-08-P10 | Planned |
+| TC-08-P11 | The stopped-run reminder opens Collections on the stopped card with "Continue billing" | navigation | API | billing-reminder.spec.js::TC-08-P11 | Planned |
+| TC-08-P12 | A backdrop click or Escape on the late-bill confirm creates no bill and leaves the row as it was | negative | UI | billing-late-additions.spec.js::TC-08-P12 | Planned |
+| TC-08-P13 | A backdrop click or Escape on the "Don't bill" confirm skips nothing | negative | UI | billing-late-additions.spec.js::TC-08-P13 | Planned |
+| TC-08-P14 | A backdrop click or Escape on the start-at-zero confirm closes nothing | negative | UI | billing-opening.spec.js::TC-08-P14 | Planned |
+| TC-08-Q1 | The card works at 375 px with a full-width button | usability | UI (mobile) | billing-phone.spec.js::TC-08-Q1 | Planned |
+| TC-08-Q2 | Progress is text and is announced politely | usability | UI | billing-card.spec.js::TC-08-Q2 | Planned |
+| TC-08-Q3 | Every disabled button shows its reason as visible text beside it | usability | UI | billing-card.spec.js::TC-08-Q3 | Planned |
+| TC-08-Q4 | Late-addition rows at 375 px: one row per lot with two tappable buttons | usability | UI (mobile) | billing-phone.spec.js::TC-08-Q4 | Planned |
+| TC-08-Q5 | Problem rows are readable on a phone | usability | UI (mobile) | billing-phone.spec.js::TC-08-Q5 | Planned |
+| TC-08-Q6 | Every action button shows its in-flight label and is disabled | usability | Unit | web/src/features/collections/billing-controller.test.js::TC-08-Q6 | Planned |
+| TC-08-Q7 | The preview figures are text | usability | UI | billing-card.spec.js::TC-08-Q7 | Planned |
+| TC-08-Q8 | The layout stays stable when the progress line replaces the button | usability | UI | billing-card.spec.js::TC-08-Q8 | Planned |
+| TC-08-Q9 | Contrast is at least 4.5:1 | usability | UI | billing-card.spec.js::TC-08-Q9 | Planned |
+| TC-08-Q10 | Pressing "Generate billing" while offline | negative | UI | billing-card.spec.js::TC-08-Q10 | Planned |
+| TC-08-Q11 | The overdue-at-once warning is text inside the dialog and is read with it | usability | UI | billing-card.spec.js::TC-08-Q11 | Planned |
+| TC-08-Q12 | The undecided late additions in the preview work at 375 px | usability | UI (mobile) | billing-phone.spec.js::TC-08-Q12 | Planned |
+| TC-08-Q13 | The "Decide on…" line is the visible, associated reason for the disabled "Generate billing" | usability | UI | billing-late-additions.spec.js::TC-08-Q13 | Planned |
+| TC-08-R1 | Period, date and money formats match the rest of the app | usability | Unit | shared/domain/billingCopy.test.js::TC-08-R1 | Planned |
+| TC-08-R2 | The mock-up's wording is gone | usability | Unit | shared/domain/billingCopy.test.js::TC-08-R2 | Planned |
+| TC-08-R3 | The preview promises corrections that REQ-046 provides | usability | Manual | Manual: release-gate check::TC-08-R3 | Blocked: REQ-046 (no plan yet) |
+| TC-08-R4 | "Upload CSV file" is the only upload wording; "Upload spreadsheet" is gone | usability | Unit | shared/domain/billingCopy.test.js::TC-08-R4 | Planned |
+| TC-08-R5 | "household(s)" never appears; every count uses the singular or plural form | usability | Unit | shared/domain/billingCopy.test.js::TC-08-R5 | Planned |
+| TC-08-S1 | Households created by `createHousehold` and by import have `billedThrough` "" | back-compat | API | billing-backfill.spec.js::TC-08-S1 | Planned · *provisional* |
+| TC-08-S2 | After the back-fill script, the data check reports 0 households without `billedThrough` | back-compat | API | billing-backfill.spec.js::TC-08-S2 | Planned |
+| TC-08-S3 | Bills are never changed or deleted after creation | data integrity | API | billing-integrity.spec.js::TC-08-S3 | Planned |
+| TC-08-S4 | Each household has at most one bill per period | data integrity | API (`exclusive`) | billing-integrity.exclusive.spec.js::TC-08-S4 | Planned |
+| TC-08-S5 | No inactive household gets a bill for a period it was inactive for the whole run | data integrity | API | billing-integrity.spec.js::TC-08-S5 | Planned |
+| TC-08-S6 | Run total, monthly total and the sum of bills agree | data integrity | API | billing-integrity.spec.js::TC-08-S6 | Planned · *provisional* |
+| TC-08-S7 | `startBillingRun` is refused while any active household lacks `activeSince` or `billedThrough` | back-compat | API | billing-start.spec.js::TC-08-S7 | Planned · NG-5 part held · *provisional* |
+| TC-08-S10 | The back-fill sets a missing `activeSince` to the household's `createdAt`, or else to the script's run time | data integrity | API | billing-backfill.spec.js::TC-08-S10 | Planned · NG-5 part held |
+| TC-08-S8 | The back-fill sets `billedThrough` "" only where the field is missing | data integrity | API | billing-backfill.spec.js::TC-08-S8 | Planned |
+| TC-08-S9 | Running the back-fill twice changes nothing the second time | data integrity | API | billing-backfill.spec.js::TC-08-S9 | Planned |
+| TC-08-X1 | 30 minutes trying to bill a household twice | exploratory | Manual | Manual: exploratory charter::TC-08-X1 | Planned |
+| TC-08-X2 | 20 minutes with a messy opening-balance spreadsheet | exploratory | Manual | Manual: exploratory charter::TC-08-X2 | Planned |
+| TC-08-X3 | 15 minutes running billing from a phone | exploratory | Manual | Manual: exploratory charter (phone)::TC-08-X3 | Planned |
+
+## TC-09 Statement of account (REQ-009): planned for the real app
+
+Triaged by QE from [TC-09](TC-09-statement-of-account-v1.md) v1.1 (owner-approved 2026-12-07, REQ-009 r6) on 2026-12-07. Like TC-01 to TC-04's rows, these target the **real app** (Firestore and Functions on the Emulator Suite, plus staging for the composite index), which doesn't exist yet, and development is on hold, so nothing is automated. Each row is:
+
+- **Planned**;
+- or **Blocked** on the item it names: REQ-046 r2 alignment (REQ-046 was approved after this plan and changes C7, C8, I4 and J12; TC-09 finding 1), NG-3, NG-7 (lot-wide void detection: `voidedCount` or a `limit(1)` query, owner to decide), or DEF-001.
+
+**NG-n part held** marks a row where one named part waits on a new BA gap; the rest of the row is automated now. *provisional* marks a row that rests on a REQ-009 data change SA-001 r3 Final doesn't carry yet (one stored paid total, `paymentPrivate`, the `kind` index, `billAdjustments`, the read budget). *Sol Arch to confirm* marks a row on r5's refresh and midnight-timer rule. **Pending DPO (not blocking)** follows the plan: those rows run as written. **two zones** rows run under Asia/Manila and UTC.
+
+Reasons, the Unit list for Dev (with the mutation-check note), the locator contract and the automation order are in TC-09's **QE triage** section. Unit files are Dev's, under `shared/domain/` and `web/src/features/dues/` (paths anticipated from SA-001 §9). API specs live in `tests/specs/api/`, the staging spec in `tests/specs/staging/`, and UI specs in `tests/specs/ui/`.
+
+| Layer | Cases | Share of automated | Blocked | NG-n part held |
+|---|---|---|---|---|
+| Unit | 127 (1 `exclusive`: F7) | 72% | 12 | 6 |
+| API | 21 (1 on staging) | 12% | 5 | 2 |
+| UI | 28 (2 `mobile`) | 16% | 2 | 2 |
+| Journey | 0 | 0% | 0 | 0 |
+| Manual | 3 (1 staging) | — | 0 | 0 |
+| **Total** | **179** | | **19** | **10** |
+
+160 rows are runnable once the app exists. 19 rows are *provisional*, 14 are *Sol Arch to confirm*, and 6 are Pending DPO. UI is 15.6% of live rows, one case over the 15% line (TD-004). The reason, in TC-09's Shape section: 19 of the 28 are WCAG, responsive or navigation checks only a browser can show, and the other 9 are one wiring check per behaviour. H11 was retired in v1.1 and has no row.
+
+**Gaps:** none. Every live case has one layer and a named test or manual run.
+
+**Overlaps:**
+
+- **Inside TC-09, at the same layer:** K2's summary clause with B7 (Unit); H3 with H6 (Unit); I3 with I9 (Unit). Each pair runs as one test reporting both ids (TC-09 finding 3).
+- **Cross-plan candidates.** These were not edited in the other plans; each names the plan QE recommends should own the test, and the other id becomes a cross-reference reported by the same test.
+  - **TC-15 (dashboard, triaged in parallel):**
+    - TC-09-S1 ≡ TC-15-B10 and TC-15-C14 (dashboard equals statement in amount and overdue count). One Unit table over the shared `aging.js` and summary functions. **TC-15 owns**, because it depends on both screens.
+    - TC-09-N2 ≈ TC-15-B5 (awaiting wording). One shared `awaitingLine()` at Unit. **TC-09 owns.**
+    - TC-09-D3 ≈ TC-15-C5 (overdue by Manila date, not UTC). The same `dates.js` / `aging.js` boundary at Unit. **TC-09 owns.**
+    - TC-09-F4 and TC-15-B11 (stored balance on a mismatch), and TC-09-E6 and TC-15-B12 (a new owner sees the full balance), apply the same rule on two screens. They are not duplicates while each screen has its own model. If Dev shares one summary function, run each pair as one test, owned by TC-09.
+  - **TC-12 (approve or reject, not yet triaged):**
+    - TC-09-F1 ≡ TC-12-C11 (an open statement updates live after approval). One UI two-context test. **TC-09 owns.**
+    - TC-09-E3 ≈ TC-12-D7 and D8 (the rejection reason on the household's history, for both members). **TC-09 owns** the row at Unit. TC-12 owns the stored `reason` at API.
+    - TC-09-N4 ≈ TC-12-D10 (the bell's reason text). **TC-12 owns** the API test; N4 reports in it.
+    - TC-09-B5 ≈ TC-12-C21 (the "credit" wording after an over-payment). **TC-09 owns** the wording at Unit. TC-12 asserts the stored balance only.
+  - **TC-14 (void, triaged in parallel):**
+    - TC-09-R1 ≡ TC-14-F17 and TC-09-R3 ≡ TC-14-F18 (no note without a void; a rejection doesn't bring it up). Both rest on NG-7's flag. **TC-14 owns**, at API.
+    - TC-09-R2 ≈ TC-14-F4 (the note appears after a void). **TC-09 owns** the UI check.
+    - TC-09-B4 ≈ TC-14-P3 (the statement doesn't count a voided payment). **TC-09 owns** the ledger rule at Unit. TC-14 asserts `paidCentavos` at API.
+    - TC-09-S3 ≈ TC-14-F9 (stored and worked-out balances agree after a void): see TC-08-N4.
+  - **TC-08 (billing, triaged in parallel):**
+    - TC-09-S3 ≡ TC-08-N4 (stored totals equal the sum of bills). One API integrity test. **TC-09 owns**, because it covers all four totals; TC-08-N4 and TC-14-F9 report in it.
+    - TC-09-K1 ≡ TC-08-N3 ("No bills yet…" and ₱0.00). **TC-09 owns**, at Unit.
+    - TC-09-L4 ≈ TC-08-P5 (the statement notification opens Dues & Payments). One UI test. **TC-08 owns**, because the notification is its own.
+    - TC-09-D5 ≈ TC-08's end-of-February due-date rule. One `dates.js` Unit test. **TC-08 owns** the due-date computation; D5 adds the Mar 1 overdue check in the same test.
+    - TC-09-C1 to C4 ≈ TC-08-N5, N6 and J32 (opening balance and credit on the statement). TC-08 owns the stored opening records (API). TC-09 owns how the statement renders them (Unit). They are related, not duplicates.
+  - **TC-10 (submit, triaged in parallel):** TC-09-B2 and B3 ≈ TC-10-B3 (balance unchanged and the awaiting note after submitting). TC-10 owns the `pendingCentavos` write (API). TC-09 owns the note (Unit).
+  - **TC-02 (already in this map), both at API:** TC-09-J2 ≡ TC-02-D1, TC-09-J4 ≡ TC-02-D3, TC-09-J7 ≡ TC-02-B38, and TC-09-J5 ≈ TC-02-B21 and B26. The TC-02 rows are blocked on BA gap 10. As with TC-04, **TC-09 keeps the tests** and the TC-02 rows become cross-references, if QA agrees.
+  - **TC-04 (already in this map):**
+    - TC-04-L4 (what a new owner sees of earlier receipts, blocked on decision 5) is re-expressed by TC-09-E5, E9, E16 and E17. TC-04-L6 (staff see the full history) is re-expressed by TC-09-I5 and I7. TC-04-L5 (the removed owner) overlaps TC-09-J8. **TC-09 owns** those claims; the TC-04 L rows can become cross-references.
+    - TC-09-K10 relates to TC-04-K18 and K19 (the removal listener). They are different listeners, not duplicates.
+
+**Smoke additions** (new rows, not TC-09 cases):
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-owner-statement | A linked homeowner opens Dues & Payments and sees the statement card with a balance summary (no page error, no ₱0.00 placeholder while loading) | happy | UI | smoke.spec.js::SMK-owner-statement | Planned |
+| SMK-admin-statement | Admin office staff open a household from the directory, press "Statement", and the statement headed with the lot opens | happy | UI | smoke.spec.js::SMK-admin-statement | Planned |
+| SMK-treasurer-statement | The treasurer does the same | happy | UI | smoke.spec.js::SMK-treasurer-statement | Planned |
+| SMK-owner-statement-pdf | "Download PDF" produces a file for a fixture household with at least one bill | happy | UI | smoke.spec.js::SMK-owner-statement-pdf | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-09-A1 | Approved payments pay the oldest periods first | happy | Unit | shared/domain/ledger.test.js::TC-09-A1 | Planned · two zones |
+| TC-09-A2 | A period not yet due with some paid reads "Partly paid" with what is left | happy | Unit | shared/domain/ledger.test.js::TC-09-A2 | Planned · two zones |
+| TC-09-A3 | A period not yet due with nothing paid reads "Unpaid" | happy | Unit | shared/domain/ledger.test.js::TC-09-A3 | Planned · two zones |
+| TC-09-A4 | An overdue period that is partly paid reads "Overdue · ₱600.00 left" | happy | Unit | shared/domain/ledger.test.js::TC-09-A4 | Planned · two zones |
+| TC-09-A5 | A fully paid period stays "Paid" after its due date | happy | Unit | shared/domain/ledger.test.js::TC-09-A5 | Planned |
+| TC-09-A6 | No later period ever shows paid while an earlier one is not | data integrity | Unit | shared/domain/ledger.test.js::TC-09-A6 | Planned |
+| TC-09-A7 | Credit left after paying everything is applied to a bill created later | integration | Unit | shared/domain/ledger.test.js::TC-09-A7 | Planned |
+| TC-09-A8 | One centavo left keeps a period from reading "Paid" | boundary | Unit | shared/domain/ledger.test.js::TC-09-A8 | Planned |
+| TC-09-A9 | Amounts with centavos add up exactly across many periods | data integrity | Unit | shared/domain/ledger.test.js::TC-09-A9 | Planned |
+| TC-09-A10 | One overdue month reads "1 period overdue" (singular) | boundary | Unit | shared/domain/aging.test.js::TC-09-A10 | Planned · two zones |
+| TC-09-A11 | Two overdue months and an overdue opening balance read "2 periods overdue and an earlier balance" | boundary | Unit | shared/domain/aging.test.js::TC-09-A11 | Planned · two zones |
+| TC-09-A12 | Only the opening balance overdue reads "Earlier balance overdue" | boundary | Unit | shared/domain/aging.test.js::TC-09-A12 | Planned · two zones |
+| TC-09-A13 | One overdue month and an overdue opening balance use the singular | boundary | Unit | shared/domain/aging.test.js::TC-09-A13 | Planned |
+| TC-09-A14 | An opening credit line is never counted as overdue | negative | Unit | shared/domain/aging.test.js::TC-09-A14 | Planned · two zones |
+| TC-09-B1 | The balance equals everything billed minus approved dues payments minus opening credit | data integrity | Unit | shared/domain/ledger.test.js::TC-09-B1 | Planned |
+| TC-09-B2 | A pending payment does not lower the balance | happy | Unit | shared/domain/ledger.test.js::TC-09-B2 | Planned |
+| TC-09-B3 | A pending amount shows the "awaiting approval" note | happy | Unit | web/src/features/dues/statement-summary.test.js::TC-09-B3 | Planned |
+| TC-09-B4 | Rejected and void payments don't change the balance | negative | Unit | shared/domain/ledger.test.js::TC-09-B4 | Planned |
+| TC-09-B5 | Paying more than billed shows credit, not a negative balance | happy | Unit | web/src/features/dues/statement-summary.test.js::TC-09-B5 | Planned |
+| TC-09-B6 | An approved amenity fee payment does not reduce dues | negative | Unit | shared/domain/ledger.test.js::TC-09-B6 | Planned |
+| TC-09-B7 | Exactly paid up reads "Balance ₱0.00 · Nothing overdue", not credit | boundary | Unit | web/src/features/dues/statement-summary.test.js::TC-09-B7 | Planned |
+| TC-09-B8 | One centavo of credit reads "₱0.01 credit" | boundary | Unit | web/src/features/dues/statement-summary.test.js::TC-09-B8 | Planned |
+| TC-09-B9 | A payment the treasurer rejected after it was pending removes the awaiting note | integration | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-B9 | Planned |
+| TC-09-C1 | The opening balance is the oldest line and reads overdue | happy | Unit | web/src/features/dues/statement-lines.test.js::TC-09-C1 | Planned |
+| TC-09-C2 | Payments pay off the opening balance before the first billed period | happy | Unit | shared/domain/ledger.test.js::TC-09-C2 | Planned |
+| TC-09-C3 | Credit from before the portal is the oldest line | happy | Unit | web/src/features/dues/statement-lines.test.js::TC-09-C3 | Planned |
+| TC-09-C4 | Opening credit pays the first bill like a payment | integration | Unit | shared/domain/ledger.test.js::TC-09-C4 | Planned |
+| TC-09-C5 | A corrected bill shows the original amount and the correction | happy | Unit | web/src/features/dues/statement-lines.test.js::TC-09-C5 | Blocked: REQ-046 r2 alignment (QE finding 1) |
+| TC-09-C6 | The balance counts the corrected amount | integration | Unit | shared/domain/ledger.test.js::TC-09-C6 | Blocked: REQ-046 r2 alignment (QE finding 1) |
+| TC-09-C7 | A cancelled bill reads "Paid" with ₱0.00 left and is still listed | boundary | Unit | shared/domain/ledger.test.js::TC-09-C7 | Blocked: REQ-046 r2 alignment (QE finding 1) |
+| TC-09-C8 | The treasurer's correction note is never shown to the homeowner | security | Unit | web/src/features/dues/statement-lines.test.js::TC-09-C8 | Blocked: REQ-046 r2 alignment (QE finding 1) |
+| TC-09-C9 | Two corrections on one bill are listed one line each, in the order made | boundary | Unit | web/src/features/dues/statement-lines.test.js::TC-09-C9 | Blocked: REQ-046 r2 alignment (QE finding 1) |
+| TC-09-C10 | Correction lines that don't add up to the bill's adjusted total are reported like a mismatch | data integrity | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-C10 | Blocked: REQ-046 r2 alignment (QE finding 1) · *provisional* |
+| TC-09-D1 | At 11:59 PM Manila on the due date the period reads "Unpaid" | boundary | Unit | shared/domain/aging.test.js::TC-09-D1 | Planned · two zones |
+| TC-09-D2 | At 12:00 AM Manila the next day the period reads "Overdue" | boundary | Unit | shared/domain/aging.test.js::TC-09-D2 | Planned · two zones |
+| TC-09-D3 | Between midnight and 8 AM Manila (still the previous day in UTC) the period is overdue | boundary | Unit | shared/domain/aging.test.js::TC-09-D3 | Planned · two zones |
+| TC-09-D4 | A device set to another time zone sees the same status | boundary | Unit | shared/domain/aging.test.js::TC-09-D4 | Planned · two zones |
+| TC-09-D5 | February's due date is the last day of February, including a leap year | boundary | Unit | shared/domain/dates.test.js::TC-09-D5 | Planned · two zones |
+| TC-09-D6 | "As of" shows the Manila date the statement was read | boundary | Unit | shared/domain/dates.test.js::TC-09-D6 | Planned · two zones |
+| TC-09-D7 | A page left open across the due-date midnight flips to "Overdue" without a reload | boundary | UI | statement-midnight.spec.js::TC-09-D7 | Planned · *Sol Arch to confirm* · two zones |
+| TC-09-D8 | The period label and due date use the glossary formats | usability | Unit | shared/domain/dates.test.js::TC-09-D8 | Planned |
+| TC-09-D9 | The midnight recompute makes no Firestore reads | data integrity | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-D9 | Planned · *Sol Arch to confirm* · *provisional* · two zones |
+| TC-09-D10 | The midnight recompute leaves a fully paid period "Paid" | negative | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-D10 | Planned · two zones |
+| TC-09-D11 | The midnight timer re-arms: a page open across two midnights flips both times | boundary | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-D11 | Planned · *Sol Arch to confirm* · two zones |
+| TC-09-D12 | A phone that slept, or a background tab, past midnight recomputes on resume | boundary | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-D12 | Planned · *Sol Arch to confirm* · two zones |
+| TC-09-D13 | The midnight timer moves the on-screen "As of" date | boundary | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-D13 | Blocked: NG-3 · two zones |
+| TC-09-E1 | A pending payment row shows the date paid, amount, last four of the reference and status | happy | Unit | web/src/features/dues/payment-row.test.js::TC-09-E1 | Planned |
+| TC-09-E2 | A void payment is listed as "Void: {reason}" | happy | Unit | web/src/features/dues/payment-row.test.js::TC-09-E2 | Planned · NG-5 part held |
+| TC-09-E3 | A rejected payment is listed with its reason | happy | Unit | web/src/features/dues/payment-row.test.js::TC-09-E3 | Planned |
+| TC-09-E4 | An approved payment row shows its receipt number | happy | Unit | web/src/features/dues/payment-row.test.js::TC-09-E4 | Planned |
+| TC-09-E5 | A payment submitted before the viewer joined shows date, amount and status only | security | Unit | web/src/features/dues/payment-row.test.js::TC-09-E5 | Planned · Pending DPO (not blocking) |
+| TC-09-E6 | Payments from before the sale still count in the new owner's balance | integration | Unit | web/src/features/dues/statement-summary.test.js::TC-09-E6 | Planned |
+| TC-09-E7 | A payment submitted at the exact moment of linking is not "before you joined" | boundary | Unit | web/src/features/dues/payment-row.test.js::TC-09-E7 | Planned |
+| TC-09-E8 | The rule uses when the payment was submitted, not the date paid typed in | boundary | Unit | web/src/features/dues/payment-row.test.js::TC-09-E8 | Planned |
+| TC-09-E9 | A member linked after the owner also sees the owner's earlier payments as "before you joined" | security | Unit | web/src/features/dues/payment-row.test.js::TC-09-E9 | Planned · Pending DPO (not blocking) |
+| TC-09-E10 | A member who submitted a payment before re-joining still sees its details | security | Unit | web/src/features/dues/payment-row.test.js::TC-09-E10 | Planned |
+| TC-09-E11 | The payments list shows the 10 newest, then "Show older payments" shows the rest | boundary | Unit | web/src/features/dues/payments-pager.test.js::TC-09-E11 | Planned |
+| TC-09-E12 | No payments yet shows the empty copy | usability | Unit | web/src/features/dues/payments-pager.test.js::TC-09-E12 | Planned |
+| TC-09-E13 | A re-linked member's exception covers only her own payments | negative | Unit | web/src/features/dues/payment-row.test.js::TC-09-E13 | Planned · Pending DPO (not blocking) |
+| TC-09-E14 | Payment paging boundaries: exactly 10, 11 and 25 | boundary | Unit | web/src/features/dues/payments-pager.test.js::TC-09-E14 | Planned |
+| TC-09-E15 | "Show older payments" reads "Loading…" in flight and a double press adds each payment once | concurrency | Unit | web/src/features/dues/payments-pager.test.js::TC-09-E15 | Planned |
+| TC-09-E16 | A pre-join void row reads "Void · Made before you joined" with no reason or receipt number | security | Unit | web/src/features/dues/payment-row.test.js::TC-09-E16 | Planned · NG-5 part held · Pending DPO (not blocking) |
+| TC-09-E17 | A pre-join rejected row hides the rejection reason | security | Unit | web/src/features/dues/payment-row.test.js::TC-09-E17 | Planned · Pending DPO (not blocking) |
+| TC-09-E18 | The list is ordered by submission while each row shows the date paid | boundary | API | statement-queries.spec.js::TC-09-E18 | Planned |
+| TC-09-E19 | An amenity fee payment is not listed under the dues Payments | negative | API (staging) | staging/statement-indexes.staging.spec.js::TC-09-E19 | Planned · *provisional* |
+| TC-09-E20 | A failed "Show older payments" load is caught, keeps the rows shown and lets the homeowner retry | negative | Unit | web/src/features/dues/payments-pager.test.js::TC-09-E20 | Planned · NG-4 part held |
+| TC-09-F1 | An approval made while the page is open updates the summary without a reload | integration | UI | statement-live.spec.js::TC-09-F1 | Planned |
+| TC-09-F2 | A void made while the page is open raises the balance without a reload | integration | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F2 | Planned · NG-5 part held |
+| TC-09-F3 | The period cards agree with the live summary after an approval | integration | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F3 | Planned · *Sol Arch to confirm* |
+| TC-09-F4 | When stored and worked-out balances differ, the stored balance is shown | data integrity | Unit | web/src/features/dues/statement-summary.test.js::TC-09-F4 | Planned · *provisional* |
+| TC-09-F5 | The mismatch report carries the household id and both figures, and nothing else | security | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F5 | Planned · *provisional* |
+| TC-09-F6 | A bill created while the page is open does not raise a false mismatch | integration | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F6 | Planned · *Sol Arch to confirm* |
+| TC-09-F7 | Agreeing figures send no report | negative | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F7 | Planned · `exclusive` |
+| TC-09-F8 | The payment row reads "Approved · OR-…" at the same time the summary changes | integration | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F8 | Planned |
+| TC-09-F9 | A period billed while the page is open appears without a reload | integration | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F9 | Planned · *Sol Arch to confirm* |
+| TC-09-F10 | A correction made while the page is open shows its line without a reload | integration | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F10 | Blocked: REQ-046 r2 alignment (QE finding 1) · *Sol Arch to confirm* |
+| TC-09-F11 | A totals change landing while the page is re-reading does not send a mismatch report | concurrency | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F11 | Planned · *Sol Arch to confirm* |
+| TC-09-F12 | The household totals listener is the only live listener on the page | data integrity | Unit | web/src/features/dues/statement-reader.test.js::TC-09-F12 | Planned · *provisional* |
+| TC-09-F13 | The first open reads every bill, every correction, 10 payments and the totals once each | data integrity | Unit | web/src/features/dues/statement-reader.test.js::TC-09-F13 | Planned · *provisional* |
+| TC-09-F14 | One totals change triggers exactly one refresh | data integrity | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F14 | Planned · *Sol Arch to confirm* |
+| TC-09-F15 | A change to a household field outside the totals causes no full re-read and no mismatch report | negative | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F15 | Planned · *Sol Arch to confirm* |
+| TC-09-F16 | A refresh with the payments list expanded leaves no duplicate, skipped or stale row | concurrency | Unit | web/src/features/dues/payments-pager.test.js::TC-09-F16 | Planned · NG-6 part held · *Sol Arch to confirm* |
+| TC-09-F17 | A refresh with earlier periods expanded leaves no duplicate, skipped or stale period | concurrency | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-F17 | Planned · NG-6 part held · *Sol Arch to confirm* |
+| TC-09-G1 | Exactly 12 periods show without "Show earlier periods" | boundary | Unit | web/src/features/dues/statement-lines.test.js::TC-09-G1 | Planned |
+| TC-09-G2 | 13 periods show 12 and "Show earlier periods (1)" | boundary | Unit | web/src/features/dues/statement-lines.test.js::TC-09-G2 | Planned |
+| TC-09-G3 | 20 periods show 12, and the rest appear below without moving the screen | happy | UI | statement-usability.spec.js::TC-09-G3 | Planned |
+| TC-09-G4 | The balance covers all periods whether or not the earlier ones are shown | data integrity | Unit | web/src/features/dues/statement-lines.test.js::TC-09-G4 | Planned |
+| TC-09-G5 | "Show earlier periods" makes no new request for bills | data integrity | Unit | web/src/features/dues/statement-reader.test.js::TC-09-G5 | Planned · *provisional* |
+| TC-09-G6 | 12 periods and an opening line show the 12 periods and "Show earlier periods (1)" | boundary | Unit | web/src/features/dues/statement-lines.test.js::TC-09-G6 | Planned |
+| TC-09-G7 | An opening line and 20 periods show 12 and "Show earlier periods (9)" | happy | Unit | web/src/features/dues/statement-lines.test.js::TC-09-G7 | Planned |
+| TC-09-G8 | 11 periods and an opening line (12 lines) show everything with no control | boundary | Unit | web/src/features/dues/statement-lines.test.js::TC-09-G8 | Planned |
+| TC-09-G9 | An opening credit line counts as one line too | boundary | Unit | web/src/features/dues/statement-lines.test.js::TC-09-G9 | Planned |
+| TC-09-H1 | "Download PDF" downloads a file named with the lot and the Manila date | happy | UI | statement-pdf.spec.js::TC-09-H1 | Planned · two zones |
+| TC-09-H2 | The PDF lists every period with the same amounts, statuses and balance as the screen | integration | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H2 | Planned |
+| TC-09-H3 | The PDF shows "As of" and the not-a-receipt line | happy | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H3 | Planned |
+| TC-09-H4 | Amounts print with the peso sign, and "ñ" prints | usability | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H4 | Planned |
+| TC-09-H5 | The PDF carries the lot and HOA name only, no contact details or references | security | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H5 | Planned |
+| TC-09-H6 | The file name and "As of" use the Manila date just after midnight | boundary | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H6 | Planned · two zones |
+| TC-09-H7 | Pressing "Download PDF" twice makes one file, with "Preparing…" in flight | concurrency | Unit | web/src/features/dues/pdf-download.test.js::TC-09-H7 | Planned |
+| TC-09-H8 | A PDF that fails to build shows the fallback message and leaves the screen unchanged | negative | Unit | web/src/features/dues/pdf-download.test.js::TC-09-H8 | Planned |
+| TC-09-H9 | A 24-period PDF builds on a real low-end Android phone | usability | Manual (staging) | Manual (staging): real low-end Android phone::TC-09-H9 | Planned |
+| TC-09-H10 | The PDF library is not part of the first page load | data integrity | UI | statement-pdf.spec.js::TC-09-H10 | Planned |
+| TC-09-H12 | The PDF prints in both brands | usability | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H12 | Planned |
+| TC-09-H13 | The PDF lists periods and the balance, and no payments | security | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H13 | Planned |
+| TC-09-H14 | A corrected period on the PDF agrees with the screen | integration | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H14 | Blocked: REQ-046 r2 alignment (QE finding 1) · NG-2 part held |
+| TC-09-H15 | A PDF downloaded after midnight from a page opened before it carries the new date | boundary | Unit | web/src/features/dues/pdf-download.test.js::TC-09-H15 | Planned · two zones |
+| TC-09-H16 | Building the PDF makes no Firestore read and no request beyond the app's own library and font | data integrity | Unit | web/src/features/dues/statement-pdf.test.js::TC-09-H16 | Planned |
+| TC-09-I1 | Admin office staff open a household's statement from the directory | happy | UI | statement-navigation.spec.js::TC-09-I1 | Planned |
+| TC-09-I2 | The treasurer opens a household's statement from the directory | happy | API | rules-statement.spec.js::TC-09-I2 | Planned |
+| TC-09-I3 | The admin office's statement has no way to change a bill or payment | security | Unit | web/src/features/dues/statement-access.test.js::TC-09-I3 | Planned |
+| TC-09-I4 | The treasurer sees "Correct this bill" on each period once REQ-046 ships | security | Unit | web/src/features/dues/statement-access.test.js::TC-09-I4 | Blocked: REQ-046 r2 alignment (QE finding 1) |
+| TC-09-I5 | The treasurer sees a sold lot's earlier payments in full, with no label | security | Unit | web/src/features/dues/payment-row.test.js::TC-09-I5 | Planned |
+| TC-09-I6 | Statement works for a deactivated household | back-compat | API | rules-statement.spec.js::TC-09-I6 | Planned |
+| TC-09-I7 | Admin office staff see a sold lot's earlier payments in full, with no label | security | Unit | web/src/features/dues/payment-row.test.js::TC-09-I7 | Planned |
+| TC-09-I8 | The staff statement route carries an opaque household id, never the lot or a name | security | Unit | web/src/features/dues/statement-access.test.js::TC-09-I8 | Planned |
+| TC-09-I9 | The treasurer's statement offers no way to change a payment | security | Unit | web/src/features/dues/payment-row.test.js::TC-09-I9 | Planned |
+| TC-09-I10 | Admin office staff do not get "Correct this bill" | security | Unit | web/src/features/dues/statement-access.test.js::TC-09-I10 | Blocked: REQ-046 r2 alignment (QE finding 1) |
+| TC-09-J1 | A homeowner opening another lot's statement address sees the no-access page | security | UI | statement-access.spec.js::TC-09-J1 | Planned |
+| TC-09-J2 | Firestore refuses a homeowner's read of another lot's bills | security | API | rules-statement.spec.js::TC-09-J2 | Planned · *provisional* |
+| TC-09-J3 | Firestore refuses a homeowner's read of another lot's payments and totals | security | API | rules-statement.spec.js::TC-09-J3 | Planned · *provisional* |
+| TC-09-J4 | A query for bills without a household filter is refused for members | security | API | rules-statement.spec.js::TC-09-J4 | Planned · *provisional* |
+| TC-09-J5 | No client can write bills, payments or household totals, staff included | security | API | rules-statement.spec.js::TC-09-J5 | Planned · *provisional* |
+| TC-09-J6 | The board has no statement in R1 | security | API | rules-statement.spec.js::TC-09-J6 | Planned |
+| TC-09-J7 | A guard has no statement and no financial reads | security | API | rules-statement.spec.js::TC-09-J7 | Planned |
+| TC-09-J8 | A removed owner can no longer read the lot's statement | security | API | rules-statement.spec.js::TC-09-J8 | Planned |
+| TC-09-J9 | A signed-out or no-household account reads nothing | security | API | rules-statement.spec.js::TC-09-J9 | Planned |
+| TC-09-J10 | A staff role removed with a stale token can no longer read statements | security | API | rules-statement.spec.js::TC-09-J10 | Planned · *provisional* |
+| TC-09-J11 | A new owner reading a pre-join payment directly gets the summary only, never the private part | security | API | rules-statement.spec.js::TC-09-J11 | Planned · Pending DPO (not blocking) · *provisional* |
+| TC-09-J12 | A member cannot read the treasurer's note on a correction | security | API | rules-statement.spec.js::TC-09-J12 | Blocked: REQ-046 r2 alignment (QE finding 1) · *provisional* |
+| TC-09-J13 | Firestore refuses a homeowner's read of another lot's corrections | security | API | rules-statement.spec.js::TC-09-J13 | Blocked: REQ-046 r2 alignment (QE finding 1) · *provisional* |
+| TC-09-J14 | A member's statement never reads `paymentPrivate`, so no full reference reaches the client | security | Unit | web/src/features/dues/statement-reader.test.js::TC-09-J14 | Planned · *provisional* |
+| TC-09-K1 | Nothing billed yet shows the empty message and ₱0.00 | usability | Unit | web/src/features/dues/statement-summary.test.js::TC-09-K1 | Planned |
+| TC-09-K2 | Paid up with bills shows periods, not the "No bills yet" message | boundary | Unit | web/src/features/dues/statement-summary.test.js::TC-09-K2 | Planned |
+| TC-09-K3 | A load failure shows the error with "Try again" and no balance | negative | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-K3 | Planned |
+| TC-09-K4 | "Try again" after the connection returns loads the statement | negative | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-K4 | Planned |
+| TC-09-K5 | While loading, skeletons show and "₱0.00" never does | usability | UI | statement-usability.spec.js::TC-09-K5 | Planned |
+| TC-09-K6 | The sub-heading shows the lot and the latest billed rate when the rate is not changing | integration | Unit | web/src/features/dues/subheading.test.js::TC-09-K6 | Planned |
+| TC-09-K7 | With a new rate saved, the sub-heading shows the latest billed rate and the new rate from the next period | integration | Unit | web/src/features/dues/subheading.test.js::TC-09-K7 | Planned |
+| TC-09-K8 | With no bills yet, the sub-heading shows the saved rate | boundary | Unit | web/src/features/dues/subheading.test.js::TC-09-K8 | Planned |
+| TC-09-K9 | A failing totals listener shows the load error, no figures and no retry loop | negative | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-K9 | Planned |
+| TC-09-K10 | A member removed while the page is open stops seeing the lot's figures | security | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-K10 | Planned |
+| TC-09-L1 | A homeowner reaches the statement from the menu and the item is highlighted | navigation | UI | statement-navigation.spec.js::TC-09-L1 | Planned |
+| TC-09-L2 | Reloading Dues & Payments reopens it | navigation | UI | statement-navigation.spec.js::TC-09-L2 | Planned |
+| TC-09-L3 | Staff go directory → household → Statement → Back to the household | navigation | UI | statement-navigation.spec.js::TC-09-L3 | Planned |
+| TC-09-L4 | The "statement is ready" notification lands on Dues & Payments | navigation | UI | statement-navigation.spec.js::TC-09-L4 | Planned |
+| TC-09-L5 | A treasurer who is also a homeowner sees their own statement under "My household" | navigation | UI | statement-navigation.spec.js::TC-09-L5 | Planned |
+| TC-09-L6 | A homeowner opening the staff statement route for their own lot sees the no-access page | navigation | Unit | web/src/features/dues/statement-access.test.js::TC-09-L6 | Planned |
+| TC-09-L7 | An important announcement pop-up does not hide the statement for good | navigation | UI | statement-navigation.spec.js::TC-09-L7 | Planned |
+| TC-09-L8 | A staff deep link to a household's statement survives a reload | navigation | UI | statement-navigation.spec.js::TC-09-L8 | Planned |
+| TC-09-L9 | A homeowner's `#/dues` deep link opens their own statement | navigation | Unit | web/src/features/dues/statement-access.test.js::TC-09-L9 | Planned |
+| TC-09-M1 | At 375 px each period is a card and the page does not scroll sideways | usability | UI (mobile) | statement-phone.spec.js::TC-09-M1 | Blocked: DEF-001 (Open) |
+| TC-09-M2 | The summary with the balance is the first thing on the page | usability | UI | statement-usability.spec.js::TC-09-M2 | Planned |
+| TC-09-M3 | "Download PDF" is a full-width secondary button below the summary on phones | usability | UI | statement-usability.spec.js::TC-09-M3 | Planned |
+| TC-09-M4 | At 759 px periods are cards; at 760 px they are a table with headers | boundary | UI | statement-usability.spec.js::TC-09-M4 | Planned |
+| TC-09-M5 | Status is a word, with colour only as a second signal | usability | UI | statement-usability.spec.js::TC-09-M5 | Planned |
+| TC-09-M6 | Amounts are right-aligned with tabular figures | usability | UI | statement-usability.spec.js::TC-09-M6 | Planned |
+| TC-09-M7 | At 200% zoom (320 CSS px) the statement reflows without loss | usability | UI | statement-usability.spec.js::TC-09-M7 | Planned |
+| TC-09-M8 | Keyboard users reach "Show earlier periods" and "Download PDF", with focus kept | usability | UI | statement-usability.spec.js::TC-09-M8 | Planned |
+| TC-09-M9 | The load error and PDF error are announced | usability | UI | statement-usability.spec.js::TC-09-M9 | Planned |
+| TC-09-M10 | Keyboard users can use "Show older payments" and focus is kept | usability | UI | statement-usability.spec.js::TC-09-M10 | Planned |
+| TC-09-M11 | Long reasons, correction lines and pre-join rows wrap at 375 px without sideways scroll | usability | UI (mobile) | statement-phone.spec.js::TC-09-M11 | Blocked: DEF-001 (Open) · REQ-046 part held (correction half) |
+| TC-09-M12 | Correction lines and the receipts note are read in the right order by a screen reader | usability | UI | statement-usability.spec.js::TC-09-M12 | Planned · REQ-046 part held (correction half) |
+| TC-09-N1 | "Partly paid" is used everywhere; "Partial" never appears | usability | Unit | web/src/features/dues/statement-lines.test.js::TC-09-N1 | Planned |
+| TC-09-N2 | The awaiting note uses the same words as the dashboard and the submit screen | usability | Unit | web/src/features/dues/statement-summary.test.js::TC-09-N2 | Planned |
+| TC-09-N3 | The statement never says a pending payment is "paid" or "received" | usability | Unit | web/src/features/dues/statement-summary.test.js::TC-09-N3 | Planned |
+| TC-09-N4 | A rejection or void reason reads the same on the statement as in the member's notification | usability | API | payment-reason.spec.js::TC-09-N4 | Planned · NG-5 part held |
+| TC-09-N5 | "Void" is the same word on the statement, the receipts note and the void screens | usability | Unit | web/src/features/dues/payment-row.test.js::TC-09-N5 | Planned |
+| TC-09-R1 | A lot that has never had a void shows no receipts note | negative | API | void-flag.spec.js::TC-09-R1 | Blocked: NG-7 (`voidedCount` or a limit(1) query, owner to decide) |
+| TC-09-R2 | After a void, the note shows above Payments and the row reads "Void: {reason}" | happy | UI | statement-receipts-note.spec.js::TC-09-R2 | Planned · NG-5 part held |
+| TC-09-R3 | A rejected payment alone does not bring up the receipts note | negative | API | void-flag.spec.js::TC-09-R3 | Blocked: NG-7 (`voidedCount` or a limit(1) query, owner to decide) |
+| TC-09-R4 | A void that is not on the first page of payments still shows the note | boundary | API | void-flag.spec.js::TC-09-R4 | Blocked: NG-7 (`voidedCount` or a limit(1) query, owner to decide) |
+| TC-09-R5 | A void made while the page is open brings up the note without a reload | integration | Unit | web/src/features/dues/statement-refresh.test.js::TC-09-R5 | Blocked: NG-7 (`voidedCount` or a limit(1) query, owner to decide) · *Sol Arch to confirm* |
+| TC-09-R6 | Staff see the receipts note on a household that has a void | happy | Unit | web/src/features/dues/statement-access.test.js::TC-09-R6 | Planned |
+| TC-09-S1 | The dashboard balance equals the statement balance for every fixture household | integration | Unit | shared/domain/aging.test.js::TC-09-S1 | Planned |
+| TC-09-S2 | Bills created before this feature (opening balance import, first run) render | back-compat | Unit | shared/domain/ledger.test.js::TC-09-S2 | Planned |
+| TC-09-S3 | Stored totals reconcile with the bills and approved payments | data integrity | API | statement-integrity.spec.js::TC-09-S3 | Planned · NG-1 part held · *provisional* |
+| TC-09-S4 | No screen reads a stored overdue count | data integrity | Unit | web/src/features/dues/statement-summary.test.js::TC-09-S4 | Planned · *provisional* |
+| TC-09-X1 | 20 minutes trying to make the screen, the PDF and the dashboard disagree | exploratory | Manual | Manual: exploratory charter::TC-09-X1 | Planned |
+| TC-09-X2 | 15 minutes looking for another lot's or the previous owner's data | exploratory | Manual | Manual: exploratory charter::TC-09-X2 | Planned |
+
+## TC-10 Submit a QR payment (REQ-010): planned for the real app
+
+Triaged by QE from [TC-10](TC-10-submit-qr-payment-v1.md) v1.1 (owner-approved 2026-12-07; REQ-010 r9) on 2026-12-07. Like TC-04's rows, these target the **real app** (Firebase Auth, Firestore, Functions and Storage on the Emulator Suite; one row on `hoa-portal-staging`), which doesn't exist yet, and development is on hold, so nothing is automated. Each row is:
+
+- **Planned**;
+- or **Blocked** on an open item (the provider question, NG-5).
+
+**NG-n part held** marks a row where one named part waits on a new BA gap (NG-1, NG-3, NG-4, NG-5); the rest of the row is automated now. **Pending DPO** rows run now as approved (decisions 3 and 7). *provisional* marks a row that rests on a REQ-010 design detail SA-001 Final doesn't carry yet. Notifications and audit entries are asserted as documents written, never as anything delivered. Date rows marked *two zones* run in Asia/Manila and in UTC with "now" passed in.
+
+Reasons, the Unit list for Dev (with mutation-check notes), the locator contract and the automation order are in TC-10's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `web/src/features/dues/` and `functions/src/jobs/` (paths anticipated from SA-001 §9; the reference, amount and pre-fill modules are QE's proposed names). API specs live in `tests/specs/api/`, the staging spec in `tests/specs/staging/`, and UI specs in `tests/specs/ui/`.
+
+| Layer | Cases | Share of automated | Blocked | NG part held |
+|---|---|---|---|---|
+| Unit | 58 | 33% | 0 | 1 |
+| API | 87 (1 on staging) | 50% | 2 | 6 |
+| UI | 30 (1 `mobile`) | 17% | 0 | 0 |
+| Journey | 0 | — | 0 | 0 |
+| Manual | 7 (5 staging, real phones) | — | 0 | 0 |
+| **Total** | **182** | | **2** | **7** |
+
+173 rows are runnable once the app exists; 7 of them have an NG part held. 46 rows are *provisional*; 3 are pending the DPO. No row is `exclusive`. UI is 16.5% of the 182 rows, about three over the 15% target: each remaining UI row is accessibility wiring, browser storage or network behaviour, layout, on-screen privacy, or the one screen check per result (reasons in TC-10's QE triage, *Shape*). A12, K8 and M3 were retired in v1.1, and they have no rows.
+
+**Gaps:** none. Every active case has a layer and a named test or manual run.
+
+**Overlaps:**
+
+- **Inside TC-10, at the same layer** (each runs as one test reporting every id): D5 with D12 (Unit), E3 with E7 (Unit), G3 with G11 (Unit), K11 with K20 (UI); I5 and I7 share one set-up (API).
+- **With TC-07, `parsePesos()` (`shared/domain/money.js`), both Unit:** TC-10-D3 with TC-07 PP-10, D10 with PP-5, D13 with PP-11 (the payment's no-minus rule is TC-10's), D8 with PP-2 to PP-4. **TC-07 owns the parser table**; TC-10 keeps only the form's use of it and the payment range. TC-10-D14 ("1800,50") has no PP row: proposed as PP-13, owned by TC-07.
+- **With TC-08:** PP-11's minus is allowed only in TC-08's opening balance; TC-10-D13 owns the payment refusal. No shared test.
+- **With TC-07, QR settings:** TC-10-A8, B11, I3, I4, I5, I7 read `config/payment.qrUploadId`. **TC-07 owns** the QR upload, replace and the Storage rule for `config/payment-qr.png`; TC-10 owns what a payment records and the refusal when the configuration is missing.
+- **With TC-06, activity log:** TC-10-B9 (and J14's log line) write `payment.submitted`. **TC-10 owns the entry's content at API; TC-06 owns how the log shows it** (the lot, not the person).
+- **With TC-11, notifications:** TC-10-B5, J11, J12, J14 assert the `paysub_{paymentId}_{uid}` documents; TC-11 owns `notify()`'s generic recipients (D) and deterministic ids (H). **TC-10 owns the submission notification's recipients at API.** TC-10-B13 (live bell) overlaps TC-11's live-listener UI check: **proposed owner TC-11**, one test reporting both ids if TC-11's triage agrees; until then TC-10 keeps B13.
+- **With TC-12, approve or reject:** TC-10-C4 (rejection frees the reference) and C11 (approval keeps it) with TC-12 block E; H15, H16 rely on `decidePayment`; K15's `reason` is written by TC-12. **TC-12 owns the decision writes and every treasurer screen** (B7's "applied to dues", B10's Approvals list, I3's "replaced on" line, K12's review screenshot); TC-10 owns the reservation and read-rule outcomes. **Journey:** the pay by QR → approve → receipt Journey is proposed for **TC-12**; TC-10 has no Journey row.
+- **With TC-13, receipt:** TC-10-B8 and I6 store `receivedFromName` at submission; **TC-13 owns** the receipt's "Received from" line.
+- **With TC-14, void:** TC-10-C5, C15 and H17 rely on a void keeping the reservation; **TC-14 owns** the void write, TC-10 the refusal of a reused reference.
+- **With TC-09, statement:** TC-10-B3 and A13 assert `pendingCentavos`; **TC-09 owns** the awaiting note and "Made before you joined" rows (TC-09-E5, E6; K13's screen half).
+- **With TC-04:** TC-10-I2, I10, I11, K9, K10 run per removal path; **TC-04 owns** removal and Change of owner (TC-04-L5, U-block); TC-10 owns the payment and screenshot reads after it.
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-10-A1 | Amount is pre-filled with what is owed and Date paid with Manila today | happy | UI | pay-qr-form.spec.js::TC-10-A1 | Planned (Asia/Manila and UTC) |
+| TC-10-A2 | Amount pre-fill subtracts what is already awaiting approval | boundary | Unit | shared/domain/paymentPrefill.test.js::TC-10-A2 | Planned |
+| TC-10-A3 | Nothing owed pre-fills the monthly dues and says so | boundary | Unit | shared/domain/paymentPrefill.test.js::TC-10-A3 | Planned |
+| TC-10-A4 | When everything owed is awaiting approval, Amount is empty and says so | boundary | Unit | shared/domain/paymentPrefill.test.js::TC-10-A4 | Planned |
+| TC-10-A5 | Date paid defaults to the Manila date just after midnight | boundary | Unit | shared/domain/dates.test.js::TC-10-A5 | Planned (two zones) |
+| TC-10-A6 | Paying more than owed shows the credit hint and still submits | happy | Unit | shared/domain/paymentPrefill.test.js::TC-10-A6 | Planned |
+| TC-10-A7 | The over-payment hint reserves its line so the button doesn't move | usability | UI | pay-qr-form.spec.js::TC-10-A7 | Planned |
+| TC-10-A8 | With no QR set up, the form is hidden and the office message shows | negative | UI | pay-qr-form.spec.js::TC-10-A8 | Planned `@smoke` |
+| TC-10-A9 | The QR, payee line and steps show first, in order | usability | UI | pay-qr-form.spec.js::TC-10-A9 | Planned `@smoke` |
+| TC-10-A10 | The QR image can be saved with a long press | usability | Manual (staging) | Manual: real phone on staging::TC-10-A10 | Planned |
+| TC-10-A11 | More awaiting approval than is owed | boundary | Unit | shared/domain/paymentPrefill.test.js::TC-10-A11 | Planned · NG-3 part held (which line and amount) |
+| TC-10-A13 | A homeowner in the "already awaiting" state can still type an amount and submit | happy | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-A13 | Planned |
+| TC-10-A14 | A ₱0.00 balance with a pay-ahead payment awaiting still pre-fills the monthly dues | boundary | Unit | shared/domain/paymentPrefill.test.js::TC-10-A14 | Planned |
+| TC-10-A15 | The "already awaiting" line is tied to Amount and read by a screen reader | usability | UI | pay-qr-a11y.spec.js::TC-10-A15 | Planned |
+| TC-10-B1 | A complete form submits and shows the "submitted for checking" toast | happy | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-B1 | Planned |
+| TC-10-B2 | The new payment shows in the list as pending with the last four digits | happy | UI | pay-qr-submit.spec.js::TC-10-B2 | Planned `@smoke` |
+| TC-10-B3 | The balance is unchanged and the awaiting note appears | integration | API | submit-payment.spec.js::TC-10-B3 | Planned |
+| TC-10-B4 | The payment summary holds the approved fields, with a server time and uid only | data integrity | API | submit-payment.spec.js::TC-10-B4 | Planned · *provisional* |
+| TC-10-B5 | Each current treasurer gets the submission notification | integration | API | submit-payment.spec.js::TC-10-B5 | Planned |
+| TC-10-B6 | Payment, reservation and notifications are saved together or not at all | data integrity | API | submit-payment-atomic.spec.js::TC-10-B6 | Planned · *provisional* |
+| TC-10-B7 | The payment is a dues payment | data integrity | API | submit-payment.spec.js::TC-10-B7 | Planned |
+| TC-10-B8 | The owner on file at submission is saved as the receipt name | data integrity | API | submit-payment.spec.js::TC-10-B8 | Planned · *provisional* |
+| TC-10-B9 | The submission is logged by lot and last four digits | integration | API | submit-payment.spec.js::TC-10-B9 | Planned |
+| TC-10-B10 | The new payment is listed the next time a treasurer opens Approvals | integration | API (staging) | approvals-query.staging.spec.js::TC-10-B10 | Planned |
+| TC-10-B11 | The payment records the QR code the form showed | data integrity | API | submit-payment.spec.js::TC-10-B11 | Planned · *provisional* |
+| TC-10-B12 | A second payment with a different reference on the same day is accepted | happy | API | submit-payment.spec.js::TC-10-B12 | Planned |
+| TC-10-B13 | Each treasurer's bell shows the new submission without a reload | integration | UI | pay-qr-submit.spec.js::TC-10-B13 | Planned (overlap TC-11) |
+| TC-10-B14 | The payment details hold the full reference, proof path, QR id and receipt name, and no reason | data integrity | API | submit-payment.spec.js::TC-10-B14 | Planned · *provisional* |
+| TC-10-B15 | A scripted call with a made-up `qrUploadId` doesn't store it | negative | API | submit-payment.spec.js::TC-10-B15 | Planned · *provisional* |
+| TC-10-C1 | A reference already approved for the same lot is refused with its date | negative | API | payment-refs.spec.js::TC-10-C1 | Planned |
+| TC-10-C2 | A reference pending for the same lot is refused with "waiting for the treasurer" | negative | API | payment-refs.spec.js::TC-10-C2 | Planned |
+| TC-10-C3 | A reference used by another lot is refused without date, lot or status | security | API | payment-refs.spec.js::TC-10-C3 | Planned |
+| TC-10-C4 | A rejected payment's reference can be used again | happy | API | payment-refs.spec.js::TC-10-C4 | Planned |
+| TC-10-C5 | A voided payment's reference stays used, with the dated "approved" message for the same lot | negative | API | payment-refs.spec.js::TC-10-C5 | Planned |
+| TC-10-C6 | Two members submitting the same reference at once create exactly one payment | concurrency | API | payment-refs-race.spec.js::TC-10-C6 | Planned |
+| TC-10-C7 | Ten parallel submits of one reference create one payment | concurrency | API | payment-refs-race.spec.js::TC-10-C7 | Planned |
+| TC-10-C8 | Negative control: ten parallel submits of ten different references all succeed | concurrency | API | payment-refs-race.spec.js::TC-10-C8 | Planned |
+| TC-10-C9 | Spaces, dashes and letter case don't make a new reference | negative | API | payment-refs.spec.js::TC-10-C9 | Planned |
+| TC-10-C10 | A refused duplicate keeps amount, date and screenshot | usability | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-C10 | Planned |
+| TC-10-C11 | An approval leaves the reservation in place | data integrity | API | payment-refs.spec.js::TC-10-C11 | Planned · *provisional* |
+| TC-10-C12 | A reservation whose payment is missing is refused with the undated message and left unchanged | negative | API | payment-refs.spec.js::TC-10-C12 | Planned |
+| TC-10-C13 | Reference collisions across providers | negative | API | payment-refs.spec.js::TC-10-C13 | Blocked: provider question (do references repeat across e-wallets) |
+| TC-10-C14 | A reservation without a payment is reported with the payment id and reference ending only | security | API | payment-logs.spec.js::TC-10-C14 | Planned |
+| TC-10-C15 | A voided payment's reference from another lot gets the undated message | security | API | payment-refs.spec.js::TC-10-C15 | Planned |
+| TC-10-D1 | Amount 0 is refused with the amount message | negative | Unit | shared/domain/paymentAmount.test.js::TC-10-D1 | Planned |
+| TC-10-D2 | An empty amount is refused with the same message | negative | Unit | shared/domain/paymentAmount.test.js::TC-10-D2 | Planned |
+| TC-10-D3 | Three decimal places are refused; two are accepted | boundary | Unit | shared/domain/paymentAmount.test.js::TC-10-D3 | Planned (also TC-07 PP-10) |
+| TC-10-D4 | ₱0.01 is the smallest accepted amount | boundary | API | submit-payment.spec.js::TC-10-D4 | Planned |
+| TC-10-D5 | ₱100,000.00 is accepted; ₱100,000.01 is refused with the limit message | boundary | Unit | shared/domain/paymentAmount.test.js::TC-10-D5 | Planned |
+| TC-10-D6 | The limit comes from `config/payment.maxPaymentCentavos` | integration | API | submit-payment.spec.js::TC-10-D6 | Planned · *provisional* |
+| TC-10-D7 | The submit function refuses the same bad amounts sent directly | security | API | submit-payment.spec.js::TC-10-D7 | Planned · *provisional* |
+| TC-10-D8 | Commas, a peso sign and spaces in the amount are read as pesos | boundary | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-D8 | Planned |
+| TC-10-D9 | Every amount error keeps the reference, date and screenshot | usability | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-D9 | Planned |
+| TC-10-D10 | Misplaced commas are refused with the amount message | negative | Unit | shared/domain/paymentAmount.test.js::TC-10-D10 | Planned (also TC-07 PP-5) |
+| TC-10-D11 | The screen's parsed centavos and the server's rule agree | integration | API | submit-payment.spec.js::TC-10-D11 | Planned · *provisional* |
+| TC-10-D13 | A negative amount is refused on screen | negative | Unit | shared/domain/paymentAmount.test.js::TC-10-D13 | Planned (also TC-07 PP-11) |
+| TC-10-D14 | "1800,50" (a comma used as a decimal point) is refused, not read as another amount | negative | Unit | shared/domain/paymentAmount.test.js::TC-10-D14 | Planned (propose TC-07 PP-13) |
+| TC-10-D12 | "₱100,000" typed with a sign and comma is accepted at the cap; "₱100,000.01" is refused | boundary | Unit | shared/domain/paymentAmount.test.js::TC-10-D12 | Planned (in D5's test) |
+| TC-10-E1 | Today is accepted | boundary | Unit | shared/domain/dates.test.js::TC-10-E1 | Planned (two zones) |
+| TC-10-E2 | Tomorrow is refused as a future date | boundary | Unit | shared/domain/dates.test.js::TC-10-E2 | Planned (two zones) |
+| TC-10-E3 | Exactly 90 days back is accepted; 91 days back is refused | boundary | Unit | shared/domain/dates.test.js::TC-10-E3 | Planned (two zones; one test with E7) |
+| TC-10-E4 | Just after Manila midnight, the new Manila day is "today" for the server too | boundary | Unit | shared/domain/dates.test.js::TC-10-E4 | Planned (two zones) |
+| TC-10-E5 | The submit function refuses future and too-old dates sent directly | security | API | submit-payment.spec.js::TC-10-E5 | Planned · *provisional* |
+| TC-10-E6 | A form opened before midnight and submitted after keeps a valid date | boundary | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-E6 | Planned (two zones) |
+| TC-10-E7 | The submit function accepts exactly 90 days back, in Manila dates | boundary | Unit | shared/domain/dates.test.js::TC-10-E7 | Planned · *provisional* (two zones; in E3's test) |
+| TC-10-E8 | The 90-day limit counts across the year end | boundary | Unit | shared/domain/dates.test.js::TC-10-E8 | Planned (two zones) |
+| TC-10-F1 | Five characters are refused; six are accepted | boundary | Unit | shared/domain/paymentRef.test.js::TC-10-F1 | Planned |
+| TC-10-F2 | Forty characters are accepted; forty-one are refused | boundary | Unit | shared/domain/paymentRef.test.js::TC-10-F2 | Planned |
+| TC-10-F3 | Characters other than letters, numbers, spaces and dashes are refused | negative | Unit | shared/domain/paymentRef.test.js::TC-10-F3 | Planned |
+| TC-10-F4 | A reference of 40 characters typed with spaces (44 typed) is accepted, on screen and by the server | boundary | Unit | shared/domain/paymentRef.test.js::TC-10-F4 | Planned |
+| TC-10-F5 | A reference of only spaces and dashes is refused | negative | Unit | shared/domain/paymentRef.test.js::TC-10-F5 | Planned |
+| TC-10-F6 | The submit function refuses bad references sent directly, length checked first | security | API | submit-payment.spec.js::TC-10-F6 | Planned · *provisional* |
+| TC-10-F7 | Letters are accepted in a reference and the field allows them | usability | Unit | web/src/features/dues/pay-fields.test.js::TC-10-F7 | Planned |
+| TC-10-F8 | The reference field takes at most 60 typed characters | boundary | UI | pay-qr-form.spec.js::TC-10-F8 | Planned |
+| TC-10-F9 | "40-12 88" (6 characters once spaces and dashes go) is accepted | boundary | Unit | shared/domain/paymentRef.test.js::TC-10-F9 | Planned |
+| TC-10-F10 | "40 12 8" and "12-3-45" (5 characters once spaces and dashes go) are refused | boundary | Unit | shared/domain/paymentRef.test.js::TC-10-F10 | Planned |
+| TC-10-F11 | 60 typed characters that normalise to 41 are refused | boundary | Unit | shared/domain/paymentRef.test.js::TC-10-F11 | Planned |
+| TC-10-F12 | A reference over 60 typed characters can't be entered on screen, and the server answers a huge one promptly | security | API | submit-payment.spec.js::TC-10-F12 | Planned · NG-1 part held (outcome of the 61-typed call) · *provisional* |
+| TC-10-G1 | Submitting without a screenshot shows the message and keeps the typing | negative | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-G1 | Planned |
+| TC-10-G2 | A PDF is refused before upload | negative | Unit | web/src/features/dues/proof-file.test.js::TC-10-G2 | Planned |
+| TC-10-G3 | An image over 15 MB is refused before upload | boundary | Unit | web/src/features/dues/proof-file.test.js::TC-10-G3 | Planned |
+| TC-10-G4 | An image of exactly 15,728,640 bytes is accepted and compressed | boundary | Unit | web/src/features/dues/proof-file.test.js::TC-10-G4 | Planned |
+| TC-10-G5 | An image the browser can't decode is refused with the screenshot advice | negative | UI | pay-qr-submit.spec.js::TC-10-G5 | Planned |
+| TC-10-G6 | An iPhone screenshot or photo attaches and uploads as JPEG | usability | Manual (staging) | Manual: real phone on staging::TC-10-G6 | Planned |
+| TC-10-G7 | An Android screenshot attaches and uploads | usability | Manual (staging) | Manual: real phone on staging::TC-10-G7 | Planned |
+| TC-10-G8 | The upload is a JPEG of at most 1,000 px and 5 MB, with the uploader's uid | data integrity | UI | pay-qr-submit.spec.js::TC-10-G8 | Planned · *provisional* |
+| TC-10-G9 | Cancelling the file picker keeps the chosen screenshot | usability | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-G9 | Planned |
+| TC-10-G10 | Upload progress shows on the button | usability | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-G10 | Planned |
+| TC-10-G11 | An image of 15,728,641 bytes is refused before upload | boundary | Unit | web/src/features/dues/proof-file.test.js::TC-10-G11 | Planned (in G3's test) |
+| TC-10-H1 | Pressing "Submit for approval" twice creates one payment | concurrency | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-H1 | Planned |
+| TC-10-H2 | The button reads "Saving…" and is disabled until the save finishes | usability | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-H2 | Planned |
+| TC-10-H3 | Going offline during upload shows the offline message, keeps details and saves nothing | negative | UI | pay-qr-offline.spec.js::TC-10-H3 | Planned |
+| TC-10-H4 | A saved payment whose reply was lost returns success on retry, not "already submitted" | concurrency | API | submit-payment-retry.spec.js::TC-10-H4 | Planned |
+| TC-10-H5 | Submitting again once back online creates exactly one payment | concurrency | UI | pay-qr-offline.spec.js::TC-10-H5 | Planned |
+| TC-10-H6 | Switching to the e-wallet app and back keeps amount, reference and date, even if the tab was unloaded | usability | UI | pay-qr-draft.spec.js::TC-10-H6 | Planned |
+| TC-10-H7 | A retry with the same payment id by a different person is refused | security | API | submit-payment-retry.spec.js::TC-10-H7 | Planned · *provisional* |
+| TC-10-H8 | A retry with the same id but changed details does not change the saved payment | data integrity | API | submit-payment-retry.spec.js::TC-10-H8 | Planned · *provisional* |
+| TC-10-H9 | A server error says nothing was saved and keeps the typing | negative | UI | pay-qr-submit.spec.js::TC-10-H9 | Planned |
+| TC-10-H10 | After a reload with a draft, "Proof of payment" asks for the screenshot again | usability | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-H10 | Planned |
+| TC-10-H11 | After a successful submit, a reload shows a fresh form (draft cleared) | negative | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-H11 | Planned |
+| TC-10-H12 | Closing the tab discards the draft | negative | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-H12 | Planned |
+| TC-10-H13 | A draft in one tab doesn't appear in another tab | negative | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-H13 | Planned |
+| TC-10-H14 | Signing out leaves no draft for the next person on a shared phone | security | UI | pay-qr-draft.spec.js::TC-10-H14 | Planned |
+| TC-10-H15 | A same-id retry after the payment was approved returns the existing payment | concurrency | API | submit-payment-retry.spec.js::TC-10-H15 | Planned · NG-4 part held (screen copy) · *provisional* |
+| TC-10-H16 | A same-id retry after the payment was rejected returns that payment and creates no new one | concurrency | API | submit-payment-retry.spec.js::TC-10-H16 | Planned · NG-4 part held (screen copy) · *provisional* |
+| TC-10-H17 | A same-id retry after the payment was voided returns that payment and creates no new one | concurrency | API | submit-payment-retry.spec.js::TC-10-H17 | Planned · NG-4 part held (screen copy) · *provisional* |
+| TC-10-H18 | A same-id retry by a submitter removed since the save returns that payment and creates no new one | concurrency | API | submit-payment-retry.spec.js::TC-10-H18 | Planned · NG-4 part held (screen copy) · *provisional* |
+| TC-10-I1 | A lot deactivated after the form opened is refused | negative | API | submit-payment-stale.spec.js::TC-10-I1 | Planned · NG-5 part held (whether the scenario stays; seeded shape) |
+| TC-10-I2 | A member removed after the form opened sees "You're no longer linked to this lot…" | negative | API | submit-payment-stale.spec.js::TC-10-I2 | Planned (per removal path) |
+| TC-10-I3 | A form opened before the QR was replaced records the QR it showed | integration | API | submit-payment-stale.spec.js::TC-10-I3 | Planned · *provisional* |
+| TC-10-I4 | A form opened after the replacement shows no "replaced" line to the treasurer | negative | API | submit-payment-stale.spec.js::TC-10-I4 | Planned |
+| TC-10-I5 | A QR configuration missing at submit is refused with its own message | negative | API | submit-payment-stale.spec.js::TC-10-I5 | Planned |
+| TC-10-I6 | The owner on file is copied at submission even if it changes before approval | data integrity | API | submit-payment.spec.js::TC-10-I6 | Planned |
+| TC-10-I7 | The submit function refuses when `config/payment.qrUploadId` is missing | negative | API | submit-payment-stale.spec.js::TC-10-I7 | Planned · *provisional* (shares I5's set-up) |
+| TC-10-I8 | Refusals for "no longer linked" and "QR missing" keep what was typed | usability | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-I8 | Planned |
+| TC-10-I9 | A removed member's uploaded screenshot doesn't stay behind | data integrity | API | submit-payment-stale.spec.js::TC-10-I9 | Planned |
+| TC-10-I10 | `submitPayment` refuses a member removed after the form opened and saves nothing | security | API | submit-payment-stale.spec.js::TC-10-I10 | Planned (per removal path) |
+| TC-10-I11 | Storage refuses a new upload by a member removed after the form opened | security | API | submit-payment-stale.spec.js::TC-10-I11 | Planned · *provisional* (per removal path) |
+| TC-10-J1 | A homeowner of another lot can't submit for this lot | security | API | submit-payment-roles.spec.js::TC-10-J1 | Planned |
+| TC-10-J2 | Storage refuses an upload to another lot's proof folder | security | API | storage-proofs.spec.js::TC-10-J2 | Planned · *provisional* |
+| TC-10-J3 | A treasurer who isn't a member can't submit for the lot | security | API | submit-payment-roles.spec.js::TC-10-J3 | Planned |
+| TC-10-J4 | Admin office, board and guard can't submit | security | API | submit-payment-roles.spec.js::TC-10-J4 | Planned |
+| TC-10-J5 | Signed-out and no-household callers can't submit or upload | security | API | submit-payment-roles.spec.js::TC-10-J5 | Planned |
+| TC-10-J6 | No client can read or write reference reservations | security | API | rules-payments.spec.js::TC-10-J6 | Planned · *provisional* |
+| TC-10-J7 | No client can create or change a payment or its details | security | API | rules-payments.spec.js::TC-10-J7 | Planned · *provisional* |
+| TC-10-J8 | Storage refuses overwriting or deleting a screenshot, even by its uploader | security | API | storage-proofs.spec.js::TC-10-J8 | Planned · *provisional* |
+| TC-10-J9 | The submit function refuses any kind other than dues in R1 | negative | API | submit-payment.spec.js::TC-10-J9 | Planned |
+| TC-10-J10 | Storage refuses an upload with someone else's uid, a non-JPEG type or over 5 MB | security | API | storage-proofs.spec.js::TC-10-J10 | Planned · *provisional* |
+| TC-10-J11 | A treasurer who is also a homeowner isn't notified of her own payment; the other treasurers are | security | API | submit-payment.spec.js::TC-10-J11 | Planned |
+| TC-10-J12 | A removed treasurer gets no submission notification | security | API | submit-payment.spec.js::TC-10-J12 | Planned |
+| TC-10-J13 | Storage accepts a 5,242,880-byte JPEG and refuses 5,242,881 bytes | boundary | API | storage-proofs.spec.js::TC-10-J13 | Planned · *provisional* |
+| TC-10-J14 | The only treasurer submitting for her own lot is accepted, notifies nobody, and waits | boundary | API | submit-payment.spec.js::TC-10-J14 | Planned |
+| TC-10-J15 | `submitPayment` builds and checks the screenshot path itself | security | API | submit-payment.spec.js::TC-10-J15 | Planned · *provisional* |
+| TC-10-K1 | Storage allows the uploader to read his own screenshot while he is linked | security | API | storage-proofs.spec.js::TC-10-K1 | Planned · *provisional* |
+| TC-10-K2 | Any treasurer-role holder can open the screenshot | security | API | storage-proofs.spec.js::TC-10-K2 | Planned · *provisional* |
+| TC-10-K3 | Storage refuses another household member's read of the screenshot | security | API | storage-proofs.spec.js::TC-10-K3 | Planned · *provisional* |
+| TC-10-K4 | Admin office, board and guard can't open the screenshot | security | API | storage-proofs.spec.js::TC-10-K4 | Planned · *provisional* |
+| TC-10-K5 | Payment details are readable by the submitter (while a member) and staff only | security | API | rules-payments.spec.js::TC-10-K5 | Planned · *provisional* |
+| TC-10-K6 | Other members never see the full reference number | security | API | rules-payments.spec.js::TC-10-K6 | Planned |
+| TC-10-K7 | A new owner can't open the previous owner's screenshot | security | API | storage-proofs.spec.js::TC-10-K7 | Planned · Pending DPO — decision 3 |
+| TC-10-K9 | Storage refuses a removed person's read of her own screenshot | security | API | storage-proofs.spec.js::TC-10-K9 | Planned · *provisional* (per removal path) |
+| TC-10-K10 | Firestore refuses a removed submitter's read of her payment details | security | API | rules-payments.spec.js::TC-10-K10 | Planned · *provisional* (per removal path) |
+| TC-10-K11 | The submitter's own rows show "ref …{last 4}" with no details link or screenshot | security | UI | pay-qr-privacy.spec.js::TC-10-K11 | Planned |
+| TC-10-K12 | The treasurer can still read a screenshot and details whose uploader was since removed | security | API | storage-proofs.spec.js::TC-10-K12 | Planned · *provisional* |
+| TC-10-K13 | A new owner can read a pre-join payment's summary fields through the SDK, as accepted | security | API | rules-payments.spec.js::TC-10-K13 | Planned · Pending DPO — decision 7 · *provisional* |
+| TC-10-K14 | A later member can't turn `submittedBy` into a person | security | API | rules-payments.spec.js::TC-10-K14 | Planned · Pending DPO — decision 7 |
+| TC-10-K15 | A rejection reason is on the payment summary and every current member can read it | integration | API | rules-payments.spec.js::TC-10-K15 | Planned · *provisional* |
+| TC-10-K16 | A removed uploader who is linked again to the same lot can read her screenshot again | boundary | API | storage-proofs.spec.js::TC-10-K16 | Planned · *provisional* |
+| TC-10-K17 | A treasurer token that no longer matches `staff/{uid}` is refused screenshot and details reads | security | API | storage-proofs.spec.js::TC-10-K17 | Planned · *provisional* |
+| TC-10-K18 | The board can't read the payment summary | security | API | rules-payments.spec.js::TC-10-K18 | Planned · *provisional* |
+| TC-10-K19 | A member of an inactive lot keeps her own reads | boundary | API | rules-payments.spec.js::TC-10-K19 | Blocked: NG-5 (what a legacy inactive lot's members may read) |
+| TC-10-K20 | The spouse's screen shows date, amount, "ref …{last 4}" and status, with no screenshot control | security | UI | pay-qr-privacy.spec.js::TC-10-K20 | Planned (in K11's test) |
+| TC-10-M1 | A homeowner reaches Pay with QR from Dues & Payments | navigation | UI | pay-qr-form.spec.js::TC-10-M1 | Planned |
+| TC-10-M2 | After a successful submit the homeowner stays on Dues & Payments with a fresh form | navigation | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-M2 | Planned |
+| TC-10-M4 | Staff views never show Pay with QR | navigation | Unit | web/src/features/dues/pay-form-state.test.js::TC-10-M4 | Planned |
+| TC-10-M5 | The treasurer-who-is-homeowner sees the form only in "My household" | navigation | UI | pay-qr-form.spec.js::TC-10-M5 | Planned |
+| TC-10-M6 | An important announcement pop-up doesn't lose the typing | navigation | UI | pay-qr-form.spec.js::TC-10-M6 | Planned |
+| TC-10-M7 | Leaving Dues & Payments and coming back shows a fresh form | navigation | Unit | web/src/features/dues/pay-form-controller.test.js::TC-10-M7 | Planned |
+| TC-10-M8 | No homeowner route opens a single payment's details | navigation | UI | pay-qr-privacy.spec.js::TC-10-M8 | Planned |
+| TC-10-N1 | At 375 px the form is one column with the button full-width at the bottom | usability | UI (mobile) | pay-qr-phone.spec.js::TC-10-N1 | Planned |
+| TC-10-N2 | Every field has a visible label; placeholders are examples only | usability | UI | pay-qr-a11y.spec.js::TC-10-N2 | Planned |
+| TC-10-N3 | Amount uses the decimal keypad | usability | Unit | web/src/features/dues/pay-fields.test.js::TC-10-N3 | Planned |
+| TC-10-N4 | The attach control is a large labelled button showing the file name and a thumbnail | usability | UI | pay-qr-a11y.spec.js::TC-10-N4 | Planned |
+| TC-10-N5 | Errors appear under their field, are announced and validate on blur | usability | UI | pay-qr-a11y.spec.js::TC-10-N5 | Planned |
+| TC-10-N6 | Keyboard users can complete the form | usability | UI | pay-qr-a11y.spec.js::TC-10-N6 | Planned |
+| TC-10-N7 | The success toast is announced | usability | UI | pay-qr-a11y.spec.js::TC-10-N7 | Planned |
+| TC-10-N8 | A homeowner pays and submits on one phone in under two minutes | usability | Manual (staging) | Manual: real phone on staging::TC-10-N8 | Planned |
+| TC-10-N9 | The restored-typing line is announced and focus lands on the attach button | usability | UI | pay-qr-a11y.spec.js::TC-10-N9 | Planned |
+| TC-10-N10 | The "no longer linked" and "QR missing" messages are announced and say what to do | usability | UI | pay-qr-a11y.spec.js::TC-10-N10 | Planned |
+| TC-10-P1 | Nothing says "paid" or "received" for a submitted payment | usability | Unit | web/src/features/dues/pay-copy.test.js::TC-10-P1 | Planned |
+| TC-10-P2 | Glossary terms are used throughout | usability | Unit | web/src/features/dues/pay-copy.test.js::TC-10-P2 | Planned |
+| TC-10-P3 | The r8 lines use the same words as the rest of the page | usability | Unit | web/src/features/dues/pay-copy.test.js::TC-10-P3 | Planned |
+| TC-10-S1 | Function logs carry the payment id and last four digits only | security | API | payment-logs.spec.js::TC-10-S1 | Planned |
+| TC-10-S2 | A refused submit deletes its uploaded screenshot (best effort) | data integrity | API | proof-cleanup.spec.js::TC-10-S2 | Planned · *provisional* |
+| TC-10-S3 | The daily job deletes a screenshot older than 24 hours with no payment | data integrity | Unit | functions/src/jobs/orphan-proofs.test.js::TC-10-S3 | Planned |
+| TC-10-S4 | The daily job never deletes a screenshot that has a payment | data integrity | API | proof-cleanup.spec.js::TC-10-S4 | Planned |
+| TC-10-S5 | The pending total equals the sum of pending payments | data integrity | API | payments-integrity.spec.js::TC-10-S5 | Planned |
+| TC-10-S6 | Each fixture reference's reservation points at a payment with the same household and reference | data integrity | API | payments-integrity.spec.js::TC-10-S6 | Planned · *provisional* |
+| TC-10-S7 | The `sessionStorage` draft holds amount, reference and date only | security | UI | pay-qr-draft.spec.js::TC-10-S7 | Planned |
+| TC-10-X1 | 20 minutes trying to get two payments for one transfer | exploratory | Manual | Manual: exploratory charter::TC-10-X1 | Planned |
+| TC-10-X2 | 15 minutes trying to learn about another lot's payments | exploratory | Manual | Manual: exploratory charter::TC-10-X2 | Planned |
+| TC-10-X3 | 15 minutes trying to lose or leak a draft | exploratory | Manual (staging) | Manual: real phone on staging::TC-10-X3 | Planned |
+
+## TC-11 In-app notifications (REQ-011): planned for the real app
+
+Triaged by QE from [TC-11](TC-11-in-app-notifications-v1.md) v1.1 (owner-approved 2026-12-07, REQ-011 r6) on 2026-12-07. *(v1.1)* marks a row new or changed in v1.1. Like TC-04's rows, these target the **real app** (Firebase Auth, Firestore and Functions on the Emulator Suite), which doesn't exist yet, and development is on hold, so nothing is automated. Each row is:
+
+- **Planned**;
+- or **Blocked** on the item it names: REQ-046 still a draft (C9), or DEF-001 still open (the four phone-layout rows that need the viewport meta).
+
+**NG-n part held** marks a row where one named part waits on a new BA gap (NG-1, NG-3, NG-4); the rest of the row is automated now. *provisional* marks a row that rests on a REQ-011 Sol Arch detail SA-001 Final doesn't carry yet (deterministic ids, the bounded listeners, the removal trigger, the route allow-list, the announcement audit trigger). **Pending DPO (not blocking)** marks a row whose free text or retention rule the DPO has still to confirm; it runs as written (TC-09's convention). **two zones** marks a date-dependent row that runs in both Asia/Manila and UTC. Rows whose writer REQ isn't built yet seed the notification through `notify()` in the emulator; nothing is ever sent outside the app.
+
+Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-11's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `functions/src/notify/` and `web/src/features/notifications/` (paths anticipated from SA-001 §9). API specs live in `tests/specs/api/`, the staging spec in `tests/specs/staging/`, and UI specs in `tests/specs/ui/`.
+
+| Layer | Cases | Share of automated | Blocked | NG part held | Provisional |
+|---|---|---|---|---|---|
+| Unit | 39 | 29% | 0 | 1 (I7) | 5 |
+| API | 71 (1 on staging) | 52% | 1 (C9) | 2 (C12, D12) | 10 |
+| UI | 26 (5 `mobile`) | 19% | 4 (J5, J6, J9, J10) | 0 | 0 |
+| Journey | 0 | — | 0 | 0 | 0 |
+| Manual | 3 | — | 0 | 0 | 0 |
+| **Total** | **139** | | **5** | **3** | **15** |
+
+134 rows are runnable once the app exists. No case is retired and none is `exclusive`. UI is 19% of the 136 automated rows, above the 15% target: 14 of the 26 are the J and K blocks (keyboard, focus, screen reader, phone layout and the shared top bar), which only a browser can measure; without them UI is 9% (reason in TC-11's QE triage, Shape).
+
+**Gaps:** none. Every case has a layer and a named test or manual run.
+
+**Overlaps:**
+
+- **Inside TC-11, at the same layer** (each runs as one test reporting every id): A10 and A11 (Unit); B1 and B12 (Unit); A5 and B5 (Unit); C1 and D1 (API); C3, D3 and D4 (API).
+- **With the plans that produce the notifications.** The producing plan owns "this event writes this notification" (recipients, text parameters, id, once only); TC-11 owns how notifications are listed, counted, marked read, routed, rendered, protected, cleaned up and kept. Every pair below is at API on the TC-11 side, unless noted. Until the producing plan is triaged, the TC-11 row stays Planned and the test, once written, reports both ids:
+  - **TC-08 (billing) owns:** C1 + D1 with TC-08-H1 and H4; C2 with TC-08-H9 and H12 (reminder id `billrem_{period}_{yyyymm}_{uid}`, TC-08 NG-4); C21 with TC-08-H18; H5 with TC-08-H19; H1 with TC-08-F5 and E5. **TC-11 owns** A9 (UI, live count) over TC-08-H17 (the unread count rises by one).
+  - **TC-10 (submit) owns:** C3 + D3 + D4 with TC-10-B5; D6 with TC-10-J12. **TC-11 owns** A9 (UI) over TC-10-B13 (the treasurer's bell updates without a reload).
+  - **TC-12 (approve or reject) owns:** C4 with TC-12-C9; C5 with TC-12-D10; C15 with TC-12-H4; C17 with TC-12-D21. TC-12-H7 (one approval, mixed recipients) is the writer's API proof; **TC-11 owns** D11, the boundary of the shared "linked at submission" rule (Unit). **TC-11 owns** E4 (Unit, route mapping) over TC-12-I5's routing half; TC-12-I5 keeps the Approvals screen.
+  - **TC-13 (receipt) owns:** C6 with TC-13-K1; C16 with TC-13-K9 and TC-12-H6; C33 with TC-13-K6 and K12 and TC-14-E15; H6 with TC-13-K7 and K8. **TC-11 owns** E1 (UI) over TC-13-J17 (both press an item and land on Dues & Payments; E4 proves each event's route at Unit).
+  - **TC-14 (void) owns:** C10 with TC-14-A6; C18 with TC-14-A13; C19 with TC-14-A12; C20 with TC-14-A15; G3's void half with TC-14-A19 and H15. **TC-11 owns** E11 (Unit) over TC-14-A14's routing half; and F3 and F5 (API rules) over TC-14-J12's notification half.
+  - **TC-16 (announcements) owns:** C24 with TC-16-N2; C25 with TC-16-N9 and N11; C26 and B11 with TC-16-N10; C29 with TC-16-N15; H7 with TC-16-N12. **TC-11 owns** E12 (Unit) over TC-16-N13's routing half, and C28 (UI, plain-text rendering in the bell) over TC-16-N14.
+  - **TC-07 (QR settings) owns:** C7 with TC-07-E1 and E3; C8 with TC-07-E2; C22 and C23 with TC-07-E6 and E14. **TC-11 owns** E10 (UI, the board's Activity log route).
+  - **Not notification writers, cross-references only:** F-block with TC-02's rules matrix (the `notifications` rows), E5 with TC-02's no-access page, G-block with TC-04 block K (`removeMember`), E10 and E11 with TC-06's type-filter cases, K4 with TC-17's pop-up (TC-11 owns K4).
+
+**Smoke additions** (new rows, not TC-11 cases). Read-only: no item is pressed and "Mark all read" is never used.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-bell-roles | For homeowner, treasurer, admin office, board and guard, the bell is in the top bar and opens its panel without a page error | happy | UI | smoke.spec.js::SMK-bell-roles | Planned |
+| SMK-bell-unread | A persistent fixture homeowner with one unread notification sees "1" and the label "Notifications, 1 unread" (on staging this also proves the limit-10 listener's composite index) | happy | UI | smoke.spec.js::SMK-bell-unread | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-11-A1 | No unread notifications shows no badge and the plain label | boundary | Unit | shared/domain/notificationBadge.test.js::TC-11-A1 | Planned |
+| TC-11-A2 | Two unread show "2" and the label "Notifications, 2 unread" | happy | Unit | shared/domain/notificationBadge.test.js::TC-11-A2 | Planned |
+| TC-11-A3 | Pressing an unread notification marks it read and lowers the count by one | happy | UI | bell-panel.spec.js::TC-11-A3 | Planned |
+| TC-11-A4 | "Mark all read" clears the count and keeps every notification listed | happy | UI | bell-panel.spec.js::TC-11-A4 | Planned |
+| TC-11-A5 | Read notifications are no longer highlighted or marked "Unread" | usability | Unit | web/src/features/notifications/panel-model.test.js::TC-11-A5 | Planned · one test with B5 |
+| TC-11-A6 | Pressing an already read notification opens its page and leaves `readAt` unchanged | negative | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-A6 | Planned · *provisional* |
+| TC-11-A7 | "Mark all read" with nothing unread changes nothing and shows no error | boundary | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-A7 | Planned |
+| TC-11-A8 | The count is a number, not colour alone | usability | UI | bell-panel.spec.js::TC-11-A8 | Planned |
+| TC-11-A9 | A notification arriving while the portal is open updates the count without a reload | integration | UI | bell-panel.spec.js::TC-11-A9 | Planned |
+| TC-11-A10 | Nine unread show "9" with "Notifications, 9 unread"; ten show "9+" with "Notifications, more than 9 unread" *(v1.1)* | boundary | Unit | shared/domain/notificationBadge.test.js::TC-11-A10 | Planned |
+| TC-11-A11 | Fourteen unread show "9+" and the label "Notifications, more than 9 unread" *(v1.1)* | happy | Unit | shared/domain/notificationBadge.test.js::TC-11-A11 | Planned · one test with A10 |
+| TC-11-A12 | "Mark all read" pressed twice, or in two tabs, leaves every notification read once | concurrency | API | notifications-listeners.spec.js::TC-11-A12 | Planned |
+| TC-11-A13 | "Mark all read" over more than 500 unread marks them all | boundary | API | notifications-listeners.spec.js::TC-11-A13 | Planned · *provisional* |
+| TC-11-A14 | The count updates in a second tab after reading in the first | integration | API | notifications-listeners.spec.js::TC-11-A14 | Planned |
+| TC-11-A15 | Reading one of ten unread turns "9+" back into "9" and the label back to "Notifications, 9 unread" *(v1.1)* | boundary | API | notifications-listeners.spec.js::TC-11-A15 | Planned |
+| TC-11-A16 | Reading one of eleven unread keeps "9+" and "more than 9 unread" *(v1.1)* | boundary | API | notifications-listeners.spec.js::TC-11-A16 | Planned · *provisional* |
+| TC-11-B1 | With 45 notifications, the 30 newest show and the limit note ends the panel | boundary | Unit | web/src/features/notifications/panel-model.test.js::TC-11-B1 | Planned |
+| TC-11-B2 | With exactly 30, all 30 show and the limit note does not *(v1.1)* | boundary | Unit | web/src/features/notifications/panel-model.test.js::TC-11-B2 | Planned |
+| TC-11-B3 | A notification from today shows "Today · {time}" in Manila time | boundary | Unit | shared/domain/notificationTime.test.js::TC-11-B3 | Planned · two zones |
+| TC-11-B4 | Around Manila midnight the label switches from "Today" to the date | boundary | Unit | shared/domain/notificationTime.test.js::TC-11-B4 | Planned · two zones |
+| TC-11-B5 | Unread items look different from read items, and are marked for screen readers | usability | Unit | web/src/features/notifications/panel-model.test.js::TC-11-B5 | Planned |
+| TC-11-B6 | No notifications shows the empty message | usability | UI | bell-panel.spec.js::TC-11-B6 | Planned |
+| TC-11-B7 | While loading, three skeleton rows show | usability | Unit | web/src/features/notifications/panel-model.test.js::TC-11-B7 | Planned |
+| TC-11-B8 | A load failure shows the error with "Try again" | negative | Unit | web/src/features/notifications/panel-model.test.js::TC-11-B8 | Planned |
+| TC-11-B9 | The rest of the page still works when notifications fail | negative | UI | bell-panel.spec.js::TC-11-B9 | Planned |
+| TC-11-B10 | Offline shows the offline line | negative | Unit | web/src/features/notifications/panel-model.test.js::TC-11-B10 | Planned |
+| TC-11-B11 | An announcement never reaches a resident's bell *(v1.1)* | negative | API | notify-announcement-alerts.spec.js::TC-11-B11 | Planned |
+| TC-11-B12 | With 31 notifications, the 30 newest show with the limit note *(v1.1)* | boundary | Unit | web/src/features/notifications/panel-model.test.js::TC-11-B12 | Planned · one test with B1 |
+| TC-11-B13 | A 31st notification arriving while the panel is open adds the limit note *(v1.1)* | integration | API | notifications-listeners.spec.js::TC-11-B13 | Planned |
+| TC-11-C1 | "Statement ready" goes to each linked person with period, amount and due date | integration | API | notify-household-events.spec.js::TC-11-C1 | Planned |
+| TC-11-C2 | "Billing not run" goes to each treasurer and opens Collections | integration | API | notify-staff-events.spec.js::TC-11-C2 | Planned |
+| TC-11-C3 | "Payment submitted" goes to each treasurer and opens Approvals | integration | API | notify-staff-events.spec.js::TC-11-C3 | Planned |
+| TC-11-C4 | "Payment approved" reaches the submitter and members linked at submission in the catalogue wording *(v1.1)* | integration | API | notify-household-events.spec.js::TC-11-C4 | Planned |
+| TC-11-C5 | "Payment rejected" reaches the submitter and members linked at submission with the reason *(v1.1)* | integration | API | notify-household-events.spec.js::TC-11-C5 | Planned · Pending DPO (not blocking) |
+| TC-11-C6 | "Receipt ready" goes only to members who may see the payment, and opens Dues & Payments *(v1.1)* | integration | API | notify-household-events.spec.js::TC-11-C6 | Planned |
+| TC-11-C7 | "QR code replaced" goes to every other treasurer and every board member, with a route each can open *(v1.1)* | integration | API | notify-staff-events.spec.js::TC-11-C7 | Planned |
+| TC-11-C8 | The treasurer who replaced the QR gets the self-alert | integration | API | notify-staff-events.spec.js::TC-11-C8 | Planned |
+| TC-11-C9 | "Bill corrected" goes to each linked person | integration | API | notify-household-events.spec.js::TC-11-C9 | Blocked: REQ-046 draft (bill corrected) |
+| TC-11-C10 | "Payment voided" reaches the submitter and members linked at submission with OR no. and reason *(v1.1)* | integration | API | notify-household-events.spec.js::TC-11-C10 | Planned · Pending DPO (not blocking) |
+| TC-11-C11 | No notification says "paid", "received" or "sent to your email" unless it happened *(v1.1)* | usability | Unit | shared/domain/notificationCatalogue.test.js::TC-11-C11 | Planned |
+| TC-11-C12 | Structured parameters never carry contact details; free text appears only in the allowed fields *(v1.1)* | security | API | notify-integrity.spec.js::TC-11-C12 | Planned · NG-1 part held · *provisional* · Pending DPO (not blocking) |
+| TC-11-C13 | Text is built on screen from the event code, so a wording fix applies to stored notifications | back-compat | Unit | shared/domain/notificationCatalogue.test.js::TC-11-C13 | Planned · *provisional* |
+| TC-11-C14 | An event code the screen doesn't know reads "There's an update about your account." with its date and time *(v1.1)* | back-compat | Unit | shared/domain/notificationCatalogue.test.js::TC-11-C14 | Planned |
+| TC-11-C15 | A member linked after the payment was submitted gets the "made before you joined" approval, without reference ending or OR no. *(v1.1)* | security | API | notify-household-events.spec.js::TC-11-C15 | Planned |
+| TC-11-C16 | A member linked after the payment was submitted gets no "Receipt ready" *(v1.1)* | negative | API | notify-household-events.spec.js::TC-11-C16 | Planned |
+| TC-11-C17 | A member linked after the payment was submitted gets no rejection notice *(v1.1)* | negative | API | notify-household-events.spec.js::TC-11-C17 | Planned |
+| TC-11-C18 | A member linked after the payment was submitted gets the "made before you joined" void, without OR no. or reason *(v1.1)* | security | API | notify-household-events.spec.js::TC-11-C18 | Planned |
+| TC-11-C19 | Every board member gets "Payment voided by …", opening the Activity log *(v1.1)* | integration | API | notify-staff-events.spec.js::TC-11-C19 | Planned |
+| TC-11-C20 | Treasurers, the admin office and guards get no void notification *(v1.1)* | negative | API | notify-staff-events.spec.js::TC-11-C20 | Planned |
+| TC-11-C21 | "Billing stopped" goes to each treasurer with x of n and opens Collections *(v1.1)* | integration | API | notify-staff-events.spec.js::TC-11-C21 | Planned |
+| TC-11-C22 | A first QR upload alerts every other treasurer and board member with the "set up" wording *(v1.1)* | security | API | notify-staff-events.spec.js::TC-11-C22 | Planned |
+| TC-11-C23 | The treasurer who set up the QR gets the "set up" self-alert *(v1.1)* | integration | API | notify-staff-events.spec.js::TC-11-C23 | Planned |
+| TC-11-C24 | A posted announcement alerts every other admin office member and treasurer *(v1.1)* | security | API | notify-announcement-alerts.spec.js::TC-11-C24 | Planned · *provisional* · Pending DPO (not blocking) |
+| TC-11-C25 | The poster gets no alert for their own announcement *(v1.1)* | negative | API | notify-announcement-alerts.spec.js::TC-11-C25 | Planned |
+| TC-11-C26 | Board members and guards get no announcement alert *(v1.1)* | negative | API | notify-announcement-alerts.spec.js::TC-11-C26 | Planned |
+| TC-11-C27 | A person holding both the admin office and treasurer roles gets one alert, not two *(v1.1)* | data integrity | API | notify-announcement-alerts.spec.js::TC-11-C27 | Planned · *provisional* |
+| TC-11-C28 | Free text in a notification shows as plain text, never as markup *(v1.1)* | security | UI | bell-panel.spec.js::TC-11-C28 | Planned |
+| TC-11-C29 | The alert keeps the title as posted; editing the announcement sends no new alert *(v1.1)* | integration | API | notify-announcement-alerts.spec.js::TC-11-C29 | Planned |
+| TC-11-C30 | "Your balance is updated" is true when the made-before approval arrives *(v1.1)* | integration | API | notify-household-events.spec.js::TC-11-C30 | Planned |
+| TC-11-C31 | "Your balance is updated" is true when the made-before void arrives *(v1.1)* | integration | API | notify-household-events.spec.js::TC-11-C31 | Planned |
+| TC-11-C32 | An unknown event code is reported to error monitoring with the code and no parameters *(v1.1)* | integration | Unit | shared/domain/notificationCatalogue.test.js::TC-11-C32 | Planned |
+| TC-11-C33 | "Receipt ready" is never sent for a failed receipt file or for the void file *(v1.1)* | negative | API | notify-household-events.spec.js::TC-11-C33 | Planned |
+| TC-11-D1 | Each linked person gets their own copy of a household event | integration | API | notify-household-events.spec.js::TC-11-D1 | Planned · one test with C1 |
+| TC-11-D2 | Reading one person's copy leaves the other's unread | integration | API | notifications-rules.spec.js::TC-11-D2 | Planned |
+| TC-11-D3 | Both treasurers get a payment-submitted notification | integration | API | notify-staff-events.spec.js::TC-11-D3 | Planned · one test with C3 |
+| TC-11-D4 | The admin office gets no payment-submitted notification | negative | API | notify-staff-events.spec.js::TC-11-D4 | Planned · one test with C3 |
+| TC-11-D5 | Guards and no-role accounts have an empty bell | negative | API | notify-staff-events.spec.js::TC-11-D5 | Planned |
+| TC-11-D6 | A staff member whose role was removed gets no new staff notifications | security | API | notify-staff-events.spec.js::TC-11-D6 | Planned |
+| TC-11-D7 | Her earlier notifications are kept | back-compat | API | notifications-rules.spec.js::TC-11-D7 | Planned |
+| TC-11-D8 | A person linked after an event does not receive it | security | API | notify-household-events.spec.js::TC-11-D8 | Planned |
+| TC-11-D9 | A treasurer who is also a homeowner has one bell, the same in both views *(v1.1)* | integration | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-D9 | Planned |
+| TC-11-D10 | Recipients are looked up when the event is written, not when it is read | integration | API | notify-staff-events.spec.js::TC-11-D10 | Planned |
+| TC-11-D11 | The "linked at submission" line falls exactly at the submission time *(v1.1)* | boundary | Unit | shared/domain/notificationAudience.test.js::TC-11-D11 | Planned |
+| TC-11-D12 | A submitter removed and linked again after submitting gets one notice per event, never both variants *(v1.1)* | security | API | notify-household-events.spec.js::TC-11-D12 | Planned · NG-4 part held |
+| TC-11-D13 | A staff member whose role was removed gets no announcement alert *(v1.1)* | security | API | notify-announcement-alerts.spec.js::TC-11-D13 | Planned |
+| TC-11-E1 | A household notification opens Dues & Payments | navigation | UI | bell-navigation.spec.js::TC-11-E1 | Planned |
+| TC-11-E2 | A link not on the allow-list marks the item read and stays on the page | security | UI | bell-navigation.spec.js::TC-11-E2 | Planned |
+| TC-11-E3 | `notify()` refuses to write a link that isn't a known route code | security | Unit | functions/src/notify/notify.test.js::TC-11-E3 | Planned · *provisional* |
+| TC-11-E4 | A staff notification opens the staff page for that role | navigation | Unit | shared/domain/notificationRoutes.test.js::TC-11-E4 | Planned |
+| TC-11-E5 | A removed staff member opening an old staff notification gets the no-access page | navigation | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-E5 | Planned |
+| TC-11-E6 | A notification about a payment already decided opens the current state | navigation | Unit | shared/domain/notificationRoutes.test.js::TC-11-E6 | Planned |
+| TC-11-E7 | Back after opening a notification returns to the previous page | navigation | UI | bell-navigation.spec.js::TC-11-E7 | Planned |
+| TC-11-E8 | In the Treasurer view, a household notification switches to "My household" and opens Dues & Payments *(v1.1)* | navigation | UI | bell-navigation.spec.js::TC-11-E8 | Planned |
+| TC-11-E9 | In the household view, a staff notification switches to "Treasurer" and opens Approvals *(v1.1)* | navigation | Unit | shared/domain/notificationRoutes.test.js::TC-11-E9 | Planned |
+| TC-11-E10 | A board member's QR alert opens the Activity log filtered to Settings, never Settings *(v1.1)* | navigation | UI | bell-navigation.spec.js::TC-11-E10 | Planned |
+| TC-11-E11 | A board member's void alert opens the Activity log filtered to Payments *(v1.1)* | navigation | Unit | shared/domain/notificationRoutes.test.js::TC-11-E11 | Planned |
+| TC-11-E12 | An announcement alert opens Announcements in the staff view *(v1.1)* | navigation | Unit | shared/domain/notificationRoutes.test.js::TC-11-E12 | Planned |
+| TC-11-E13 | An alert for an announcement deleted since opens Announcements without error *(v1.1)* | stale reference | API | notify-announcement-alerts.spec.js::TC-11-E13 | Planned |
+| TC-11-E14 | An unknown event with an unknown route is marked read and stays on the page *(v1.1)* | negative | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-E14 | Planned |
+| TC-11-E15 | An unknown event with a known route opens that route *(v1.1)* | navigation | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-E15 | Planned |
+| TC-11-F1 | Another person can't see or read your notification | security | API | notifications-rules.spec.js::TC-11-F1 | Planned |
+| TC-11-F2 | A list query without the own-recipient filter is refused | security | API | notifications-rules.spec.js::TC-11-F2 | Planned · *provisional* |
+| TC-11-F3 | Nobody can create a notification from the browser, including for themselves | security | API | notifications-rules.spec.js::TC-11-F3 | Planned |
+| TC-11-F4 | `readAt` can only go from empty to the request time, once | security | API | notifications-rules.spec.js::TC-11-F4 | Planned · *provisional* |
+| TC-11-F5 | The recipient can't change any field other than `readAt` | security | API | notifications-rules.spec.js::TC-11-F5 | Planned |
+| TC-11-F6 | Nobody can delete a notification from the browser | security | API | notifications-rules.spec.js::TC-11-F6 | Planned |
+| TC-11-F7 | A guard and a board member read only their own | security | API | notifications-rules.spec.js::TC-11-F7 | Planned |
+| TC-11-F8 | A signed-out caller reads nothing | security | API | notifications-rules.spec.js::TC-11-F8 | Planned |
+| TC-11-G1 | Within a minute of removal, the removed person's notifications about the lot are gone | security | API | notifications-member-cleanup.spec.js::TC-11-G1 | Planned · *provisional* |
+| TC-11-G2 | Between removal and clean-up she can't read the lot's other data | security | API | notifications-member-cleanup.spec.js::TC-11-G2 | Planned |
+| TC-11-G3 | New notifications about the lot go only to people linked at that moment *(v1.1)* | security | API | notifications-member-cleanup.spec.js::TC-11-G3 | Planned |
+| TC-11-G4 | The clean-up deletes only that person's notifications for that lot | data integrity | API | notifications-member-cleanup.spec.js::TC-11-G4 | Planned |
+| TC-11-G5 | A retried clean-up deletes nothing extra and leaves no error | concurrency | API | notifications-member-cleanup.spec.js::TC-11-G5 | Planned |
+| TC-11-G6 | Clean-up of more than one batch | boundary | API (staging) | staging/notifications-cleanup-batch.staging.spec.js::TC-11-G6 | Planned |
+| TC-11-G7 | A person removed and linked again starts with only new notifications | security | API | notifications-member-cleanup.spec.js::TC-11-G7 | Planned |
+| TC-11-H1 | A resumed billing run gives each person one statement notification | concurrency | API | notify-integrity.spec.js::TC-11-H1 | Planned |
+| TC-11-H2 | Notification ids follow `{eventCode}_{sourceId}_{uid}` *(v1.1)* | data integrity | API | notify-integrity.spec.js::TC-11-H2 | Planned · *provisional* |
+| TC-11-H3 | Calling `notify()` twice for the same event leaves one notification, still unread or read | concurrency | API | notify-integrity.spec.js::TC-11-H3 | Planned · *provisional* |
+| TC-11-H4 | Two different events about the same source make two notifications | negative | API | notify-household-events.spec.js::TC-11-H4 | Planned |
+| TC-11-H5 | The "billing stopped" reminder is sent once per period *(v1.1)* | concurrency | API | notify-staff-events.spec.js::TC-11-H5 | Planned |
+| TC-11-H6 | "Receipt ready" is sent once even when the file becomes ready after a sweep retry *(v1.1)* | concurrency | API | notify-household-events.spec.js::TC-11-H6 | Planned |
+| TC-11-H7 | A repeated audit-trigger delivery for one post gives each staff member one alert *(v1.1)* | concurrency | API | notify-announcement-alerts.spec.js::TC-11-H7 | Planned |
+| TC-11-I1 | A notification 13 months old is deleted by the daily job | happy | API | notifications-retention.spec.js::TC-11-I1 | Planned · Pending DPO (not blocking) · two zones |
+| TC-11-I2 | A notification is kept on the same Manila date 12 months on, and deleted on the next day's run *(v1.1)* | boundary | Unit | shared/domain/notificationRetention.test.js::TC-11-I2 | Planned · Pending DPO (not blocking) · two zones |
+| TC-11-I3 | The job also deletes read and unread alike, and only notifications | data integrity | API | notifications-retention.spec.js::TC-11-I3 | Planned · two zones |
+| TC-11-I4 | The boundary uses the Manila date, not UTC *(v1.1)* | boundary | Unit | shared/domain/notificationRetention.test.js::TC-11-I4 | Planned · two zones |
+| TC-11-I5 | One minute before the Manila day 12 months earlier is deleted *(v1.1)* | boundary | Unit | shared/domain/notificationRetention.test.js::TC-11-I5 | Planned · two zones |
+| TC-11-I6 | The boundary across a year end *(v1.1)* | boundary | Unit | shared/domain/notificationRetention.test.js::TC-11-I6 | Planned · two zones |
+| TC-11-I7 | The boundary when the job runs on Feb 29 *(v1.1)* | boundary | Unit | shared/domain/notificationRetention.test.js::TC-11-I7 | Planned · NG-3 part held · two zones |
+| TC-11-J1 | Enter on the bell opens the panel and moves focus to its heading | usability | UI | bell-accessibility.spec.js::TC-11-J1 | Planned |
+| TC-11-J2 | Escape closes the panel and returns focus to the bell | usability | UI | bell-accessibility.spec.js::TC-11-J2 | Planned |
+| TC-11-J3 | Each item is a button at least 44 px tall reachable by Tab | usability | UI | bell-accessibility.spec.js::TC-11-J3 | Planned |
+| TC-11-J4 | On a phone the panel is a dialog that traps focus | usability | UI (mobile) | bell-phone.spec.js::TC-11-J4 | Planned |
+| TC-11-J5 | At 375 px the panel fills the screen with "Close" at the top | usability | UI (mobile) | bell-phone.spec.js::TC-11-J5 | Blocked: DEF-001 open (no viewport meta) |
+| TC-11-J6 | The page behind doesn't scroll while the phone panel is open | usability | UI (mobile) | bell-phone.spec.js::TC-11-J6 | Blocked: DEF-001 open (no viewport meta) |
+| TC-11-J7 | On desktop the panel is the 360 px dropdown | usability | UI | bell-accessibility.spec.js::TC-11-J7 | Planned |
+| TC-11-J8 | The badge doesn't change the top bar's width | usability | UI | bell-accessibility.spec.js::TC-11-J8 | Planned |
+| TC-11-J9 | The bell and the 375 px menu button don't collide | usability | UI (mobile) | bell-phone.spec.js::TC-11-J9 | Blocked: DEF-001 open (no viewport meta) |
+| TC-11-J10 | A 100-character announcement title wraps inside the item at 375 px and is read in full *(v1.1)* | boundary | UI (mobile) | bell-phone.spec.js::TC-11-J10 | Blocked: DEF-001 open (no viewport meta) |
+| TC-11-K1 | Every role has the bell on every page | navigation | UI | bell-navigation.spec.js::TC-11-K1 | Planned |
+| TC-11-K2 | Opening and closing the panel doesn't change the page or the highlighted menu item | navigation | UI | bell-navigation.spec.js::TC-11-K2 | Planned |
+| TC-11-K3 | A reload with the panel open reopens the page with the panel closed | navigation | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-K3 | Planned |
+| TC-11-K4 | An open panel doesn't block the important announcement pop-up | navigation | UI | bell-navigation.spec.js::TC-11-K4 | Planned |
+| TC-11-K5 | Signing out clears the bell | security | UI | bell-navigation.spec.js::TC-11-K5 | Planned |
+| TC-11-L1 | The unread count comes from a bounded live listener | data integrity | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-L1 | Planned · *provisional* |
+| TC-11-L2 | The list listener asks for 31, runs only while the panel is open *(v1.1)* | data integrity | Unit | web/src/features/notifications/bell-controller.test.js::TC-11-L2 | Planned · *provisional* |
+| TC-11-X1 | 15 minutes looking for duplicate, missing or leaked notifications | exploratory | Manual | Manual: exploratory charter::TC-11-X1 | Planned |
+| TC-11-X2 | 10 minutes using the bell one-handed on a phone and with a screen reader | exploratory | Manual | Manual: exploratory charter::TC-11-X2 | Planned |
+| TC-11-X3 | 15 minutes trying to make a later-joined owner see an earlier payment's details *(v1.1)* | exploratory | Manual | Manual: exploratory charter::TC-11-X3 | Planned |
