@@ -5,13 +5,13 @@
 | Enhancement / fix | Enhancement: new screen (homeowner landing page: greeting, overdue warning, balance tile, last 3 payments, latest 3 announcements). **v1.1 adds** (REQ-015 r5): `openBills` recalculated from all bills and the household's paid total; the first-name rule and its fallback; which due date the tile shows ("Due" / "Was due"); every fully paid, credit and awaiting-approval combination; "Pay with QR" always shown; the alert counting overdue bills only; payment-row statuses with reasons and the "Made before you joined" rows; per-card error copy; `config/features` not read by people with no household. Also the announcement footer and live banner from REQ-016 r6 / REQ-017 r7 |
 | Source | [REQ-015 Homeowner dashboard](../requirements/REQ-015-homeowner-dashboard.md), **r5** (gap answers G-1 to G-9, plus TC-12 G-2 and TC-14 G-12), on top of r4, which the owner **approved** on 2026-11-28 ("Approve all as shown"). Option A. Answers: [GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md) |
 | Version | **v1.1** (file name unchanged) |
-| Depends on / precedent | [REQ-009](../requirements/REQ-009-statement-of-account.md) r3 (stored balance, one stored paid total, oldest bill first, overdue rule, credit, "Made before you joined", "periods overdue" wording), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) (pending payments, "Pay with QR", QR not set up), [REQ-011](../requirements/REQ-011-in-app-notifications.md) (bell, lazy list), [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) r7 (rejection reason on the payment, `paidCentavos`, G-2), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt button states, sale rule), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) r7 (void lowers the paid total; "Void: {reason}", G-12; pre-link "Void · Made before you joined", G-8), [REQ-016](../requirements/REQ-016-post-an-announcement.md) r6 (card query, payment-account footer on the dashboard card, live banner, decision 8 b) / [REQ-017](../requirements/REQ-017-important-announcement-on-sign-in.md) r7 (pop-up before the dashboard, order of blocking screens), [REQ-001](../requirements/REQ-001-sign-in.md) / [REQ-004](../requirements/REQ-004-invite-and-link.md) (land on the dashboard; not-linked screen; decision 9 c: no linked member in an inactive lot), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) ("My household" view), [REQ-007](../requirements/REQ-007-dues-and-payment-settings.md) (QR set up or not), [REQ-046](../requirements/REQ-046-adjust-or-cancel-a-bill.md) (bill corrections change the balance) |
+| Depends on / precedent | [REQ-009](../requirements/REQ-009-statement-of-account.md) r3 and **r5** (stored balance, one stored paid total, oldest bill first, overdue rule, credit, "Made before you joined" and r5's exception for one's own payments, "Rejected: / Void: {reason}" rows, "periods overdue" and "earlier balance" wording), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) (pending payments, "Pay with QR", QR not set up), [REQ-011](../requirements/REQ-011-in-app-notifications.md) (bell, lazy list), [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) r7 (rejection reason on the payment, `paidCentavos`, G-2), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt button states, sale rule), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) r7 (void lowers the paid total; "Void: {reason}", G-12; pre-link "Void · Made before you joined", G-8), [REQ-016](../requirements/REQ-016-post-an-announcement.md) r6 (card query, payment-account footer on the dashboard card, live banner, decision 8 b) / [REQ-017](../requirements/REQ-017-important-announcement-on-sign-in.md) r7 (pop-up before the dashboard, order of blocking screens), [REQ-001](../requirements/REQ-001-sign-in.md) / [REQ-004](../requirements/REQ-004-invite-and-link.md) (land on the dashboard; not-linked screen; decision 9 c: no linked member in an inactive lot), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) ("My household" view), [REQ-007](../requirements/REQ-007-dues-and-payment-settings.md) (QR set up or not), [REQ-046](../requirements/REQ-046-adjust-or-cancel-a-bill.md) (bill corrections change the balance) |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open: no viewport meta, so the one-column phone layout never applies; the dashboard is phone-first, see TC-15-K1). No other defect in the area |
 | App version | **Anticipated.** No application code exists. Approved UX: screens 15A–15E of [req-012-017-mockup.html](../mockups/req-012-017-mockup.html). **15F is Option B, not approved, not planned.** The mock-up dashboard's booking, request and vehicle tiles and its sideways-scrolling payments table are not expected. Where r5's copy of record differs from the mock-up ("Was due", reasons on payment rows, per-card errors), this plan follows the copy of record |
 | Source files / functions touched (anticipated) | Dashboard route and view; shared payment-row component (with Dues & Payments); `shared/domain/aging.js` (shared with REQ-009, REQ-018, REQ-034); `shared/domain/ledger.js` (recalculates `openBills` in `decidePayment`, `voidReceipt`, the billing run and REQ-046 corrections); first-name helper (with the REQ-017 pop-up); shared announcement fetch (with REQ-016 banner and REQ-017 pop-up) and the card query; `config/features` read; `households/{id}` live listener (`balanceCentavos`, `pendingCentavos`, `openBills`); Firestore rules for `households`, `payments`, `announcements`, `config/features` |
 | Architecture | SA-001 r3 **Final** (§4.2 `households` totals including `paidCentavos`, §4.4 item 1, §7, R-11, R-16; `shared/domain/ledger.js` and `aging.js` are listed). Re-checked for v1.1: `paidCentavos`, `ledger.js` and `aging.js` **are** in SA-001, so cases about them carry no provisional tag. `openBills`, `config/features` and `memberOf/{uid}` are **still not in SA-001**: cases asserting them at data or rules level are tagged **Provisional — SA-001 follow-up** |
-| Environment | **Firebase Emulator Suite or `hoa-portal-staging` only. Never production.** "Today" for the overdue warning and the tile's date comes from the **phone's clock** (REQ-015 Out of scope), so the midnight cases set the browser clock (Playwright clock) rather than the server clock (Staging note). Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
-| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
+| Environment | **Firebase Emulator Suite or `hoa-portal-staging` only. Never production.** "Today" for the overdue warning and the tile's date comes from the **phone's clock** (REQ-015 Out of scope), so the midnight cases set the browser clock (Playwright clock) rather than the server clock (Staging note). **Fixed clock (v1.1, owner rule 2026-11-30):** every case runs on a fixed test clock, by default **Nov 15, 2026 09:00 Asia/Manila**, with fixtures seeded against it; no case depends on today's real date. Every case whose result depends on the date is tagged **TZ×2**. Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1); peer-review fixes and the owner's 2026-11-30 test rules applied 2026-12-07 |
 | Status | **Draft v1.1, for owner approval** (QA, 2026-11-29). History: v1 (against REQ-015 r4) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
@@ -23,7 +23,8 @@
 - **(v1.1: new)**: case added in v1.1.
 - **NG-n** (v1.1): one part of the expected result depends on a new gap for the BA (listed at the end). The case says which part; everything else in it is runnable.
 - **Staging note**: browser clock control, network throttling, two sessions, admin SDK.
-- **Retired in v1.1**: kept for the record with the reason; the id is never reused. (No case is retired in this version; see the change log.)
+- **TZ×2** (v1.1, owner rule 2026-11-30): run on the fixed test clock (never today's real date), twice: with the browser time zone set to **Asia/Manila** and to **America/Los_Angeles**. The expected result is the same in both runs, because "today" is the Manila date of the device's instant, whatever zone the browser is set to. C5 adds Pacific/Kiritimati for its second instant.
+- **Retired in v1.1**: kept for the record with the reason; the id is never reused. One case is retired (C7, a duplicate; see the change log).
 
 ---
 
@@ -44,25 +45,31 @@ The dashboard only reads, but every figure on it is written by another role. The
 
 | Fixture | Lot | Member | State |
 |---|---|---|---|
-| **HH-B** "ZZ Test Household B" | Blk 4 Lot 12 | U-JUAN (account name **"ZZJuan Dela Cruz"**, v1.1) | Owes the current month ₱1,800.00, due the last day of this month |
-| **HH-C** "ZZ Test Household C" | Blk 6 Lot 4 | U-ROBERTO | Two past months unpaid, ₱3,600.00, both overdue; nothing current |
+| **HH-B** "ZZ Test Household B" | Blk 4 Lot 12 | U-JUAN (account name **"ZZJuan Dela Cruz"**, v1.1) | Owes November 2026, ₱1,800.00, due Nov 30, 2026 |
+| **HH-C** "ZZ Test Household C" | Blk 6 Lot 4 | U-ROBERTO | September and October 2026 unpaid, ₱1,800.00 each (due Sep 30 and Oct 31), ₱3,600.00, both overdue; nothing current |
 | **HH-M** "ZZ Test Household M" | Blk 5 Lot 1 | U-MARIA | Balance ₱0.00, all bills paid |
 | **HH-CR** "ZZ Test Household CR" | Blk 4 Lot 14 | U-JUAN-CR | ₱200.00 credit |
-| **HH-A** "ZZ Test Household A" | Blk 2 Lot 7 | U-CARLO | Owes ₱1,800.00; ₱1,800.00 pending approval; 5 payments in history (approved, approved preparing, rejected "ZZ Screenshot is unreadable", voided "ZZ Duplicate of OR-00090", pending) |
+| **HH-A** "ZZ Test Household A" | Blk 2 Lot 7 | U-CARLO, U-ANA | Owes ₱1,800.00; ₱1,800.00 pending approval. 5 payments, **newest first** (peer review MF-1): 1 pending ₱1,800.00 · 2 approved, receipt preparing · 3 approved, receipt ready · 4 rejected · 5 voided. The dashboard's 3 newest are therefore pending, approved preparing, approved ready |
+| **HH-A2** "ZZ Test Household A2" (v1.1, MF-1) | Blk 2 Lot 9 | U-CARLA (account name "ZZCarla Reyes") | Owes ₱1,800.00, nothing pending. Exactly 3 payments, **newest first**: 1 rejected "ZZ Screenshot is unreadable" · 2 voided "ZZ Duplicate of OR-00090" · 3 approved OR-00093, receipt ready (REQ-015's "Rejected and void" scenario) |
 | **HH-N** "ZZ Test Household N" | Blk 1 Lot 1 | U-NEWLY | Newly linked; no bills, no payments |
-| **HH-P** "ZZ Test Household P" | Blk 3 Lot 3 | U-PART | Last month partly paid (₱800.00 outstanding, overdue) and the current month unpaid (₱1,800.00), not yet due |
+| **HH-P** "ZZ Test Household P" | Blk 3 Lot 3 | U-PART | October 2026 partly paid (₱800.00 outstanding, due Oct 31, overdue) and November 2026 unpaid (₱1,800.00, due Nov 30), not yet due |
 | **HH-OB** "ZZ Imported Household" | Blk 9 Lot 9 | U-OB | Opening balance owed, imported (R-8), past due, no billing run yet |
 | **HH-OC** "ZZ Imported Credit Household" (v1.1) | Blk 9 Lot 10 | U-OC | ₱1,200.00 opening credit from before the portal, no bills |
 | **HH-T** "ZZ Test Household T" | Blk 9 Lot 3 | S-TREAS-HO | Treasurer's own household |
-| HH-A after sale | Blk 2 Lot 7 | U-BEN linked after the sale | Pre-link payments in history: one of each status (pending, approved, rejected, voided) (v1.1) |
+| **HH-S1** "ZZ Sold Household S1" (v1.1, MF-1; replaces "HH-A after sale") | Blk 7 Lot 1 | U-BEN, linked Nov 10, 2026 after a sale | Bills from before and after the sale. 3 payments, all **made before he joined**, newest first: 1 approved (Nov 8, receipt ready) · 2 rejected "ZZ Amount does not match" (Nov 6) · 3 voided "ZZ Entered twice" (Nov 4) |
+| **HH-S2** "ZZ Sold Household S2" (v1.1, MF-1) | Blk 7 Lot 2 | U-BEA, linked Nov 10, 2026 after a sale | 3 payments, newest first: 1 approved after she joined (Nov 12, receipt ready) · 2 pending, made before she joined (Nov 9) · 3 approved, made before she joined (Nov 5) |
+
+Each case states which of its household's 3 newest payments it needs; a case that writes a payment (D12, D18, L1, L2) runs after the read-only cases on that household or on a fresh seed.
 
 | Account | Notes |
 |---|---|
 | U-STRANGER | Signed in, no household, no role |
 | S-ADMIN (no household), S-BOARD, S-GUARD, S-TREAS-HO | Staff roles |
+| S-TREAS (v1.1) | Treasurer with no household (writes approvals, rejections, voids; G2) |
+| U-ANA (v1.1) | Second member of HH-A (H8); in D21 she was removed and linked again |
 | U-NONAME | Member of HH-M whose account was made with Google and whose Google profile had no name, so `users/{uid}.name` is empty (v1.1: r5, G-1) |
 
-"Today" is built from **local Manila today** on the device clock; the REQ's dates (Nov 30, Dec 1, Dec 5, Dec 31, 2026) show the arithmetic only. **Fixture names (v1.1):** the greeting uses the **first word** of the account name (r5, G-1), so test account names put the prefix inside the first word ("ZZJuan Dela Cruz"), never as a word of its own ("ZZ Juan" would greet "ZZ").
+"Today" is the **Manila date** of the fixed test clock (default Nov 15, 2026 09:00 Manila); fixture states above hold at that clock, and a case that needs another instant sets it in its Setup. Never today's real date. **Fixture names (v1.1):** the greeting uses the **first word** of the account name (r5, G-1), so test account names put the prefix inside the first word ("ZZJuan Dela Cruz"), never as a word of its own ("ZZ Juan" would greet "ZZ").
 
 ### Round-trip register
 
@@ -75,16 +82,16 @@ One row per figure or item. **(v1.1)** marks a row added or changed for r5.
 | 3 | Balance (`balanceCentavos`; negative = credit) | Billing run (REQ-008), `decidePayment` (REQ-012), `voidReceipt` (REQ-014), bill corrections (REQ-046) | Balance tile; must equal the statement (REQ-009) | B1–B4, B10, L1–L5, L7, L8, L10 |
 | 4 | **`paidCentavos`** (household total of approved dues payments) (v1.1) | `decidePayment` raises it on approve; `voidReceipt` lowers it (REQ-012 r7 G-2, REQ-014 r7 G-1) | **Deliberately not shown** on the dashboard; read back through rows 3 and 5 (each writer recalculates them from it) and on the statement's per-period "paid" | L7–L11 |
 | 5 | `openBills` `[{period, dueDate, outstandingCentavos}]`, **recalculated in full from all bills and `paidCentavos` with `ledger.js` by each writer; no per-bill paid amount; bills never written by `decidePayment` or `voidReceipt`** (v1.1) | Billing run, `decidePayment`, `voidReceipt`, REQ-046 corrections, opening-balance import (R-8) | Read through `aging.js` against Manila today into rows 6 and 7 | C16, L9, L11 |
-| 6 | Overdue alert "{n} month(s) overdue · {amount}": **overdue bills only** (v1.1: r5, G-6) | Derived from row 5 on read | Overdue warning, homeowner | C1–C7, C14, C18–C21, B18 |
+| 6 | Overdue alert "{n} month(s) overdue · {amount}": **overdue bills only** (v1.1: r5, G-6) | Derived from row 5 on read | Overdue warning, homeowner | C1–C6, C8, C14, C18–C21, B18 |
 | 7 | Tile date: **"Due {earliest due date among open bills not yet due}"**, or **"Was due {earliest unpaid due date}"** when every open bill is overdue (v1.1: r5, G-2) | Derived from row 5 on read | Balance tile, homeowner | B1, B9, B16, C4, C18–C21 |
 | 8 | "{amount} awaiting approval" (`pendingCentavos`), shown with any tile state (v1.1: r5, G-3) | `submitPayment` adds; `decidePayment` subtracts on approve and reject; void doesn't touch | Balance tile | B5–B8, B17, B18, L2 |
-| 9 | Recent payments (3 newest `payments`): date, amount, status word, OR number, receipt state (`receiptPdfStatus`) | REQ-010, REQ-012, REQ-013, REQ-014 | Recent payments card (shared row, same words as Dues & Payments) | D1–D15 |
-| 10 | **Rejection reason and void reason** on the payment row: "Rejected: {reason}", "Void: {reason}" (v1.1: r5, G-7; TC-14 G-12) | Treasurer in the reject dialog (REQ-012, stored on `payments/{id}`, TC-12 G-1) and the void dialog (REQ-014, `voidReason`) | Homeowner: dashboard card and Dues & Payments. **Deliberately hidden** on "Made before you joined" rows (screen; data level: NG-6) | D4, D5, D13, D16–D20 |
-| 11 | **"Made before you joined"** label (payment `submittedAt` before the viewer's `members.linkedAt`) (v1.1) | Derived on read from REQ-010's `submittedAt` and REQ-004's `linkedAt` | Homeowner linked after a sale: status and the label only, no reason, no OR number, no "Receipt PDF" | D10, D15–D17 |
+| 9 | Recent payments (3 newest `payments`): date, amount, status word, OR number, receipt state (`receiptPdfStatus`) | REQ-010, REQ-012, REQ-013, REQ-014 | Recent payments card (shared row, same words as Dues & Payments) | D1–D15, D21 |
+| 10 | **Rejection reason and void reason** on the payment row: "Rejected: {reason}", "Void: {reason}" (v1.1: r5, G-7; TC-14 G-12) | Treasurer in the reject dialog (REQ-012, stored on `payments/{id}`, TC-12 G-1) and the void dialog (REQ-014, `voidReason`) | Homeowner: dashboard card and Dues & Payments. **Deliberately hidden** on "Made before you joined" rows (screen only; a direct read still returns it, accepted by REQ-010 decision 7, DPO to confirm) | D4, D5, D13, D16–D20 |
+| 11 | **"Made before you joined"** label (payment `submittedAt` before the viewer's `members.linkedAt`) (v1.1) | Derived on read from REQ-010's `submittedAt` and REQ-004's `linkedAt` | Homeowner linked after a sale: status and the label only, no reason, no OR number, no "Receipt PDF". Never on the viewer's own payments (REQ-009 r5, G-2) | D10, D15–D17, D21 |
 | 12 | Announcements (3 newest live) | Staff (REQ-016) | Announcements card | E1–E7, E9 |
 | 13 | **Payment-account footer** "The HOA never changes its payment account by announcement. Pay only through Pay with QR." (v1.1, REQ-016 decision 7) | Not stored: drawn by the portal | Under every announcement on the dashboard card, homeowner | E8 |
 | 14 | `config/features` (v1.1: read by members and staff only, never by a person with no household) | Developer | Which tiles appear | G1–G5 |
-| 15 | "No dues billed yet" vs "You are fully paid" vs "₱x credit" (**credit wins over "No dues billed yet"**, v1.1: r5, G-4) | Derived from the bills existing or not and the balance's sign | Balance tile | B2, B3, B4, B15 |
+| 15 | "No dues billed yet" vs "You are fully paid" vs "₱x credit" (**credit wins over "No dues billed yet"**, v1.1: r5, G-4) | Derived from the bills existing or not and the balance's sign | Balance tile | B2, B3, B4, B15, B20 |
 | 16 | **QR set up** (v1.1: "Pay with QR" always shown unless the QR isn't set up, r5 G-5) | Payment settings (REQ-007), by staff | "Pay with QR" on the tile, homeowner | B2–B4, B19 |
 
 No read-back cell is empty; rows 4 and 10 (pre-link) are deliberately not shown, as stated.
@@ -96,7 +103,7 @@ One row per combination the tile can be in; each needs its own case because two 
 | # | Balance | Open bills | Pending | Tile shows | Case |
 |---|---|---|---|---|---|
 | 1 | > 0 | none overdue | none | "₱x" · "Due {earliest not-yet-due date}" · Pay with QR | B1, B16 |
-| 2 | > 0 | some overdue, some not yet due (v1.1) | none | Warning (overdue bills only) above; "₱x" (full balance) · "Due {earliest not-yet-due date}" | C7, C18, B9 |
+| 2 | > 0 | some overdue, some not yet due (v1.1) | none | Warning (overdue bills only) above; "₱x" (full balance) · "Due {earliest not-yet-due date}" | C18, C6, B9 |
 | 3 | > 0 | **all overdue** (v1.1) | none | Warning above; "₱x" · "Was due {earliest unpaid due date}" | C19, C20, C21 |
 | 4 | > 0 | any | > 0 | "₱x" · its date line · "₱y awaiting approval" | B5, B6 |
 | 5 | > 0 | all overdue (v1.1) | > 0 | Warning **still shown** (pending doesn't lower it) · "Was due {date}" · "₱y awaiting approval" | B18 |
@@ -107,9 +114,12 @@ One row per combination the tile can be in; each needs its own case because two 
 | 10 | 0 | **no bills ever** | none | "₱0.00" · "No dues billed yet" · Pay with QR (v1.1) | B4 |
 | 11 | 0 | no bills ever (v1.1) | > 0 | "₱0.00" · "No dues billed yet" · "₱y awaiting approval" | B17 |
 | 12 | < 0 (opening credit) | no bills ever | none | "₱0.00" · "₱x credit"; **not** "No dues billed yet" (v1.1: r5, G-4) | B15 |
+| 12a | > 0 | **opening balance only, overdue**, no bills ever (v1.1, peer review MF-2) | none | Warning above; "₱x" · "Was due {opening balance's due date}"; **never** "No dues billed yet" | B20, C16 |
 | 13 | any | any | any | QR not set up: no "Pay with QR" (v1.1; what replaces it: NG-3) | B19 |
 | 14 | any | any | any | Lot inactive: **not reachable** for a linked member (REQ-004 decision 9 c refuses deactivation while anyone is linked), so not tested here (v1.1) | — |
 | 15 | load failed | — | — | Error text and "Try again", no figure | F2 |
+| 16 | ≤ 0 | any outstanding open bill | any | **Impossible** (v1.1, peer review): credit and payments go to the oldest bills first, so a balance of zero or less leaves no outstanding bill. C8 tests the move into credit instead | — |
+| 17 | > 0 | **no open bills** | any | **Impossible in normal operation** (v1.1, peer review): reachable only through a stored-data mismatch (B11). The tile shows the stored figure; the date line isn't defined for this state and isn't asserted | B11 |
 
 ### Recent payments: status enumeration (v1.1)
 
@@ -143,7 +153,7 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 |---|---|
 | An account with an amount due | A1, B1 |
 | An account with overdue dues | C1 |
-| The overdue alert counts overdue bills only; the tile shows the next due date (v1.1) | C18, C7, B9 |
+| The overdue alert counts overdue bills only; the tile shows the next due date (v1.1) | C18, C6, B9 |
 | Everything owed is overdue (v1.1) | C19, C21 |
 | A fully paid account | B2 |
 | Fully paid with a payment waiting (v1.1) | B7 |
@@ -174,7 +184,7 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 - **Landing route** after sign-in and invite redemption (REQ-001, REQ-004): re-run TC-01's post-sign-in landing, TC-04's "lands on the dashboard" (C5, F3) and the not-linked screen for people with no household.
 - **Role switch** (REQ-002 / TC-02): "My household" for staff who are homeowners.
 - **Writers of the figures**: TC-08 billing run, TC-12 approve/reject, TC-14 void, TC-46 bill correction: each must refresh the tile (L-block).
-- **(v1.1) `config/features` and `memberOf` rules**: TC-16-J9 / J10 / J13 (members read via `memberOf`; back-fill) alongside G3–G5.
+- **(v1.1) `config/features` and `memberOf` rules**: TC-16-J9 / J10 / J13 (members read via `memberOf`; back-fill) alongside G3–G5. The same document also holds `emailInvites` (REQ-004, Sol Arch answer 15), so a rules or shape change here must re-run TC-04's email-invite switch cases (register row 26 and the step-1 server-guard cases that set `config/features.emailInvites` off).
 - **(v1.1) Payment settings (REQ-007)**: switching the QR off hides "Pay with QR" here as well as on Dues & Payments (TC-07, TC-10's QR-not-set-up case) with B19.
 
 **Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-owner-nav and SMK-owner-dashboard (update for removed tiles), `navigation.spec.js` NAV-01 (opens as homeowner on the dashboard), NAV-05 (important pop-up on load), NAV-07 / NAV-08 (375 px, DEF-001); TC-01, TC-04, TC-07 (QR setting), TC-08 to TC-14, TC-16, TC-17, TC-46.
@@ -205,7 +215,7 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 ### Scenario list by mandatory type
 
 - **Negative**: other household's figures; no household; guard; staff without household; balance, payments or announcements fail to load; `config/features` write and no-household read; QR not set up; previous owner's reasons. H-block, F2, F4, F5, G2–G4, B19, D16, D17, D20.
-- **Boundary**: 23:59:59 vs 00:00:00 Manila on the due date ("Due" → "Was due" and the warning); Dec 31 → Jan 1; exactly 1 month overdue; partly paid overdue month, also as the earliest unpaid bill; overdue plus not-yet-due; every bill overdue; two not-yet-due bills; 0, 1, 2, 3 and 5 payments; balance exactly ₱0.00 vs −₱0.01 credit; pending equal to and greater than the balance; pending with no bills; opening credit with no bills; a one-word, an empty and a space-padded name; a 200-character reason. C2–C7, C17–C21, D1, D11, D19, B2, B3, B6, B15–B17, A2, A7.
+- **Boundary**: 23:59:59 vs 00:00:00 Manila on the due date ("Due" → "Was due" and the warning); Dec 31 → Jan 1; exactly 1 month overdue; partly paid overdue month, also as the earliest unpaid bill; overdue plus not-yet-due; every bill overdue; two not-yet-due bills; 0, 1, 2, 3 and 5 payments; balance exactly ₱0.00 vs −₱0.01 credit; pending equal to and greater than the balance; pending with no bills; opening credit with no bills; a one-word, an empty and a space-padded name; a 200-character reason. C2–C6, C17–C21, B20, D1, D11, D19, B2, B3, B6, B15–B17, A2, A7.
 - **Usability**: one column at 375 px, "Pay with QR" in the first screenful, labelled balance, alert with words, 44 px, contrast, placeholders keep size, errors say what to do, per-card "Try again", zoom, long reasons wrap. K-block, F1, F6–F8, A3, A4, D19.
 - **Navigation**: landing after sign-in and after redeeming an invite; menu highlight; Pay with QR and back; See all payments; See all announcements; Pay now; staff "My household"; refresh; role without a household can't reach it; pop-up before the dashboard. J-block, B13, C11, D7, E3, H3–H6.
 
@@ -220,8 +230,8 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 - **Don't assert:** greeting font size; the separator characters between lot and HOA name.
 
 #### TC-15-A2: An account with no name gets "Welcome back" with no name
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** U-NONAME (Google account whose profile had no name). **Tags:** (v1.1: r5, G-1)
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** U-NONAME (Google account whose profile had no name). **Tags:** (v1.1: r5, G-1; P3 → P2, the only case for an r5 scenario)
 - **Expected:** The heading reads exactly "Welcome back", with no comma, no blank, no "undefined" and not the email address; lot and HOA name still show.
 - **Don't assert:** —
 
@@ -259,8 +269,8 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 
 #### TC-15-B1: An amount due shows the figure, the due date and "Pay with QR"
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-JUAN). **Tags:** —
-- **Expected:** "Balance due", "₱1,800.00", "Due {last day of this month}" in "Nov 30, 2026" format, and a "Pay with QR" button.
+**Role:** Homeowner (U-JUAN). **Tags:** TZ×2
+- **Expected:** "Balance due", "₱1,800.00", "Due Nov 30, 2026", and a "Pay with QR" button.
 - **Don't assert:** tile colour.
 
 #### TC-15-B2: A fully paid account reads "₱0.00" and "You are fully paid", still offers "Pay with QR", and shows no warning
@@ -283,7 +293,8 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 
 #### TC-15-B5: A pending payment shows "awaiting approval" without changing the balance
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** —
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: setup stated, peer review MF-1)
+- **Setup:** HH-A as seeded; its newest payment is the ₱1,800.00 pending one.
 - **Expected:** "₱1,800.00" and "₱1,800.00 awaiting approval"; the balance is not reduced and nothing says "paid".
 - **Don't assert:** —
 
@@ -308,28 +319,28 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 
 #### TC-15-B9: With an overdue bill and a bill not yet due, the tile shows the not-yet-due date
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-PART). **Tags:** (v1.1: r5, G-2)
-- **Setup:** Last month partly paid and overdue; this month unpaid, not yet due.
-- **Expected:** "Due {last day of this month}" (the earliest due date among open bills not yet due); not last month's date and not "Was due".
+**Role:** Homeowner (U-PART). **Tags:** (v1.1: r5, G-2) · TZ×2
+- **Setup:** Default test clock (Nov 15, 2026 Manila): October partly paid and overdue; November unpaid, due Nov 30, 2026.
+- **Expected:** "Due Nov 30, 2026" (the earliest due date among open bills not yet due); not "Oct 31, 2026" and not "Was due".
 - **Don't assert:** —
 
 #### TC-15-B10: The dashboard balance equals the statement balance for every fixture household
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
 **Role:** Each fixture homeowner. **Tags:** —
-- **Expected:** For HH-A, B, C, M, CR, N, P, OB, OC: dashboard figure and credit/due wording equal the statement of account's.
+- **Expected:** For HH-A, A2, B, C, M, CR, N, P, OB, OC, S1, S2: dashboard figure and credit/due wording equal the statement of account's.
 - **Don't assert:** —
 
 #### TC-15-B11: When bills and the stored balance disagree, the dashboard shows the stored balance, as the statement does
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** Staging note: seed a mismatch with the admin SDK
-- **Setup:** Stored balance ₱5,400.00; bills add to ₱3,600.00 (REQ-009's mismatch scenario).
-- **Expected:** Dashboard and statement both show ₱5,400.00.
-- **Don't assert:** the mismatch report's content.
+**Role:** Homeowner. **Tags:** Staging note: seed a mismatch with the admin SDK · (v1.1: date line stated, peer review)
+- **Setup:** Stored balance ₱5,400.00; bills add to ₱3,600.00 (REQ-009's mismatch scenario); `openBills` left as the bills give it.
+- **Expected:** Dashboard and statement both show ₱5,400.00. The tile's date line follows `openBills` (the stored summary), not the stored balance. A second seed with `openBills` empty and the balance above zero (enumeration row 17) still shows ₱x and no fake "You are fully paid" or "No dues billed yet".
+- **Don't assert:** the mismatch report's content; the date line when `openBills` is empty (not defined).
 
 #### TC-15-B12: A new owner after a sale sees the lot's full balance
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN. **Tags:** —
-- **Expected:** The same balance the treasurer sees for HH-A, including bills from before the sale.
+**Role:** U-BEN (HH-S1). **Tags:** (v1.1: fixture HH-S1, peer review MF-1)
+- **Expected:** The same balance the treasurer sees for HH-S1, including bills from before the sale.
 - **Don't assert:** —
 
 #### TC-15-B13: "Pay with QR" opens the payment screen
@@ -352,9 +363,9 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 
 #### TC-15-B16: With two open bills not yet due, the tile shows the earlier date
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** (v1.1: new, r5 G-2) · Staging note: seed two future-dated bills
-- **Setup:** Nothing overdue; open bills due the last day of this month and the last day of next month.
-- **Expected:** "Due {last day of this month}"; balance is the sum of both.
+**Role:** Homeowner. **Tags:** (v1.1: new, r5 G-2) · Staging note: seed two future-dated bills · TZ×2
+- **Setup:** Nothing overdue; at the default test clock, open bills due Nov 30, 2026 and Dec 31, 2026.
+- **Expected:** "Due Nov 30, 2026"; balance is the sum of both.
 - **Don't assert:** —
 
 #### TC-15-B17: Nothing billed yet with a payment waiting shows both lines
@@ -365,7 +376,7 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 
 #### TC-15-B18: A payment waiting doesn't lower the overdue warning
 **Priority** P2 · **Type** UI/UX (copy honesty) · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ROBERTO after submitting ₱3,600.00). **Tags:** (v1.1: new, r5 G-3 / G-6)
+**Role:** Homeowner (U-ROBERTO after submitting ₱3,600.00). **Tags:** (v1.1: new, r5 G-3 / G-6) · TZ×2
 - **Expected:** Warning still "2 months overdue · ₱3,600.00"; tile "₱3,600.00", "Was due {earliest unpaid due date}" and "₱3,600.00 awaiting approval"; nothing says "paid".
 - **Don't assert:** —
 
@@ -375,64 +386,72 @@ Every REQ-015 r5 Gherkin scenario maps to at least one case. **(v1.1)** marks sc
 - **Expected:** No "Pay with QR" button on the tile; the balance and date lines still show.
 - **Don't assert:** what shows in its place, and whether the warning's "Pay now" also hides (NG-3).
 
+#### TC-15-B20: An imported opening balance owed, with no bills yet, reads "Was due {date}", never "No dues billed yet"
+**Priority** P2 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-OB, HH-OB). **Tags:** (v1.1: new, peer review MF-2; enumeration row 12a) · Provisional — SA-001 follow-up (`openBills` from the R-8 import) · TZ×2
+- **Setup:** HH-OB's imported opening balance, past due at the test clock; no billing run yet.
+- **Expected:** Tile "₱{opening amount}" and "Was due {the opening balance's due date}"; "No dues billed yet" and "You are fully paid" are not shown; the figure equals the statement's. (The warning is C16.)
+- **Don't assert:** —
+
 ## C. Overdue warning
 
 Cases assume R1's rule: overdue from the day after the due date, Manila time, no grace period (Blocked — D2 if the board adds one). The alert's amount is the outstanding amount of **overdue bills only** (r5, G-6).
 
 #### TC-15-C1: Two overdue months show "2 months overdue · ₱3,600.00" with "Pay now" above the tiles
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-ROBERTO). **Tags:** —
+**Role:** Homeowner (U-ROBERTO). **Tags:** TZ×2
 - **Expected:** The warning above the balance tile reads "2 months overdue · ₱3,600.00" with a "Pay now" button.
 - **Don't assert:** colour.
 
 #### TC-15-C2: One overdue month uses the singular
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** —
+**Role:** Homeowner. **Tags:** TZ×2
 - **Expected:** "1 month overdue · ₱1,800.00", not "1 months".
 - **Don't assert:** —
 
 #### TC-15-C3: A bill falls due overnight with no save or billing run
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-JUAN). **Tags:** Staging note: browser clock
-- **Setup:** Bill due the last day of the month, unpaid; no writes after midnight.
-- **Action:** Open the dashboard at 00:00:05 Manila on the 1st.
-- **Expected:** "1 month overdue · ₱1,800.00" with "Pay now".
+**Role:** Homeowner (U-JUAN). **Tags:** Staging note: browser clock · TZ×2
+- **Setup:** HH-B's November 2026 bill, due Nov 30, 2026, unpaid; no writes after midnight.
+- **Action:** Open the dashboard with the clock at Dec 1, 2026 00:00:05 Manila.
+- **Expected:** "1 month overdue · ₱1,800.00" with "Pay now". (The tile's "Was due" at the same instant is C20.)
 - **Don't assert:** —
 
-#### TC-15-C4: On the due date itself, until 23:59:59 Manila, there is no warning
+#### TC-15-C4: On the due date itself, until 23:59:59 Manila, there is no warning and the tile reads "Due {date}"
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-JUAN). **Tags:** Staging note: browser clock
-- **Expected:** At 23:59:59 Manila on the due date: no warning; "Due {date}" shown.
+**Role:** Homeowner (U-JUAN). **Tags:** Staging note: browser clock · TZ×2
+- **Expected:** At Nov 30, 2026 23:59:59 Manila: no warning; "Due Nov 30, 2026" shown.
 - **Don't assert:** —
 
-#### TC-15-C5: Overdue follows Manila midnight, not UTC midnight
+#### TC-15-C5: Overdue follows Manila's date, not UTC's or any other zone's
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Staging note: browser clock and time zone
-- **Setup:** Device clock at 00:30 Manila on the 1st (16:30 UTC the day before); separately at 07:30 Manila on the due date (23:30 UTC the day before).
-- **Expected:** Overdue in the first; not overdue in the second.
+**Role:** Homeowner (U-JUAN, bill due Nov 30, 2026). **Tags:** Staging note: browser clock and time zone · (v1.1: instants re-chosen, peer review) · TZ×2 (plus Pacific/Kiritimati for instant b)
+- **Arithmetic:** Manila is UTC+8 all year (no daylight saving). Overdue starts at Dec 1 00:00 Manila = Nov 30 16:00 UTC. A "today" taken in UTC (or in the browser's own zone, if that is behind Manila) lags Manila, so it is wrong only in the hours just after Manila midnight; a "today" taken in a zone ahead of Manila (or with the +8 h added twice) runs early, so it is wrong only in the hours just before Manila midnight. Any instant on the due date's morning (e.g. 07:30 or 08:30 Manila on Nov 30) gives "not overdue" under every reading, so it proves nothing.
+- **Action and expected:**
+  - (a) Clock at **Dec 1, 2026 07:30 Manila = Nov 30, 2026 23:30 UTC** (= Nov 30 15:30 in Los Angeles): Manila says Dec 1, UTC and Los Angeles say Nov 30. **Expected: overdue**, "1 month overdue · ₱1,800.00".
+  - (b) Clock at **Nov 30, 2026 23:30 Manila = Nov 30, 2026 15:30 UTC** (= Dec 1 05:30 in Pacific/Kiritimati, UTC+14; = Dec 1 07:30 if +8 h is applied twice): Manila says Nov 30, a reading running ahead says Dec 1. **Expected: not overdue**, "Due Nov 30, 2026".
+  - Run (a) with the browser time zone at Asia/Manila and America/Los_Angeles, and (b) at Asia/Manila and Pacific/Kiritimati; same result in each.
 - **Don't assert:** —
 
 #### TC-15-C6: A partly paid overdue month counts as one month with its outstanding amount
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-PART). **Tags:** —
-- **Expected:** "1 month overdue · ₱800.00" (the current month is not yet due).
+**Role:** Homeowner (U-PART). **Tags:** TZ×2
+- **Expected:** At the default test clock (Nov 15, 2026 Manila): "1 month overdue · ₱800.00" (November is not yet due). The tile for the same state is B9.
 - **Don't assert:** —
 
-#### TC-15-C7: The alert amount excludes a bill not yet due while the tile shows the full balance
+#### ~~TC-15-C7: The alert amount excludes a bill not yet due while the tile shows the full balance~~ — Retired in v1.1
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-PART). **Tags:** (v1.1: r5, G-6)
-- **Expected:** Warning "1 month overdue · ₱800.00"; tile "₱2,600.00" and "Due {last day of this month}".
-- **Don't assert:** —
+**Retired in v1.1:** duplicate scenario (owner rule, 2026-11-30: test each scenario once). "Overdue bills only on the alert, full balance and next due date on the tile" is REQ-015's r5 scenario, tested by C18; the partly paid amount is C6 and U-PART's tile date is B9.
 
-#### TC-15-C8: No warning when a credit covers the overdue bill
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-JUAN-CR). **Tags:** —
-- **Expected:** No warning: a credit is applied to bills, so nothing is outstanding.
-- **Don't assert:** —
+#### TC-15-C8: Paying more than everything owed removes the warning and leaves a credit, never an outstanding bill
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-ROBERTO, HH-C) with the dashboard open; S-TREAS approves ₱4,000.00. **Tags:** (v1.1: rewritten, peer review: v1's "credit covers an overdue bill" can't exist, since credit goes to the oldest bills first, enumeration row 16) · TZ×2
+- **Expected:** Without reload: no warning; tile "₱0.00" and "₱400.00 credit"; no "Due" or "Was due" line; no "You are fully paid".
+- **Don't assert:** delay.
 
 #### TC-15-C9: The warning disappears when the overdue bills are paid, without reloading
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ROBERTO) with the dashboard open; treasurer approves ₱3,600.00. **Tags:** —
+**Role:** Homeowner (U-ROBERTO) with the dashboard open; treasurer approves ₱3,600.00. **Tags:** TZ×2
 - **Expected:** Through the household listener, the warning goes and the tile updates.
 - **Don't assert:** delay.
 
@@ -462,91 +481,97 @@ Cases assume R1's rule: overdue from the day after the due date, Manila time, no
 
 #### TC-15-C14: The dashboard and the statement agree on overdue months and amount
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowners U-ROBERTO, U-PART, U-JUAN. **Tags:** —
+**Role:** Homeowners U-ROBERTO, U-PART, U-JUAN. **Tags:** TZ×2
 - **Expected:** Same months marked Overdue on the statement as counted in the warning; same amount.
 - **Don't assert:** the count wording (statement "periods", dashboard "months": NG-2).
 
 #### TC-15-C15: No penalty or interest is added to the overdue amount in R1
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-ROBERTO). **Tags:** Blocked — D2 (if penalties are added)
+**Role:** Homeowner (U-ROBERTO). **Tags:** Blocked — D2 (if penalties are added) · TZ×2
 - **Expected:** Warning amount = sum of unpaid dues only.
 - **Don't assert:** —
 
 #### TC-15-C16: An imported opening balance produces the right overdue warning before any billing run
 **Priority** P2 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-OB). **Tags:** Provisional — SA-001 follow-up · NG-2 (v1.1)
+**Role:** Homeowner (U-OB). **Tags:** Provisional — SA-001 follow-up · NG-2 (v1.1) · TZ×2
 - **Setup:** Opening balance with a past due date imported (R-8 fills `openBills`).
-- **Expected:** A warning shows with the opening balance's outstanding amount, "Pay now", and the tile's figure equals the statement's.
+- **Expected:** A warning shows with the opening balance's outstanding amount and "Pay now". (The tile for this state is B20.)
 - **Don't assert:** the count wording for an overdue opening balance ("1 month overdue" vs the statement's "Earlier balance overdue": NG-2).
 
 #### TC-15-C17: A December bill becomes overdue on Jan 1 Manila
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Staging note: browser clock
-- **Expected:** Dec 31 23:59:59 Manila: not overdue; Jan 1 00:00:05: "1 month overdue".
+**Role:** Homeowner (seeded copy of HH-B with a December 2026 bill due Dec 31, 2026). **Tags:** Staging note: browser clock · TZ×2
+- **Expected:** Dec 31, 2026 23:59:59 Manila: not overdue; Jan 1, 2027 00:00:05 Manila: "1 month overdue".
 - **Don't assert:** —
 
 #### TC-15-C18: Two overdue months plus a current bill: the alert counts the two, the tile shows the full balance and the current due date
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ROBERTO, HH-C). **Tags:** (v1.1: new, r5 scenario G-2 / G-6) · Staging note: browser clock; seed this month's bill
-- **Setup:** Device clock on the 5th of this month, Manila. HH-C owes the two previous months, ₱1,800.00 each, past due, and this month's ₱1,800.00, due its last day.
-- **Expected:** Warning "2 months overdue · ₱3,600.00"; tile "₱5,400.00" and "Due {last day of this month}".
+**Role:** Homeowner (U-ROBERTO, seeded copy of HH-C). **Tags:** (v1.1: new, r5 scenario G-2 / G-6) · Staging note: browser clock; seed the bills · TZ×2
+- **Setup:** Clock at Dec 5, 2026 09:00 Manila. The household owes October and November 2026, ₱1,800.00 each, past due, and December 2026, ₱1,800.00, due Dec 31, 2026.
+- **Expected:** Warning "2 months overdue · ₱3,600.00"; tile "₱5,400.00" and "Due Dec 31, 2026".
 - **Don't assert:** —
 
 #### TC-15-C19: When every open bill is overdue, the tile reads "Was due {earliest unpaid due date}"
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-ROBERTO, HH-C, nothing current). **Tags:** (v1.1: new, r5 scenario G-2)
-- **Expected:** Tile "₱3,600.00" and "Was due {due date of the older month}"; no "Due {date}" line.
+**Role:** Homeowner (U-ROBERTO, HH-C: September and October 2026 unpaid, nothing current). **Tags:** (v1.1: new, r5 scenario G-2) · TZ×2
+- **Expected:** At the default test clock: tile "₱3,600.00" and "Was due Sep 30, 2026"; no "Due {date}" line.
 - **Don't assert:** —
 
-#### TC-15-C20: At Manila midnight after the only bill's due date, "Due" becomes "Was due"
+#### TC-15-C20: At Manila midnight after the only bill's due date, the tile's "Due" becomes "Was due"
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-JUAN). **Tags:** (v1.1: new, r5 G-2) · Staging note: browser clock
-- **Expected:** 23:59:59 on the due date: "Due {date}"; 00:00:05 the next day: "Was due {same date}", with the warning (C3).
+**Role:** Homeowner (U-JUAN). **Tags:** (v1.1: new, r5 G-2) · Staging note: browser clock · TZ×2
+- **Expected:** At Dec 1, 2026 00:00:05 Manila: "Was due Nov 30, 2026". (The "Due Nov 30, 2026" side at 23:59:59 is asserted by C4, and the warning at this instant by C3; not repeated here.)
 - **Don't assert:** —
 
 #### TC-15-C21: A partly paid month that is the earliest unpaid one sets the "Was due" date
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-PART). **Tags:** (v1.1: new, r5 G-2 / G-6) · Staging note: browser clock
-- **Setup:** Device clock on the 1st of next month (so both of HH-P's bills are overdue).
-- **Expected:** Warning "2 months overdue · ₱2,600.00"; tile "₱2,600.00" and "Was due {last month's due date}" (the partly paid one).
+**Role:** Homeowner (U-PART). **Tags:** (v1.1: new, r5 G-2 / G-6) · Staging note: browser clock · TZ×2
+- **Setup:** Clock at Dec 1, 2026 09:00 Manila, so both of HH-P's bills (October, ₱800.00 left, and November) are overdue.
+- **Expected:** Warning "2 months overdue · ₱2,600.00"; tile "₱2,600.00" and "Was due Oct 31, 2026" (the partly paid one).
 - **Don't assert:** —
 
 ## D. Recent payments
 
 #### TC-15-D1: With 5 payments, the 3 newest show, newest first
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** —
-- **Expected:** 3 cards ordered by submission, newest first, each with date, amount and status.
+**Role:** Homeowner (U-CARLO, HH-A). **Tags:** (v1.1: setup stated, peer review MF-1)
+- **Setup:** HH-A as seeded: newest first, pending · approved preparing · approved ready · rejected · voided.
+- **Expected:** 3 cards in this order: the pending one, the approved one whose receipt is preparing, the approved one whose receipt is ready; the rejected and voided ones are not on the dashboard. Each card has date, amount and status.
 - **Don't assert:** the date field used on the card (date paid vs submitted; same as Dues & Payments).
 
 #### TC-15-D2: An approved payment's card reads "Approved · {OR no.}" with "Receipt PDF"
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: r5, G-7 copy)
-- **Expected:** "Approved · OR-{number}" and an enabled "Receipt PDF" that opens the file (TC-13).
+**Role:** Homeowner (U-CARLA, HH-A2). **Tags:** (v1.1: r5, G-7 copy; fixture HH-A2, peer review MF-1)
+- **Setup:** HH-A2's third-newest payment is approved, OR-00093, receipt ready.
+- **Expected:** "Approved · OR-00093" and an enabled "Receipt PDF" that opens the file (TC-13).
 - **Don't assert:** the OR number's value.
 
 #### TC-15-D3: A pending payment's card reads "Pending approval" with no receipt
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** —
+**Role:** Homeowner (U-CARLO, HH-A). **Tags:** (v1.1: setup stated, peer review MF-1)
+- **Setup:** HH-A's newest payment is the ₱1,800.00 pending one.
 - **Expected:** "Pending approval"; no receipt control.
 - **Don't assert:** —
 
 #### TC-15-D4: A rejected payment's card reads "Rejected: {reason}" with no receipt
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: r5, G-7; P2 → P1, acceptance)
+**Role:** Homeowner (U-CARLA, HH-A2). **Tags:** (v1.1: r5, G-7; P2 → P1, acceptance; fixture HH-A2, peer review MF-1)
+- **Setup:** HH-A2's newest payment is the rejected one.
 - **Expected:** "Rejected: ZZ Screenshot is unreadable"; no receipt control.
 - **Don't assert:** —
 
 #### TC-15-D5: A voided payment's card reads "Void: {reason}" and its receipt is the void copy
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: r5, G-7; TC-14 G-12; P2 → P1, acceptance)
+**Role:** Homeowner (U-CARLA, HH-A2). **Tags:** (v1.1: r5, G-7; TC-14 G-12; P2 → P1, acceptance; fixture HH-A2, peer review MF-1)
+- **Setup:** HH-A2's second-newest payment is the voided one.
 - **Expected:** "Void: ZZ Duplicate of OR-00090"; "Receipt PDF" gives the VOID-stamped file once ready (TC-14, REQ-013).
 - **Don't assert:** amount styling (r5's copy no longer mentions striking through).
 
 #### TC-15-D6: A payment whose receipt is still being made shows "Preparing receipt…"
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** —
-- **Expected:** Disabled "Preparing receipt…", becoming "Receipt PDF" without reload (TC-13-D2).
+**Role:** Homeowner (U-CARLO, HH-A). **Tags:** (v1.1: setup stated, peer review MF-1)
+- **Setup:** HH-A's second-newest payment is approved with its receipt still preparing.
+- **Expected:** "Approved · {OR no.}" with a disabled "Preparing receipt…", becoming "Receipt PDF" without reload (TC-13-D2).
 - **Don't assert:** —
 
 #### TC-15-D7: "See all payments" opens Dues & Payments
@@ -569,8 +594,9 @@ Cases assume R1's rule: overdue from the day after the due date, Manila time, no
 
 #### TC-15-D10: A new owner's pre-link approved payment reads "Approved · Made before you joined", with no OR number or receipt
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN. **Tags:** (v1.1: r5, G-7 pre-link copy)
-- **Expected:** Pre-link approved card: date, amount, "Approved · Made before you joined"; no OR number, no "Receipt PDF". Post-link cards behave normally.
+**Role:** U-BEN (HH-S1); U-BEA (HH-S2) for the post-link half. **Tags:** (v1.1: r5, G-7 pre-link copy; fixtures HH-S1 / HH-S2, peer review MF-1)
+- **Setup:** HH-S1's newest payment is approved and made before U-BEN joined. HH-S2's newest is approved after U-BEA joined; its third is approved before.
+- **Expected:** Pre-link approved cards (HH-S1 #1, HH-S2 #3): date, amount, "Approved · Made before you joined"; no OR number, no "Receipt PDF". HH-S2's post-link card: "Approved · {OR no.}" with "Receipt PDF".
 - **Don't assert:** —
 
 #### TC-15-D11: With 1 or 2 payments, only those show
@@ -587,8 +613,9 @@ Cases assume R1's rule: overdue from the day after the due date, Manila time, no
 - **Don't assert:** —
 
 #### TC-15-D13: Status words and reasons match Dues & Payments exactly
-**Priority** P3 · **Type** UI/UX (consistency) · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO; U-BEN for pre-link rows). **Tags:** (v1.1: r5, G-7)
+**Priority** P2 · **Type** UI/UX (consistency) · **Layer** TBD — QE · **Writes** No
+**Role:** Homeowner (U-CARLO, U-CARLA; U-BEN and U-BEA for pre-link rows). **Tags:** (v1.1: r5, G-7; P3 → P2, it carries the r5 scenario's "the same rows on Dues & Payments read the same"; fixtures per peer review MF-1)
+- **Setup:** The 3 newest payments of HH-A, HH-A2, HH-S1 and HH-S2 as seeded (together they cover every row in the status enumeration except "receipt failed", D14).
 - **Expected:** For the same payment, both screens read the same: "Pending approval", "Approved · {OR no.}", "Rejected: {reason}", "Void: {reason}", and the "{status} · Made before you joined" forms.
 - **Don't assert:** layout differences between the two screens.
 
@@ -600,25 +627,28 @@ Cases assume R1's rule: overdue from the day after the due date, Manila time, no
 
 #### TC-15-D15: A pre-link pending payment reads "Pending approval · Made before you joined"
 **Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN. **Tags:** (v1.1: new, r5 G-7)
+**Role:** U-BEA (HH-S2). **Tags:** (v1.1: new, r5 G-7)
+- **Setup:** HH-S2's second-newest payment is pending and was made before U-BEA joined.
 - **Expected:** Date, amount, "Pending approval · Made before you joined"; no reference ending, no receipt control.
 - **Don't assert:** what the row reads after a later approval beyond the label staying (TC-13 sale rule).
 
 #### TC-15-D16: A pre-link rejected payment shows no rejection reason
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN. **Tags:** (v1.1: new, r5 G-7; TC-12 G-1)
+**Role:** U-BEN (HH-S1). **Tags:** (v1.1: new, r5 G-7; TC-12 G-1)
+- **Setup:** HH-S1's second-newest payment, rejected "ZZ Amount does not match", made before U-BEN joined.
 - **Expected:** "Rejected · Made before you joined"; the previous owner's reason does not appear on the card, in its accessible name or tooltip.
 - **Don't assert:** —
 
 #### TC-15-D17: A pre-link voided payment shows no void reason and no receipt
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN. **Tags:** (v1.1: new, REQ-014 r7 G-8)
+**Role:** U-BEN (HH-S1). **Tags:** (v1.1: new, REQ-014 r7 G-8)
+- **Setup:** HH-S1's third-newest payment, voided "ZZ Entered twice", made before U-BEN joined.
 - **Expected:** "Void · Made before you joined"; no reason, no OR number, no "Receipt PDF".
 - **Don't assert:** —
 
 #### TC-15-D18: A reason is shown as text, not HTML
 **Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer rejects with the reason "<b>ZZ blurry</b><img src=x onerror=alert(1)>"; homeowner reads. **Tags:** (v1.1: new)
+**Role:** S-TREAS rejects HH-A's newest (pending) payment with the reason "<b>ZZ blurry</b><img src=x onerror=alert(1)>"; U-CARLO reads. **Tags:** (v1.1: new)
 - **Expected:** The card shows the literal characters after "Rejected: "; nothing bold, no image, no script runs.
 - **Don't assert:** —
 
@@ -628,11 +658,18 @@ Cases assume R1's rule: overdue from the day after the due date, Manila time, no
 - **Expected:** The full reason is readable; no sideways scroll; the receipt button stays tappable.
 - **Don't assert:** truncation style if the design truncates with a way to read it all.
 
-#### TC-15-D20: A new owner's direct read of a pre-link payment's reason
+#### TC-15-D20: A new owner's direct read of a pre-link payment returns only the accepted fields
 **Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN, client read of a pre-link rejected `payments/{id}`. **Tags:** (v1.1: new) · NG-6
-- **Expected:** The screen hides it (D16). Whether the direct read returns the reason depends on NG-6 (TC-12 G-1 stores it on the household-readable payment).
-- **Don't assert:** the read's outcome until NG-6.
+**Role:** U-BEN (HH-S1), client read of the pre-link rejected `payments/{id}`. **Tags:** (v1.1: new) · Accepted exposure: REQ-010 decision 7 (owner approved "accept" 2026-11-28; DPO to confirm)
+- **Expected:** The read succeeds (U-BEN is a current member) and may hold the reason, the reference's last 4 digits and the submitter's uid, as REQ-010 decision 7 accepts; it holds no full reference number, screenshot path, name, email or phone of the previous owner. The screen still hides the reason (D16).
+- **Don't assert:** field names.
+
+#### TC-15-D21: A member's own payment is never "Made before you joined", even after being removed and linked again
+**Priority** P2 · **Type** Security (privacy rule edge) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-ANA (HH-A). **Tags:** (v1.1: new, REQ-009 r5 G-2, shared row) · Staging note: seed the removal and re-link
+- **Setup:** Clock at Jan 15, 2027 09:00 Manila. U-ANA submitted a payment for HH-A on Dec 3, 2026, which was approved; she was removed and linked again on Jan 10, 2027; that payment is among HH-A's 3 newest.
+- **Expected:** Her Dec 3 card reads "Approved · {OR no.}" with "Receipt PDF", not "Made before you joined".
+- **Don't assert:** how the other members' rows read.
 
 ## E. Announcements card
 
@@ -714,9 +751,9 @@ Cases assume R1's rule: overdue from the day after the due date, Manila time, no
 
 #### TC-15-F4: If announcements fail, the card says so and the balance and payments still show
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** Staging note: fault injection on the announcements query · (v1.1: r5, G-8)
+**Role:** Homeowner. **Tags:** Staging note: fault injection on the announcements query · (v1.1: r5, G-8) · NG-7
 - **Expected:** Balance and recent payments render; the announcements card reads "Couldn't load announcements. Try again." with "Try again", not "No announcements yet."
-- **Don't assert:** —
+- **Don't assert:** that the wording matches the Announcements page's load-failure line, which differs ("… Check your connection and try again."): NG-7.
 
 #### TC-15-F5: If payments fail, the card says so and doesn't claim "No payments yet."
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -747,7 +784,7 @@ Cases assume R1's rule: overdue from the day after the due date, Manila time, no
 #### TC-15-G1: With bookings, requests and vehicles unreleased, their tiles don't appear
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner. **Tags:** Provisional — SA-001 follow-up
-- **Setup:** `config/features` all false.
+- **Setup:** `config/features` with the four dashboard flags (`bookings`, `requests`, `vehicles`, `guestPasses`) false; `emailInvites` left as the project has it (TC-04 owns it). (v1.1, peer review)
 - **Expected:** No "Next booking", "Open requests", "Vehicles" or guest-pass tile; no empty frames where they were in the mock-up.
 - **Don't assert:** —
 
@@ -818,7 +855,7 @@ All H cases assert refusals explicitly.
 
 #### TC-15-H7: The household document holds nothing about a previous owner except the owner name on file
 **Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** U-BEN (reads `households/{HH-A}`). **Tags:** —
+**Role:** U-BEN (reads `households/{HH-S1}`). **Tags:** (v1.1: fixture HH-S1, peer review MF-1)
 - **Expected:** No contact details, no previous owner's uid, email or payment details in the readable document.
 - **Don't assert:** field names.
 
@@ -848,10 +885,10 @@ All H cases assert refusals explicitly.
 - **Expected:** Same screen, still signed in.
 - **Don't assert:** —
 
-#### TC-15-J4: Back from Dues & Payments, Announcements and the pay screen returns to the dashboard
+#### TC-15-J4: Back from Announcements returns to the dashboard with the menu highlight on "Dashboard"
 **Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner. **Tags:** —
-- **Expected:** Dashboard, menu highlight back on "Dashboard".
+**Role:** Homeowner. **Tags:** (v1.1: narrowed, owner rule "test each scenario once": Back from the pay screen is asserted by B13 and C11, Back from Dues & Payments by D7)
+- **Expected:** After "See all" (E3) and Back: the dashboard, with "Dashboard" as the only highlighted menu item.
 - **Don't assert:** —
 
 #### TC-15-J5: The important-announcement pop-up opens before the dashboard, after any privacy notice, and the dashboard works after "Got it"
@@ -926,7 +963,7 @@ All H cases assert refusals explicitly.
 
 #### TC-15-L5: A new billing run adds the new month and due date
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner; treasurer runs billing (REQ-008). **Tags:** —
+**Role:** Homeowner; treasurer runs billing (REQ-008). **Tags:** TZ×2
 - **Expected:** Balance up by the new bill; "Due {new date}"; "No dues billed yet" replaced for a new household.
 - **Don't assert:** —
 
@@ -938,14 +975,14 @@ All H cases assert refusals explicitly.
 
 #### TC-15-L7: A partial approval is applied to the oldest overdue month first
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ROBERTO) open; treasurer approves ₱1,000.00. **Tags:** (v1.1: new, TC-12 G-2)
-- **Expected:** Without reload: warning "2 months overdue · ₱2,600.00"; tile "₱2,600.00", "Was due {older month's due date}"; the statement shows the older month with ₱800.00 left.
+**Role:** Homeowner (U-ROBERTO) open; treasurer approves ₱1,000.00. **Tags:** (v1.1: new, TC-12 G-2) · TZ×2
+- **Expected:** Without reload: warning "2 months overdue · ₱2,600.00"; tile "₱2,600.00", "Was due Sep 30, 2026"; the statement shows September 2026 with ₱800.00 left.
 - **Don't assert:** —
 
 #### TC-15-L8: An approval that clears the oldest month drops it from the count
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ROBERTO) open; treasurer approves ₱1,800.00. **Tags:** (v1.1: new, TC-12 G-2)
-- **Expected:** Warning "1 month overdue · ₱1,800.00"; tile "Was due {newer month's due date}".
+**Role:** Homeowner (U-ROBERTO) open; treasurer approves ₱1,800.00. **Tags:** (v1.1: new, TC-12 G-2) · TZ×2
+- **Expected:** Warning "1 month overdue · ₱1,800.00"; tile "Was due Oct 31, 2026".
 - **Don't assert:** —
 
 #### TC-15-L9: After every writer, `openBills` equals a full recalculation from the bills and the paid total
@@ -957,8 +994,8 @@ All H cases assert refusals explicitly.
 
 #### TC-15-L10: Voiding an older payment re-allocates from the total, not by undoing its own lines
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ROBERTO) open; treasurer approves ₱1,800.00 then ₱1,000.00, then voids the ₱1,800.00. **Tags:** (v1.1: new, REQ-014 r7 G-1) · Cross-reference TC-14
-- **Expected:** After the void: warning "2 months overdue · ₱2,600.00" (the ₱1,000.00 now covers the older month); tile "₱2,600.00"; equal to the statement.
+**Role:** Homeowner (U-ROBERTO) open; treasurer approves ₱1,800.00 then ₱1,000.00, then voids the ₱1,800.00. **Tags:** (v1.1: new, REQ-014 r7 G-1) · Cross-reference TC-14 · TZ×2
+- **Expected:** After the void: warning "2 months overdue · ₱2,600.00" (the ₱1,000.00 now goes to September first); tile "₱2,600.00"; equal to the statement.
 - **Don't assert:** —
 
 #### TC-15-L11: Approvals and voids write no per-bill paid amount and don't change bill documents
@@ -987,9 +1024,9 @@ All H cases assert refusals explicitly.
 |---|---|---|
 | D2: penalties and grace period | HOA board | C-block written for "no grace period"; C15 |
 | Overdue alert mentions notices before R2 (still open in r5) | Owner | C10 |
-| DPO confirms decision 4 (sale rule) | HOA board | D10, D15–D17, B12 run as approved |
-| `openBills`, `config/features`, `memberOf` not in SA-001 | Sol Arch | Provisional: C16, G1–G5, L9, L11 |
-| New gaps NG-1 to NG-7 | BA | See Requirement gaps; each case names only the part that waits |
+| DPO confirms decision 4 (sale rule) and REQ-010 decision 7 (pre-link summary readable) | HOA board | D10, D15–D17, D20, B12 run as approved |
+| `openBills`, `config/features`, `memberOf` not in SA-001 | Sol Arch | Provisional: B20, C16, G1–G5, L9, L11 |
+| New gaps NG-1 to NG-5 and NG-7 (NG-6 withdrawn) | BA | See Requirement gaps; each case names only the part that waits |
 
 ## v1.1 change log
 
@@ -997,61 +1034,93 @@ Source moved from REQ-015 **r4** to **r5** (answers to v1 gaps G-1 to G-9, TC-12
 
 **Layers.** v1 was never QE-triaged, so every case, new or changed, keeps `**Layer** TBD — QE`.
 
-**Retired (0).** No v1 case is contradicted by r5: every gap-tagged case could be rewritten to its answer in place.
+**Retired (1), id kept, never reused:**
+- **C7** "The alert amount excludes a bill not yet due while the tile shows the full balance": duplicate scenario (owner rule 2026-11-30, test each scenario once). Covered by C18 (r5 scenario), C6 (partly paid amount) and B9 (U-PART's tile date). No v1 case is contradicted by r5.
 
-**Changed: expected result now follows r5's answer (gap tag removed)** (13):
-- A2 G-1: heading is "Welcome back" with no name.
+**Changed: expected result now follows r5's answer (gap tag removed)** (15):
+- A2 G-1: heading is "Welcome back" with no name; P3 → P2 (peer review).
 - B2, B3, B4 G-5: "Pay with QR" shown when fully paid, in credit and with nothing billed.
 - B7 G-3: "You are fully paid" shows beside "awaiting approval".
 - B9 G-2: tile shows the earliest not-yet-due date.
 - B15 G-4: credit wins over "No dues billed yet"; P3 → P2; uses new fixture HH-OC.
-- C7 G-6: alert counts overdue bills only; tile date added.
+- D2, D10, D13 G-7: "Approved · {OR no.}"; pre-link "Approved · Made before you joined", no OR number; D13 adds reasons and pre-link forms, P3 → P2 (peer review).
 - D4, D5 G-7 / TC-14 G-12: "Rejected: {reason}", "Void: {reason}"; both P2 → P1 (acceptance); D5 drops the struck-through amount.
-- F4, F5 G-8: per-card error copy and "Try again".
+- F4, F5 G-8: per-card error copy and "Try again"; F4 also tagged NG-7 (peer review).
 - G3 G-9: a person with no household is refused.
+- (C7, the ninth G-6 case, is retired above.)
 
-**Changed for another r5 / REQ-016 / REQ-017 reason** (11):
+**Changed for another r5 / REQ-016 / REQ-017 reason** (8):
 - A1: greeting uses the first word of the name; fixture U-JUAN renamed "ZZJuan Dela Cruz" (v1's "ZZ Juan" would greet "ZZ").
-- D2: "Approved · {OR no.}" format. D10: pre-link copy "Approved · Made before you joined", no OR number. D13: reasons and pre-link forms added.
 - C10: re-checked, **still Blocked — owner question** (r5 lists the line, Open questions still asks).
-- C16: NG-2 tag (opening balance count wording). C14: "Don't assert" now cites NG-2.
+- C16: NG-2 tag (opening balance count wording); the tile half moved to B20. C14: "Don't assert" now cites NG-2.
 - E4, L6: NG-1 tag (card liveness; card query vs "one shared fetch"); L6 no longer asserts "one query, not three".
 - J5: privacy notice comes before the pop-up (REQ-017 r6).
 - X1: charter widened to partial payments and "Was due".
 
-**New (28), Layer `TBD — QE`:**
+**Changed for the peer review or the owner's 2026-11-30 rules** (11):
+- B5, D1, D3, D6: Setup names which of HH-A's 3 newest payments the case needs (MF-1).
+- B11: the tile's date line when stored data disagrees (enumeration row 17).
+- B12, H7: fixture HH-S1 in place of "HH-A after sale" (MF-1).
+- C5: instants re-chosen so they separate Manila from UTC and from a reading that runs ahead, with the arithmetic (peer review; verified, the reviewer's 08:30 suggestion didn't separate them either).
+- C8: rewritten as the move into credit (v1's "credit covering an overdue bill" can't exist).
+- G1: only the four dashboard flags set false; `emailInvites` left alone.
+- J4: narrowed to Back from Announcements; the other Back paths are B13, C11, D7 (test each scenario once).
+
+**Fixed clock and TZ×2 only (owner rule 2026-11-30; not counted as changed)** (10): B1, C1, C2, C3, C4, C6, C9, C15, C17, L5 now name concrete dates on the fixed test clock and carry TZ×2. Every other date-dependent case got the same while it was being changed or added (25 cases carry TZ×2 in all).
+
+**New (30), Layer `TBD — QE`:**
 - A6 banner above content · A7 space-padded name.
-- B16 two not-yet-due bills · B17 nothing billed plus pending · B18 pending doesn't lower the warning · B19 QR not set up (NG-3).
-- C18 overdue plus current (r5 scenario) · C19 "Was due" (r5 scenario) · C20 "Due" → "Was due" at Manila midnight · C21 partly paid earliest bill sets "Was due".
-- D14 receipt failed · D15 pre-link pending · D16 pre-link rejected, no reason · D17 pre-link void, no reason · D18 reason escaped · D19 long reason wraps · D20 direct read of a pre-link reason (NG-6).
+- B16 two not-yet-due bills · B17 nothing billed plus pending · B18 pending doesn't lower the warning · B19 QR not set up (NG-3) · **B20** owed opening balance, no bills, "Was due" (peer review MF-2).
+- C18 overdue plus current (r5 scenario) · C19 "Was due" (r5 scenario) · C20 "Due" → "Was due" at Manila midnight (the before-midnight half is C4's) · C21 partly paid earliest bill sets "Was due".
+- D14 receipt failed · D15 pre-link pending · D16 pre-link rejected, no reason · D17 pre-link void, no reason · D18 reason escaped · D19 long reason wraps · D20 direct read of a pre-link payment (accepted exposure, REQ-010 decision 7) · **D21** own payment never "Made before you joined" (REQ-009 r5 G-2).
 - E8 payment-account footer on the card · E9 important announcement on the card (NG-5).
 - F7, F8 per-card "Try again".
 - G4 not-linked screen makes no `config/features` read · G5 guard read (NG-4).
 - L7 partial approval oldest first · L8 approval clears a month · L9 `openBills` equals full recalculation · L10 void re-allocates from the total · L11 no per-bill paid amount.
 
-**Fixtures:** U-JUAN renamed; HH-OC added; U-NONAME defined as a Google account with no profile name; HH-A's rejected and voided payments carry reasons; U-BEN's pre-link history holds one payment of each status.
+**Fixtures:** U-JUAN renamed; HH-A given a newest-first order; HH-A2, HH-S1, HH-S2, HH-OC added ("HH-A after sale" replaced by HH-S1 / HH-S2); S-TREAS and U-ANA added to the accounts table; U-NONAME defined as a Google account with no profile name; every fixture's dates fixed against the test clock (Nov 15, 2026 09:00 Manila).
 
-**Register and enumerations:** register rows 1, 3, 5–8, 10, 11, 13–16 added or changed (v1.1); the balance-tile enumeration gains rows 2, 3, 5, 11–14; a recent-payments status enumeration is new.
+**Register and enumerations:** register rows 1, 3, 5–11, 13–16 added or changed (v1.1); the balance-tile enumeration gains rows 2, 3, 5, 11–14, 12a and the impossible rows 16–17; a recent-payments status enumeration is new.
+
+## Peer review (v1.1)
+
+**Verdict:** Pass with must-fix (independent QA, 2026-11-29). All items applied on 2026-12-07, after the owner's go to resume.
+
+| # | Item | Applied? |
+|---|---|---|
+| MF-1 | HH-A can't serve every case; give it a newest-first order, sequence or add households, state each case's top 3 | **Applied.** HH-A ordered (pending, approved preparing, approved ready, rejected, voided); new HH-A2 carries REQ-015's rejected / void / OR-00093 trio; HH-S1 / HH-S2 replace "HH-A after sale" so each pre-link status is in someone's top 3; B5, D1–D6, D10, D13, D15–D17, D20 state the payment they need; writing cases run last or on a fresh seed |
+| MF-2 | Enumeration row for an owed opening balance with no bills | **Applied.** Row 12a; new case B20; C16 keeps the warning |
+| SF-1 | Mark impossible combinations; is C8 hollow? | **Applied.** Rows 16 and 17; C8 was hollow and is rewritten as the move into credit; B11 says what the date line does |
+| SF-2 | S-TREAS and U-ANA missing from the accounts table | **Applied.** Both added |
+| SF-3 | `config/features` also holds `emailInvites` | **Applied.** G1 limited to the four dashboard flags; TC-04's email-invite switch cases added to Regression (cited as REQ-004 Sol Arch answer 15; it is not an owner decision) |
+| SF-4 | A2 to at least P2; look again at D13 | **Applied.** A2 P2; D13 P2 (it carries part of an r5 scenario) |
+| SF-5 | C5's instants | **Applied, differently from the suggestion.** Checked: Manila is UTC+8, so 07:30 and 08:30 Manila on the due date both fall on the due date in UTC too and separate nothing. C5 now uses Dec 1 07:30 Manila (= Nov 30 23:30 UTC; overdue, catches a UTC or behind-Manila "today") and Nov 30 23:30 Manila (= Dec 1 05:30 in UTC+14; not overdue, catches a "today" running ahead), with the arithmetic in the case |
+| Nit | Cite REQ-009 r5 in Depends on | **Applied** |
+| Nit | Mention NG-7 in F4's body | **Applied** |
+| Nit | Change-log category for D2, D10, D13 to match their tags | **Applied.** Moved under the gap answers (G-7) |
+| Owner rule | Date cases in two time zones; never today's real date | **Applied.** Fixed test clock; TZ×2 tag (Asia/Manila and America/Los_Angeles) on 25 cases |
+| Owner rule | Test each scenario once | **Applied.** C7 retired; C20 and J4 narrowed to their own behaviour; C16 / B20 split warning and tile |
+| Found while fixing | NG-6 is already answered: REQ-010 decision 7 (owner, "accept", 2026-11-28; DPO to confirm) | **Applied.** NG-6 withdrawn; D20 asserts the accepted exposure |
 
 ## Coverage summary
 
 | Block | Scope | Cases | P1 | New in v1.1 | Changed in v1.1 | Retired | Blocked | NG-tagged |
 |---|---|---|---|---|---|---|---|---|
 | A | Greeting and layout | 7 | 1 | 2 | 2 | 0 | 0 | 0 |
-| B | Balance tile | 19 | 8 | 4 | 6 | 0 | 0 | 1 |
-| C | Overdue warning | 21 | 9 | 4 | 4 | 0 | 2 | 2 |
-| D | Recent payments | 20 | 9 | 7 | 5 | 0 | 0 | 1 |
+| B | Balance tile | 20 | 8 | 5 | 9 | 0 | 0 | 1 |
+| C | Overdue warning | 20 | 9 | 4 | 5 | 1 | 2 | 2 |
+| D | Recent payments | 21 | 9 | 8 | 8 | 0 | 0 | 0 |
 | E | Announcements card | 9 | 2 | 2 | 1 | 0 | 0 | 2 |
-| F | Loading and error states | 8 | 1 | 2 | 2 | 0 | 0 | 0 |
-| G | Released features | 5 | 2 | 2 | 1 | 0 | 0 | 1 |
-| H | Roles and privacy | 8 | 4 | 0 | 0 | 0 | 0 | 0 |
-| J | Navigation | 5 | 1 | 0 | 1 | 0 | 0 | 0 |
+| F | Loading and error states | 8 | 1 | 2 | 2 | 0 | 0 | 1 |
+| G | Released features | 5 | 2 | 2 | 2 | 0 | 0 | 1 |
+| H | Roles and privacy | 8 | 4 | 0 | 1 | 0 | 0 | 0 |
+| J | Navigation | 5 | 1 | 0 | 2 | 0 | 0 | 0 |
 | K | Usability | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
 | L | Derived figures refresh | 11 | 6 | 5 | 1 | 0 | 0 | 1 |
 | X | Exploratory | 2 | 0 | 0 | 1 | 0 | 0 | 0 |
-| **Total** | | **121** | **43** | **28** | **24** | **0** | **2** | **8** |
+| **Total** | | **122** | **43** | **30** | **34** | **1** | **2** | **8** |
 
-v1 had 93 cases (34 P1). v1.1: 93 + 28 new = **121 cases**, **43 P1** (34 from v1, D4 and D5 raised to P1, and 7 new: C18, C19, D16, D17, L7, L9, L10). "Changed" = 24 (13 gap answers + 11 other reasons, C14's wording note included). "Blocked" = C10 (owner question) and C15 (D2); the C-block as a whole is written for R1's rule. Every Gherkin scenario in REQ-015 r5 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (H, F2, F4, F5, G2–G4, B19, D16, D17, D20), boundary (C2–C7, C17–C21, B2, B3, B6, B15–B17, D1, D11, D19, A2, A7), usability (K, F1, F6–F8, A3, A4, D19), navigation (J, B13, C11, D7, E3, H3–H6).
+"Cases" counts live cases; the retired C7 keeps its id (123 ids). v1 had 93 cases (34 P1). v1.1: 93 − 1 retired + 30 new = **122 live cases**, **43 P1** (34 from v1, D4 and D5 raised to P1, and 7 new: C18, C19, D16, D17, L7, L9, L10). "Changed" = 34 (15 gap answers + 8 other REQ reasons + 11 peer review or owner rule); the 10 fixed-clock-only cases aren't counted. "Blocked" = C10 (owner question) and C15 (D2); the C-block as a whole is written for R1's rule. Every Gherkin scenario in REQ-015 r5 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (H, F2, F4, F5, G2–G4, B19, D16, D17, D20), boundary (C2–C6, C17–C21, B2, B3, B6, B15–B17, B20, D1, D11, D19, A2, A7), usability (K, F1, F6–F8, A3, A4, D19), navigation (J, B13, C11, D7, E3, H3–H6).
 
 ## Requirement gaps for the BA
 
@@ -1064,7 +1133,7 @@ v1 had 93 cases (34 P1). v1.1: 93 + 28 new = **121 cases**, **43 P1** (34 from v
 | G-3 | Fully paid with pending | Both lines | B7 |
 | G-4 | Opening credit, no bills | Credit wins | B15 |
 | G-5 | "Pay with QR" when nothing is owed | Always shown, unless the QR isn't set up or the lot is inactive | B2–B4, B19 |
-| G-6 | Alert amount | Overdue bills only | C7, C18 |
+| G-6 | Alert amount | Overdue bills only | C18 (C7 retired as a duplicate) |
 | G-7 | Payment-row words and reasons | "Pending approval / Approved · {OR no.} / Rejected: {reason} / Void: {reason}"; pre-link status and label only | D2, D4, D5, D10, D13, D15–D17 |
 | G-8 | Per-card error copy | "Couldn't load your payments. Try again." / "Couldn't load announcements. Try again." with "Try again" | F4, F5, F7, F8 |
 | G-9 | `config/features` for no household | Not read; rules allow members and staff only | G3, G4 |
@@ -1080,5 +1149,5 @@ Cases citing these assert only what holds under every reading.
 | NG-3 | **When the QR isn't set up**, "Pay with QR" hides: does anything replace it on the tile (REQ-010's "Online payment isn't set up yet. Pay at the admin office for now."?), and does the overdue alert's "Pay now" hide too? Also, "or the lot is inactive" can't arise for a linked member under REQ-004 decision 9 (c); drop it or say when it applies | B19, C11 |
 | NG-4 | **Does "staff" in `config/features`' read rule include the guard role?** REQ-017 G-6 limits staff reads of `reads` to admin, treasurer and board | G5 |
 | NG-5 | **Does the dashboard card label important announcements** "Important", as the Announcements list does (REQ-017)? | E9 |
-| NG-6 | **Pre-link reasons are hidden on screen only.** TC-12 G-1 stores the rejection reason on `payments/{id}`, which every current member, including a new owner, can read directly; `voidReason` sits on the same document. Is screen-only hiding accepted under decision 4, or do rules or a field split hide it? | D20 (D16, D17 cover the screen) |
+| ~~NG-6~~ | **Withdrawn (peer-review round, 2026-12-07):** already answered by REQ-010 decision 7 (owner approved "accept", 2026-11-28; DPO to confirm): the household-visible payment summary keeps the reason, the reference's last 4 digits and the submitter's uid, hidden on screen only. Not a gap | D20 asserts the accepted behaviour |
 | NG-7 | **Two wordings for one announcements load failure:** the dashboard card "Couldn't load announcements. Try again." and the Announcements page "Couldn't load announcements. Check your connection and try again." (REQ-016 G-14). Intended, or align? | F4 |
