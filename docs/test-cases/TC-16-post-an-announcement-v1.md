@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: new feature (staff post, edit and soft-delete announcements; homeowners see the newest live one as a dismissible banner and all live ones on an Announcements page). **v1.1 adds** (REQ-016 r5, r6): the staff list's banner end date, "Edited" in lists only, trimmed text checked by rules, the form clearing after a post and warning before a draft is lost, where the banner shows, deleted ones hidden from staff, activity-log sentences, the board menu, the banner and pop-up selection rule, the edit range for the banner date, edit-after-delete copy and last save wins, the `memberOf` backfill, "Show more" and load-failure copy, important announcements as the pop-up only, and owner decisions 6 (a) (edit lock after "Got it"), 7 (payment-account footer, staff alert) and 8 (b) (live banner) |
-| Source | [REQ-016 Post an announcement](../requirements/REQ-016-post-an-announcement.md), **r6**. r4 was **approved** 2026-11-28 ("Approve all as shown"), Option A. r5 answers TC-16 G-1 to G-14 and TC-17 G-1, G-2 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md)). r6 records owner decisions **6 (a), 7 (footer plus in-app alert to the other staff) and 8 (b)**, approved 2026-11-28 ("Approve all"). The **90-day** limit on "Show banner until" is written into the approved scenarios, the edit range and the selection rule, so the cases treat it as settled (but see NG-1) |
+| Source | [REQ-016 Post an announcement](../requirements/REQ-016-post-an-announcement.md), **r6**. r4 was **approved** 2026-11-28 ("Approve all as shown"), Option A. r5 answers TC-16 G-1 to G-14 and TC-17 G-1, G-2 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md)). r6 records owner decisions **6 (a), 7 (footer plus in-app alert to the other staff) and 8 (b)**, approved 2026-11-28 ("Approve all"). The **90-day** limit on "Show banner until" is written into the approved scenarios, the edit range and the selection rule, so it is approved; the open-question row only says the owner *may* change it (note to the BA at the end) |
 | Version | **v1.1** (file name unchanged) |
-| Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) **r4** (admin and treasurer post; board read-only, R1 board menu now has "Announcements (read-only)"), [REQ-006](../requirements/REQ-006-activity-log.md) **r5** (type "Announcements" and its three sentences; trigger rule), [REQ-004](../requirements/REQ-004-invite-and-link.md) **r4+** (`redeemInvite`, `removeMember`, `changeOwner` keep `memberOf`), [REQ-011](../requirements/REQ-011-in-app-notifications.md) **r6** (catalogue row for the staff alert; decision 5: announcements aren't in homeowners' bells), [REQ-017](../requirements/REQ-017-important-announcement-on-sign-in.md) **r7** (Important tick, `reads`, `seenHouseholdCount`, live pop-up), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) r5 (dashboard card, shared fetch) |
+| Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) **r4** (admin and treasurer post; board read-only, R1 board menu now has "Announcements (read-only)"), [REQ-006](../requirements/REQ-006-activity-log.md) **r5** (type "Announcements" and its three sentences; trigger rule), [REQ-004](../requirements/REQ-004-invite-and-link.md) **r4** (`redeemInvite`, `removeMember` keep `memberOf`) and **r5** (`changeOwner` also writes `memberOf`), [REQ-011](../requirements/REQ-011-in-app-notifications.md) **r6** (catalogue row for the staff alert; decision 5: announcements aren't in homeowners' bells), [REQ-017](../requirements/REQ-017-important-announcement-on-sign-in.md) **r7** (Important tick, `reads`, `seenHouseholdCount`, live pop-up), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) r5 (dashboard card, shared fetch) |
 | Sibling test documents | [TC-04](TC-04-invite-and-link-v1.md) v1.1 (Z-block writes `memberOf`; J9, J10 here read it), [TC-06](TC-06-activity-log-v1.md) (log page), [TC-11](TC-11-in-app-notifications-v1.md) (bell), [TC-15](TC-15-homeowner-dashboard-v1.md) (card), [TC-17](TC-17-important-announcement-on-sign-in-v1.md) (pop-up). Where a sibling owns a behaviour, this document points to it |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open: the banner, its footer and the form must work at 375 px, TC-16-M3, TC-16-N7). No other defect in the area |
 | App version | **Anticipated.** No application code exists. Approved UX: screens 16A–16F of [req-012-017-mockup.html](../mockups/req-012-017-mockup.html). The mock-up's `FORMS.announce` fan-out (one notification per household) and hard delete (line 1408) are **not** expected. The mock-up doesn't show the footer, the staff list's "Banner until", the leave confirm or the edit lock: this plan follows REQ-016 r6's copy of record |
@@ -22,6 +22,8 @@
 - **Assumption — offline SDK**: the Firestore web SDK queues writes offline and loses them when the tab closes (Sol Arch, to be confirmed by Dev with an emulator test, CS-12). Cases assert what the screen says, not what the SDK does internally.
 - **NG-n** (v1.1): one named part of the expected result depends on a new gap for the BA (listed at the end). Everything else in the case is runnable.
 - **Staging note**: browser clock, network control, two sessions, admin SDK, data in the old shape.
+- **Two time zones** (v1.1, owner standard 2026-11-30): every date-dependent case (banner end, Manila midnight, the 90-day ranges, "Edited {date}", the default date) runs with a **seeded clock**, never today's real date, and in **at least two device time zones: Asia/Manila (UTC+8) and UTC**; where a case names a third (e.g. America/Los_Angeles), run it too. The expected result is always in Manila dates. A case below that says "Staging note: browser clock" carries this rule.
+- **Each scenario once** (owner standard): where another case or sibling document already proves a behaviour, the case says "Cross-reference" and asserts only its own part.
 - **Retired in v1.1**: kept for the record with the reason; the id is never reused.
 - v1's **Blocked — decision 6 / 7 / 90-day limit** and **Gap G-n** tags are gone: every one is answered (see the change log).
 
@@ -77,7 +79,7 @@ Announcement texts are invented, prefixed "ZZ" (for example "ZZ Christmas party 
 | 13 | **(v1.1)** Staff alert `notifications/annpost_{announcementId}_{uid}` | Audit trigger on `announcement.posted` | Each **other** admin and treasurer: bell, opens Announcements. Not the poster, board, guards or homeowners | N2, N9–N14 |
 | 14 | **(v1.1)** Live banner and pop-up results (decision 8 (b)) | Staff edit or delete | Signed-in homeowners' open banner, within seconds, without a reload | G21, H10, H12 |
 
-No read-back cell is empty. Row 4's list and card read-back for a homeowner who already has the page open is NG-10.
+No read-back cell is empty. Row 4's list and card update on the next load, not live. That is deliberate under decision 8 (b); whether the delete confirm's copy needs qualifying is NG-10.
 
 ### Status enumeration: actions by announcement state (v1.1)
 
@@ -90,8 +92,12 @@ No read-back cell is empty. Row 4's list and card read-back for a homeowner who 
 | **live**, important, `seenHouseholdCount > 0` | **Refused**: "Post a correction instead" (G8); rules refuse (G16) | Allowed (G17) | Allowed | Yes | Yes, pill | **Never** |
 | **deleted** | **Refused** by rules; "This announcement was deleted, so your changes weren't saved." (G6, H8) | Refused (G6) | **Refused** / no change (H9) | **Refused** (J7) | **Not listed** (H7); log entry (H14) | No; removed from open sessions within seconds (H10) |
 | (hard delete, any state) | — | — | **Refused** by rules (H6) | — | — | — |
+| (v1.1) **deleted → live (revive)**, any write | — | — | **Refused** by rules (H8, G6) | — | — | — |
+| (v1.1) **live → deleted with a wrong actor, a client `deletedAt` or other fields changed** | — | — | **Refused** by rules (H16) | — | — | — |
 
-Copy cross-check: the delete confirm promises "Homeowners will no longer see it": true for the banner and pop-up (live), for the list and card only on the next load (NG-10). The toast "Homeowners see it the next time they open the portal" is an understatement under decision 8 (a new post may appear sooner); not a false promise (F12).
+Impossible transitions (each refused by rules): live → removed (hard delete, H6); deleted → live (revive, H8); deleted → deleted again with a new actor (H9); live → deleted not by the signed-in person, not at server time, or with other edits in the same write (H16).
+
+Copy cross-check: the delete confirm promises "Homeowners will no longer see it": true for the banner and pop-up (live), for the list and card only on the next load (deliberate under decision 8 (b); copy question NG-10). The toast "Homeowners see it the next time they open the portal" is an understatement under decision 8 (a new post may appear sooner); not a false promise (F12).
 
 ---
 
@@ -118,7 +124,7 @@ The mock-up smoke pass opens an admin "Announcements" screen and the homeowner o
 | The banner end date must be in range | C1, C3, C4, C5 |
 | Line breaks and characters are kept as typed | E1, E2 |
 | The newest live announcement is the banner | F1, F2 |
-| The newest one is shown even when many are live (G-9) | F14, F9 |
+| The newest one is shown even when many are live (G-9) | F14, F9, F21 |
 | Important announcements appear as the pop-up, not the banner (TC-17 G-1) | F15, F16 |
 | Where the banner shows (G-5) | F6, F13, F18 |
 | A homeowner dismisses the banner | F3, F4, F5 |
@@ -128,7 +134,7 @@ The mock-up smoke pass opens an admin "Announcements" screen and the homeowner o
 | Editing an announcement someone else deleted (G-11) | G6 |
 | Two staff edit at once (G-11) | G11 |
 | Deleting asks first | H1, H2 |
-| A deleted announcement disappears for homeowners but stays on record | H3, H4, H5, H7 |
+| A deleted announcement disappears for homeowners but stays on record | H3, H4, H5, H7, H16 |
 | Homeowners linked before this release still see announcements (G-13) | J13, J14 |
 | Editing an important announcement after "Got it" (decision 6 (a)) | G8, G16, G17 |
 | Every announcement carries the payment-account footer (decision 7) | N1, N3, N4, N5, N6 |
@@ -258,7 +264,7 @@ Every r6 scenario has at least one case. No acceptance case carries an NG tag.
 
 #### TC-16-A12: The staff list shows the banner end date on the new announcement
 **Priority** P1 · **Type** Happy path (round trip) · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-ADMIN posts on Nov 28 with the default date; S-TREAS reads the staff list. **Tags:** New in v1.1 (r5, G-1)
+**Role:** S-ADMIN posts on Nov 28 with the default date; S-TREAS reads the staff list. **Tags:** New in v1.1 (r5, G-1) · Staging note: browser clock (seeded Nov 28, 2026)
 - **Expected:** The item reads "{date} · ZZ Christmas party sign-ups are open · Banner until Dec 12, 2026".
 - **Don't assert:** layout of the item.
 
@@ -271,7 +277,7 @@ Every r6 scenario has at least one case. No acceptance case carries an NG tag.
 
 #### TC-16-A14: After a post, the form is cleared and the date returns to 14 days ahead
 **Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-ADMIN. **Tags:** New in v1.1 (r5, G-4)
+**Role:** S-ADMIN. **Tags:** New in v1.1 (r5, G-4) · Staging note: browser clock (include 07:30 Manila, when the UTC date is a day behind)
 - **Setup:** Post with a non-default banner end date and Important ticked.
 - **Expected:** Title and message empty; "Show banner until" = today + 14; Important unticked.
 - **Don't assert:** where focus lands.
@@ -402,7 +408,7 @@ Every r6 scenario has at least one case. No acceptance case carries an NG tag.
 
 ## C. Banner end date
 
-v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and selection rule; the "Blocked — 90-day limit" tags are removed (NG-1 asks the BA to close the open-question row).
+v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and selection rule; the "Blocked — 90-day limit" tags are removed. The limit is approved (the open-question row only says the owner may change it; see the note to the BA at the end).
 
 #### TC-16-C1: A banner end date before today is refused
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -431,7 +437,7 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 
 #### TC-16-C5: The REQ's example (Mar 1, 2027 from Nov 28, 2026) is refused
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** S-ADMIN. **Tags:** v1.1: 90-day limit settled
+**Role:** S-ADMIN. **Tags:** v1.1: 90-day limit settled · Staging note: browser clock (seeded Nov 28, 2026)
 - **Expected:** "Pick a date from today up to 90 days ahead."; not posted (93 days ahead).
 - **Don't assert:** —
 
@@ -457,7 +463,7 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 
 #### TC-16-C9: The date field is a labelled native date input limited to today through today + 90
 **Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
-**Role:** S-ADMIN, desktop and phone. **Tags:** v1.1: 90-day limit settled
+**Role:** S-ADMIN, desktop and phone. **Tags:** v1.1: 90-day limit settled · Staging note: browser clock (include 07:30 Manila, when UTC is still the previous day)
 - **Expected:** `type=date` with the visible label "Show banner until"; `min` = today and `max` = today + 90 (Manila), so the picker greys out other dates.
 - **Don't assert:** picker appearance.
 
@@ -659,7 +665,7 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 
 #### TC-16-F14: With 12 live banners, the newest is the banner even when its end date is the earliest
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-JUAN. **Tags:** New in v1.1 (r5 scenario "The newest one is shown even when many are live", G-9)
+**Role:** U-JUAN. **Tags:** New in v1.1 (r5 scenario "The newest one is shown even when many are live", G-9) · Staging note: seed `postedAt`, browser clock
 - **Setup:** 12 live, non-important announcements with banners running; the newest posted Nov 28 with the **earliest** end date.
 - **Expected:** The banner shows the Nov 28 one.
 - **Don't assert:** the query's shape.
@@ -704,11 +710,18 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 - **Expected:** The banner shows the oldest (11th); after dismissing it, no banner.
 - **Don't assert:** how many queries this costs.
 
+#### TC-16-F21: With exactly 10 live banners, the newest is the banner
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-JUAN. **Tags:** New in v1.1 (peer review: the 10 / 11 / 12 boundary; r5 selection rule) · Staging note: seed `postedAt`, browser clock
+- **Setup:** Exactly 10 live, non-important announcements with banners running, none dismissed; the newest has the latest `bannerUntil`.
+- **Expected:** The banner shows the newest; after dismissing it, the next newest. (11 is F9 and F20, 12 is F14.)
+- **Don't assert:** the query's shape.
+
 ## G. Edit
 
 #### TC-16-G1: Editing the title shows the new title with "Edited {date}" in the homeowner list
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-ADMIN; homeowner reads. **Tags:** v1.1: G-2 answered (r5); the banner half is G12
+**Role:** S-ADMIN; homeowner reads. **Tags:** v1.1: G-2 answered (r5); the banner half is G12 · Staging note: browser clock (edit at 07:30 Manila: "Edited" shows the Manila date, not the UTC one)
 - **Action:** Edit to "ZZ Christmas party sign-ups are now open"; save.
 - **Expected:** Homeowners' list shows the new title and "Edited {Manila date}"; `editedBy` = S-ADMIN, `editedAt` = server time.
 - **Don't assert:** —
@@ -824,8 +837,8 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 **Role:** S-ADMIN. **Tags:** New in v1.1 (decision 6 (a))
 - **Setup:** As G16.
 - **Action:** Change only "Show banner until" (within range); save.
-- **Expected:** Saved; `editedAt`, `editedBy` set; title and message unchanged.
-- **Don't assert:** whether the list shows "Edited" for a date-only change.
+- **Expected:** Saved; `editedAt`, `editedBy` set; title and message unchanged; the homeowner list and staff list show "Edited {Manila date}" (the copy of record shows it whenever `editedAt` is set, date-only edits included).
+- **Don't assert:** —
 
 #### TC-16-G18: An important announcement that no household has pressed "Got it" on can still be edited
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
@@ -836,17 +849,17 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 
 #### TC-16-G19: A household pressing "Got it" while staff have the edit open makes the text save fail
 **Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-ADMIN with the edit open; U-JUAN presses "Got it". **Tags:** New in v1.1 (decision 6 (a)) · NG-7 (message shown) · NG-8 (trigger delay) · Staging note: two sessions
+**Role:** S-ADMIN with the edit open; U-JUAN presses "Got it". **Tags:** New in v1.1 (decision 6 (a)) · NG-7 (message shown) · NG-8 (the window before the trigger counts) · Staging note: two sessions
 - **Setup:** Important, `seenHouseholdCount` 0 when the edit opens.
 - **Action:** U-JUAN presses "Got it"; wait until the count reads 1; S-ADMIN saves a changed title.
 - **Expected:** Refused by rules; the title unchanged; S-ADMIN is not shown a success toast.
-- **Don't assert:** the message text (NG-7); behaviour before the count updates (NG-8).
+- **Don't assert:** the message text (NG-7); the outcome of a save made after `ackAt` is saved but before the count reaches 1 (NG-8; same window as TC-17's NG-1 part 2 and TC-17-L9).
 
 #### TC-16-G20: "Got it" pressed only by staff with no household doesn't lock the text
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-ADMIN pressed "Got it" (no household); S-TREAS edits. **Tags:** New in v1.1 (decision 6 (a) rule on `seenHouseholdCount`) · NG-8 (is that intended?)
-- **Expected:** `seenHouseholdCount` stays 0 (REQ-017: staff with no household aren't counted), so the title can be edited, as the rule is written.
-- **Don't assert:** that this is the intended product behaviour (NG-8).
+**Role:** S-ADMIN pressed "Got it" (no household); S-TREAS edits. **Tags:** New in v1.1 (decision 6 (a): "at least one household"; rule `seenHouseholdCount > 0`; REQ-017: "A staff member with no household is not counted") · Cross-reference TC-17 (the count itself)
+- **Expected:** `seenHouseholdCount` stays 0, so the title and message can still be edited and saved; no "Post a correction instead". This is the intended behaviour.
+- **Don't assert:** the count trigger's internals (TC-17).
 
 #### TC-16-G21: An edit reaches a signed-in homeowner's banner within seconds, without a reload
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
@@ -856,19 +869,19 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 
 #### TC-16-G22: The activity log shows "{name} edited an announcement"
 **Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-TREAS edits; S-BOARD reads. **Tags:** New in v1.1 (r5, G-7) · Cross-reference TC-06
+**Role:** S-TREAS edits; S-BOARD reads. **Tags:** New in v1.1 (r5, G-7) · Cross-reference TC-06 · NG-2 (what the entry opens)
 - **Expected:** "ZZ Liza Santos edited an announcement", type "Announcements"; no title or message.
 - **Don't assert:** what the entry opens (NG-2).
 
 #### TC-16-G23: The staff list shows "Edited {date}" after an edit
 **Priority** P3 · **Type** Integration (round trip) · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-ADMIN edits; S-TREAS reads. **Tags:** New in v1.1 (r5, staff list copy of record)
+**Role:** S-ADMIN edits; S-TREAS reads. **Tags:** New in v1.1 (r5, staff list copy of record) · Staging note: browser clock
 - **Expected:** The staff item shows "Edited {Manila date}" next to its "Banner until"/"Banner ended" line.
 - **Don't assert:** placement.
 
 #### TC-16-G24: Editing the title of an announcement posted more than 90 days ago
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** S-ADMIN. **Tags:** New in v1.1 (r5, G-10 edge) · NG-3 (whether the save is allowed) · Staging note: seed `postedAt`
+**Role:** S-ADMIN. **Tags:** New in v1.1 (r5, G-10 edge) · NG-3 (whether the save is allowed) · Staging note: seed `postedAt`, browser clock
 - **Setup:** Posted 100 days ago, banner ended 10 days ago.
 - **Action:** Fix a typo in the title without touching the date; save.
 - **Expected (under every reading):** No banner comes back for it; `bannerUntil` is never set beyond posting + 90.
@@ -879,7 +892,7 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 **Role:** S-ADMIN's browser bypassing the form. **Tags:** New in v1.1 (failure pattern: rule checked for one transition only) · NG-12 (REQ states these checks for create only)
 - **Action:** Edit with a 101-character title; a 2,001-character message; a title of only spaces; `bannerUntil` "2026-1-5".
 - **Expected:** Each refused; the announcement unchanged.
-- **Don't assert:** until NG-12 is answered, treat a pass as a finding for QE, not a failure.
+- **Don't assert:** until NG-12 is answered, treat an accepted write as a finding for QE, not a test failure.
 
 ## H. Delete
 
@@ -958,9 +971,9 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 
 #### TC-16-H13: A homeowner with the Announcements page open when an announcement is deleted
 **Priority** P3 · **Type** UI/UX (copy honesty) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-JUAN on the Announcements page; S-ADMIN deletes a listed one. **Tags:** New in v1.1 (decision 8 covers banner and pop-up only) · NG-10 (the list) · Staging note: two sessions
+**Role:** U-JUAN on the Announcements page; S-ADMIN deletes a listed one. **Tags:** New in v1.1 (decision 8 (b) deliberately covers banner and pop-up only) · NG-10 (copy only) · Staging note: two sessions
 - **Expected:** The banner leaves as H10; after a reload the list doesn't show it.
-- **Don't assert:** whether the open list drops it without a reload (NG-10).
+- **Don't assert:** that the open list drops it without a reload (decision 8 (b) doesn't make the list live); whether the delete confirm's copy changes (NG-10).
 
 #### TC-16-H14: The activity log shows "{name} deleted an announcement"
 **Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
@@ -973,6 +986,14 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 **Role:** U-JUAN with the banner showing, then offline; S-ADMIN deletes. **Tags:** New in v1.1 (decision 8 (b)) · Assumption — offline SDK · Staging note: network control
 - **Expected:** After the connection returns (tab kept open), the banner goes without a reload.
 - **Don't assert:** how long the SDK takes to resync.
+
+#### TC-16-H16: The server refuses a delete that names the wrong actor, sets its own time or edits at the same time
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-ADMIN's browser bypassing the form. **Tags:** New in v1.1 (peer review MF-1; REQ-016 Data changes: "`deletedAt` and `deletedBy` checked the same way") · Provisional — not yet in SA-001: actor fields
+- **Setup:** A live announcement posted by S-ADMIN.
+- **Action:** Three separate updates: (1) `status: deleted`, `deletedAt` = server time, `deletedBy` = S-TREAS's uid; (2) `status: deleted`, `deletedBy` = S-ADMIN, `deletedAt` = a client-chosen time; (3) a correct delete (`deletedBy` = S-ADMIN, server time) that also changes `title`.
+- **Expected:** Each refused by rules; the announcement stays live with its text unchanged; no `announcement.deleted` audit entry is written. (The audit actor is taken from `deletedBy`, so a spoofed value would blame another staff member.)
+- **Don't assert:** the error code.
 
 ## J. Roles and rules
 
@@ -1101,7 +1122,7 @@ All J cases assert the refusal explicitly.
 
 #### TC-16-K3: With 25 announcements, "Show more announcements" adds the other 5 below
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner. **Tags:** v1.1: G-14 answered (r5)
+**Role:** Homeowner. **Tags:** v1.1: G-14 answered (r5) · NG-4 (the control after the last page)
 - **Setup:** 25 live announcements.
 - **Expected:** The 20 newest, newest first, then "Show more announcements"; pressing it adds the other 5 below without moving what is on screen.
 - **Don't assert:** whether the control stays after the last page (NG-4).
@@ -1413,14 +1434,13 @@ Owner decisions 6, 7 and 8 are approved; no case is blocked on them now.
 
 | Open item | Who decides | Cases |
 |---|---|---|
-| 90-day limit, still listed as an open question in REQ-016 (cases treat 90 as settled) | Owner / BA (NG-1) | C1, C3–C5, C9, G5, G13, F17 |
 | Selection query shape | Sol Arch | None blocked: F9, F14–F17, F20 assert the rule |
 | Rules `trim()` | Sol Arch | B13 (Provisional) |
 | Listener read cost | Sol Arch | P4 (Provisional) |
 | `memberOf`, actor fields, retry guard, live listener, staff-alert trigger not in SA-001 | Sol Arch | Provisional cases |
 | Guards and announcements (D9 gate add-on) | Admin office | J4 runs as R1 ("guards denied") |
 | Announcements as "notice to members" under the by-laws | HOA board | No case: process, not software |
-| NG-1 to NG-12 | BA | NG-tagged parts only (Coverage summary) |
+| NG-2 to NG-12 | BA | NG-tagged parts only (Coverage summary) |
 
 ## v1.1 change log (for QE)
 
@@ -1439,14 +1459,35 @@ Source moved from REQ-016 **r4** to **r6** (r5: gap answers G-1 to G-14 and TC-1
 
 **Priority changes:** H10, N1, N2 P2 → P1 (decision 7 and 8 are the fraud controls).
 
-**Tag-only (7):** *Provisional — SA-001 follow-up* narrowed to *Provisional — not yet in SA-001: {item}* on D2, D3, J5, J9, J10, J12, P3 (the same narrowing is applied in A5, G10, H4, J13 above). Minor wording only, no behaviour change: D6, F3, H3, M5, M6 (cross-references and footer/new copy in scope).
+**Tag-only (7):** *Provisional — SA-001 follow-up* narrowed to *Provisional — not yet in SA-001: {item}* on D2, D3, J5, J9, J10, J12, P3 (the same narrowing is applied in A5, G10, H4, J13 above). **Minor wording only (5), not counted in the 29 changed:** D6, F3, H3, M5, M6 (cross-references, footer and new copy in scope; no behaviour change).
 
-**New (70), Layer `TBD — QE`:**
-- A12–A16 (staff list banner date and pill, form clears, activity-log sentence and filter) · B13–B17 (trim: server refusal, saved trimmed, blank message, 100 + spaces, edit) · C10–C12 ("Banner ended", Manila midnight, session across midnight) · F14–F20 (REQ's 12-live example, important as pop-up only, never the banner, posted exactly 90 days ago, "My household", admin and board views, 11th after 10 dismissals) · G12–G25 (banner shows posting date, edit range refusals and today, decision 6 lock on the server, date still editable, count 0, "Got it" mid-edit, staff-only "Got it", live edit, log sentence, staff list "Edited", edit after 90 days, edit re-checks) · H12–H15 (next banner live, open list, log sentence, offline reconnect) · J14–J17 (release count check, two households, removal and sign-out with the listener) · K5–K8 (exactly 20, "Try again", focus, failed "Show more") · L7–L12 (board menu, Leave, tab close, no warning when empty, unsaved edit, Escape) · M7–M9 (focus on live removal, leave dialog, locked fields) · N3–N15 (footer on list, card, pop-up, not stored, 375 px, "Pay with QR" wording; alert not to poster, nobody else, treasurer posts, replay, opens Announcements, markup, edits) · P4 (listener read cost) · X3 (payment-account charter).
+**New (72), Layer `TBD — QE`:**
+- A12–A16 (staff list banner date and pill, form clears, activity-log sentence and filter) · B13–B17 (trim: server refusal, saved trimmed, blank message, 100 + spaces, edit) · C10–C12 ("Banner ended", Manila midnight, session across midnight) · F14–F21 (REQ's 12-live example, important as pop-up only, never the banner, posted exactly 90 days ago, "My household", admin and board views, 11th after 10 dismissals, exactly 10 live) · G12–G25 (banner shows posting date, edit range refusals and today, decision 6 lock on the server, date still editable, count 0, "Got it" mid-edit, staff-only "Got it", live edit, log sentence, staff list "Edited", edit after 90 days, edit re-checks) · H12–H16 (next banner live, open list, log sentence, offline reconnect, refused delete writes) · J14–J17 (release count check, two households, removal and sign-out with the listener) · K5–K8 (exactly 20, "Try again", focus, failed "Show more") · L7–L12 (board menu, Leave, tab close, no warning when empty, unsaved edit, Escape) · M7–M9 (focus on live removal, leave dialog, locked fields) · N3–N15 (footer on list, card, pop-up, not stored, 375 px, "Pay with QR" wording; alert not to poster, nobody else, treasurer posts, replay, opens Announcements, markup, edits) · P4 (listener read cost) · X3 (payment-account charter).
 
 **Fixtures added:** S-TREAS-2, U-OLD (HH-OLD), U-TWO.
 
-**Totals:** v1 117 cases (50 P1). v1.1: 117 − 1 retired + 70 new = **186 live cases** (187 ids), **60 P1** (50 kept, 3 raised, 7 new: A12, B13, F14, F15, G16, G21, J14).
+**Totals:** v1 117 cases (50 P1). v1.1: 117 − 1 retired + 72 new = **188 live cases** (189 ids), **61 P1** (50 kept, 3 raised, 8 new: A12, B13, F14, F15, G16, G21, H16, J14). Changed: 29 (19 gap answers, 8 decisions or limit, 2 other); tag-only 7; minor wording 5.
+
+
+## Peer review (v1.1)
+
+**Pass with must-fix** (independent QA, 2026-11-29). Applied 2026-12-07 (work paused 2026-11-29 to 2026-12-07).
+
+| # | Finding | Status |
+|---|---|---|
+| MF-1 | No case tested the delete write itself; the audit actor comes from `deletedBy`, so a spoofed value would blame another staff member | **Applied:** H16 added (P1, Security: wrong `deletedBy`, client `deletedAt`, title changed in the same write, each refused); status enumeration gains "deleted → live (revive)" (H8) and the impossible-transitions line |
+| MF-2 | NG-1 (90-day limit) isn't a gap: the limit is approved | **Applied:** NG-1 withdrawn (id kept, not reused) and turned into a note to the BA; "but see NG-1" removed from the Source row; its row dropped from "Cases that hinge on open items"; C-block note reworded |
+| MF-3 | Half of NG-8 is answered ("at least one household"; `seenHouseholdCount > 0`; REQ-017: staff with no household not counted) | **Applied:** G20 asserts that as intended behaviour, NG-8 tag removed; NG-8 narrowed to the window before the trigger counts (G19 only), consistent with TC-17's NG-1 part 2 and TC-17-L9 |
+| SF-1 | NG-10 should be a copy question only | **Applied:** NG-10 reframed; H13, register note and enumeration copy cross-check reworded |
+| SF-2 | G25 "Don't assert" inverted | **Applied:** "treat an accepted write as a finding" |
+| SF-3 | G17 left "Edited" unasserted for a date-only edit | **Applied:** G17 asserts "Edited {date}" in both lists (the copy of record shows it whenever `editedAt` is set) |
+| SF-4 | No case with exactly 10 live | **Applied:** F21 added (P2, Boundary) |
+| N-1 | G22 and K3 lacked NG-2 / NG-4 tags | **Applied** |
+| N-2 | REQ-004 "r4+" | **Applied:** Depends-on row says r4 (`redeemInvite`, `removeMember`) and r5 (`changeOwner`) |
+| N-3 | Change log: minor-wording cases | **Applied:** D6, F3, H3, M5, M6 stated as excluded from the 29 changed |
+| Owner standards (2026-11-30) | Dates in two time zones, never today's real date; each scenario once | **Applied:** legend rules "Two time zones" (seeded clock; Asia/Manila and UTC at least) and "Each scenario once"; browser-clock notes added to A12, A14, C5, C9, F14, G1, G23, G24 (the other date cases already had them). Overlaps are cross-references (TC-06, TC-11, TC-15, TC-17) |
+
+Counts after the review: +2 new (F21, H16), 188 live cases (189 ids), 61 P1, 14 NG-tagged.
 
 ## Coverage summary
 
@@ -1459,19 +1500,19 @@ Source moved from REQ-016 **r4** to **r6** (r5: gap answers G-1 to G-14 and TC-1
 | C | Banner end date | 12 | 3 | 3 | 0 | 1 |
 | D | Double post, retry, offline | 8 | 5 | 0 | 0 | 0 |
 | E | Rendering | 6 | 3 | 0 | 0 | 0 |
-| F | Banner for homeowners, selection rule | 20 | 8 | 7 | 0 | 0 |
+| F | Banner for homeowners, selection rule | 21 | 8 | 8 | 0 | 0 |
 | G | Edit, edit range, decision 6 lock, live edit | 25 | 7 | 14 | 0 | 4 |
-| H | Delete, live removal | 15 | 6 | 4 | 0 | 2 |
+| H | Delete, live removal, delete writes | 16 | 7 | 5 | 0 | 2 |
 | J | Roles, rules, `memberOf` backfill | 17 | 13 | 4 | 0 | 0 |
-| K | Empty, loading, error, paging | 8 | 0 | 4 | 0 | 2 |
+| K | Empty, loading, error, paging | 8 | 0 | 4 | 0 | 3 |
 | L | Navigation, leave with a draft | 12 | 0 | 6 | 0 | 1 |
 | M | Usability | 9 | 0 | 3 | 0 | 0 |
 | N | Footer and staff alert (decision 7) | 15 | 2 | 13 | 0 | 1 |
 | P | Integration, cost | 4 | 0 | 1 | 0 | 0 |
 | X | Exploratory | 3 | 0 | 1 | 0 | 0 |
-| **Total** | | **186** | **60** | **70** | **1** | **13** |
+| **Total** | | **188** | **61** | **72** | **1** | **14** |
 
-Every Gherkin scenario in REQ-016 r6 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (B, C1, G14, G16, G25, J, H6–H9, D7), boundary (B3–B6, B16, C, F9, F14, F17, F20, G13, G18, K3, K5), usability (M, A14, K7, E), navigation (L, J2, N13).
+Every Gherkin scenario in REQ-016 r6 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (B, C1, G14, G16, G25, J, H6–H9, D7), boundary (B3–B6, B16, C, F9, F14, F17, F20, F21, G13, G18, K3, K5), usability (M, A14, K7, E), navigation (L, J2, N13).
 
 ## Requirement gaps for the BA
 
@@ -1500,15 +1541,19 @@ Cases citing these assert only what holds under every reading.
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-1 | **The 90-day limit is still listed under Open questions** ("Owner, if a different limit is wanted"), but it's now built into the approved scenarios, the edit range and the selection rule's proposed query (`postedAt >= today − 90`). Please close the row, or note that changing the limit also changes the query and the edit range | C1, C3–C5, C9, G5, G13, F17 |
+| ~~NG-1~~ | **Withdrawn after peer review (MF-2): not a gap.** The 90-day limit is approved (scenarios, edit range, copy); the open-question row only says the owner *may* change it. See the note to the BA below. The id is not reused | — |
 | NG-2 | **What an activity-log entry opens.** REQ-016 says each entry "opens the announcement for staff", but REQ-006 r5 doesn't define entries as links, and a deleted announcement isn't in any staff list. What does "{name} deleted an announcement" open? | A15, G22, H14 |
 | NG-3 | **Editing an announcement posted more than 90 days ago, or whose banner has ended.** The date range "today to posting + 90" is empty, and the stored past date would fail "a date before today". Can staff still fix a typo in the title, and what does the date field do? | G24; status enumeration |
 | NG-4 | **"Show more announcements" at the end of the list**: with exactly 20 (or 40) live, is it shown, and what happens if pressing it finds none? And what copy shows if loading more fails? | K3, K5, K8 |
 | NG-5 | **Two wordings for one failure**: the dashboard card says "Couldn't load announcements. Try again." (REQ-015 r5), the page says "Couldn't load announcements. Check your connection and try again." Intended, or align? | K4; TC-15 |
 | NG-6 | **Unsaved edits and the leave confirm.** The confirm covers "unposted text" in the post form. Does it also cover an edit that was changed but not saved? (The REQ also doesn't say whether Edit opens inline or in the form.) | L11 |
 | NG-7 | **No copy for a text edit refused by the decision 6 lock** when a household pressed "Got it" after the edit form opened. "Couldn't post" doesn't fit, and the deleted-meanwhile copy is wrong here | G19 |
-| NG-8 | **"Once anyone has pressed Got it" vs the rule `seenHouseholdCount > 0`.** A staff member with no household isn't counted (REQ-017), and the count is written by a trigger moments after "Got it", so a text edit can land in that window. Is the household count the intended rule? | G19, G20 |
+| NG-8 | **The window before the trigger counts** (narrowed after peer review MF-3). The count is written by a trigger a moment after a member's `ackAt` is saved, so a title or message edit saved in that window passes `seenHouseholdCount > 0` although a household has already acknowledged the old text. Allowed or refused? (The staff-with-no-household half is answered: decision 6's "at least one household", the rule `seenHouseholdCount > 0`, and REQ-017's "A staff member with no household is not counted"; G20 asserts it. Same window as TC-17's NG-1 part 2, TC-17-L9) | G19 |
 | NG-9 | **Staff alert on posts only.** Decision 7's risk ("pay to this new GCash number") is just as easy by **editing** a harmless post, which alerts no one (only the activity log, which staff don't watch). Should an edit to the title or message alert the other staff too? | N15, X3 |
-| NG-10 | **Decision 8 keeps only the banner and pop-up live.** A homeowner with the Announcements page or dashboard open still sees a deleted (possibly fraudulent) announcement in the list or card until they reload, while the delete confirm promises "Homeowners will no longer see it." Accept, or make the list and card update too? | H13; status enumeration copy cross-check |
+| NG-10 | **Copy only** (reframed after peer review). Decision 8 (b) deliberately keeps only the banner and pop-up live, so the list and dashboard card drop a deleted announcement on the next load. Does the delete confirm's "Homeowners will no longer see it." need qualifying (for example "…as a banner at once, and in the list the next time they open it")? | H13; status enumeration copy cross-check |
 | NG-11 | **The live banner across Manila midnight.** The query's "today" is fixed when the session starts, so a portal left open overnight may keep an ended banner, or an important pop-up past its end date (REQ-017 decision 4). Does the banner end at midnight in an open session? | C12 |
 | NG-12 | **Edit rules don't restate the checks.** Data changes gives lengths, the blank-after-trim refusal and the 10-character date format for **create**; for **edit** it lists only which keys may change. Do rules re-check all three on an edit? | B17, G25 |
+
+### Note to the BA (not a gap)
+
+The 90-day limit on "Show banner until" is approved: it is in REQ-016's scenarios, the edit range ("90 days after it was posted") and the copy of record. The Open-questions row only says the owner *may* choose a different limit. If that ever happens, the same change must move the edit range and the selection rule's proposed query (`postedAt >= today − 90`) together; consider saying so in that row. (Was NG-1, withdrawn after peer review MF-2.)
