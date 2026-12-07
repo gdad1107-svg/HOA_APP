@@ -11,7 +11,7 @@
 | Architecture | SA-001 **Final** (r3) §3, §4.1 (`notifs` → `notifications`), §4.4 item 8, ADR-002. REQ-011's Sol Arch review adds the bounded listener, deterministic ids, route codes and the removal trigger, which SA-001 has not absorbed: cases naming them are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions) or `hoa-portal-staging` only. Never production.** Both brands |
 | Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
-| Status | **Draft v1.1, for owner approval** (2026-11-29). Aligns to REQ-011 r6: every gap G-1 to G-7 is answered (see Requirement gaps) and its cases now carry the answered rule; new cases cover the r5 catalogue rows ("made before you joined" approvals and voids, member and board voids, billing stopped, QR set up), who gets "Receipt ready" and rejections, the r5 scenarios (`@r5-new`) and the r6 staff alert of a new announcement. 40 cases added, 17 changed, none retired; three new gaps NG-1 to NG-3 for the BA. History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE`. |
+| Status | **Draft v1.1, for owner approval** (2026-11-29). Aligns to REQ-011 r6: every gap G-1 to G-7 is answered (see Requirement gaps) and its cases now carry the answered rule; new cases cover the r5 catalogue rows ("made before you joined" approvals and voids, member and board voids, billing stopped, QR set up), who gets "Receipt ready" and rejections, the r5 scenarios (`@r5-new`) and the r6 staff alert of a new announcement. 42 cases added, 18 changed, none retired; new gaps NG-1, NG-3 and NG-4 for the BA (NG-2 folded into NG-1). QA peer review fixes applied ("Pass with fixes", on 11f5c1c). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE`. |
 
 **Tags used on cases**
 
@@ -98,6 +98,7 @@ Rule (REQ-011 r5, REQ-012 r7, REQ-013, REQ-014): full texts only to members link
 | **Linked before submission** (U-CARLO-2) | Full (C4) | Full (C5) | Yes (C6) | Full (C10) |
 | **Linked at the boundary** (linked 1 s before / 1 s after `submittedAt`) | Full / made-before (D11) | Full / none (D11) | Yes / none (D11) | Full / made-before (D11) |
 | **Linked after submission** (U-CARLO-3) | "made before you joined was approved" (C15) | **None** (C17) | **None** (C16) | "made before you joined was voided" (C18) |
+| **Submitter, linked again after submission** (U-CARLO removed, then re-linked; same `members/{hh}_{uid}` id, new `linkedAt`) | Full (REQ-011 "or submitted it") **or** made-before (REQ-012 `linkedAt` > `submittedAt`): **NG-4** (D12) | Full or none: NG-4 (D12) | Yes or none: NG-4 (D12) | Full or made-before: NG-4 (D12) |
 | **Removed before the event** | None (G3) | None (G3) | None (G3) | None (G3) |
 | **Board member** | None | None | None | "Payment voided by …" opening Activity log (C19) |
 | **Treasurer, admin office, guard** | None | None | None | None (C20) |
@@ -184,7 +185,7 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 - **Announcements (REQ-016/017)**: the announcement itself must **not** appear in a resident's bell (decision 5); **(v1.1: r6)** only the staff alert reaches other staff; the important pop-up must not be blocked by an open panel.
 - **Open defect DEF-001**.
 
-**Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-*-nav (top bar), `navigation.spec.js` NAV-03, NAV-05, NAV-06, NAV-07, NAV-08; TC-04 K-block (and U-block for `linkedAt`); TC-02 B-block (rules) and I-block (removed role); **(v1.1)** TC-06 type filters; TC-14 notification cases; TC-16 decision-7 cases.
+**Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-*-nav (top bar), `navigation.spec.js` NAV-03, NAV-05, NAV-06, NAV-07, NAV-08; TC-04 K-block (and U-block for `linkedAt`); TC-02 B-block (rules) and I-block (removed role); **(v1.1)** TC-06 type filters; the notification cases in TC-07 (QR replaced / set up), TC-08 (statement ready, billing not run, billing stopped), TC-10 (payment submitted), TC-12 (approved, rejected, made-before), TC-13 (receipt ready) and TC-14 (voids); TC-16 decision-7 cases.
 
 **Not affected:** invitation codes and email (TC-04 B–I), the statement ledger (TC-09 A–D), receipt numbering.
 
@@ -391,13 +392,13 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 - **Expected:** "You're offline. New notifications will show when you reconnect."; after reconnecting, a notification created meanwhile appears.
 - **Don't assert:** whether cached items show while offline.
 
-#### TC-11-B11: An announcement never reaches a resident's, guard's or board member's bell
+#### TC-11-B11: An announcement never reaches a resident's bell
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-JUAN); Admin office (S-ADMIN) posts. **Tags:** Writer REQ-016 · (v1.1: r6)
+**Role:** Homeowners U-JUAN, U-JUAN-2, U-CARLO, U-CARLO-3; Admin office (S-ADMIN) posts. **Tags:** Writer REQ-016 · (v1.1: r6)
 - **Action:** S-ADMIN posts a normal and an important announcement.
-- **Expected:** No notification document is created for any homeowner (decision 5); U-JUAN's bell count is unchanged. The only notifications created are the r6 staff alerts to other admin office members and treasurers (C24). Board and guard: C26.
-- **Don't assert:** the banner (TC-16).
-- **v1.1 change:** v1 asserted "no notification document is created for anyone"; r6 adds the staff alert, so the negative is narrowed to residents.
+- **Expected:** None of the four named homeowners has a notification whose source is either announcement (no `annpost_{announcementId}_{uid}` and no other notification created at the post) (decision 5); each one's bell count is unchanged. The staff alerts to other admin office members and treasurers are C24; board and guard are C26.
+- **Don't assert:** anything about homeowners outside the named fixtures (no app-wide count); the banner (TC-16).
+- **v1.1 change:** v1 asserted "no notification document is created for anyone"; r6 adds the staff alert, so the negative is narrowed to named resident fixtures (default lane; peer review).
 
 #### TC-11-B12: With 31 notifications, the 30 newest show with the limit note (v1.1: G-4)
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
@@ -487,9 +488,9 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 
 #### TC-11-C12: Structured parameters never carry contact details; free text appears only in the allowed fields
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
-**Role:** none (Admin SDK read of every notification created by the C-block). **Tags:** Provisional — SA-001 follow-up · (v1.1) · NG-1, NG-2
+**Role:** none (Admin SDK read of every notification created by the C-block). **Tags:** Provisional — SA-001 follow-up · (v1.1) · NG-1
 - **Expected:** No structured parameter (amount, period, lot, OR no., reference ending, name, date, x of n) holds an email address, a mobile number or a full reference number. Free text appears only as the rejection reason, the void reason and the announcement title.
-- **Don't assert:** whether those three free-text fields are screened for phone numbers (NG-2), or which list the DPO is told about (NG-1).
+- **Don't assert:** whether those three free-text fields are screened for phone numbers, or which list the DPO is told about (both NG-1).
 
 #### TC-11-C13: Text is built on screen from the event code, so a wording fix applies to stored notifications
 **Priority** P3 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
@@ -688,10 +689,24 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 
 #### TC-11-D11: The "linked at submission" line falls exactly at the submission time (v1.1: r5, G-1)
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Two seeded members of HH-P: one with `linkedAt` 1 second before PAY-P1's `submittedAt`, one 1 second after. **Tags:** Writer REQ-012 · Staging note: Admin SDK seeding of `linkedAt`
+**Role:** Three seeded members of HH-P: `linkedAt` 1 second before PAY-P1's `submittedAt`, `linkedAt` **equal** to it, and 1 second after. **Tags:** Writer REQ-012 · Staging note: Admin SDK seeding of `linkedAt`
 - **Action:** Approve PAY-P1 (run again with reject, and with void after approval).
-- **Expected:** The earlier member gets the full approved / rejected / voided texts and "Receipt ready"; the later member gets the "made before you joined" approved / voided texts, no rejection and no "Receipt ready" (rule: later member = `linkedAt` later than `submittedAt`, REQ-012).
-- **Don't assert:** the outcome at exactly equal timestamps.
+- **Expected:** The earlier member **and the equal-timestamp member** get the full approved / rejected / voided texts and "Receipt ready"; the later member gets the "made before you joined" approved / voided texts, no rejection and no "Receipt ready" (rule: later member = `linkedAt` strictly later than `submittedAt`, REQ-012, so equal counts as linked at submission).
+- **Don't assert:** —
+
+#### TC-11-D12: A submitter removed and linked again after submitting gets one notice per event, never both variants (v1.1: r5)
+**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO (submitter of PAY-P1); S-ADMIN removes him from HH-P on Dec 2, 2026 2:00 PM and he links again on Dec 3 (same `members/{hh}_{uid}` id, new `linkedAt` later than `submittedAt`); S-TREAS decides. **Tags:** Writer REQ-012, REQ-013, REQ-014 · NG-4 · Staging note: four runs (approve; reject; approve then receipt ready; approve then void)
+- **Expected (answer-independent):** For each event he has exactly one notification about PAY-P1, never both the full and the "made before you joined" variant; nothing reaches him while he is removed (G3); the four outcomes are consistent with one reading of the rule (full approved + rejection + "Receipt ready" + full void, or made-before approved + no rejection + no "Receipt ready" + made-before void).
+- **Expected (NG-4):** which of the two readings applies: REQ-011's catalogue ("didn't submit it", "or submitted it") gives the full texts; REQ-012's `linkedAt` > `submittedAt` gives the made-before texts.
+- **Don't assert:** the variant until NG-4 is answered.
+
+#### TC-11-D13: A staff member whose role was removed gets no announcement alert (v1.1: r6)
+**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS-REMOVED; S-ADMIN posts ANN-1. **Tags:** Writer REQ-016
+- **Setup:** Treasurer role removed (REQ-002).
+- **Expected:** No `annpost_{ANN-1 id}_{S-TREAS-REMOVED uid}` and no new notification for her; S-TREAS and S-TREAS-2 get theirs (C24).
+- **Don't assert:** —
 
 ## E. Links
 
@@ -870,9 +885,10 @@ All F cases assert the refusal explicitly.
 
 #### TC-11-G3: New notifications about the lot go only to people linked at that moment
 **Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-ANA (removed), U-BEN (linked). **Tags:** —
-- **Action:** After the removal, approve an HH-A payment.
-- **Expected:** U-BEN gets the approval notification; U-ANA gets none, even within the minute.
+**Role:** U-ANA (removed), U-BEN (linked). **Tags:** (v1.1)
+- **Setup:** PAY-A1: an HH-A payment of ₱1,800.00, reference ending 4417, **submitted after U-BEN was linked** (so he counts as linked at submission).
+- **Action:** After U-ANA's removal, S-TREAS approves PAY-A1 as OR-00094.
+- **Expected:** U-BEN gets exactly one "Payment approved: ₱1,800.00 (ref …4417). Receipt OR-00094 is being prepared."; U-ANA gets none, even within the minute.
 - **Don't assert:** —
 
 #### TC-11-G4: The clean-up deletes only that person's notifications for that lot
@@ -996,8 +1012,8 @@ All F cases assert the refusal explicitly.
 **Role:** U-OLD. **Tags:** (v1.1: r5) · NG-3 · Staging note: controllable clock
 - **Setup:** Notifications created Feb 28, 2027 and Mar 1, 2027 (Manila).
 - **Action:** Run the job on Feb 29, 2028 (Manila); then on Mar 1, 2028.
-- **Expected:** The Mar 1, 2027 one is kept after the Feb 29, 2028 run and kept after the Mar 1, 2028 run (same date); nothing errors.
-- **Don't assert:** whether the Feb 28, 2027 one is deleted on the Feb 29, 2028 run (NG-3).
+- **Expected:** The Mar 1, 2027 one is kept after both runs (same date on Mar 1, 2028). The Feb 28, 2027 one is **gone after the Mar 1, 2028 run** whatever NG-3 decides. Nothing errors.
+- **Don't assert:** whether the Feb 28, 2027 one is already deleted by the Feb 29, 2028 run (NG-3).
 
 ## J. Accessibility and phone layout (WCAG 2.2 AA)
 
@@ -1136,7 +1152,7 @@ All F cases assert the refusal explicitly.
 | REQ-046 draft (bill corrected) | Owner | C9 |
 | DPO confirmation of 12-month retention and the free text in notifications (rejection reason, void reason, announcement title) | DPO | I1, I2, C5, C10, C24, C12 |
 | SA-001 follow-up (deterministic ids, bounded listeners, removal trigger, route allow-list) | Sol Arch | Every Provisional case |
-| New gaps NG-1 to NG-3 | BA | C12 (NG-1, NG-2), I7 (NG-3) |
+| New gaps NG-1, NG-3, NG-4 (NG-2 folded into NG-1) | BA (NG-1 with the DPO) | C12, C24 (NG-1), I7 (NG-3), D12 (NG-4) |
 
 REQ-011's board-void row says "only if REQ-014 decision 8 is approved"; REQ-014 records decision 8 as **approved** (2026-11-28), so C19, C20 and E11 are planned as live.
 
@@ -1155,21 +1171,23 @@ Source moved from REQ-011 **r4** to **r6** (r5: G-1 to G-7 answered, S3 BA catal
 - G-6: D9 (one bell, same in both views), E8 (view switches to "My household"; P3 → P2).
 - G-7: I2 (same Manila date kept, next day deleted).
 
-**Changed for another r5/r6 reason** (6):
-- B11: narrowed to residents (r6 staff alert exists).
+**Changed for another r5/r6 reason or the peer review** (7):
+- B11: narrowed to four named resident fixtures, default lane (r6 staff alert exists; peer review: no app-wide assertion).
+- G3 (peer review): PAY-A1 submitted after U-BEN was linked; his exact approval text asserted.
 - C6: "Receipt ready" only to members linked at submission or the submitter (r5).
 - C7: board's QR alert opens the Activity log filtered to Settings (r5, TC-07 G-19).
 - C11: sweep widened to every r5/r6 catalogue row.
-- C12: the free-text list is now reason, void reason and title (r5/r6); tagged NG-1, NG-2.
+- C12: the free-text list is now reason, void reason and title (r5/r6); tagged NG-1.
 - H2: ids fixed by writer REQs listed (`billstop_`, `rcpt_`, `payvoid_`, `annpost_`).
 
-17 changed ids in total: A10, A11, B2, B11, C4, C5, C6, C7, C10, C11, C12, C14, D9, E8, H2, I2, L2.
+18 changed ids in total: A10, A11, B2, B11, C4, C5, C6, C7, C10, C11, C12, C14, D9, E8, G3, H2, I2, L2.
 
-**New (40), Layer `TBD — QE`:**
+**New (42), Layer `TBD — QE`:**
 - A15, A16 (G-3 across 10 → 9 and 11 → 10).
 - B12, B13 (G-4: 31 shows the note; the 31st arriving live).
 - C15–C33 (r5: made-before approval and void, no receipt-ready or rejection for later members, board void, void not to other staff, billing stopped, QR set up and its self-alert, "Your balance is updated" promises, unknown-code report, no receipt-ready for failed or void files; r6: announcement alert, poster, board and guard, dual role, plain-text rendering, title kept after edit).
-- D11 (linked one second either side of submission).
+- D11 (linked one second before, at the same instant (full texts: REQ-012 "later than"), and one second after submission).
+- D12 (submitter removed and linked again after submitting; the variant waits on NG-4) and D13 (removed staff get no announcement alert), both added after the QA peer review.
 - E9–E15 (G-6 reverse switch, board routes to the Activity log, announcement alert route and stale alert, G-5 unknown event press).
 - H5–H7 (once-only billing stopped, receipt ready after sweep, repeat audit delivery).
 - I4–I7 (G-7 UTC trap, minute before, year end, leap day).
@@ -1178,7 +1196,9 @@ Source moved from REQ-011 **r4** to **r6** (r5: G-1 to G-7 answered, S3 BA catal
 
 **Priority changes:** C10 P2 → P1; E8 P3 → P2.
 
-**Fixtures added:** PAY-P1, U-CARLO-3, S-ADMIN named "ZZ Admin One", S-ADMIN-2, S-ADMIN-TREAS, ANN-1, ANN-100, ANN-HTML. QE maps them to `.env`.
+**Peer review fixes** (QA peer review, "Pass with fixes", on commit 11f5c1c): the re-linked submitter added to the payment-notice table, with D12 and NG-4; B11 narrowed to named fixtures; D11 asserts the equal timestamp; I7 asserts the Mar 1, 2028 deletion; G3 states the submission order and text; the regression list names the TC-07, TC-08, TC-10, TC-12 and TC-13 notification cases; D13 added; NG-2 folded into NG-1.
+
+**Fixtures added:** PAY-P1, PAY-A1 (HH-A, ₱1,800.00, ref ending 4417, OR-00094, submitted after U-BEN was linked), U-CARLO-3, S-ADMIN named "ZZ Admin One", S-ADMIN-2, S-ADMIN-TREAS, ANN-1, ANN-100, ANN-HTML. QE maps them to `.env`.
 
 **Tables updated:** round-trip register rows 2–5 changed, rows 10–14 added; state enumeration gains the unknown-event rows and the G-6 view switch; new "Who gets which payment notice" enumeration and "Catalogue mapping"; acceptance gains the nine r5/r6 rows.
 
@@ -1191,19 +1211,19 @@ Source moved from REQ-011 **r4** to **r6** (r5: G-1 to G-7 answered, S3 BA catal
 | A | Count, read, Mark all read | 16 | 5 | 2 | 2 | 0 |
 | B | Panel list, limit, states | 13 | 5 | 2 | 2 | 0 |
 | C | Catalogue: each R1 event | 33 | 16 | 19 | 8 | 0 |
-| D | Recipients | 11 | 6 | 1 | 1 | 0 |
+| D | Recipients | 13 | 7 | 3 | 1 | 0 |
 | E | Links | 15 | 3 | 7 | 1 | 0 |
 | F | Rules: privacy and writes | 8 | 6 | 0 | 0 | 0 |
-| G | Removal clean-up | 7 | 3 | 0 | 0 | 0 |
+| G | Removal clean-up | 7 | 3 | 0 | 1 | 0 |
 | H | No duplicates | 7 | 1 | 3 | 1 | 0 |
 | I | Retention | 7 | 1 | 4 | 1 | 0 |
 | J | Accessibility, phone layout | 10 | 3 | 1 | 0 | 0 |
 | K | Navigation, top bar | 5 | 1 | 0 | 0 | 0 |
 | L | Listener shape | 2 | 0 | 0 | 1 | 0 |
 | X | Exploratory | 3 | 0 | 1 | 0 | 0 |
-| **Total** | | **137** | **50** | **40** | **17** | **0** |
+| **Total** | | **139** | **51** | **42** | **18** | **0** |
 
-v1 had 97 cases (41 P1). v1.1: 97 + 40 new = **137 cases** (137 ids, none retired), **50 P1** (41 from v1, C10 raised, 8 new: C15, C16, C17, C18, C19, C22, C24, C28). Every Gherkin scenario in REQ-011 r6 and every catalogue row maps to at least one case.
+v1 had 97 cases (41 P1). v1.1: 97 + 42 new = **139 cases** (139 ids, none retired), **51 P1** (41 from v1, C10 raised, 9 new: C15, C16, C17, C18, C19, C22, C24, C28, D12). Every Gherkin scenario in REQ-011 r6 and every catalogue row maps to at least one case.
 
 ## Requirement gaps for the BA
 
@@ -1223,6 +1243,7 @@ v1 had 97 cases (41 P1). v1.1: 97 + 40 new = **137 cases** (137 ids, none retire
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-1 | **Free-text list contradicts itself.** REQ-011 r6 says the title is "a second free-text parameter besides the rejection reason" (under the catalogue), while the paragraph below still says the rejection reason is "the one free text in the collection", and the DPO open question names only the rejection reason. The r5 void row adds a third free text ("Reason: {reason}" from REQ-014). Which list is correct for the data rules and for the DPO: rejection reason, void reason and announcement title? | C12, DPO row |
-| NG-2 | **"Parameters never include contact details" can't hold for a staff-typed title.** The decision-7 fraud case is a post like "pay to this new GCash number", so the alert's title may itself carry a mobile number. Is that an accepted exception (stored verbatim, deleted at 12 months), or must the title be screened or left out of the parameters? | C12, C24 |
-| NG-3 | **12-month boundary on Feb 29.** "Start of (Manila today − 12 months)" is undefined when the job runs on Feb 29, 2028 (no Feb 29, 2027). Is the boundary Feb 28, 2027 or Mar 1, 2027? | I7 |
+| NG-1 | **Free-text list contradicts itself, and the title may carry contact details (for the DPO).** REQ-011 r6 says the title is "a second free-text parameter besides the rejection reason" (under the catalogue), while the paragraph below still says the rejection reason is "the one free text in the collection", and the DPO open question names only the rejection reason. The r5 void row adds a third free text ("Reason: {reason}" from REQ-014). Which list is correct for the data rules and for the DPO: rejection reason, void reason and announcement title? And since the r6 note accepts the title as staff free text "for the DPO's information": does the DPO want any of the three screened for phone numbers (the decision-7 fraud case is a post giving a new GCash number), or accepted as typed and deleted at 12 months? | C12, C24, DPO row |
+| ~~NG-2~~ | Folded into NG-1 after the QA peer review: phone numbers in the title are a DPO question under NG-1. The id is not reused | — |
+| NG-3 | **(Low priority) 12-month boundary on Feb 29.** "Start of (Manila today − 12 months)" is undefined when the job runs on Feb 29, 2028 (no Feb 29, 2027). Is the boundary Feb 28, 2027 or Mar 1, 2027? Only the Feb 29 run's result waits on it; the Mar 1, 2028 run deletes a Feb 28, 2027 notification either way | I7 |
+| NG-4 | **A submitter removed and linked again after submitting: REQ-011 and REQ-012 disagree.** Re-linking keeps the `members/{hh}_{uid}` id but writes a new `linkedAt` later than `submittedAt`. REQ-011's catalogue ("joined after the payment was submitted (and didn't submit it)"; void row "or submitted it") gives him the full texts, "Receipt ready" and the rejection. REQ-012's Notification row (`linkedAt` later than `submittedAt`) gives the "made before you joined" texts and no receipt or rejection notice. Which wins? | D12, payment-notice table |
