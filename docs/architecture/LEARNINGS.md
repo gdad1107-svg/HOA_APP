@@ -44,6 +44,18 @@ Owner: Sol Arch. Read before every review; cite by `L-NNN`.
 - **The rule now:** Dev follows the CODING-STANDARDS rules and the adopted Sonar rule table while writing code, and keeps unit coverage at ≥ 80% on every merge (Vitest), so the batch scan finds little. Leave time in the batch plan for fixing scan findings before Demo. Re-run the scan after the fixes and before the deploy. A finding is never waived to make a Demo date; that needs an ADR and the owner's approval (CODING-STANDARDS). Lives in CODING-STANDARDS ("SonarQube quality gate") and SA-001 §10.
 - **Applies to:** every release batch, and Dev's and QE's Demo readiness checks.
 
+### L-008 — Closed months never change: late events are lines in the month they happen (2026-11-29)
+- **What happened:** The S4 reviews (REQ-022 to REQ-024) and REQ-046 met the same question four times: a void, a bill correction, a wrong expense or a late approval for a month already closed.
+- **Why it happened:** a month total that is rewritten after closing no longer matches the report the board signed, and nightly reconciliation cannot tell a fix from drift.
+- **The rule now:** A month's total counts receipts at their full amount. Voids, corrections and expense fixes are minus or plus lines dated in the month they are made, never in the original month. `closeMonth` refuses while anything dated in that month is unfinished, and only the most recent closed month may be reopened (owner and board to confirm). This lives in the REQ-014, REQ-022, REQ-024 and REQ-046 reviews.
+- **Applies to:** every write that moves money totals.
+
+### L-009 — Never store an answer that changes with the calendar (2026-11-29)
+- **What happened:** SA-001 stored `households.standing` and `overdueCount`. The REQ-018 review found that a stored "overdue" answer is wrong from midnight on the due date until something rewrites it, and a daily job only narrows that gap and adds a job to watch.
+- **Why it happened:** "overdue" depends on today's date as well as the data, and nothing writes when the date changes.
+- **The rule now:** Store the facts (`openBills`, `oldestUnpaidDue`) and work out date-dependent answers when they are read, in `Asia/Manila` (C4). This applies to standing, notice sequence position and pass validity. SA-001 §4.2 is to drop `standing` and `overdueCount` (follow-up from the REQ-018 review). A kept total holds amounts by due date, never "overdue" (`totals/receivables`, REQ-018 review).
+- **Applies to:** overdue status, booking pause, notices, guest pass validity, and any "days since" figure.
+
 ### L-010 — A new kind of record touches every function that reads that collection, not just create and approve (2026-11-29)
 - **What happened:** Conflict C2 (RELEASE-PLAN) settled that REQ-031 adds `kind: amenityFee` to payments by extending `submitPayment` (REQ-010) and `decidePayment` (REQ-012). The REQ-031 review grepped the whole payment lifecycle and found three more places nobody had listed. `voidReceipt` (REQ-014) has no `kind` branch (0 hits). `households.pendingCentavos`, read by the statement, dashboard and delinquent list, would have counted amenity fees as dues pending. The statement's Payments list had no rule for non-dues payments (TC-09 G-9).
 - **Why it happened:** the extension was scoped by the two functions named in the conflict ("submit and approve"), not by a grep of every reader and writer of `payments`.
@@ -61,3 +73,9 @@ Owner: Sol Arch. Read before every review; cite by `L-NNN`.
 - **Why it happened:** a schedule makes it natural to think in intervals, but the scheduler guarantees neither exactly-once nor on-time runs.
 - **The rule now:** a job queries the current state (`payByAt <= now and feeStatus in [due, rejected]`; `remindAt <= now`, cleared when sent). It re-checks each record in its own transaction before writing, and uses deterministic ids for notifications and log entries, so a missed run is caught up by the next and a repeated run writes nothing. Every job writes a heartbeat (`jobRuns/{job}.lastRunAt`) with an alert when it is late. Lives in the REQ-032 review (answer 1). To add to CODING-STANDARDS beside CS-5 when the standards are next revised.
 - **Applies to:** booking checks, monthly billing, reminders and notices, ID-photo deletion, orphan-screenshot clean-up, any `onSchedule` function.
+
+### L-013 — Reviews written in parallel must settle a shared design once (2026-11-29)
+- **What happened:** In the S4 batch (branch `docs/sa-review-046-s4`, commit `f9ff26b`), the REQ-018 review counted the delinquent summary in the browser while the REQ-025 review added a kept `totals/receivables` for the same figures and sized it, and the REQ-025 review still cited the stored sequence-start field after the REQ-020 review dropped it. The owner approved on condition both were fixed first ("Approve, fix 2 first").
+- **Why it happened:** each review was drafted against the others' drafts, and no cross-check ran before hand-over.
+- **The rule now:** before handing over a batch of reviews, grep every field, function and collection name each review introduces or drops across the whole batch. A shared piece gets one owner REQ that builds and sizes it; the others list it as reused at no cost (sizing rule 4). Applied here: `totals/receivables` is built and sized in REQ-018.
+- **Applies to:** any batch of requirement reviews, change-impact analyses or size checks done together.

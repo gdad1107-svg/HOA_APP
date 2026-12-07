@@ -216,9 +216,123 @@ The mail function, provider secret, pacing and bounce webhook come from ADR-002 
 
 ## Sol Arch review
 
-Not yet done. Questions for Sol Arch:
+*Sol Arch, 2026-11-29. Status: **approved by the owner, 2026-11-29** ("Approve, fix 2 first"), r2 with the two fixes applied: one receivables design shared by REQ-018 and REQ-025, and REQ-025 brought in line with REQ-020's worked-out notice sequence.* Baseline: `main` at `280f017` (worktree branch `docs/sa-review-046-s4`). There is no app code yet. Read: ADR-002 (Final, r3: own mail function, `mail` queue, queued / sent / failed, bounce events in invite step 2); ADR-005 (staging allow-list); SA-001 §4.2, Flow 4, §5, §7, §8.2, §8.3, R-5, R-12; the approved REQ-001 (verification is not required for access; `users/{uid}` is written by the person), REQ-004 and its review (mail design, `skipped`, pacing, `members` name and email copied at link time and never updated), REQ-008 (deterministic notification ids), REQ-011 (`notify()` helper, `{eventCode}_{sourceId}_{uid}` ids), REQ-012 and REQ-013 (receipt PDF status); CS-4, 5, 6, 10, 12, 14; L-001, L-005. Mock-up: `grep -i "email\|profile\|mailto" index.html` finds **0 hits**, so nothing in `index.html` shows an email, an email status or a profile screen. The BA's screens are in `req-018-027-mockup.html` 365–373.
 
-1. Recipients from `members` plus `users.email`: confirm the read path and that unverified emails are skipped.
-2. Per-recipient mail documents vs one per event with a recipient list, given the bounce webhook maps back to one person.
-3. Monthly volume (about 623 bill emails plus notices) against the free tier of the providers being considered.
-4. Size: M; about 2–3 days if REQ-004 step 2 is built.
+**Verdict: Supports Option A, with changes.** The pipe already exists (REQ-004 step 2), so this REQ is templates, hooks and status display. Three things need fixing:
+- the recipient address must come from Firebase Authentication, not from a document the person or a copy wrote
+- account emails must not queue behind 800 bill emails on billing day
+- the bill email (decision 3) doesn't fit any free tier's daily cap
+
+#### Options
+
+| Option | Feasible? | BA's cost | Sol Arch |
+|---|---|---|---|
+| A: one email per event | Yes | Moderate (M) | **Agree**, at 2.75–3.75 days with REQ-004 step 2 built (see Size) |
+| B: weekly digest | Yes | Moderate | Agree with the BA's downside: a deadline can be half gone before the homeowner hears of it. It also adds a scheduled job |
+| C: no email | Yes | Cheap | Agree. ADR-002 already rejected it for demand letters |
+
+#### Answers to the BA's points
+
+1. **Recipients: `members` for who, Firebase Authentication for the address. Skip unverified addresses: confirmed.**
+   - The event function queries `members where householdId == X` (Admin SDK, inside its transaction, as REQ-012 does for notifications). That gives the uids.
+   - Then it calls `getAuth().getUsers([{uid}, …])`, at most 100 identifiers per call ([Manage users](https://firebase.google.com/docs/auth/admin/manage-users), fetched 2026-11-29). It uses `email` and `emailVerified` from each record. The Auth call isn't transactional, so it runs just before the transaction. A person removed in between only gets an email the transaction then doesn't queue, because the queue write checks the `members` set it read.
+   - **Don't use `users/{uid}.email`.** The person writes that document themselves (REQ-001), so it could hold any address. **Don't use `members.email`** either: it is a copy made at link time and never updated (REQ-004 r5, C-5), so it goes stale when someone changes their sign-in email.
+   - **Skip unverified addresses.** REQ-001 lets people use the portal without verifying. An unverified password account may carry a mistyped address that belongs to a stranger, and a notice email states a debt. Skipped people still get the bell notification. They show as "not verified" in the staff count.
+   - The page I fetched shows two different return shapes for `getUsers` (a same-size list, and `users` plus `notFound`). **Dev to confirm on the emulator.**
+2. **One mail document per recipient per event: confirmed.** The id is `mail/{eventCode}_{sourceId}_{uid}`, the same pattern as REQ-011's notification ids (`payok_{paymentId}_{uid}`, `payrej_…`, `notice_{noticeId}_{uid}`, `bill_{period}_{householdId}_{uid}`, `record_{rrId}_{uid}`). Reasons:
+   - A retried event recreates the same id, so it emails once. `create()` fails on an existing id, which is the server guard (CS-5).
+   - The bounce webhook maps the provider's message id, stored on the document at hand-off, back to exactly one person.
+   - Each status changes on its own, which a recipient list in one document can't do without contention.
+
+   The event's summary (`payments/{id}.email`, `notices/{id}.email`) is updated by the mail function **in the same transaction as each status change**, and only when the status really moves. So a retried hand-off doesn't count twice.
+3. **Monthly volume vs free tiers: the bill email doesn't fit a free tier's daily cap.**
+
+   | Mail | Per month (estimate: 623 households, about 1.3 verified linked people each, 700 approvals) |
+   |---|---|
+   | Bill emails (decision 3) | about 800, **all on billing day** |
+   | Payment approved or rejected | about 900, spread over the month |
+   | Notices (REQ-020/021) | about 100–400, in collection weeks |
+   | Invitations (REQ-004) | mostly at onboarding |
+   | **Total** | **about 2,000–2,500** |
+
+   | Provider (fetched 2026-11-29) | Free tier | Fits? |
+   |---|---|---|
+   | Resend ([pricing](https://resend.com/pricing)) | 3,000 a month, **100 a day**, 1 webhook. Pro: $20 a month for 50,000, no daily cap | Monthly yes. Billing day takes 8+ days to drain |
+   | Brevo ([help: Free plan limits](https://help.brevo.com/hc/en-us/articles/208580669), read through a search summary, page not fetched directly) | **300 a day**, transactional included; free-plan emails carry a "Sent with Brevo" badge | Billing day takes about 3 days. A badge on a demand letter looks unofficial |
+   | Amazon SES ([pricing](https://aws.amazon.com/ses/pricing/)) | No email quota stated; $0.10 per 1,000 emails | About $0.25 a month at this volume. More setup (production access, domain) |
+
+   **Recommendation (owner's choice, SA-001 Q7):**
+   - Either budget a paid tier or SES, or keep the bill email but let it drain over several days on a free tier, behind account email (change 2).
+   - Resend Pro alone would take the running cost past the $0–15 a month in SA-001 §7. SES keeps it under $1.
+4. **Size: 2.75–3.75 days with REQ-004 step 2 built** (was 2–3). Without step 2, add its 1.5 days, which REQ-004 counts and this REQ doesn't count again.
+
+#### Data and functions for Dev
+
+| Item | Design |
+|---|---|
+| Recipient resolver | `functions/src/mail/recipients.js`: `resolveRecipients(tx, householdId)` returns `{uid, email}` for verified people, plus counts `{linked, unverified}`. One module, used by every event |
+| Queue | `mail/{eventCode}_{sourceId}_{uid}`: `to`, `template`, `params` (ids and figures only, **no names in the subject**), `lane` (`account` / `bulk`), `status` (`queued` → `sent` / `failed` / `bounced` / `blocked` / `skipped`), `providerMessageId`, `sourceRef` (the event's path) |
+| Lanes | The mail function always drains `account` (payment decisions, notices, records, invitations) before `bulk` (bill emails), within the provider's pacing. A notice queued on billing day goes out first |
+| Event hooks | `decidePayment` (approved, rejected), `sendNotice` and the batch worker (REQ-020/021), the billing worker (bill emails, only for `prefs.billEmails != false`), REQ-037's ready step (R3). Each writes its mail documents **in the same transaction** as the event, so there is never an event without its queue entry, or the reverse |
+| Event summary | `{queued, sent, failed, bounced, blocked, unverified, linked}` on the event document, moved only by the mail function and the webhook, in a transaction with the status change |
+| Person's email problem | **Staff-only document** `memberMail/{householdId}_{uid}` `{address, status: failed / bounced, at}`, not a field on `members` (members can read their own `members` document, and the REQ says only staff see email status). It shows only while `address` equals the person's current Auth email, so it clears on its own when they change their address |
+| Household flag | `households.emailProblem` (bool), recomputed from the household's `memberMail` documents by the same writer. It feeds the "Email problems" filter in the directory |
+| Bill-email preference | `users/{uid}.prefs.billEmails` (bool). Rules: the owner of the document may write only this key, and only a boolean |
+| Templates | In function code, versioned. HTML and plain text. **Every value escaped** (CS-10 applies to email HTML: the reject reason is free text typed by the treasurer). The link written out under the button. Links are portal routes that need sign-in, with no tokens |
+| Staging | The allow-list check (ADR-005) sets `blocked` before hand-off |
+| Bounce webhook | From REQ-004 step 2: an HTTPS function that verifies the provider's signature (secret in Secret Manager), maps `providerMessageId` to the mail document, then sets `bounced` and the `memberMail` document |
+
+#### Required changes (BA to apply)
+
+1. **Data changes, Mail document row:** the address comes from Firebase Authentication (verified only), not from `users` or `members`. Add a scenario: "Given Lia's sign-in email isn't verified, When Carlo and Lia's payment is approved, Then only Carlo is emailed, Lia sees the bell notification, and the payment reads 'Email: sent to 1 of 2 people · 1 not verified'." Add "not verified" to the staff status copy.
+2. **Add a scenario for the lanes:** "Given 800 bill emails are queued on Jan 1, When the treasurer sends a 1st Notice at 9:00 AM, Then its email is handed to the provider before the remaining bill emails."
+3. **Decision 3 (bill email):** add to the honest downside that on a free tier the bill emails drain over several days, and that a paid tier or SES costs about $0.25–20 a month (answer 3). It depends on SA-001 Q7. Make the copy say "is ready", not "was sent today".
+4. **Person's email problem:** move it from `members.emailStatus` to the staff-only `memberMail/{householdId}_{uid}`, cleared when the address changes. Delete "cleared when … a later email is sent": a later "sent" says nothing about a bounce that arrives afterwards.
+5. **Notices with no verified recipient:** a household whose linked people have no verified email gets **printed delivery** as well. Today REQ-020 prints only when nobody is linked. Say so here and in REQ-020.
+6. **Notice email body (decision 5):** the body states the overdue amount, so a forwarded email still carries the debt, just without the letter. That is acceptable, but the DPO should see it. Add "DPO to confirm" next to the privacy note.
+7. **"Each event emails once":** add "and the payment's count reads 'sent to 2 people', not 4", so the summary counting is tested too.
+8. **Open question "Should the office correct a bounced address?":** the office can't change a person's sign-in email in Firebase Authentication without an Admin SDK function, and doing so changes how that person signs in. I recommend **no**. The office calls the person, who changes it under REQ-001. Keep it as an owner question.
+
+#### Risks not covered
+
+- **Spam placement (R-5).** Without SPF, DKIM and DMARC on the HOA's domain (SA-001 §5, Q7), demand-letter emails may land in spam. The copy never claims delivery, which is correct. The fallback for a Final Demand is print.
+- **Shared mailboxes.** A family email shared by two linked people gets two copies. That is harmless, but could be deduplicated per event by address. Decide in build, at no cost.
+- **Webhook abuse.** A public endpoint. Verify the signature, return 200 quickly, and rate-limit. Never trust the address in the body without the message-id match.
+- **Cost at 10×.** About 25,000 emails a month is still within Resend Pro, and about $2.50 on SES.
+- **Observability.** Alerts: any `failed` (SA-001 §8.3), a bounce rate above 5% in a day, and `account`-lane mail queued for more than 30 minutes.
+- **SonarQube.** Use a template lookup table keyed by event code, not a switch (cognitive complexity). Escaping goes through one helper.
+
+**Risk checklist** (each item answered):
+
+| Item | Answer |
+|---|---|
+| Repeat trigger | Deterministic mail ids, plus summary counts moved inside the status transaction |
+| Stale reference | Recipients are read in the event's transaction. An address that changed between queueing and hand-off: the mail function re-reads Auth at hand-off and sends to the current verified address, or `skipped` if none |
+| Deletes | None. The mail function clears template parameters after hand-off where they carry a secret (invitations only, L-005) |
+| Field written and never read | The `memberMail` documents are read by the household page and the directory filter. `prefs.billEmails` is read by the billing worker |
+| Schema and rules as a pair | `mail` and `memberMail`: no client access. `users.prefs.billEmails`: owner-only boolean. Deployed before the screen |
+| Shared helper | `resolveRecipients` and the mail function are shared with REQ-004. Run its suite |
+| Copy | queued / sent / failed / bounced / blocked / not verified. Never "delivered" (CS-12) |
+| Existing data | People linked before this ships: nothing to back-fill. The preference defaults to on when missing |
+| Identity | Recipients by uid. The address only from Auth |
+| Roles | Statuses for staff only. Homeowners write only their own preference |
+| Environments | Staging allow-list, which shows "blocked (staging)" |
+| Secrets and PII | Provider key and webhook secret in Secret Manager. No names or amounts in subjects. Logs carry mail ids only |
+| Network | Retry with back-off; the status stays "queued" |
+| Scale and cost | Answer 3 |
+| Dependencies | The provider's SDK or SMTP library, pinned (CS-7). No new one if REQ-004 already chose it |
+| Observability | As above |
+
+#### SA-001 follow-ups (recommended; I have not edited SA-001 or ADR-002)
+
+1. ADR-002: add per-recipient deterministic mail ids, the `account` and `bulk` lanes, recipients from verified Auth email, and the `blocked` and `skipped` statuses. That needs a new revision, not a rewrite.
+2. §7 cost: the email line. A free tier's daily cap doesn't cover billing day. Estimate $0.25 (SES) to $20 (Resend Pro) a month if the bill email is adopted.
+3. Flow 4: the billing run's "mail doc 'Your statement is ready'" becomes one per verified linked person, in the `bulk` lane, with opt-out.
+4. §4.2: add `memberMail`, `households.emailProblem` and `users.prefs`.
+
+#### Size with mock-up reuse
+
+**2.75–3.75 person-days with Claude Code** (was 2–3), with REQ-004 step 2 built. The rise is the recipient resolver, the lanes, the summary counting and the bill email (decision 3, +0.5).
+
+- **Parts** (port UI · extend UI · new UI · back end · tests): 0 · 0.25 · 0.75–1 · 1.25–1.75 · 0.75–1
+- **Reuses:** Port: nothing. `index.html` has no email, status or profile screen (0 grep hits). Extend: an email status line on the payment review in `aAppr()` at `index.html` 737, an "Email bounced" note per person in `hoDetail` 1383, and an "Email problems" chip in `aHo()` 758 (`req-018-027-mockup.html` 371). New: six email templates (HTML and text) and the Profile → Notifications card (365–373). Back end: resolver, hooks, lanes, summary counts, `memberMail`. The mail function, provider, pacing and bounce webhook are counted in REQ-004 step 2 and not counted again here.
