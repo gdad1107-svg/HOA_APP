@@ -232,64 +232,80 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 and N
 
 ---
 
+## Layer legend (QE)
+
+QE filled in each live case's **Layer** at triage on 2026-12-07, against TC-17 v1.1 (owner-approved 2026-12-07), REQ-017 r7 and SA-001 r3 Final. Nothing else in a case was changed: no Tags line was added to or edited. Two sentences in the v1.1 change log that quoted the old placeholder were reworded. The reasons, the Unit list for Dev, the locator contract, the spec list, the automation order, the overlaps and the findings are in **QE triage** at the end. Rows with each case's status (Planned, *NG-n part held*, *provisional*) are in [COVERAGE-MAP.md](COVERAGE-MAP.md).
+
+| Layer | Meaning here | Owner |
+|---|---|---|
+| **Unit** | Vitest on a plain module (no DOM, no Firebase, no network, no clock read). Covers which announcements pop up for a person and in what order, the banner end at Manila midnight, important vs normal, the pop-up title, greeting, item view and footer, the blocking-screen order, the pop-up controller's fire-and-forget "Got it" behind an injected port, the "Seen by" line and its failure copy, the edit form's fields, and one copy table. "Today" and "now" are passed in as values | Dev writes, QE reviews |
+| **API** | The Auth, Firestore and Functions emulators, called directly: `@firebase/rules-unit-testing` for the `reads`, `householdReads` and `announcements` rules; the app's own data functions (selection queries, acknowledge, seen-by totals) run against seeded data as the signed-in role; Admin SDK reads of function-only collections; the counting trigger, with event replay and an emulator-only pause. No browser | QE |
+| **UI** | Playwright against the emulator-backed app. Covers what only a browser shows: the dialog, focus, keyboard, Escape, backdrop, Back and refresh, the page behind, the pop-up on whichever page opens first, the order of blocking screens on screen, live updates in an open pop-up, offline, layout at 375 px, contrast, and the staff screens' wiring. *(mobile)* cases run in the `mobile` project: A6 (phone half), C4, J4, K4, K5, K6 | QE |
+| **Journey** | One end-to-end path for the flow, crossing layers on purpose: a homeowner presses "Got it" in the real pop-up → the trigger counts the household → staff open the announcement and find the text locked (L1) | QE |
+| **Manual** | A real screen-reader pass (K3) and the exploratory charters (X1–X3) | QE |
+
+**Time.** Date logic (banner end at Manila midnight, posted date shown) is proven at Unit with `now` passed in, run in **Asia/Manila and UTC**. API cases that need a date (C5, C7–C9, L6) seed `postedAt` and `bannerUntil` from a fixed seeded Manila date and pass that date into the app's selection function. No case uses the runner's real date. The rules' `request.time` can't be moved. F6 and F8 therefore write fixed literal timestamps (never "now minus a day") and assert the refusal; the runner time zones only prove that nothing converts the stored value. **Email and SMS:** none in this feature. The network tripwire stays on.
+
+---
+
 ## A. The pop-up
 
 #### TC-17-A1: An unread important announcement pops up before the dashboard
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** No
 **Role:** Homeowner (U-JUAN), ANN-W only. **Tags:** —
 - **Expected:** On opening the portal, a dialog titled "Important announcement" shows ANN-W before the dashboard is usable.
 - **Don't assert:** animation.
 
 #### TC-17-A2: The pop-up greets the person by first name
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
 **Role:** U-JUAN. **Tags:** Cross-reference TC-15 G-1 (no first name)
 - **Expected:** "Hi ZZ Juan, please read before continuing."
 - **Don't assert:** —
 
 #### TC-17-A3: Each item shows its date, title and full message
-**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** U-JUAN. **Tags:** Clock: seeded · Asia/Manila + UTC (the date shown is the Manila posting date)
 - **Expected:** "{posted date} · ZZ Water interruption, Phase 2 · {message}", message shown as text with line breaks (TC-16-E1/E2 rules).
 - **Don't assert:** —
 
 #### TC-17-A4: Only "Got it" closes it
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN. **Tags:** —
 - **Expected:** No × or other close control; "Got it" closes it and the dashboard shows.
 - **Don't assert:** —
 
 #### TC-17-A5: Escape doesn't close it
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** U-JUAN, keyboard. **Tags:** —
 - **Expected:** Still open after Escape; no `ackAt` written.
 - **Don't assert:** —
 
 #### TC-17-A6: Clicking or tapping outside doesn't close it
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** U-JUAN, desktop and phone. **Tags:** —
 - **Expected:** Still open; the page behind can't be clicked or scrolled into use.
 - **Don't assert:** —
 
 #### TC-17-A7: After "Got it", focus goes to the page's main heading
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN, keyboard. **Tags:** —
 - **Expected:** Focus on the dashboard's main heading; the next Tab goes to the first control on the page.
 - **Don't assert:** —
 
 #### TC-17-A8: The important announcement is listed under Announcements with the "Important" label
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** UI · **Writes** No
 **Role:** U-JUAN. **Tags:** — *(v1.1: G-1 answered)*
 - **Expected:** ANN-W is on the Announcements page, labelled "Important" in text, before and after "Got it"; ANN-N carries no such label.
 - **Don't assert:** the label's colour or position.
 
 #### TC-17-A9: After "Got it" on a page other than the dashboard, focus goes to that page's main heading (v1.1)
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN, keyboard, opening Dues & Payments by bookmark with ANN-W unread. **Tags:** —
 - **Expected:** After "Got it", focus is on the Dues & Payments main heading; the page is not swapped for the dashboard.
 - **Don't assert:** —
 
 #### TC-17-A10: Each pop-up shows the payment-account footer (v1.1)
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
 **Role:** U-JUAN with ANN-W and ANN-R unread. **Tags:** Cross-reference TC-16-N5 (footer present in a one-item pop-up; not repeated here) · NG-5 (confirm the reading for 11 items) *(2026-12-07: narrowed to the several-item part)*
 - **Expected:** "The HOA never changes its payment account by announcement. Pay only through Pay with QR." ends each announcement in the pop-up (REQ-016 decision 7 scenario: every announcement "as the banner, the pop-up or in the list … ends with" it), so two items show it twice; it can't be removed by staff content.
 - **Don't assert:** the footer count with 11 items (C8), until NG-5 confirms.
@@ -297,32 +313,32 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 and N
 ## B. Once per person, on every device
 
 #### TC-17-B1: After "Got it" on the phone, the laptop doesn't show it
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** U-JUAN on two devices. **Tags:** Staging note: two sessions
 - **Expected:** The laptop's next open shows no pop-up for ANN-W.
 - **Don't assert:** an already-open laptop session.
 
 #### TC-17-B2: Another member of the same household still sees it
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** No
 **Role:** U-ELENA after U-JUAN pressed "Got it". **Tags:** —
 - **Expected:** The pop-up shows for U-ELENA.
 - **Don't assert:** —
 
 #### TC-17-B3: Reopening on the same device after "Got it" shows no pop-up
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** No
 **Role:** U-JUAN. **Tags:** —
 - **Expected:** No pop-up on reload, on a new tab, or after signing out and in.
 - **Don't assert:** —
 
 #### TC-17-B4: Leaving without pressing "Got it" shows it again next time
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** U-MARIA. **Tags:** —
 - **Action:** Open the portal, close the tab with the pop-up open; open again.
 - **Expected:** Pop-up shows again; no `ackAt` exists.
 - **Don't assert:** —
 
 #### TC-17-B5: A person linked after the announcement was posted sees it
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** U-NEW, linked to HH-M after ANN-W was posted. **Tags:** —
 - **Expected:** Pop-up on their first dashboard open (after the join flow).
 - **Don't assert:** —
@@ -330,57 +346,57 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 and N
 ## C. Several important announcements, and the selection rule
 
 #### TC-17-C1: Two unread important announcements show in one pop-up, newest first
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
 **Role:** U-JUAN with ANN-W and ANN-R unread. **Tags:** —
 - **Expected:** Title "2 important announcements"; ANN-R (newer) above ANN-W.
 - **Don't assert:** —
 
 #### TC-17-C2: One "Got it" marks both as seen
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** U-JUAN. **Tags:** —
 - **Expected:** Both `reads/{uid}` documents get `ackAt`; next open shows no pop-up; both counts go up by one for HH-B.
 - **Don't assert:** —
 
 #### TC-17-C3: With one already acknowledged, only the other shows, under the singular title
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** U-JUAN acknowledged ANN-W only. **Tags:** —
 - **Expected:** "Important announcement" with ANN-R only.
 - **Don't assert:** —
 
 #### TC-17-C4: Three or more unread show in one scrollable pop-up with "Got it" reachable
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** UI · **Writes** Yes
 **Role:** Homeowner, 375 px. **Tags:** —
 - **Expected:** "{n} important announcements", all listed newest first; "Got it" visible without scrolling the page.
 - **Don't assert:** —
 
 #### TC-17-C5: With 11 live announcements and the newest important, the important one pops up
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** API · **Writes** No
 **Role:** U-JUAN. **Tags:** Cross-reference TC-16-F9 (banner side) · Clock: seeded · Asia/Manila + UTC *(v1.1: G-2 answered; P2 → P1)*
 - **Setup:** ANN-F01 … F10 live (not important); ANN-W posted today, important, with the **latest** banner end date of the 11 (the one v1's query, ordered by `bannerUntil` with limit 10, would drop).
 - **Expected:** The pop-up shows ANN-W. The banner shows the newest non-important one, not ANN-W.
 - **Don't assert:** the query shape (Sol Arch to confirm).
 
 #### TC-17-C6: If one of two acknowledgements fails to save, that one shows again next time
-**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Negative · **Layer** Unit · **Writes** Yes
 **Role:** U-JUAN. **Tags:** Staging note: fault injection on one write
 - **Expected:** The saved one is gone for good; the failed one pops up on the next open; the homeowner was not blocked.
 - **Don't assert:** —
 
 #### TC-17-C7: With exactly 10 live announcements, an important one at the far end still pops up (v1.1)
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** API · **Writes** No
 **Role:** U-JUAN. **Tags:** Clock: seeded · Asia/Manila + UTC
 - **Setup:** ANN-F01 … F09 live and ANN-W important, ANN-W with the latest banner end date and the oldest posting date of the 10.
 - **Expected:** The pop-up shows ANN-W.
 - **Don't assert:** the query shape.
 
 #### TC-17-C8: Eleven unread important announcements all appear in one pop-up (v1.1)
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** U-JUAN, ANN-I01 … I11 live and unread. **Tags:** Clock: seeded · Asia/Manila + UTC
 - **Expected:** Title "11 important announcements"; all 11 listed newest first; one "Got it" writes 11 `ackAt` records; next open shows none.
 - **Don't assert:** the paging mechanics.
 
 #### TC-17-C9: An important announcement posted 90 days ago with its banner ending today still pops up (v1.1)
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** No
 **Role:** U-JUAN. **Tags:** 90-day value · Clock: seeded · Asia/Manila + UTC · Staging note: seed `postedAt` 90 days before the seeded Manila date, banner end on that date
 - **Expected:** Pops up today until 23:59:59 Manila; tomorrow, none (D2's rule).
 - **Don't assert:** the query window itself (Sol Arch shape).
@@ -388,63 +404,63 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 and N
 ## D. When it stops popping up, and how it relates to the banner
 
 #### TC-17-D1: No pop-up after the banner end date
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Homeowner who never pressed "Got it". **Tags:** Clock: seeded · Asia/Manila + UTC
 - **Setup:** ANN-W banner end Dec 1.
 - **Expected:** Dec 2 Manila: no pop-up; ANN-W still listed under Announcements.
 - **Don't assert:** —
 
 #### TC-17-D2: On the end date itself, until 23:59:59 Manila, it still pops up
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Homeowner. **Tags:** Clock: seeded · Asia/Manila + UTC
 - **Expected:** Dec 1 23:59:59 Manila: pop-up; Dec 2 00:00:01: none.
 - **Don't assert:** —
 
 #### TC-17-D3: The end follows Manila midnight, not UTC
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
 **Role:** Homeowner. **Tags:** Clock: seeded · Asia/Manila + UTC (the device itself at Dec 2 07:00 Manila)
 - **Setup:** Device at Dec 2 07:00 Manila (Dec 1 23:00 UTC).
 - **Expected:** No pop-up.
 - **Don't assert:** —
 
 #### TC-17-D4: A deleted important announcement doesn't pop up
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** Homeowner who hadn't seen it; S-ADMIN deletes. **Tags:** —
 - **Expected:** No pop-up on the next open.
 - **Don't assert:** —
 
 #### TC-17-D5: The edit form doesn't offer the Important tick for an existing announcement
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** S-ADMIN opening ANN-N and ANN-W to edit. **Tags:** Cross-reference TC-16-G9 (the server refusal of an `important` change is proven there, not repeated) *(2026-12-07: narrowed to the form; P1 → P2; Writes Yes → No; retitled)*
 - **Expected:** Neither edit form offers an Important tick or any control that changes it.
 - **Don't assert:** the rules refusal (TC-16-G9).
 
 #### TC-17-D6: A non-important announcement never pops up
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Homeowner with only ANN-N live. **Tags:** —
 - **Expected:** Banner only; no dialog.
 - **Don't assert:** —
 
 #### TC-17-D7: An unacknowledged important announcement shows as the pop-up, not as the banner
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** U-JUAN with only ANN-W live, unread. **Tags:** ≡ TC-16-F16, before "Got it" (run once, report both) *(v1.1: G-1 answered; P2 → P1; title changed)*
 - **Expected:** ANN-W is in the pop-up; no banner shows ANN-W on any homeowner page (with no other live announcement, no banner at all). No × exists for it, so no `dismissedAt` is ever written for ANN-W.
 - **Don't assert:** —
 
 #### TC-17-D8: An important announcement posted during a homeowner's session pops up no later than their next open
-**Priority** P2 · **Type** UI/UX (copy honesty) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** UI/UX (copy honesty) · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN signed in, mid-way through Pay with QR; S-ADMIN posts ANN-R. **Tags:** NG-3 *(v1.1: decision 8 (b) makes results live; "once per session" dropped)*
 - **Expected:** ANN-R pops up no later than U-JUAN's next open. Whether it pops up within the current session, and whether it may interrupt the half-filled Pay with QR form: NG-3.
 - **Don't assert:** current-session behaviour, until NG-3.
 
 #### TC-17-D9: Deleted while the pop-up is open, the item leaves the pop-up within seconds
-**Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Stale reference · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN with the pop-up open showing ANN-W and ANN-R; S-ADMIN deletes ANN-W. **Tags:** Cross-reference TC-16-H10 *(v1.1: decision 8 (b); P3 → P2)*
 - **Expected:** Within a few seconds, without a reload, ANN-W is gone from the open pop-up and the title reads "Important announcement" with ANN-R only. "Got it" then closes it without an error and writes `ackAt` for ANN-R.
 - **Don't assert:** whether a late `ackAt` on the deleted ANN-W is kept; the count.
 
 #### TC-17-D10: After "Got it", the important announcement doesn't appear as the banner either (v1.1)
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** Yes
 **Role:** U-JUAN with only ANN-W live. **Tags:** ≡ TC-16-F16, after "Got it" (run once, report both)
 - **Action:** Press "Got it"; visit the dashboard, Announcements, Dues & Payments and Pay with QR; reload.
 - **Expected:** No banner shows ANN-W anywhere; ANN-W is only in the list (A8).
@@ -455,19 +471,19 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 and N
 **Retired in v1.1 (post-review alignment, 2026-12-07):** the same scenario as TC-16-F15 (REQ-016's "Important announcements appear as the pop-up, not the banner"), which already asserts both the pop-up and the banner. Each scenario once: run TC-16-F15.
 
 #### TC-17-D12: Deleted while it is the only item in the open pop-up, the pop-up closes and the page is usable (v1.1)
-**Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Stale reference · **Layer** UI · **Writes** Yes
 **Role:** U-MARIA with the pop-up open showing ANN-W only; S-ADMIN deletes ANN-W. **Tags:** NG-4 (focus and announcement)
 - **Expected:** Within a few seconds the pop-up closes without a reload; no `ackAt` is written for U-MARIA; the page behind is usable (first tap works, J8's rule). Where focus goes and what a screen reader hears: NG-4.
 - **Don't assert:** focus position, until NG-4.
 
 #### TC-17-D13: Switching to "My household" after a deletion doesn't pop it up (v1.1)
-**Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Stale reference · **Layer** UI · **Writes** Yes
 **Role:** S-TREAS-HO in the treasurer view, ANN-W unread; S-ADMIN deletes ANN-W; then she switches to "My household". **Tags:** —
 - **Expected:** No pop-up for ANN-W, in the same session, without a reload.
 - **Don't assert:** —
 
 #### TC-17-D14: An edit made while nobody has pressed "Got it" shows in an open pop-up within seconds (v1.1)
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** UI · **Writes** Yes
 **Role:** U-MARIA with the pop-up open on ANN-E (`seenHouseholdCount` 0); S-ADMIN edits ANN-E's message. **Tags:** —
 - **Expected:** The open pop-up shows the new message within a few seconds without a reload; "Got it" still works.
 - **Don't assert:** "Edited {date}" in the pop-up (REQ-016 G-2: list only).
@@ -475,114 +491,114 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 and N
 ## E. The seen-by count
 
 #### TC-17-E1: Staff see "Seen by {n} of {linked} linked households ({total} in total)"
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN. **Tags:** Provisional — SA-001 follow-up · Staging note: bulk seed
 - **Setup:** 623 active households, 340 linked; members of 120 households pressed "Got it" on ANN-W.
 - **Expected:** "Seen by 120 of 340 linked households (623 in total)".
 - **Don't assert:** —
 
 #### TC-17-E2: Two members of one household pressing "Got it" at the same moment count once
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** U-JUAN and U-ELENA. **Tags:** Provisional — SA-001 follow-up · Staging note: two sessions at once
 - **Expected:** One `householdReads/HH-B`; `seenHouseholdCount` up by exactly 1.
 - **Don't assert:** which member's trigger created it.
 
 #### TC-17-E3: Pressing "Got it" twice counts the household once
-**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** U-JUAN. **Tags:** —
 - **Expected:** One `ackAt`; count up by 1.
 - **Don't assert:** —
 
 #### TC-17-E4: A household that saw it and then unlinked stays counted
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN; HH-A unlinked after U-ANA pressed "Got it". **Tags:** Staging note: bulk seed
 - **Setup:** E1, with HH-A among the 120; then its only member removed.
 - **Expected:** "Seen by 120 of 339 linked households (623 in total)".
 - **Don't assert:** —
 
 #### TC-17-E5: A staff member with no household isn't counted
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN (a `reads` record with `ackAt` saved for him). **Tags:** Provisional — SA-001 follow-up
 - **Expected:** `seenHouseholdCount` unchanged; no `householdReads` created.
 - **Don't assert:** —
 
 #### TC-17-E6: A trigger delivered twice counts once
-**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** none (trigger). **Tags:** Provisional — SA-001 follow-up · Staging note: replay the event
 - **Expected:** Count up by 1; one `householdReads`.
 - **Don't assert:** —
 
 #### TC-17-E7: A linked but deactivated household is in neither figure
-**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Boundary · **Layer** API · **Writes** No
 **Role:** S-ADMIN. **Tags:** Staging note: HH-X1 seeded linked and inactive (REQ-004 decision 9 c means the app can't create it) *(v1.1: G-3 answered; P2 → P1)*
 - **Setup:** 623 active households, 340 linked, plus HH-X1 (linked, inactive).
 - **Expected:** "… of 340 linked households (623 in total)"; HH-X1 is in neither figure.
 - **Don't assert:** —
 
 #### TC-17-E8: Before anyone presses "Got it", the count reads "Seen by 0 of …"
-**Priority** P2 · **Type** Boundary (zero) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary (zero) · **Layer** Unit · **Writes** No
 **Role:** S-ADMIN. **Tags:** —
 - **Expected:** "Seen by 0 of 340 linked households (623 in total)"; not blank, not "—".
 - **Don't assert:** —
 
 #### TC-17-E9: The count may exceed the current linked figure after unlinks
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
 **Role:** S-ADMIN. **Tags:** Staging note
 - **Setup:** 3 linked households, all pressed "Got it"; then 1 unlinked.
 - **Expected:** "Seen by 3 of 2 linked households ({total} in total)", shown as is (accepted, Out of scope); no error.
 - **Don't assert:** —
 
 #### TC-17-E10: The board also sees the "Pop-up on sign-in" pill, as text
-**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** S-BOARD. **Tags:** Cross-reference TC-16-A13 (which items carry the pill, admin view; not repeated) *(2026-12-07: narrowed to the board view and text-not-colour; retitled)*
 - **Expected:** The board's read-only list shows the pill on ANN-W and ANN-R; the pill is readable text, not colour alone.
 - **Don't assert:** the admin view (TC-16-A13).
 
 #### TC-17-E11: Staff copy says "Seen by", never "notified" or "read by everyone"
-**Priority** P2 · **Type** UI/UX (copy honesty) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** UI/UX (copy honesty) · **Layer** Unit · **Writes** No
 **Role:** S-ADMIN. **Tags:** —
 - **Expected:** No "notified", "delivered" or "received" wording anywhere on the staff announcement.
 - **Don't assert:** —
 
 #### TC-17-E12: The count is current when staff open the announcement again
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** UI · **Writes** Yes
 **Role:** S-ADMIN; U-MARIA presses "Got it" in between. **Tags:** —
 - **Expected:** On reopening, the count is one higher.
 - **Don't assert:** live update while open (decision 8 b covers homeowner results, not the staff count).
 
 #### TC-17-E13: When the linked total can't load, staff see the count with "Couldn't load the linked total"
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** S-ADMIN; the `households` count queries fail (fault injection), 120 households seen. **Tags:** Staging note: fail the count queries only *(v1.1: G-4 answered; P3 → P2; title changed)*
 - **Expected:** "Seen by 120 households. Couldn't load the linked total. Try again." with a "Try again" button; never "of 0 linked households" or "(0 in total)".
 - **Don't assert:** —
 
 #### TC-17-E14: The treasurer and board see the count
-**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security (role) · **Layer** UI · **Writes** No
 **Role:** S-TREAS, S-BOARD. **Tags:** —
 - **Expected:** Same count line as the admin office.
 - **Don't assert:** —
 
 #### TC-17-E15: The linked total costs about two reads, with no stored counter
-**Priority** P3 · **Type** Data integrity (cost) · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Data integrity (cost) · **Layer** API · **Writes** No
 **Role:** S-ADMIN. **Tags:** Provisional — SA-001 follow-up · Staging note: emulator request log
 - **Expected:** Two `count()` aggregation queries per open; no kept linked-total document.
 - **Don't assert:** exact billing.
 
 #### TC-17-E16: An unlinked deactivated household isn't in the total (v1.1)
-**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary · **Layer** API · **Writes** No
 **Role:** S-ADMIN. **Tags:** —
 - **Setup:** E1's households plus HH-X2 (not linked, inactive).
 - **Expected:** "(623 in total)", not 624; the linked figure unchanged.
 - **Don't assert:** —
 
 #### TC-17-E17: A reactivated household returns to the total the next time staff open the announcement (v1.1)
-**Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN reactivates HH-X2 (REQ-003), then reopens ANN-W. **Tags:** —
 - **Expected:** "(624 in total)"; the linked figure unchanged (HH-X2 isn't linked).
 - **Don't assert:** —
 
 #### TC-17-E18: "Try again" loads the totals and shows the full line (v1.1)
-**Priority** P2 · **Type** Negative (recovery) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Negative (recovery) · **Layer** Unit · **Writes** No
 **Role:** S-ADMIN on E13's screen; the fault is then removed. **Tags:** Staging note: fault injection
 - **Expected:** After "Try again", "Seen by 120 of 340 linked households (623 in total)"; the failure line is gone. If the queries fail again, the failure line stays (no false zero).
 - **Don't assert:** a spinner's look.
@@ -592,91 +608,91 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 and N
 All F cases assert the refusal explicitly.
 
 #### TC-17-F1: Homeowners see no count
-**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security (privacy) · **Layer** UI · **Writes** No
 **Role:** U-JUAN. **Tags:** — *(v1.1: G-5 answered)*
 - **Expected:** No "Seen by" anywhere on homeowner screens; `seenHouseholdCount` isn't rendered.
 - **Don't assert:** that the field is absent from the document the homeowner reads: it is there by design (G-5 accepted; F11 checks what else is there).
 
 #### TC-17-F2: A homeowner can't read other people's read records
-**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
 **Role:** U-JUAN. **Tags:** —
 - **Action:** Get `reads/{U-ELENA uid}`; query the `reads` collection.
 - **Expected:** Both refused.
 - **Don't assert:** —
 
 #### TC-17-F3: Staff can't read an individual's read record or list them
-**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
 **Role:** S-ADMIN, S-TREAS, S-BOARD. **Tags:** —
 - **Expected:** Get and list of `reads` refused; the count still shows.
 - **Don't assert:** —
 
 #### TC-17-F4: No client can read `householdReads`
-**Priority** P1 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
 **Role:** S-ADMIN, U-JUAN. **Tags:** Provisional — SA-001 follow-up
 - **Expected:** Refused.
 - **Don't assert:** —
 
 #### TC-17-F5: No client can write `householdReads` or `seenHouseholdCount`
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN, U-JUAN. **Tags:** Provisional — SA-001 follow-up *(v1.1: tag added; it asserts `householdReads`)*
 - **Expected:** Create `householdReads/HH-M`, set `seenHouseholdCount` to 600: both refused; values unchanged.
 - **Don't assert:** —
 
 #### TC-17-F6: An acknowledgement can't be changed once set
-**Priority** P1 · **Type** Security (data integrity) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security (data integrity) · **Layer** API · **Writes** Yes
 **Role:** U-JUAN. **Tags:** Clock: seeded · Asia/Manila + UTC
 - **Action:** Update his `ackAt` to a later time; delete his `reads` document.
 - **Expected:** Both refused; the original record stands.
 - **Don't assert:** —
 
 #### TC-17-F7: On an important announcement the app writes only `ackAt`; the two keys stay independent in the rules
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** U-JUAN. **Tags:** — *(v1.1: G-1 answered; title changed)*
 - **Expected:** Pressing "Got it" on ANN-W writes `ackAt` and no `dismissedAt`. At data level, with `dismissedAt` already set on a `reads` record, a first `ackAt` is accepted and `dismissedAt` is unchanged; and the other way round.
 - **Don't assert:** —
 
 #### TC-17-F8: `ackAt` must be the server time and no other key is accepted
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** U-JUAN's browser. **Tags:** Clock: seeded · Asia/Manila + UTC
 - **Action:** Write `ackAt` as a client timestamp a day earlier; write with an extra `householdId`.
 - **Expected:** Both refused.
 - **Don't assert:** —
 
 #### TC-17-F9: A person can't create a read record for someone else
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** U-JUAN. **Tags:** —
 - **Expected:** Creating `reads/{U-MARIA uid}` refused; HH-M's count unchanged.
 - **Don't assert:** —
 
 #### TC-17-F10: A signed-in person with no household can't create a read record
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** U-DINA. **Tags:** Provisional — SA-001 follow-up *(v1.1: G-6 answered; P2 → P1; title changed)*
 - **Action:** Create her own `reads/{uid}` with `ackAt` on ANN-W.
 - **Expected:** Refused; no record exists; no count change.
 - **Don't assert:** —
 
 #### TC-17-F11: The announcement a member reads carries only the aggregate count, no list of who saw it (v1.1)
-**Priority** P2 · **Type** Security (privacy) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security (privacy) · **Layer** API · **Writes** No
 **Role:** U-JUAN reading ANN-W's document directly. **Tags:** —
 - **Expected:** The document holds `seenHouseholdCount` (accepted, G-5) but no `seenBy` list, no household ids and no user ids of people who pressed "Got it" (the mock-up's `seenBy` array is not carried over).
 - **Don't assert:** the count's value.
 
 #### TC-17-F12: A guard can't create a read record (v1.1)
-**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** S-GUARD. **Tags:** Provisional — SA-001 follow-up
 - **Action:** Create his own `reads/{uid}` with `ackAt` on ANN-W.
 - **Expected:** Refused; no record; no count change.
 - **Don't assert:** —
 
 #### TC-17-F13: Staff with no household may create their own read record (v1.1)
-**Priority** P2 · **Type** Security (role) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security (role) · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN, S-TREAS, S-BOARD (no household). **Tags:** Provisional — SA-001 follow-up
 - **Action:** Each creates their own `reads/{uid}` with `ackAt` (server time) on ANN-W.
 - **Expected:** Accepted (the rule allows the admin, treasurer and board roles); E5 then shows it isn't counted.
 - **Don't assert:** —
 
 #### TC-17-F14: A person just removed from their household can't create a read record (v1.1)
-**Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** U-MARIA after S-ADMIN removes her from HH-M (`memberOf` now empty), no staff role. **Tags:** Provisional — SA-001 follow-up · Cross-reference TC-04 Z-block
 - **Expected:** Creating `reads/{uid}` with `ackAt` refused; HH-M's count unchanged. G4 covers what she sees.
 - **Don't assert:** —
@@ -684,26 +700,26 @@ All F cases assert the refusal explicitly.
 ## G. Network
 
 #### TC-17-G1: On a slow connection the pop-up closes at once
-**Priority** P1 · **Type** Usability · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Usability · **Layer** Unit · **Writes** Yes
 **Role:** U-JUAN, throttled. **Tags:** Assumption — offline SDK
 - **Expected:** The pop-up closes on the press and the dashboard shows; no spinner blocks the homeowner.
 - **Don't assert:** when the write lands.
 
 #### TC-17-G2: A "Got it" still queued when the tab closes shows the pop-up again next time
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN offline. **Tags:** Assumption — offline SDK
 - **Action:** Press "Got it" offline; close the tab; reconnect; open.
 - **Expected:** The pop-up shows again; the household isn't counted.
 - **Don't assert:** SDK internals.
 
 #### TC-17-G3: A queued "Got it" saves once the connection returns with the tab open
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN. **Tags:** Assumption — offline SDK
 - **Expected:** `ackAt` saved; count up by 1; no pop-up next time.
 - **Don't assert:** —
 
 #### TC-17-G4: A refused "Got it" doesn't trap the homeowner
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** Yes
 **Role:** U-MARIA with the pop-up open, removed from HH-M mid-session so the rule refuses her write (G-6, F14). **Tags:** — *(v1.1: refusal cause now defined by G-6)*
 - **Expected:** The pop-up closes; the error is reported (`reportError`) without a message to the homeowner; no endless pop-up loop in the same session.
 - **Don't assert:** what her next page shows after removal (TC-04, TC-01-Q11).
@@ -711,25 +727,25 @@ All F cases assert the refusal explicitly.
 ## H. Staff aren't interrupted
 
 #### TC-17-H1: A treasurer in the treasurer view gets no pop-up
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** S-TREAS-HO, treasurer view. **Tags:** —
 - **Expected:** No pop-up on opening the portal or moving between staff pages.
 - **Don't assert:** —
 
 #### TC-17-H2: Switching to "My household" shows the pop-up if not yet acknowledged
-**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** Yes
 **Role:** S-TREAS-HO. **Tags:** —
 - **Expected:** Pop-up on switching; after "Got it", HH-T counted once; no pop-up on switching back and forth again.
 - **Don't assert:** —
 
 #### TC-17-H3: Staff with no household never see it
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** S-ADMIN, S-BOARD. **Tags:** —
 - **Expected:** No pop-up anywhere.
 - **Don't assert:** —
 
 #### TC-17-H4: Guards never see it
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** S-GUARD. **Tags:** Cross-reference TC-16-J4 (announcement reads refused; not repeated) *(2026-12-07: narrowed to the pop-up)*
 - **Expected:** No pop-up in the guard app at sign-in or on any guard page.
 - **Don't assert:** the read refusal (TC-16-J4).
@@ -737,87 +753,87 @@ All F cases assert the refusal explicitly.
 ## J. Flow and navigation
 
 #### TC-17-J1: With a privacy re-acknowledgement pending, the privacy notice comes first, then the pop-up
-**Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** Linked homeowner (U-JUAN) who must re-acknowledge a materially changed privacy notice (REQ-005), with ANN-W unread. **Tags:** Cross-reference TC-05-P10 *(v1.1: G-7 answered, r6; title changed)*
 - **Expected:** "We've updated our privacy notice" shows first; after "Continue", the pop-up shows on the page he lands on; after "Got it", that page. Both acknowledgements are recorded; neither screen hides the other's button.
 - **Don't assert:** —
 
 #### TC-17-J2: Opening the portal from a link to Dues & Payments shows the pop-up there, and he stays there after "Got it"
-**Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN, signed in, opening a notification link to Dues & Payments with ANN-W unread. **Tags:** — *(v1.1: G-8 answered; P2 → P1; title changed)*
 - **Expected:** The pop-up shows before Dues & Payments is usable; after "Got it" he is on Dues & Payments (the address unchanged), not the dashboard.
 - **Don't assert:** —
 
 #### TC-17-J3: Refreshing with the pop-up open shows it again
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** U-MARIA. **Tags:** —
 - **Expected:** Pop-up again; nothing recorded.
 - **Don't assert:** —
 
 #### TC-17-J4: Back with the pop-up open doesn't get past it
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** U-MARIA, phone Back button. **Tags:** —
 - **Expected:** Either the pop-up stays or the person leaves the portal; never a homeowner page usable behind a dismissed pop-up without "Got it".
 - **Don't assert:** which.
 
 #### TC-17-J5: Opening any homeowner page by address doesn't bypass the pop-up
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** U-MARIA, ANN-W unread. **Tags:** — *(v1.1: G-8 answered)*
 - **Action:** In a new session, type the address of Announcements; then, in another new session, Pay with QR; then Household (each as the first page).
 - **Expected:** Each page, as the first homeowner page of its session, shows the pop-up before it is usable.
 - **Don't assert:** —
 
 #### TC-17-J6: A signed-in person with no household never gets the pop-up
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** U-DINA on the not-linked screen. **Tags:** —
 - **Expected:** No pop-up; no announcement text visible.
 - **Don't assert:** —
 
 #### TC-17-J7: After redeeming an invite, the pop-up shows after the confirmation and before the new member's dashboard
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** U-NEW (privacy notice already acknowledged). **Tags:** Cross-reference TC-04-P16 *(v1.1: G-7 order stated)*
 - **Expected:** "You're joining …" confirm → redeem → pop-up → "Got it" → dashboard; no double pop-up; the confirm screen is never covered by the pop-up.
 - **Don't assert:** —
 
 #### TC-17-J8: After "Got it", the dashboard's first tap works
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN. **Tags:** —
 - **Expected:** "Pay with QR" responds to the first tap; no invisible overlay remains.
 - **Don't assert:** —
 
 #### TC-17-J9: At a first sign-in with an invite code: privacy notice, then "You're joining", then the pop-up, then the dashboard (v1.1)
-**Priority** P1 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** U-FIRST, first sign-in, HH-A's unused invite code, ANN-W live. **Tags:** Staging note: order-dependent with E4 (both touch HH-A); reseed or use a separate household
 - **Expected:** In this order, one at a time: "Privacy notice" → "You're joining Blk 2 Lot 7" → "Important announcement" → her dashboard. Privacy acknowledgement, membership and `ackAt` are all recorded.
 - **Don't assert:** timing between screens.
 
 #### TC-17-J10: The pop-up never shows while the privacy notice is pending (v1.1)
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Negative · **Layer** UI · **Writes** No
 **Role:** U-JUAN on the privacy notice (material change), ANN-W unread. **Tags:** Cross-reference TC-05-P10
 - **Action:** Stay on the notice; reload; open a deep link to Dues & Payments in a second tab.
 - **Expected:** Only the privacy notice shows each time; no pop-up dialog is open, behind or on top; no `ackAt` written.
 - **Don't assert:** whether the dialog element exists hidden in the page.
 
 #### TC-17-J11: Pressing "I don't agree" on the privacy notice signs the person out without showing the pop-up (v1.1)
-**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Negative · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN on the privacy notice, ANN-W unread. **Tags:** —
 - **Expected:** Signed out with the office contact message (REQ-005); the pop-up never shows; no `ackAt`; next sign-in starts at the notice again.
 - **Don't assert:** —
 
 #### TC-17-J12: The name page comes before the notice and the pop-up (v1.1)
-**Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Navigation · **Layer** Unit · **Writes** Yes
 **Role:** U-LEA (no person record), privacy notice pending, ANN-W unread. **Tags:** Cross-reference TC-05 (REQ-005 G-10)
 - **Expected:** "What's your name?" → privacy notice → pop-up → her dashboard.
 - **Don't assert:** —
 
 #### TC-17-J13: A deep link opened while signed out is kept through the notice, and the pop-up shows on that page (v1.1)
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** Yes
 **Role:** U-JUAN signed out, privacy notice pending, ANN-W unread, opening a Dues & Payments link. **Tags:** Cross-reference TC-05 (REQ-005 G-13, G-14)
 - **Expected:** Sign in → privacy notice → "Continue" → Dues & Payments with the pop-up on it → "Got it" → still Dues & Payments.
 - **Don't assert:** —
 
 #### TC-17-J14: After "Got it", moving between homeowner pages shows no pop-up (v1.1)
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
 **Role:** U-JUAN after "Got it" on ANN-W (no other important announcement). **Tags:** —
 - **Action:** Dashboard → Announcements → Dues & Payments → Pay with QR → back.
 - **Expected:** No pop-up on any page; the correct menu item is highlighted on each.
@@ -826,49 +842,49 @@ All F cases assert the refusal explicitly.
 ## K. Usability (WCAG 2.2 AA, 375 px)
 
 #### TC-17-K1: The pop-up is a real modal dialog labelled by its heading
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Homeowner, screen reader. **Tags:** —
 - **Expected:** `role="dialog"`, `aria-modal="true"`, `aria-labelledby` pointing at "Important announcement"; the page behind is inert.
 - **Don't assert:** implementation (native `<dialog>` or not).
 
 #### TC-17-K2: Focus moves to the heading and Tab stays inside
-**Priority** P1 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Homeowner, keyboard. **Tags:** —
 - **Expected:** Focus on the heading at open; Tab and Shift+Tab cycle inside; "Got it" reachable and activated by Enter and Space.
 - **Don't assert:** —
 
 #### TC-17-K3: The message is read out by a screen reader
-**Priority** P2 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Usability · **Layer** Manual · **Writes** No
 **Role:** Homeowner with NVDA and VoiceOver. **Tags:** —
 - **Expected:** Heading, intro, each item's date, title and message are announced in order.
 - **Don't assert:** —
 
 #### TC-17-K4: At 375 px, "Got it" is visible without scrolling for a message under 600 characters, footer included
-**Priority** P2 · **Type** Responsive · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Responsive · **Layer** UI · **Writes** No
 **Role:** Homeowner, 375 × 667. **Tags:** DEF-001 · NG-5 (whether the 600 counts the footer) *(v1.1: decision 7 footer now in the pop-up)*
 - **Expected:** A 599-character message plus the payment-account footer: "Got it" on screen with no scrolling.
 - **Don't assert:** —
 
 #### TC-17-K5: A long message scrolls inside the dialog with "Got it" fixed at the bottom
-**Priority** P2 · **Type** Responsive · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Responsive · **Layer** UI · **Writes** No
 **Role:** Homeowner, 375 px. **Tags:** DEF-001
 - **Expected:** A 2,000-character message (and C4's several items) scroll inside; "Got it" stays visible; the page behind doesn't scroll.
 - **Don't assert:** —
 
 #### TC-17-K6: Text is at least 16 px on phones and "Got it" at least 44 px
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Homeowner, phone. **Tags:** —
 - **Expected:** Body text ≥ 16 px; "Got it" ≥ 44 × 44 px and the first action.
 - **Don't assert:** —
 
 #### TC-17-K7: Contrast meets 4.5:1 in both brands
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Homeowner. **Tags:** —
 - **Expected:** All dialog text ≥ 4.5:1; the important style isn't colour alone.
 - **Don't assert:** —
 
 #### TC-17-K8: Nothing shifts under the pop-up when it closes
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** UI · **Writes** No
 **Role:** Homeowner. **Tags:** —
 - **Expected:** The page behind is already laid out; closing reveals it without a jump.
 - **Don't assert:** —
@@ -878,19 +894,19 @@ All F cases assert the refusal explicitly.
 **Retired in v1.1 (post-review alignment, 2026-12-07):** the same check as TC-16-A10 ("The form offers the Important tick with its hint"), which asserts the identical hint text. Each scenario once: run TC-16-A10.
 
 #### TC-17-K10: The same words everywhere
-**Priority** P3 · **Type** UI/UX (consistency) · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX (consistency) · **Layer** Unit · **Writes** No
 **Role:** Homeowner and staff. **Tags:** —
 - **Expected:** "Important announcement", "Got it", "Pop-up on sign-in", "Seen by", "Important" exactly; no "OK", "Acknowledge" or "Dismiss" on the pop-up.
 - **Don't assert:** —
 
 #### TC-17-K11: "Try again" on the count-failure line is a usable button (v1.1)
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** S-ADMIN, keyboard and screen reader, on E13's screen. **Tags:** —
 - **Expected:** A button named "Try again", reachable by Tab, activated by Enter and Space, at least 24 × 24 px (WCAG 2.2 target size); the failure line is announced when it appears.
 - **Don't assert:** —
 
 #### TC-17-K12: The "Important" list label is text, not colour alone (v1.1)
-**Priority** P3 · **Type** Usability · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** Usability · **Layer** UI · **Writes** No
 **Role:** Homeowner, screen reader, both brands. **Tags:** —
 - **Expected:** "Important" is read out with the list item; contrast ≥ 4.5:1.
 - **Don't assert:** —
@@ -898,7 +914,7 @@ All F cases assert the refusal explicitly.
 ## L. Editing after "Got it" (REQ-016 decision 6 (a), approved)
 
 #### TC-17-L1: Staff can't change the title or message once anyone (counted) pressed "Got it"
-**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Negative · **Layer** Journey · **Writes** Yes
 **Role:** U-JUAN presses "Got it" in the pop-up on ANN-E (count 0 before); then S-ADMIN opens ANN-E to edit. **Tags:** Cross-reference TC-16-G8 (the locked form and its copy with a seeded count of 1; not repeated) *(v1.1: decision 6 (a) approved; Blocked tag dropped. 2026-12-07: narrowed to the end-to-end path)*
 - **Expected:** Once the count reads 1 after a real "Got it" from the pop-up (no seeding), the edit form is locked as TC-16-G8 describes.
 - **Don't assert:** the form's details and copy (TC-16-G8); the server refusal (TC-16-G16); the banner date (TC-16-G17).
@@ -920,7 +936,7 @@ All F cases assert the refusal explicitly.
 **Retired in v1.1 (post-review alignment, 2026-12-07):** the date edit on a locked announcement is TC-16-G17, and the 90-day range on edit is TC-16-G5 (with its clock rule). Each scenario once: run those. L6 keeps the pop-up side.
 
 #### TC-17-L6: Extending the banner date doesn't pop it up again for people who pressed "Got it" (v1.1)
-**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** U-JUAN (pressed "Got it" on ANN-W); S-ADMIN extends ANN-W's end date. **Tags:** 90-day value · Clock: seeded · Asia/Manila + UTC
 - **Expected:** U-JUAN's next open shows no pop-up; U-MARIA (not yet pressed) still sees it until the new end date; the count is unchanged by the edit.
 - **Don't assert:** —
@@ -930,13 +946,13 @@ All F cases assert the refusal explicitly.
 **Retired in v1.1 (post-review alignment, 2026-12-07):** the same scenario as TC-16-G19 (edit open, a household presses "Got it", count reaches 1, save refused, no success toast). Its open copy question is TC-16's NG-7, so TC-17's NG-2 is withdrawn. Each scenario once: run TC-16-G19.
 
 #### TC-17-L8: "Got it" pressed only by staff with no household doesn't lock the text (v1.1)
-**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Boundary · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN (no household) has an `ackAt` saved on ANN-E (count stays 0, E5); S-TREAS then edits ANN-E's message. **Tags:** ≡ TC-16-G20 (run once, report both) *(2026-12-07: NG-1 tag removed; answered by REQ-016 decision 6 "at least one household", the rule `seenHouseholdCount > 0`, and REQ-017 "A staff member with no household is not counted")*
 - **Expected:** `seenHouseholdCount` stays 0, so the title and message can still be edited and saved; no "Post a correction instead". This is the intended behaviour.
 - **Don't assert:** —
 
 #### TC-17-L9: An edit in the seconds between a homeowner's "Got it" and the count update leaves the stored text and the staff screen in agreement (v1.1)
-**Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** U-MARIA presses "Got it" on ANN-E (count 0); S-ADMIN's browser sends a message edit immediately after `ackAt` is saved, before the trigger has counted. **Tags:** NG-1 (allowed or refused; same window as TC-16 NG-8, TC-16-G19) · Staging note: pause or delay the counting trigger in the emulator
 - **Expected (under every reading):** What the staff screen reports matches what is stored: if the edit is saved, the stored message is the edit and the screen says so; if refused, the stored message is unchanged and nothing is reported as saved. Whether the edit is allowed in this window (REQ-016's rule checks `seenHouseholdCount > 0`) or refused (REQ-017's "once anyone has pressed"): NG-1.
 - **Don't assert:** allowed or refused, until NG-1; how the rule knows (count or `reads` lookup).
@@ -944,17 +960,17 @@ All F cases assert the refusal explicitly.
 ## X. Exploratory charters
 
 #### TC-17-X1: 20 minutes trying to get past the pop-up without "Got it"
-**Priority** P2 · **Type** Exploratory · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Exploratory · **Layer** Manual · **Writes** No
 **Role:** Homeowner on desktop and phone. **Tags:** —
 - **Charter:** Escape, backdrop, Back, swipe, browser zoom, devtools removal of the dialog, deep links, a second tab, rotating the phone, reader mode. Note any path to a usable page. Time-box 20 min.
 
 #### TC-17-X2: 15 minutes trying to skew the seen-by count
-**Priority** P2 · **Type** Exploratory · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Exploratory · **Layer** Manual · **Writes** Yes
 **Role:** Homeowners in one household, staff, a no-household account. **Tags:** —
 - **Charter:** Simultaneous "Got it" from several members and devices, offline then online, unlink and relink, remove and re-add, staff acknowledging in "My household"; compare the count with `householdReads`. Time-box 15 min.
 
 #### TC-17-X3: 15 minutes on the order of blocking screens (v1.1)
-**Priority** P2 · **Type** Exploratory · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Exploratory · **Layer** Manual · **Writes** Yes
 **Role:** New and returning homeowners, a staff member who is also a homeowner. **Tags:** —
 - **Charter:** Combine first sign-in, a materially changed privacy notice, an invite code, the name page, a deep link, a "My household" switch, an announcement deleted or posted mid-flow and two tabs; look for two blocking screens at once, a screen skipped, the pop-up behind the notice, or landing on the wrong page. Time-box 15 min.
 
@@ -975,7 +991,7 @@ All F cases assert the refusal explicitly.
 
 ## v1.1 change log
 
-Source moved from REQ-017 **r4** to **r7** (r5: answers to G-1 to G-9; r6: privacy notice always first; r7: REQ-016 decisions 6 (a) and 8 (b)). Also read against REQ-016 r6 (selection rule, 90-day range, decision 7 footer) and REQ-005 r5 (G-10, G-13, G-14). v1 was not QE-triaged, so every case, new or changed, carries `**Layer** TBD — QE`.
+Source moved from REQ-017 **r4** to **r7** (r5: answers to G-1 to G-9; r6: privacy notice always first; r7: REQ-016 decisions 6 (a) and 8 (b)). Also read against REQ-016 r6 (selection rule, 90-day range, decision 7 footer) and REQ-005 r5 (G-10, G-13, G-14). v1 was not QE-triaged, so every case, new or changed, carried a Layer placeholder for QE (filled at the QE triage, 2026-12-07; see Layer legend).
 
 **Retired (7), ids kept, never reused:**
 - **L2** "With option (b), staff are warned …": decision 6 was approved as (a); (b)'s warning and G-9's re-pop question no longer arise. Replaced by L1, L6 and TC-16-G16, G17.
@@ -994,7 +1010,7 @@ Source moved from REQ-017 **r4** to **r7** (r5: answers to G-1 to G-9; r6: priva
 - D7, D10: marked ≡ TC-16-F16 (run once, report both); REQ-017 states the same scenario.
 - Clock tag *Clock: seeded · Asia/Manila + UTC* added: A3, C5, C7, C8, C9, D1, D2, D3, F6, F8, L6 (D1–D3 replace "Staging note: browser clock"). "Today" in Fixtures now means the seeded clock's Manila date.
 
-**New (33 added; 28 still live after 5 were retired as duplicates), Layer `TBD — QE`:**
+**New (33 added; 28 still live after 5 were retired as duplicates), Layer filled at the QE triage:**
 - A9 (focus on the opened page's heading), A10 (footer in the pop-up)
 - C7 (exactly 10), C8 (11 important), C9 (90-day edge)
 - D10 (not the banner after Got it), ~~D11~~ (retired), D12 (last item deleted while open), D13 ("My household" after a delete), D14 (edit at 0 shown live)
@@ -1082,3 +1098,289 @@ Cases citing these assert only what holds under every reading.
 | NG-3 | **An important announcement posted while a homeowner has the portal open.** Results are now live (decision 8 b), but REQ-017 checks "on the first homeowner page of the session". Does it pop up mid-session (possibly over a half-filled Pay with QR form) or wait for the next open? REQ-016's toast "Homeowners see it the next time they open the portal" must stay true either way | D8; enumeration 1 |
 | NG-4 | **The open pop-up loses its last item to a deletion** (decision 8 b). It closes, but where does focus go and what does a screen reader hear (WCAG 2.4.3)? | D12 |
 | NG-5 | **The decision 7 footer and the 375 px fit.** REQ-016's decision 7 scenario says every announcement, "as the banner, the pop-up or in the list … ends with" the footer, so this plan reads it as **once per announcement** (A10). Please confirm that reading holds for C8's case (11 footers in one pop-up), and say whether REQ-017's "'Got it' visible without scrolling for a message under 600 characters" at 375 px counts the footer | A10 (C8 reading), K4 |
+
+---
+
+## QE triage
+
+*QE-owned. Triaged 2026-12-07 against TC-17 v1.1 (owner-approved 2026-12-07, "Approve all six"), REQ-017 r7, REQ-016 r6 and SA-001 r3 Final. QA owns everything above this line. QE changed only:*
+
+- *the **Layer** field of the 109 live cases (the 7 retired cases are untouched);*
+- *two change-log sentences that quoted the old placeholder text, reworded without changing their meaning.*
+
+*No Tags line was changed. Findings below suggest two tag or wording changes for QA to decide.*
+
+### Shape
+
+| Layer | Cases | P1 | Share of the 105 automated | Blocked | NG-n part held | Provisional | Notes |
+|---|---|---|---|---|---|---|---|
+| Unit | 26 | 12 | 25% | 0 | 1 (A10) | 0 | `shared/domain/`, `web/src/app/`, `web/src/features/announcements/` (Dev). D7 and D10 run in TC-16-F16's test |
+| API | 35 | 22 | 33% | 0 | 1 (L9) | 11 | Emulator only. 6 in one `exclusive` file (app-wide household totals). L8 runs in TC-16-G20's test |
+| UI | 43 | 14 | 41% | 0 | 3 (D8, D12, K4) | 0 | 6 in the `mobile` project (A6 phone half, C4, J4, K4, K5, K6). J7 runs in TC-04-P15's test |
+| Journey | 1 | 1 | 1% | 0 | 0 | 0 | L1: real "Got it" → trigger → staff edit lock |
+| Manual | 4 | 0 | — | 0 | 0 | 0 | K3 real screen readers; X1–X3 charters |
+| **Total** | **109** | **49** | | **0** | **5** | **11** | 105 automated; 101 new tests, because 4 cases run in a sibling's test (D7, D10, L8, J7) |
+
+**The shape is UI-heavy (41% of the automated cases, against a target of about 10%).** That follows from what the feature is. Most of REQ-017 is a modal that must appear first on whatever page opens and resist Escape, the backdrop, Back and refresh. It must hold focus, fit 375 px, give way to the privacy notice and invite confirmation, and update live. None of that exists without a browser. Everything that is a rule went down: selection, order, dates, copy, the blocking-screen order, the controller's fire-and-forget, the "Seen by" line, the rules and the trigger. Finding 9 names the UI cases that could still move down if Dev exposes the right seams.
+
+### Status rules applied
+
+- **Nothing is Automated.** The real app doesn't exist. Every row is **Planned**.
+- **Blocked: none.** No open owner or BA decision blocks a whole case:
+  - decision 6 is approved as (a);
+  - the 90-day value is written into REQ-016 r5, and a different value would move only C9's and L6's dates;
+  - the open Sol Arch items (query shape, listener read cost) leave the outcome-only cases runnable.
+- **NG-n part held (5):** each case is automated now, without the part its NG names:
+  - A10 (NG-5): one footer per item with 2 items is asserted; the footer count for 11 items (C8) is not;
+  - D8 (NG-3): "no later than the next open" is asserted; mid-session behaviour is not;
+  - D12 (NG-4): closes, no `ackAt`, page usable; focus and announcement are not asserted;
+  - K4 (NG-5): runs with the footer included, the stricter reading; it is re-pointed if NG-5 says the 600 excludes the footer;
+  - L9 (NG-1): the stored text and the reported outcome agree; allowed vs refused is not asserted.
+- ***Provisional* (11), all API:** E1, E2, E5, E6, E15, F4, F5, F10, F12, F13, F14. QA's *Provisional — SA-001 follow-up* tags are kept as they stand. SA-001 r3 Final on `main` still names none of these: `householdReads`, the counting trigger, `memberOf`, the two `count()` queries, or the `reads` membership check.
+- ***Assumption — offline SDK*** (G1–G3) is not a block. G1 is Unit and doesn't depend on the SDK. G2 and G3 are UI against the real SDK. If Dev's confirmation differs, QA changes their expected results.
+- **Two time zones:** every case tagged *Clock: seeded · Asia/Manila + UTC* runs in both runner time zones with a seeded Manila date:
+  - Unit: A3, D1, D2, D3;
+  - API: C5, C7, C8, C9, F6, F8, L6.
+- **Shared tests:** a case proven by a sibling's test is **Planned** with the owning id named, and no second test is written: D7 and D10 in TC-16-F16, L8 in TC-16-G20, J7 in TC-04-P15. Two tests here also report a sibling id: J10 reports TC-05-P10 and J8 reports TC-15-J5's first-tap half (see *Overlaps*).
+
+### Where the cases went, and why
+
+- **Unit (26).** These are rules, not plumbing:
+  - **who sees what, and in what order** (C1, C3, D6): `selectForPerson`, with `nowManila` passed in;
+  - **the banner end date at Manila midnight**, 23:59:59 vs 00:00:01 and Manila vs UTC (D1–D3);
+  - **important is never the banner**, before and after "Got it" (D7, D10), in TC-16-F16's test;
+  - **pop-up copy and view:** the greeting (A2), the Manila posted date with title and message (A3), one footer per item (A10), the plural title (C1), and one copy table (K10);
+  - **the controller:**
+    - nothing is written on show or on leaving (B4);
+    - one failed write of two still closes the pop-up and reports the error (C6);
+    - "Got it" closes without waiting for the write (G1);
+    - a refused write closes, calls `reportError`, and doesn't reopen in the same session (G4);
+  - **the eligibility and blocking-screen order** (H1 staff view, H3 staff with no household, J6 no household, J12 name → notice → pop-up): one `nextBlockingScreen` function;
+  - **the "Seen by" line** at zero (E8), above the linked figure (E9), its wording (E11), the failure copy with no false zero (E13), and "Try again" (E18), all through an injected count port;
+  - **the edit form's fields** (D5): `editableFields` never offers `important`.
+- **API (35).** What the queries, rules and trigger decide:
+  - **the selection query against seeded data**, because the past-10 risk lives in the query itself, not in a function after it:
+    - 11 live with the newest important (C5);
+    - exactly 10, with the important one at the far end (C7);
+    - 11 important (C8);
+    - the 90-day window edge (C9);
+    - a deleted announcement excluded (D4);
+    - per-person reads: the other member still sees it (B2), and a newly linked member sees it (B5);
+    - the extended date doesn't re-pop (L6);
+  - **"Got it" writes**, through the app's `acknowledge` function:
+    - persistence across devices (B1);
+    - both items acknowledged and counted (C2);
+    - pressing twice gives one `ackAt` and one count (E3);
+    - only `ackAt` is written, independent of `dismissedAt` (F7);
+  - **the counting trigger:**
+    - two members at once (E2);
+    - staff with no household not counted (E5);
+    - a replayed event (E6);
+    - a staff-only ack doesn't lock (L8), in TC-16-G20's test;
+    - the window between ack and count (L9);
+  - **the household totals** (`exclusive`):
+    - 120 of 340 (623) (E1);
+    - an unlink (E4);
+    - linked but inactive (E7);
+    - two `count()` reads and no stored counter (E15);
+    - inactive and unlinked (E16);
+    - reactivation (E17);
+  - **rules** (F2–F14): every refusal stated explicitly, plus the accepted staff write (F13) and the aggregate-only document (F11).
+- **UI (43).** What only a browser shows:
+  - **the dialog:** shows first (A1); only "Got it" closes it (A4); Escape (A5); the backdrop on desktop and phone (A6); focus after closing (A7, A9);
+  - **pages:** the list label (A8); reopening on the same device (B3); the first tap after closing (J8); moving between pages (J14);
+  - **live updates** in an open pop-up or across a view switch (D8, D9, D12, D13, D14);
+  - **staff screens:** the board pill (E10); the count re-read on reopen (E12); the treasurer and board line (E14); "Try again" (K11);
+  - **homeowner screens show no count** (F1);
+  - **offline** (G2, G3);
+  - **views and apps:** the "My household" switch (H2); the guard app, which is a separate shell, so the gate function can't prove it (H4);
+  - **the entry paths:** re-acknowledgement (J1); a deep link (J2); refresh (J3); phone Back (J4); any page by address (J5); after redeem (J7, in TC-04-P15's test); first sign-in with an invite (J9); never while the notice is pending (J10); "I don't agree" (J11); a deep link through the notice (J13);
+  - **accessibility:** dialog semantics and inert background (K1); focus trap (K2); contrast in both brands (K7); no layout shift (K8); the label's accessible name (K12);
+  - **375 px:** C4, K4, K5, K6.
+- **Journey (1): L1.** The case is written as the end-to-end path: a real "Got it", with no seeded count, locks the form. It is the one Journey for "acknowledge → staff see the effect". E12 stays UI with `ackAt` seeded through an API helper, so it doesn't make a second journey.
+- **Manual (4).** **K3** needs NVDA and VoiceOver to read the dialog out in order. Playwright's accessibility tree (K1, K12) proves the roles and names, not what a screen reader actually speaks or in what order. That is a listening judgement, so it stays Manual, run once per release on staging. X1–X3 are charters.
+
+### Unit scenarios for Dev
+
+Dev writes these with the feature; QE reviews them against this list. Paths are anticipated from SA-001 r3 §9 (`shared/domain/`, `web/src/app/`, `web/src/features/announcements/`). SA-001 doesn't name any of these modules yet (finding 3).
+
+| Module (anticipated) | Cases | Seam it needs |
+|---|---|---|
+| `shared/domain/announcementSelection.js` (**shared with TC-16**, which owns the rule) | D1, D2, D3, D6, D7, D10 (D7 and D10 in TC-16-F16's test) | `selectForPerson({ candidates, readsById, nowManila })` → `{ popupItems, banner }`: unread important within their banner date, newest first; the banner never important. Uses `isBannerLive(bannerUntil, nowManila)` from `dates.js`. **No `Date.now()` inside** |
+| `web/src/features/announcements/important-popup.js` | A2, A3, A10, C1, C3 | `buildPopup({ items, firstName, timeZone })` → title ("Important announcement" / "{n} important announcements"), greeting (through TC-15's first-name helper), and per item the Manila date, title, message and footer. C1 and C3 feed `selectForPerson` output into it |
+| `web/src/features/announcements/important-popup-controller.js` | B4, C6, G1, G4 | `createPopupController({ ackPort, reportError, onClose })`: closes on "Got it" before any write settles; writes one `ackAt` per item, independently; nothing on show, Escape or unload; a rejection calls `reportError` and never reopens in the session |
+| `web/src/app/blocking-screens.js` (shared with REQ-005's gate and REQ-004's confirm) | H1, H3, J6, J12 | `nextBlockingScreen({ hasPersonRecord, privacyPending, inviteConfirmPending, popupItems, activeView, memberOf })` → `name` / `privacy` / `invite-confirm` / `important-popup` / `null`, in the order of record (enumeration 3) |
+| `web/src/features/announcements/seen-by.js` | E8, E9, E11, E13, E18 | `seenByLine({ seen, linked, total, totalsFailed })` and `loadSeenBy({ countPort })` with retry: zero is "0", no clamping, never "of 0" on failure |
+| `web/src/features/announcements/announcement-form.js` (TC-16's form module) | D5 | `editableFields(announcement)` never includes `important` |
+| `web/src/features/announcements/announcement-copy.js` | K10 (and the strings E11 uses) | One table for "Important announcement", "Got it", "Pop-up on sign-in", "Seen by", "Important"; templates import it |
+
+**Each test must be able to fail, and the modules get a mutation check:** at least **85%** of deliberate breaks caught per module (owner standard, 2026-11-30). The breaks QE will expect to see killed:
+
+- `<=` → `<` on the banner end date;
+- the Manila date replaced by the UTC date;
+- the newest-first sort reversed;
+- the `important` split flipped, or the ack filter dropped;
+- the plural rule off by one (`n === 1`);
+- a zero count rendered as blank;
+- seen clamped to the linked figure;
+- an `await` added before closing on "Got it";
+- a retry loop on a refused write;
+- the privacy and pop-up precedence swapped;
+- the footer appended once instead of per item.
+
+Date-dependent Unit tests run with `TZ=Asia/Manila` and `TZ=UTC`. New-code coverage must be ≥ 80% (SonarQube gate).
+
+### Locator contract (asked of Dev)
+
+| Screen | Element | Hook |
+|---|---|---|
+| Pop-up (17A, 17B) | Dialog, heading, greeting | `data-testid="important-popup"` (on the `role="dialog"` element), `important-popup-title`, `important-popup-greeting` |
+| | Item and its parts | `data-testid="important-popup-item"` with `data-announcement-id`; `important-popup-item-date`, `-title`, `-message` |
+| | Footer | `data-testid="payment-account-footer"` (the same hook as TC-16's banner, list and card) |
+| | Got it | `data-action="ack-important"` |
+| Every homeowner page | Main heading (focus target, A7, A9) | `data-testid="page-heading"` on the page's `h1` |
+| Announcements list | Item, "Important" label | `data-testid="announcement-item"` with `data-announcement-id`; `data-testid="announcement-important-label"` |
+| Banner | Banner | `data-testid="announcement-banner"` (TC-16) |
+| Staff list and detail (17C, 17E) | Pill, seen-by line, failure line, Try again | `data-testid="pill-popup-on-sign-in"`, `seen-by`, `seen-by-error`; `data-action="retry-seen-by"` |
+| Edit form | Locked notice | `data-testid="edit-locked"` (TC-16-G8, used by L1) |
+| View switch | "My household" / staff view | `data-action="switch-view"` (TC-02) |
+| Privacy notice, invite confirm, name page | Screens | the hooks TC-05, TC-04 and TC-01 already ask for |
+
+**Test-only hooks (emulator builds only, compiled out of production):**
+
+- an injected client "now" for the selection;
+- a pause and release for the counting trigger (L9);
+- replay of a `reads` write event (E6);
+- fault injection on the `households` count queries (E13 at UI wiring, K11) and on one `reads` write.
+
+### Spec files
+
+Planned, none written yet. API specs go in `tests/specs/api/`, UI specs in `tests/specs/ui/`. Each carries the environment guard and its `// Concurrency:` line.
+
+| File | Layer | Cases | Concurrency |
+|---|---|---|---|
+| `api/announcement-selection.spec.js` | API | B2, B5, C5, C7, C8, C9, D4, L6 | parallel-safe (its own announcements and accounts) |
+| `api/announcement-ack.spec.js` | API | B1, C2, E3, F7 | parallel-safe |
+| `api/announcement-seen-count.spec.js` | API | E2, E5, E6, L9 | parallel-safe (deltas on its own announcements) |
+| `api/announcement-seen-totals.exclusive.spec.js` | API | E1, E4, E7, E15, E16, E17 | `exclusive`: asserts the app-wide household totals (340 / 623) |
+| `api/rules-announcement-reads.spec.js` | API | F2, F3, F4, F5, F6, F8, F9, F10, F11, F12, F13, F14 | parallel-safe |
+| *TC-16's edit-lock spec* | API | L8 (in TC-16-G20's test) | as TC-16 sets it |
+| `ui/important-popup.spec.js` | UI | A1, A4, A5, A6 (desktop and `mobile`), A7, A8, A9, B3, F1, J3, J8 (also reports TC-15-J5's first-tap half), J14 | parallel-safe |
+| `ui/important-popup-live.spec.js` | UI | D8, D9, D12, D13, D14 | parallel-safe (Admin SDK writes stand in for the second session) |
+| `ui/important-popup-network.spec.js` | UI | G2, G3 | parallel-safe |
+| `ui/important-popup-flow.spec.js` | UI | J1, J2, J5, J9, J10 (also reports TC-05-P10), J11, J13 | parallel-safe if J9 gets its own household (finding 10) |
+| `ui/important-popup-roles.spec.js` | UI | H2, H4 | parallel-safe |
+| `ui/important-popup-a11y.spec.js` | UI | K1, K2, K7, K8, K12 | parallel-safe |
+| `ui/important-popup-phone.spec.js` | UI (`mobile`) | C4, J4, K4, K5, K6 | parallel-safe |
+| `ui/announcement-seen-by.spec.js` | UI | E10, E12, E14, K11 | parallel-safe (asserts the line's pattern, not the totals) |
+| `ui/join-deep-link.spec.js` (TC-04's) | UI | J7, in TC-04-P15's test | as TC-04 sets it |
+| `ui/important-ack-lock.journey.spec.js` | Journey | L1 | parallel-safe |
+
+**Smoke.** The plan's smoke item 1 presses "Got it". That writes `ackAt`, and because the pop-up shows once per person, the fixture would be used up after one run (finding 2). QE's smoke is read-only:
+
+1. **`SMK-owner-important-popup`**: a fixture homeowner who is never acknowledged sees "Important announcement" with "Got it" visible and enabled. "Got it" is **deliberately not pressed**; A4 proves the close.
+2. **`SMK-admin-seen-by`**: staff open the fixture announcement and see the pill "Pop-up on sign-in" and a line matching "Seen by {n} of {n} linked households ({n} in total)".
+3. **`SMK-board-seen-by`**: the same, read-only, for the board.
+
+**Mock-up row NAV-05** (`navigation.spec.js`, Automated against mock-up storage) is a mock-up test. Its "acknowledged once, gone for good" maps to A1, A4, B1 and B3 in the real app. Its `seenBy` array is not the design: F11 asserts that no such list exists. Under the owner's rule, NAV-05 is **retired only when** `SMK-owner-important-popup`, A1, A4 and B3 run in CI against the real app. Until then it keeps guarding the mock-up. NAV-06 (Escape closes a modal) stays. This dialog is its named exception, proven by A5.
+
+**Changed (when the real app exists):**
+
+- `smoke.spec.js`: the three SMK rows above.
+- `navigation.spec.js`: NAV-05 replaced as above; NAV-07 and NAV-08 cover the pop-up at 375 px (DEF-001).
+- Support:
+  - the fixtures in TC-17's table, including the 623-household bulk seed, HH-X1 (seeded only) and ANN-F01–F11 and ANN-I01–I11;
+  - the seeded-clock helper;
+  - the trigger pause and replay hooks;
+  - count-query fault injection;
+  - `.env.example` with names only (the U-, S- and HH- logins and ids).
+
+### Automation order (highest consequence first)
+
+1. **Harness:** the environment guard, the emulator seed (fixtures and the bulk households), Admin SDK helpers, the seeded clock, the trigger pause and replay hooks, and the network tripwire.
+2. **Privacy and rules:** F2–F6, F8–F14, F11, then F1 at UI.
+3. **Count integrity:** E2, E3, E5, E6, C2, B1, F7, L8 (TC-16-G20), L9.
+4. **Unit domain (Dev, with the feature):** selection, the pop-up view, the controller, blocking screens, seen-by, copy.
+5. **Selection queries:** C5, C7, C8, C9, D4, B2, B5, L6.
+6. **Totals (`exclusive`):** E1, E4, E7, E15, E16, E17.
+7. **P1 browser cases, then smoke and the Journey:** A1, A4, A5, A6, B3, H2, H4, J1, J2, J9, J10, K2, G2; then L1.
+8. **Live updates:** D9, D12, D13, D14, D8.
+9. **The other flows and navigation:** J3, J4, J5, J7, J8, J11, J13, J14, A7, A8, A9, G3.
+10. **Accessibility and 375 px:** K1, K4–K8, K12, C4.
+11. **Staff screens:** E10, E12, E14, K11.
+12. **Manual:** K3 on staging; X1–X3.
+
+### Implementation status
+
+2026-12-07: **nothing automated.** Development is on hold, and the real app doesn't exist (`main` holds only the mock-ups). Every row is **Planned**. 5 have an NG part held and 11 are *provisional*.
+
+### Overlaps with other plans
+
+- **TC-16 (owns the shared rules):**
+  - **D7 and D10 ≡ TC-16-F16:** one test, TC-16-F16's, reports all three ids. QE proposes Unit (`announcementSelection.test.js`). If TC-16's triage places F16 at another layer, D7 and D10 follow it.
+  - **L8 ≡ TC-16-G20:** one API test (TC-16's) reports both. The lock rule `seenHouseholdCount > 0` is TC-16's.
+  - **L9 and TC-16-G19:** different cases. G19 proves the refusal after the count reaches 1; L9 proves agreement inside the window. They share one open question: TC-17 NG-1 = TC-16 NG-8.
+  - **C5 and TC-16-F9 / F15:** C5's test asserts only the pop-up side. Its banner sentence is TC-16's (finding 8).
+  - **Not overlaps:**
+    - A10 (several items) vs TC-16-N5 (one item);
+    - D9 and D12 (pop-up) vs TC-16-H10 (banner);
+    - E10 (board) vs TC-16-A13 (admin);
+    - L1 (end-to-end) vs TC-16-G8 and G16 (seeded);
+    - D5 (form) vs TC-16-G9 (rules);
+    - H4 (pop-up) vs TC-16-J4 (read refusal);
+    - TC-16-P2 and P4 (listener cost): no TC-17 case.
+- **TC-15 (dashboard card):**
+  - TC-15-J5's order half belongs to TC-17 (J1, J9). Its "first tap works after 'Got it'" ≡ J8, so J8's test reports TC-15-J5 for that half.
+  - TC-15-E9 (important on the card after "Got it") is the card's, not an overlap.
+  - A2 uses TC-15's first-name helper. The helper's rules are TC-15's; A2 proves only the greeting.
+- **TC-05 (privacy notice, not yet triaged):**
+  - TC-05-P10 ("notice first, no pop-up over it") is the first step of J10, so J10's test reports TC-05-P10.
+  - TC-05-P13 (first acknowledgement, then the pop-up on the landing page) and J1 (re-acknowledgement) are different gate states, so both are kept.
+  - `nextBlockingScreen` should be one module both plans' Unit tests use.
+- **TC-04:**
+  - J7 ≈ TC-04-P15 ("doesn't block the join flow"): one UI test, TC-04-P15's, reports both. J7's extra assertions (confirm → pop-up → dashboard, no double pop-up) are added to it.
+  - J9 crosses TC-04's redeem, but its assertions (the order and all three records) are TC-17's own.
+- **Mock-up NAV-05:** replaced as described under *Smoke*. It is not a second test of any real-app case.
+
+### Findings
+
+These are QE's reading of v1.1, for QA (and Sol Arch and Dev where named) to accept or reject. QE changed no case beyond its Layer.
+
+1. **Stale cross-reference.** The header and J7 cite **TC-04-P16** for "pop-up after redeem". In TC-04 v1.1, P16 is "`/join` with no code opens empty code entry". The matching case is **TC-04-P15** ("An important announcement doesn't block the join flow"). QA to correct the id.
+2. **Smoke item 1 writes.** It presses "Got it". Smoke must be read-only, and a once-per-person acknowledgement would use up the fixture after one run. QE's smoke asserts the pop-up and an enabled "Got it" without pressing it (`SMK-owner-important-popup`).
+3. **Selection must be a plain function (Sol Arch, Dev).** The query should fetch candidates only. Then `selectForPerson({ candidates, readsById, nowManila })` decides important vs banner, the end date, the ack filter and the order. If that logic stays inside the query or screen code, the cases that move up to API are a design finding, not a reason to accept the move: C1, C3, D1–D3, D6, D7, D10, and TC-16's F-block. The past-10 and 90-day boundaries (C5, C7–C9) stay at API either way, because their risk is the query itself.
+4. **The blocking-screen order needs one module (Sol Arch).** `web/src/app/blocking-screens.js` would be shared by REQ-001's name page, REQ-005's gate, REQ-004's confirm and this pop-up. SA-001 names none of them. Without it, H1, H3, J6 and J12 become UI tests.
+5. **The pop-up controller needs injected ports (Dev):** `ackPort`, `reportError` and the listener events. Without them, B4, C6, G1 and G4 become slow UI tests with network throttling.
+6. **Emulator-only hooks (Sol Arch):**
+   - a pause or delay for the counting trigger (L9) and an event replay (E6);
+   - count-query fault injection (E13 wiring, K11);
+   - an injected client "now".
+
+   None is in SA-001. Each must be absent from production builds.
+7. **C4 and K5 nearly overlap.** K5's "(and C4's several items)" repeats C4. QE runs the several-item case only in C4 and the 2,000-character message only in K5. QA may trim K5's parenthesis.
+8. **C5's banner sentence** ("The banner shows the newest non-important one") is TC-16-F9 and F15's banner side. C5's test asserts the pop-up side only. QA may trim it to a cross-reference.
+9. **UI share 41%, for Sol Arch.** UI cases that can move down once seams exist:
+   - J14 (no re-check between pages), to Unit, if "already acknowledged this session" lives in the controller;
+   - D14 (an edited message reaches the open pop-up), to Unit through a `reconcilePopup(openItems, snapshot)` function, with D9 kept as the single live-listener UI proof;
+   - A8 (the list label), to Unit, if the list item view is a plain function.
+
+   Moving those three would bring UI to 38%. The rest is browser behaviour.
+10. **App-wide totals and a shared household:**
+    - E1, E4, E7, E15–E17 assert the 340 / 623 totals, so they are one `exclusive` API file.
+    - E4 and J9 both touch HH-A (QA's order note). QE recommends a separate household for J9 (for example "ZZ Test Household J", with its own unused invite code) so `important-popup-flow.spec.js` stays parallel-safe. That is a fixture addition for QA's table.
+11. **K3 is Manual by choice.** An automated accessibility-tree check (K1, K12) proves the roles and names, not what NVDA or VoiceOver speak or in what order. That needs a person listening, once per release on staging.
+12. **B5 depends on `memberOf`,** through the announcement read rule (TC-16-J10). The case asserts only the visible outcome, so under QA's tag rule it isn't *provisional*. Its API test does rest on that SA-001 follow-up. QA may add the tag.
+13. **F6 and F8 carry *Clock: seeded*,** but the rules compare against `request.time`, which no test can move. QE writes fixed literal timestamps (never relative to today) and runs both time zones only to show nothing converts the stored value. No change to the cases is needed.
+
+### For Sol Arch (and Dev)
+
+- **11 cases wait on an SA-001 follow-up:** `householdReads`, the counting trigger, `memberOf`, the two `count()` queries and the `reads` membership check. The most P1s are in E2, E5, E6, F4, F5, F10 and F12.
+- **Name four modules:**
+  - `shared/domain/announcementSelection.js` (with TC-16);
+  - `web/src/app/blocking-screens.js` (with TC-05, TC-04 and TC-01);
+  - the pop-up controller;
+  - `seen-by.js`.
+
+  Each keeps a group of cases at Unit (findings 3–5).
+- **The emulator-only hooks in finding 6,** and the rule that they never ship.
+- **Still open from REQ-016:** the selection query shape and the live listener's read cost (TC-16-P2, P4). TC-17 asserts outcomes only.
