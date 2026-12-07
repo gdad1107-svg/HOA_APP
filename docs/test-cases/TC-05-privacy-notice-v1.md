@@ -9,10 +9,10 @@
 | App version | **Anticipated.** No application code exists; `main` at `9ace525` holds the single-file mock-up only (`index.html`, `gentri-heights/index.html`), which has no privacy notice. The approved UX is screens 5A–5D of [req-005-011-mockup.html](../mockups/req-005-011-mockup.html). Screen 5E is Option B, not approved, not planned |
 | Source files / functions touched (anticipated) | Web app gate route between sign-in and the first page (REQ-001 router), the notice page, account menu item, sign-in page footer link, household detail member row (REQ-004 4E); Firestore rules for `users/{uid}` (new `privacyAck` update; treasurer read), `config/privacy`, `privacyNotices/{seq}` (public read, no client write); developer publish script (batch: version, pointer, `auditLog` `privacy.published`); `lit-html` rendering of `sections[]` (CS-10) |
 | Architecture | SA-001 r3 **Final** (approved 2026-11-28) §4.2 (`users`), §8.2 (privacy, RA 10173), §8.3 (App Check); LEARNINGS L-003 (prod confirmation), L-004. The collection and field names `config/privacy {currentSeq, lastMaterialSeq}`, `privacyNotices/{seq}`, `users/{uid}.privacyAck {seq, label, at}` come from **Sol Arch's REQ-005 review**, not yet folded into SA-001 (RELEASE-PLAN follow-ups). Cases that assert them are tagged **Provisional — design** |
-| Environment | **Firebase Emulator Suite (Auth, Firestore) or `hoa-portal-staging` only. Never production.** Staging and emulator use placeholder notice text from the staging text file (the DPO's text does not exist yet). The one case about the publish script's production prompt (H6) uses an emulator project id ending in `-prod`; it never touches a real project. Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
+| Environment | **Firebase Emulator Suite (Auth, Firestore) or `hoa-portal-staging` only. Never production.** Staging and emulator use placeholder notice text from the staging text file (the DPO's text does not exist yet). The one case about the publish script's production prompt (H6) uses an emulator project id ending in `-prod`; it never touches a real project. Both brands (Greenfield Homes HOA, Gentri Heights HOA). **(v1.1 peer review) Shared state:** `config/privacy` and `privacyNotices` are app-wide, so any case that publishes a version, edits the pointer, or removes it changes the gate for every case running alongside it: **B1, B3, B5, B7, B8, B11–B17, D7, G4, A18, T7, S2–S11 and the H-block** (H1–H5, H10–H20). Run each in an exclusive lane or in its own isolated emulator project (fresh project id per case or per lane) |
 | Author / date | QA, 2026-11-28 |
 | Author / date (v1.1) | QA, 2026-11-29 |
-| Status | **Draft v1.1, for owner approval** (2026-11-29). Aligns to REQ-005 r5 and REQ-001 r5: every G-n gap (G-1 to G-17) is answered and its cases now carry the answered rule, tagged "(v1.1: G-n)"; new r5 scenarios get new cases (continuing each block, plus new block **T** for the read-any-time button); cases the new rules contradict are struck through in place with the reason. New BA gaps NG-1 to NG-3 are listed at the end. See "v1.1 change log (for QE)". Do not triage until v1.1 is approved. History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
+| Status | **Draft v1.1, for owner approval** (2026-11-29). Aligns to REQ-005 r5 and REQ-001 r5: every G-n gap (G-1 to G-17) is answered and its cases now carry the answered rule, tagged "(v1.1: G-n)"; new r5 scenarios get new cases (continuing each block, plus new block **T** for the read-any-time button); cases the new rules contradict are struck through in place with the reason. New BA gaps NG-1 to NG-4 are listed at the end. Peer review (Pass with fixes) applied 2026-12-07. See "v1.1 change log (for QE)". Do not triage until v1.1 is approved. History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
 
 **Tags used on cases**
 
@@ -61,6 +61,8 @@
 | S-TREAS-2 | ZZ Treasurer T2, `treasurer` only | Acknowledged |
 | S-ADMIN | ZZ Admin S1, `admin` | Acknowledged |
 | S-BOARD | ZZ Board D1, `board` | Acknowledged |
+| S-ADMIN-2 | ZZ Admin S2, `admin` (v1.1) | No `privacyAck` |
+| S-BOARD-2 | ZZ Board D2, `board` (v1.1) | No `privacyAck` |
 | S-GUARD | ZZ Guard G1, `guard` | No `privacyAck` |
 | S-EXTREAS | ZZ Removed Treasurer, role removed, ID token still valid (L-004) | — |
 
@@ -75,7 +77,7 @@
 
 **(v1.1: G-11)** The publish script refuses an effective date after today in Manila, so each version is published **on** its effective date: QE sets the controllable server clock to that date before publishing (e.g. Jan 1, 2027 for N2). **(v1.1: G-7)** Every version carries `officeContact`, invented per project: Greenfield staging "0917 000 0000 or office@example.org", Gentri Heights staging "0917 000 0001 or gentri.office@example.org". A test may republish a later version with a changed contact ("0917 000 0002 or office2@example.org").
 
-"Today" in every case is built from **local Manila today** in the test, not hard-coded; the dates (Dec 1, 2026 and so on) show the arithmetic and are reproduced with a controllable server clock (Staging note). Fixture names are invented and carry the ZZ prefix; no real homeowner appears.
+**"Today" is never the real date** (owner's standing practice). Every case that depends on the date sets it: the controllable server clock (emulator) is set to the fixed Manila date and time the case names (Dec 1, 2026 and so on), and any date logic the build exposes as a plain function takes "today" as a value passed in. Where a case says "{today}", it means the date the case set on the clock. Date-dependent cases (marked **Two zones**) run with the browser and test runner in both **Asia/Manila** and **UTC**, and must give the same Manila date in both. Fixture names are invented and carry the ZZ prefix; no real homeowner appears.
 
 ### Round-trip register
 
@@ -87,12 +89,12 @@ Developer publishes → every person reads and acknowledges → staff read the s
 | 2 | `label` ("1.1") | Publish script | Sub-heading "Version {n} · effective {date}" on the gate and account menu view; directory row "Privacy notice v{n} read {date}" (admin, treasurer); activity log entry (REQ-006) | A3, D2, E1, H8 |
 | 3 | `effectiveDate` | Publish script | Sub-heading "effective {date}" on the gate, account menu view and signed-out view | A3, D2, F6 |
 | 4 | `material` | Publish script (raises `lastMaterialSeq` when true) | Gate decision (shown again or not); heading "We've updated our privacy notice"; activity log "(material change)" | B1, B4, H8 |
-| 5 | `whatChanged[]` | Publish script, from the DPO's bullets (2–5 for a material version; script-checked, G-12) | "What changed" above the full text on the gate for a person behind a material change: the bullets of **every material version after their acknowledged `seq`**, newest first, each under "Version {label} · effective {date}"; minor versions' bullets never shown (v1.1: G-6). **Deliberately not shown** to a first-time reader (G-5) or on the account menu / signed-out view (G-6) | B2, B8, B9, B12, B13, D11 |
+| 5 | `whatChanged[]` | Publish script, from the DPO's bullets (2–5 for a material version; script-checked, G-12) | "What changed" above the full text on the gate for a person behind a material change: the bullets of **every material version after their acknowledged `seq`**, newest first, each under "Version {label} · effective {date}"; minor versions' bullets never shown (v1.1: G-6). **Deliberately not shown** to a first-time reader (G-5) or on the account menu / signed-out view (G-6) | B2, B8, B9, B12, B13, D11, D13 |
 | 6 | `publishedBy`, `dpoRequestRef`, `publishedAt` | Publish script | **Deliberately not shown** on any notice screen. `dpoRequestRef` and the developer appear in the activity log entry (REQ-006 `requestRef`, actor "Developer {name}") | H7, H8 |
 | 7 | `config/privacy.currentSeq` | Publish script, same batch as the version | Which version the gate, account menu and sign-in link load; the rule that refuses an acknowledgement of any other version | A1, C2, G1 |
 | 8 | `config/privacy.lastMaterialSeq` | Publish script (material change only) | Gate decision: shown when `privacyAck` is missing or `privacyAck.seq < lastMaterialSeq` | B1, B4, B5 |
 | 9 | `users/{uid}.privacyAck.seq` and `.label` (label must equal `privacyNotices/{seq}.label`, v1.1: G-2) | The person, pressing "Continue" on the gate, or "I've read version {label}" on the account menu view (v1.1: G-3) | Gate decision on every open (the person); account menu footer "You read version {ack label} on {date}." (the person, v1.1: G-3); household detail row per G-4: "Privacy notice v{label} read {date}" (current or minor-behind), "Privacy notice v{ack label} read {date} · v{label} not read yet" (material-behind) (admin office, treasurer) | A5, E1, E3, E4, C6, C17, D2, D4, T2 |
-| 10 | `users/{uid}.privacyAck.at` (server time; first date stands, re-acknowledging the same version refused, v1.1: G-8) | The person's write; rules force `request.time` | Directory row date (admin, treasurer); account menu footer date (the person) | A6, C4, C8, F1, F2, F4 |
+| 10 | `users/{uid}.privacyAck.at` (server time; first date stands, re-acknowledging the same version refused, v1.1: G-8) | The person's write; rules force `request.time` | Directory row date (admin, treasurer); account menu footer date (the person) | A6, C4, C8, E11, F1, F2, F4 |
 | 11 | No `privacyAck` (never acknowledged) | Nobody | Gate shows the notice, heading "Privacy notice", no "What changed" even when a later material version is current (the person, v1.1: G-5); account menu footer "You haven't read this notice yet." (the person, v1.1: G-3); directory row "Privacy notice not read yet" (admin, treasurer) | A1, B9, D3, E2 |
 | 12 | "I don't agree" pressed | Nothing is written (no acknowledgement, no refusal record) | The person: "You've been signed out. To ask about how your data is used, contact the admin office at {office contact}." The directory keeps showing "not read yet" or the previous version. **Deliberately** no record of the refusal (REQ-005 scenario) | A9, A10, E2 |
 | 13 | `auditLog` `privacy.published` (seq, label, material) | Publish script, same batch | Activity log, Privacy filter: "Developer published privacy notice version 2 (material change)" (board, treasurer, admin office; REQ-006) | H7, H8 |
@@ -168,11 +170,11 @@ Every Gherkin scenario in REQ-005 maps to at least one case:
 | The treasurer sees who has read the notice | E1, M5 |
 | **r5** The acknowledgement is the only change a person can make to their record (G-1) | C5, C14, C15, C16, C12 |
 | **r5** The stored label must match the version (G-2) | C6, C7, C17 |
-| **r5** Re-acknowledging keeps the first date (G-8) | C8, C13, G6 |
+| **r5** Re-acknowledging keeps the first date (G-8) | C8, C13, G6, E11 |
 | **r5** The account menu after a minor correction is honest about what was read (G-3) | D4, D8, T1, T2, T3 |
 | **r5** The directory row for each acknowledgement state (G-4), one case per Examples row | E1, E3, E4, E2 (row 4 with N2 current: E9) |
 | **r5** Someone who never read any version sees the first-time page (G-5) | B9, B14 |
-| **r5** A person who skipped several versions sees every material change since they last read (G-6) | B12, B13, B15, D11 |
+| **r5** A person who skipped several versions sees every material change since they last read (G-6) | B12, B13, B15, D11, D13 |
 | **r5** The "I don't agree" message names the HOA's office contact (G-7) | A9, A17, A18 |
 | **r5** A material change published during an open session waits for the next open (G-9) | B11, B16, B17 |
 | **r5** The name page comes before the notice (G-10) | P11, C12 |
@@ -218,7 +220,7 @@ What else could break, and why:
 | A derived figure doesn't refresh after a related write | Yes: the gate decision and the directory row after an acknowledgement or a new version; the account menu footer after "I've read version {label}" | E5, B10, T3, T5 |
 | Zero and "not set" look the same | Yes: no `privacyAck` vs an old one; no `config/privacy` (nothing published: no gate) vs a load error (blocks) (v1.1: G-17); never-read footer vs read footer | E2, E4, S2, S3, S10, D3 |
 | A write silently refused by security rules | Yes: a stale-version save must say why, not just stay on the page. **Inverse in v1.1 (G-8):** a re-acknowledgement *is* refused on purpose and the app must carry on as success, not show an error or stay stuck | G4, C8, C13, Q14, C-block (explicit refusal asserted) |
-| Double-tap / two devices create duplicates | Yes: Continue twice, two devices, "I've read version {label}" twice | G2, G3, G6, T4 |
+| Double-tap / two devices create duplicates | Yes: Continue twice, two devices, "I've read version {label}" twice or from two sessions | G2, G3, G6, T4, T9 |
 | Stale reference | Yes: version published while the page is open; while signed in elsewhere (next open only, G-9); version published while the account menu view is open (NG-2) | G4, G5, B11, B16, T7 |
 | Backdrop click loses work or leaves stale state | Not a modal (full page). Back button from the gate: P5. A mid-session publish must not wipe a half-filled form (v1.1: G-9) | P5, B17 |
 | A modal appearing mid-flow blocks the next action | Yes: important announcement pop-up at sign-in, now ordered after the notice (v1.1: G-14) | P10, P13 |
@@ -282,6 +284,7 @@ What else could break, and why:
 - **Action:** U-JUAN acknowledges; S-ADMIN opens HH-A household detail.
 - **Expected:** U-JUAN's row reads "Privacy notice v1 read Dec 1, 2026".
 - **Don't assert:** time of day (not shown).
+- **Owns:** the write → stored server date → row date chain. E1 owns only the row's wording from a seeded acknowledgement; QE need not re-prove the date in E1. (v1.1 peer review)
 
 #### TC-05-A7: After acknowledging, the next sign-in skips the notice
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
@@ -319,7 +322,7 @@ What else could break, and why:
 **Role:** Homeowner (U-JUAN). **Tags:** Staging note: admin SDK read
 - **Setup:** Snapshot `users/{U-JUAN}`, `members/{HH-A}_{U-JUAN}`, `households/{HH-A}`.
 - **Action:** Press "I don't agree"; re-read the snapshot documents and the Auth account.
-- **Expected:** The Auth account still exists and is enabled; the member link, household and user documents are unchanged; no `auditLog` entry is written.
+- **Expected:** The Auth account still exists and is enabled; the member link, household and user documents are unchanged; no `auditLog` entry whose actor or target is U-JUAN (or HH-A) is written. (v1.1 peer review: scoped to U-JUAN so the case can share a lane.)
 - **Don't assert:** `updatedAt` fields that the platform touches for unrelated reasons.
 
 #### TC-05-A12: The treasurer sees the notice before the staff dashboard
@@ -331,7 +334,7 @@ What else could break, and why:
 
 #### TC-05-A13: Admin office and board accounts see the notice before their first page
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
-**Role:** Admin office, Board (fresh accounts with no `privacyAck`). **Tags:** —
+**Role:** Admin office (S-ADMIN-2), Board (S-BOARD-2), both with no `privacyAck`. **Tags:** (v1.1 peer review: fixtures named)
 - **Action:** Each signs in.
 - **Expected:** The gate is shown first; after "Continue" each lands on its own dashboard.
 - **Don't assert:** menus (TC-02).
@@ -569,6 +572,7 @@ What else could break, and why:
 - **Action:** On Dec 5, 2026, write a new valid acknowledgement of seq 1.
 - **Expected:** Refused explicitly; `privacyAck.at` still Dec 1, 2026; one `privacyAck`.
 - **Don't assert:** how the app reacts (C13).
+- **Owns:** the rule refusal and the stored date for G-8. C13 owns the app's reaction on one device (two tabs); G6 owns two devices; E11 owns the directory row afterwards. None re-proves the rule. (v1.1 peer review)
 
 #### TC-05-C9: A person behind by a minor correction can acknowledge the current version
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
@@ -604,8 +608,8 @@ What else could break, and why:
 **Role:** Homeowner (U-MARIA). **Tags:** Staging note: gate opened in a second tab, or a delayed save
 - **Setup:** U-MARIA has the gate open in tab 1 (ticked, not pressed); she acknowledges the same version in tab 2.
 - **Action:** Press "Continue" in tab 1.
-- **Expected:** Tab 1 carries on to the next page; no error message, no "Saving…" left on screen, no stale-version message; the stored date is tab 2's.
-- **Don't assert:** whether the app re-reads before or after the refusal.
+- **Expected:** Tab 1 carries on to the next page; no error message, no "Saving…" left on screen, no stale-version message.
+- **Don't assert:** whether the app re-reads before or after the refusal; the stored date (owned by C8).
 
 #### TC-05-C14: A new person record that already carries `privacyAck` is refused (v1.1: G-1)
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
@@ -617,8 +621,8 @@ What else could break, and why:
 #### TC-05-C15: An update that changes anything but `privacyAck` is refused (v1.1: G-1, REQ-001 r5)
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
 **Role:** Homeowner (U-JUAN), direct write. **Tags:** —
-- **Action:** Three updates to `users/{U-JUAN}` without `privacyAck`: change `name` to "ZZ Juan Changed"; add `phone` "0917 000 1111"; change `createdAt`.
-- **Expected:** All three refused explicitly; the record is unchanged.
+- **Action:** Four updates to `users/{U-JUAN}` without `privacyAck`: change `name` to "ZZ Juan Changed"; change `email` alone to "zz.owner.a2@example.test" (v1.1 peer review, G-1 scenario); add `phone` "0917 000 1111"; change `createdAt`.
+- **Expected:** All four refused explicitly; the record is unchanged.
 - **Don't assert:** —
 
 #### TC-05-C16: Creating a person record with name, email and created date only is still allowed (REQ-001 r4 regression)
@@ -648,9 +652,10 @@ What else could break, and why:
 #### TC-05-D2: The account menu view names the version read and the date
 **Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner (U-MARIA). **Tags:** (v1.1: r5 scenario changed)
-- **Setup:** U-MARIA acknowledged N1, the current version, on Dec 1, 2026 (Manila).
+- **Setup:** U-MARIA acknowledged N1, the current version, on Dec 1, 2026 10:00 AM (Manila), seeded.
 - **Expected:** Footer "You read version 1 on Dec 1, 2026."
 - **Don't assert:** —
+- **Owns:** the footer's wording and version. F4 owns the footer's date across time zones near midnight. (v1.1 peer review)
 
 #### TC-05-D3: The account menu view for someone who never acknowledged says so
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
@@ -708,9 +713,17 @@ What else could break, and why:
 
 #### TC-05-D11: The account menu view never shows "What changed" (v1.1: G-6)
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-MARIA up to date with N2; U-JUAN at N1 mid-session after N2 published, as B11). **Tags:** —
+**Role:** Homeowner (U-MARIA up to date with N2; U-JUAN at N1 mid-session after N2 published, as B11). **Tags:** (v1.1 peer review: split; the signed-out half is D13)
 - **Action:** Open "Privacy notice" from the account menu.
-- **Expected:** No "What changed" section and none of N2's bullets on either view; the signed-out view of N2 shows none either.
+- **Expected:** No "What changed" section and none of N2's bullets on either person's view.
+- **Don't assert:** the signed-out view (D13).
+
+#### TC-05-D13: The signed-out view never shows "What changed"
+**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Signed-out visitor. **Tags:** **Inference** (v1.1 peer review): G-6 names only the account menu view; this follows from the copy of record ("What changed" is shown on the material-change gate only) and from the signed-out view having no acknowledgement to compare with. If the BA disagrees, this case is withdrawn, not the build failed
+- **Setup:** N2 (material) current.
+- **Action:** Open "Privacy notice" from the sign-in page.
+- **Expected:** No "What changed" section and none of N2's bullets.
 - **Don't assert:** —
 
 #### TC-05-D12: The account menu view for a person behind a material change, reached mid-session
@@ -730,6 +743,7 @@ What else could break, and why:
 - **Action:** Open Blk 4 Lot 12 (HH-A) household detail.
 - **Expected:** U-JUAN's row under "People with portal access" reads "Privacy notice v1 read Dec 1, 2026".
 - **Don't assert:** row layout.
+- **Owns:** the row's wording from a seeded acknowledgement. The write-to-date chain is A6's; QE need not prove it twice. (v1.1 peer review)
 
 #### TC-05-E2: A person who has not acknowledged shows "Privacy notice not read yet"
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
@@ -794,11 +808,19 @@ What else could break, and why:
 - **Expected:** "Privacy notice v1.1 read Dec 3, 2026".
 - **Don't assert:** live update of an open page.
 
+#### TC-05-E11: After a refused re-acknowledgement the directory still shows the first date (v1.1: G-8)
+**Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-JUAN) re-acknowledges; Admin office reads. **Tags:** (v1.1 peer review, REQ-005 G-8 scenario) · Staging note: controllable server clock
+- **Setup:** U-JUAN acknowledged N1 (current) on Dec 1, 2026. Clock set to Dec 5, 2026; an acknowledgement of version 1 from U-JUAN arrives again (second tab or delayed save) and is refused (as C8).
+- **Action:** S-ADMIN reopens Blk 4 Lot 12 (HH-A) household detail.
+- **Expected:** U-JUAN's row still reads "Privacy notice v1 read Dec 1, 2026" (never Dec 5).
+- **Don't assert:** the refusal itself (C8).
+
 ## F. Dates and time zone
 
 #### TC-05-F1: An acknowledgement at 11:59 PM Manila is dated that day
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ANA); Admin office reads. **Tags:** Staging note: controllable server clock, server in UTC
+**Role:** Homeowner (U-ANA); Admin office reads. **Tags:** Staging note: controllable server clock, server in UTC · **Two zones** (browser and runner in Asia/Manila, then UTC; same expected date)
 - **Setup:** Server time Dec 1, 2026 23:59:30 Manila (15:59:30 UTC).
 - **Action:** Acknowledge; read HH-B detail.
 - **Expected:** "read Dec 1, 2026".
@@ -806,7 +828,7 @@ What else could break, and why:
 
 #### TC-05-F2: An acknowledgement at 12:00 AM Manila is dated the new day, though UTC is still the day before
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ANA); Admin office reads. **Tags:** Staging note: controllable server clock
+**Role:** Homeowner (U-ANA); Admin office reads. **Tags:** Staging note: controllable server clock · **Two zones** (Asia/Manila, UTC)
 - **Setup:** Server time Dec 2, 2026 00:00:30 Manila (Dec 1 16:00:30 UTC).
 - **Expected:** "read Dec 2, 2026".
 - **Don't assert:** —
@@ -820,15 +842,16 @@ What else could break, and why:
 
 #### TC-05-F4: The account menu read line uses the Manila date
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-ANA), browser zone UTC. **Tags:** (v1.1: r5 copy "You read version {label} on {date}.")
+**Role:** Homeowner (U-ANA). **Tags:** (v1.1: r5 copy "You read version {label} on {date}.") · **Two zones** (browser in Asia/Manila, then UTC)
 - **Setup:** As F2 (N1 current).
-- **Expected:** "You read version 1 on Dec 2, 2026."
+- **Expected:** In both zones: "You read version 1 on Dec 2, 2026."
 - **Don't assert:** —
+- **Owns:** the footer's date across zones. D2 owns the wording. (v1.1 peer review)
 
 #### TC-05-F5: A phone with a wrong clock still records the server's date
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-ANA), device clock set to Jan 15, 2027. **Tags:** —
-- **Action:** Acknowledge through the app on Dec 1, 2026 (server).
+**Role:** Homeowner (U-ANA), device clock set to Jan 15, 2027. **Tags:** **Two zones** (device in Asia/Manila, then UTC) · Staging note: controllable server clock
+- **Action:** Acknowledge through the app with the server clock set to Dec 1, 2026 10:00 AM Manila.
 - **Expected:** The directory shows "read Dec 1, 2026".
 - **Don't assert:** —
 
@@ -857,6 +880,7 @@ What else could break, and why:
 - **Action:** Double-tap "Continue".
 - **Expected:** One `privacyAck` field; the person lands on the next page once (no double navigation, no error).
 - **Don't assert:** number of network requests.
+- **Owns:** double press on the gate's "Continue". T4 is a different control (the account menu button) and asserts only its own screen outcome; the stored record's uniqueness is the rule's (C8). (v1.1 peer review)
 
 #### TC-05-G3: Acknowledging on two devices at once leaves one acknowledgement
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
@@ -884,8 +908,8 @@ What else could break, and why:
 **Priority** P3 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
 **Role:** Homeowner (U-ANA), phone and laptop. **Tags:** Staging note: two sessions · (v1.1: G-8)
 - **Action:** Acknowledge on the phone at 9:00 AM; at 9:10 AM press "Continue" on the laptop's open gate.
-- **Expected:** The laptop's save is refused by the rule and treated as done: the laptop carries on to the next page with no error message; one `privacyAck` remains, dated with the phone's 9:00 AM save (the first date stands).
-- **Don't assert:** —
+- **Expected:** The laptop's save is refused by the rule and treated as done: the laptop carries on to the next page with no error message.
+- **Don't assert:** the stored date (owned by C8); the one-tab variant (owned by C13). G6 owns the two-device case only. (v1.1 peer review)
 
 ## H. Publish script (developer, on the DPO's request)
 
@@ -896,6 +920,7 @@ What else could break, and why:
 - **Action:** Publish N2 (material) with a DPO request reference.
 - **Expected:** `privacyNotices/3` exists with label "2", `material: true`, `whatChanged`, `sections`, `publishedBy`, `dpoRequestRef`, `publishedAt`; `config/privacy` = `{currentSeq: 3, lastMaterialSeq: 3}`; one `auditLog` `privacy.published` with seq 3, label "2", material yes.
 - **Don't assert:** timestamps.
+- **Lane:** exclusive — asserts `config/privacy` and the `auditLog` `privacy.published` entries.
 
 #### TC-05-H2: Publishing a minor correction raises only the current pointer
 **Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
@@ -904,6 +929,7 @@ What else could break, and why:
 - **Action:** Publish N1.1 (minor).
 - **Expected:** `{currentSeq: 2, lastMaterialSeq: 1}`; `privacyNotices/2` written; one `privacy.published` entry with material no.
 - **Don't assert:** —
+- **Lane:** exclusive — asserts `config/privacy` and the `auditLog` `privacy.published` entries.
 
 #### TC-05-H3: A publish that fails part-way writes nothing
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
@@ -955,7 +981,7 @@ What else could break, and why:
 - **Expected:** No new entry (the `privacyAck` field is the record).
 - **Lane:** exclusive — asserts the total `auditLog` count.
 
-**H10–H20 (v1.1: G-11, G-12): the script's refusals.** Each runs against the emulator with `{currentSeq: 3, lastMaterialSeq: 3}` (N1, N1.1, N2 published; N2 label "2") unless stated, server clock on a set Manila date. Each refusal case expects: the script stops **before writing**, prints a message naming the problem, and afterwards `privacyNotices`, `config/privacy` and `auditLog` are unchanged. Don't assert the message's exact words.
+**H10–H20 (v1.1: G-11, G-12): the script's refusals.** Each runs against the emulator with `{currentSeq: 3, lastMaterialSeq: 3}` (N1, N1.1, N2 published; N2 label "2") unless stated, server clock on a set Manila date. Each refusal case expects: the script stops **before writing**, prints a message naming the problem, and afterwards `privacyNotices`, `config/privacy` and `auditLog` are unchanged. Don't assert the message's exact words. **Lane:** exclusive — every H10–H20 case asserts `config/privacy` / `auditLog` (or runs in its own isolated emulator project). The script reads "today" from the controllable clock, never the machine's real date; H14 and H15 also run with the script's machine in **two zones** (Asia/Manila, UTC).
 
 #### TC-05-H10: A seq that already exists is refused
 **Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -971,9 +997,11 @@ What else could break, and why:
 
 #### TC-05-H12: The first version must be seq 1 and material
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Developer (script). **Tags:** Staging note: empty emulator (nothing published)
+**Role:** Developer (script). **Tags:** Staging note: empty emulator (nothing published) · **Gap NG-4** (whether version 1 should need "What changed" bullets at all)
 - **Action:** On an empty project: publish seq 2; publish seq 1 marked minor; then publish seq 1 marked material with 2 bullets.
 - **Expected:** The first two refused, nothing written; the third accepted (`{currentSeq: 1, lastMaterialSeq: 1}`).
+- **Don't assert:** that version 1 *without* bullets is refused, until NG-4 is answered.
+- **Lane:** exclusive — asserts `config/privacy` and `auditLog`.
 
 #### TC-05-H13: A label already used by an earlier version is refused
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -983,18 +1011,19 @@ What else could break, and why:
 
 #### TC-05-H14: An effective date after today in Manila is refused
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Developer (script). **Tags:** Staging note: controllable clock · Replaces F7
+**Role:** Developer (script). **Tags:** Staging note: controllable clock · Replaces F7 · **Two zones** (script machine in Asia/Manila, then UTC)
 - **Setup:** Clock Jan 9, 2027 23:59:30 Manila (15:59:30 UTC).
 - **Action:** Publish N2.1 (effective Jan 10, 2027).
 - **Expected:** Refused; the gate still shows version 2.
 
 #### TC-05-H15: An effective date of today in Manila is accepted just after Manila midnight, while UTC is still the day before
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Developer (script). **Tags:** Staging note: controllable clock · Replaces F7
+**Role:** Developer (script). **Tags:** Staging note: controllable clock · Replaces F7 · **Two zones** (script machine in Asia/Manila, then UTC)
 - **Setup:** Clock Jan 10, 2027 00:00:30 Manila (Jan 9 16:00:30 UTC).
 - **Action:** Publish N2.1 (effective Jan 10, 2027).
-- **Expected:** Accepted; `config/privacy.currentSeq` 4; sub-heading "Version 2.1 · effective Jan 10, 2027".
+- **Expected:** Accepted in both zones; `config/privacy.currentSeq` 4; sub-heading "Version 2.1 · effective Jan 10, 2027".
 - **Don't assert:** —
+- **Lane:** exclusive — asserts `config/privacy`.
 
 #### TC-05-H16: A version with no sections is refused
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -1014,6 +1043,7 @@ What else could break, and why:
 - **Action:** Publish seq 4 material with 2 bullets (copy 1); with 5 bullets (copy 2).
 - **Expected:** Both accepted; `lastMaterialSeq` 4.
 - **Don't assert:** —
+- **Lane:** exclusive — asserts `config/privacy` (or one isolated emulator project per copy).
 
 #### TC-05-H19: A version with an empty office contact is refused (v1.1: G-7)
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -1403,9 +1433,9 @@ What else could break, and why:
 
 #### TC-05-S9: "Privacy notice not published" is recorded in error monitoring once per day per project (v1.1: G-17)
 **Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner, Admin office signing in several times. **Tags:** Staging note: error monitoring access; controllable clock
+**Role:** Homeowner, Admin office signing in several times. **Tags:** Staging note: error monitoring access; controllable clock · **Two zones** (browsers in Asia/Manila, then UTC; same count)
 - **Setup:** As S2.
-- **Action:** Three sign-ins (two roles) on Dec 1, 2026; one on Dec 2, 2026 (Manila).
+- **Action:** With the clock set to Dec 1, 2026 10:00 AM, 2:00 PM and 6:00 PM Manila, three sign-ins (two roles); with the clock on Dec 2, 2026 10:00 AM Manila, one more.
 - **Expected:** One "privacy notice not published" event for Dec 1 and one for Dec 2; no personal data in either.
 - **Don't assert:** event format; whether "day" is cut at Manila or UTC midnight (not specified, so don't time it near midnight).
 - **Lane:** exclusive — asserts the project's event count for the day.
@@ -1449,13 +1479,12 @@ Setup for the block unless stated: U-JUAN acknowledged N1 on Dec 1, 2026; N1.1 (
 - **Expected:** Footer "You read version 1.1 on Dec 3, 2026."; the "corrects small details" sentence and the button are no longer shown.
 - **Don't assert:** whether the page re-renders or reloads.
 
-#### TC-05-T4: Pressing the button twice quickly records once, with no error
+#### TC-05-T4: Pressing the button twice quickly shows no error and settles on the read footer
 **Priority** P2 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
 **Role:** Homeowner (U-JUAN). **Tags:** (G-8: a second write would be refused and must be treated as success)
 - **Action:** Double-tap "I've read version 1.1".
-- **Expected:** One `privacyAck` (seq 2); no error message; footer as T3.
-- **Don't assert:** number of requests.
-
+- **Expected:** No error message; footer as T3.
+- **Don't assert:** number of requests; record uniqueness (owned by C8; G2 owns the gate's double press). (v1.1 peer review)
 #### TC-05-T5: After a reload the account menu view still shows version 1.1 as read
 **Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
 **Role:** Homeowner (U-JUAN). **Tags:** —
@@ -1477,13 +1506,21 @@ Setup for the block unless stated: U-JUAN acknowledged N1 on Dec 1, 2026; N1.1 (
 - **Expected:** No acknowledgement of seq 2 is stored (the rule requires the current seq); the screen never claims "You read version 1.1" when the save was refused.
 - **Don't assert:** whether the view reloads version 1.2 with a message, as the gate does (G4), until NG-2 is answered.
 
-#### TC-05-T8: After the save he stays on the notice view, and Back returns to where she came from
+#### TC-05-T8: After the save he stays on the notice view, and Back returns to where he came from
 **Priority** P3 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
 **Role:** Homeowner (U-JUAN). **Tags:** —
 - **Setup:** He opened the view from Dues & Payments.
 - **Action:** Press "I've read version 1.1"; then press Back.
 - **Expected:** After the save he is still on the notice view (no redirect, no toast required); Back returns to Dues & Payments.
 - **Don't assert:** control name for any on-page back.
+
+#### TC-05-T9: Two sessions pressing "I've read version 1.1" at once both settle with no error
+**Priority** P3 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** Homeowner (U-JUAN) on a phone and a laptop. **Tags:** (v1.1 peer review; G-8) · Staging note: two sessions at once
+- **Setup:** Both sessions show the account menu view with the button (as D8).
+- **Action:** Press the button on both within a second.
+- **Expected:** Exactly one `privacyAck` of seq 2; both sessions show "You read version 1.1 on Dec 3, 2026." with no error and no button.
+- **Don't assert:** which session's write was stored.
 
 ## X. Exploratory charters
 
@@ -1508,7 +1545,7 @@ Setup for the block unless stated: U-JUAN acknowledged N1 on Dec 1, 2026; N1.1 (
 | Retention periods to state in the notice | DPO with the treasurer | None (text only) |
 | REQ-017 important announcement pop-up (S3) | Order answered by REQ-005 r5 (G-14: notice first); the REQ-017 BA is to mirror it | P10, P13 |
 | Sol Arch to confirm the label check (second `get()`) on the next pass (REQ-005 r5, G-2) | Sol Arch | C6, C17 (if Sol Arch drops the check, these revert to a gap) |
-| NG-1 to NG-3 (new in v1.1) | BA | D12, T7, Q8 (only the parts named in each tag) |
+| NG-1 to NG-4 (new in v1.1) | BA | D12, T7, Q8, H12 (only the parts named in each tag); D13 is an inference the BA may overrule |
 
 ## v1.1 change log (for QE)
 
@@ -1523,21 +1560,34 @@ Source moved from REQ-005 **r4** to **r5** (answers G-1 to G-17; no new owner de
 **Changed for another r5 reason** (7):
 - Scenario "The acknowledgement is recorded" reworded (deep link): A8 (setup now says no page was asked for). Scenario "The notice can be read at any time" reworded ("You read version {label} on {date}."): D2, F4. G-11 publish on the effective date: B1 (setup). G-15 copy added to the announced messages: Q12. Treasurer read now recorded in REQ-001 r5: M5 (tag only). Charter widened: X1.
 
-**New (52), Layer `TBD — QE`:**
+**New (55), Layer `TBD — QE`:**
 - A17, A18 (office contact per HOA and from the current version, G-7)
 - B12–B17 (several skipped versions, minor bullets never shown, first-time reader without "What changed", acknowledged-at-material boundary, reload after a mid-session publish, half-filled form kept; G-5, G-6, G-9)
 - C13–C17 (refusal treated as success, create with `privacyAck` refused, other-field update refused, REQ-001 create still allowed, older real label refused; G-1, G-2, G-8)
-- D8–D12 (button shown, signed-out view has none, button hidden otherwise, no "What changed" on the menu view, material-behind view mid-session with NG-1; G-3, G-6, G-9)
-- E8–E10 (treasurer sees the same states, never-read with a material version, row after the button; G-3, G-4)
+- D8–D13 (button shown, signed-out view has none, button hidden otherwise, no "What changed" on the menu view, material-behind view mid-session with NG-1, no "What changed" on the signed-out view (inference, split from D11 in peer review); G-3, G-6, G-9)
+- E8–E11 (treasurer sees the same states, never-read with a material version, row after the button, row keeps the first date after a refused re-acknowledgement (peer review); G-3, G-4, G-8)
 - H10–H20 (script refusals and their boundaries; G-7, G-11, G-12)
 - P11–P13 (name page first, REQ-002 check after the deep link, pop-up after "Continue"; G-10, G-13, G-14)
 - Q14–Q17 (late save lands, 14 s boundary, box stays ticked, no banner signed out; G-15, G-16)
 - S7–S11 (not-published lines, monitoring once per day, failed read still blocks, write refused when nothing published; G-17)
-- New block **T1–T8**: "I've read version {label}" on the account menu view (G-3)
+- New block **T1–T9**: "I've read version {label}" on the account menu view (G-3); T9 two sessions at once (peer review)
 
 **New P1s (18):** new cases B12, B16, C13, C14, C15, H10, H14, H15, P11, S10, T2; raised to P1: C6, C12, D4, E4, P1, Q8, S2.
 
-**Fixtures added:** U-UNVER (unverified email); N2.1 and N3 versions; per-project `officeContact` values; publishing on the effective date.
+**Fixtures added:** U-UNVER (unverified email); S-ADMIN-2 and S-BOARD-2 (staff with no acknowledgement); N2.1 and N3 versions; per-project `officeContact` values; publishing on the effective date.
+
+**QA peer review ("Pass with fixes", 2026-12-07) applied:**
+- **Exclusive lanes (must-fix 1).** H1, H2, H12, H15, H18 and the shared H10–H20 note now carry `**Lane:** exclusive — asserts config/privacy / auditLog`. The Environment row lists every case that publishes, edits or removes the pointer (B1, B3, B5, B7, B8, B11–B17, D7, G4, A18, T7, S2–S11, H-block); each runs in an exclusive lane or an isolated emulator project.
+- **C15 (must-fix 2):** a fourth refused update, `email` alone (REQ-005 G-1 scenario).
+- **E11 (must-fix 3):** new. The directory keeps "v1 read Dec 1, 2026" after a refused re-acknowledgement. Added to the G-8 acceptance row.
+- **Split / new:** D11 split; its signed-out half is the new D13, tagged **Inference**. New T9 covers two sessions pressing the button at once.
+- **Fixes:** A11's `auditLog` check is scoped to U-JUAN / HH-A. A13 now names its fixtures. T8's pronoun is fixed.
+- **Owner's standing practices (CLAUDE.md):**
+  - "Today" is never the real date. It is set on the controllable clock or passed in (fixtures note).
+  - **Two zones** (Asia/Manila, UTC) on F1, F2, F4, F5, H14, H15, S9. F5 and S9 now use fixed clock times.
+  - "Owns" lines mark which case proves an overlapping behaviour, so QE tests it once: A6 owns the row date and E1 the wording; D2 owns the footer wording and F4 its date; G2 owns the gate's double press and T4 only the button's screen; C8 owns the G-8 refusal and stored date, C13 one-device reaction, G6 two devices, E11 the row. C13, G6 and T4 dropped their duplicate assertions.
+- **NG-4 (new gap):** version 1's required "What changed" bullets are never shown to anyone. Tagged on H12.
+- **Changed by the review:** A6, A11, A13, E1, F1, F2, F5, G2, H1, H2 (v1 ids; counted in the 39 changed). Also edited, already counted as new or changed: C8, C13, C15, D2, D11, F4, G6, H12, H14, H15, H18, S9, T4, T8.
 
 ## Coverage summary
 
@@ -1546,8 +1596,8 @@ Source moved from REQ-005 **r4** to **r5** (answers G-1 to G-17; no new owner de
 | A | First sign-in, acknowledge, decline | 18 | 18 | 10 |
 | B | Material change and minor correction | 17 | 17 | 6 |
 | C | Acknowledgement rules | 17 | 17 | 11 |
-| D | Reading the notice at any time | 12 | 12 | 3 |
-| E | Staff see who has read it | 10 | 10 | 3 |
+| D | Reading the notice at any time | 13 | 13 | 3 |
+| E | Staff see who has read it | 11 | 11 | 3 |
 | F | Dates and time zone | 7 | 6 (F7 retired) | 2 |
 | G | Double tap, two devices, stale version | 6 | 6 | 3 |
 | H | Publish script | 20 | 20 | 7 |
@@ -1556,13 +1606,13 @@ Source moved from REQ-005 **r4** to **r5** (answers G-1 to G-17; no new owner de
 | Q | Usability, WCAG 2.2 AA, 375 px | 17 | 17 | 3 |
 | R | Copy consistency | 3 | 3 | 0 |
 | S | Back-compat, data integrity, nothing published | 11 | 11 | 3 |
-| T | "I've read version {label}" (v1.1) | 8 | 8 | 1 |
+| T | "I've read version {label}" (v1.1) | 9 | 9 | 1 |
 | X | Exploratory charters | 2 | 2 | 0 |
-| **Total** | | **173** | **172** | **65** |
+| **Total** | | **176** | **175** | **65** |
 
-v1: 121 cases, 47 P1. v1.1: +52 new, 1 retired, 29 changed; +18 P1.
+v1: 121 cases, 47 P1. v1.1: +55 new, 1 retired, 39 changed; +18 P1.
 
-By stated type (active cases): happy path 25 · negative 25 · boundary 31 · security / role 22 · navigation 14 · concurrency / stale reference 9 · usability, UI/UX and responsive 20 · integration 13 · data integrity 8 · back-compat 3 · exploratory 2.
+By stated type (active cases): happy path 25 · negative 26 · boundary 31 · security / role 22 · navigation 14 · concurrency / stale reference 10 · usability, UI/UX and responsive 20 · integration 14 · data integrity 8 · back-compat 3 · exploratory 2.
 
 ## Requirement gaps for the BA
 
@@ -1597,5 +1647,6 @@ Every v1 gap is **answered** in REQ-005's [r5 gap answers](../requirements/REQ-0
 | NG-1 | **Account menu footer for a person behind a material change.** G-9 makes this state reachable (a material version published while the person is signed in; no reload). The r5 copy defines the footer for "read current", "behind a minor correction" and "never read" only. What does the footer say (e.g. "You read version 1 on Dec 1, 2026." alone, or a line pointing to the next sign-in)? | D12 |
 | NG-2 | **"I've read version {label}" when the version changed while the view was open.** The write is refused (seq no longer current), but the r5 stale-version behaviour (reload, untick, "The privacy notice was just updated…") is written for the gate only. What does the account menu view show: reload the new version with the same message, or something else? And does REQ-001's 15-second give-up (G-15) apply to this button, with which message? | T7 |
 | NG-3 | **Offline line vs the 15-second give-up.** The copy of record shows "You're offline. Connect to the internet to continue." when offline, and G-15 says "Continue" pressed after the connection drops gives up within 15 s with "We couldn't save…". Is "Continue" disabled while the offline line shows (so the give-up message only appears when the browser hasn't noticed it is offline), or enabled with both lines possible at once? | Q7, Q8 |
+| NG-4 | **Version 1's "What changed" bullets are never read.** The publish script requires the first version to be material (REQ-005 Publish script, r5) and every material version to carry 2 to 5 `whatChanged` bullets. But under G-5 a person who never acknowledged sees no "What changed", and under G-6 bullets are shown only for material versions *after* the person's acknowledged seq. So nobody can ever see version 1's bullets. Either the DPO writes text that no one reads, or version 1 should be exempt from the 2–5 bullet rule (zero bullets allowed when seq is 1). Which? | H12 (and H17 if seq 1 is exempt) |
 
 **No new failure pattern** beyond the owner's table was found. One inverse of an existing pattern is worth noting for Sol Arch (`LEARNINGS.md` candidate, not a new row): "A write silently refused by security rules" here has a deliberate refusal (G-8 re-acknowledgement) that the app must treat as success; a test that asserts "every refusal shows an error" would be wrong for C13, G6, T4 and Q14.
