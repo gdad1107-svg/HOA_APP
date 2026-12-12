@@ -881,7 +881,7 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 - **Don't assert:** the control that tries again (gap G-24); REQ-004's screens.
 
 ### TC-01-F37 — If the first save reached the server before "Try again", trying again shows no error *(v1.3, Sol Arch review)*
-**Priority** P2 · **Type** Data integrity (assumed SDK behaviour) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity (assumed SDK behaviour) · **Layer** API · **Writes** Yes
 - **Role / setup:** After F11. The Firestore SDK never cancels a queued write, so when the connection returns the original create lands on its own. Let it land (confirm with an admin read) before the person tries again.
 - **Action:** Try again.
 - **Expected:** No error; the privacy notice shows. The retry's write now reaches the server as an **update** of `name`, `email`, `createdAt`, which the create-only rule refuses; the app must read the record first, or treat that refusal as "already saved". The stored record is the first write's (its `createdAt` unchanged).
@@ -972,21 +972,21 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 - **Don't assert:** timing.
 
 ### TC-01-F34 — The verification banner shows on the signed-in privacy notice page *(v1.3, REQ-001 r5)*
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** UI/UX · **Layer** UI · **Writes** Yes
 - **Role / setup:** New homeowner, U-NEW right after F1 (unverified, no acknowledgement), on the privacy notice page.
 - **Action:** Look at the page; scroll to the tick box and "Continue" at 375 px.
 - **Expected:** "Check your email to verify your address." with "Send again" directly under the top bar, as on every signed-in page (r5: the signed-in notice page is one of them). The tick box and "Continue" stay reachable; the banner does not cover the notice's sticky footer.
 - **Don't assert:** the notice's content (TC-05); "Send again" (F5, F17).
 
 ### TC-01-F35 — The signed-out privacy notice view has no verification banner *(v1.3, REQ-001 r5)*
-**Priority** P3 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Priority** P3 · **Type** UI/UX · **Layer** UI · **Writes** No
 - **Role / setup:** An unverified account (U-NEW after F1), signed out, on the sign-in page.
 - **Action:** Open the privacy notice from the sign-in page's link.
 - **Expected:** The notice shows with no verification banner (r5: the signed-out view has none).
 - **Don't assert:** the notice's content or its buttons (TC-05).
 
 ### TC-01-F36 — A linked homeowner whose name was lost is asked for it, then lands on the page asked for *(v1.3, answers G-22)*
-**Priority** P3 · **Type** Navigation / data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Navigation / data integrity · **Layer** UI · **Writes** Yes
 - **Role / setup:** Homeowner. A disposable copy of U-P (linked to a Household B copy) with its `users` doc deleted and no name in memory; signed out; the portal address of that household's Dues & Payments page.
 - **Action:** Open the address; sign in with email and password; enter "Juan ZZTest" on "What's your name?"; acknowledge the privacy notice.
 - **Expected:** "What's your name?" → privacy notice → Dues & Payments for that household (r5 order: "the page asked for, or 'Enter your invite code', or the dashboard"). `users/{uid}` holds the new name, the account email and `privacyAck`. With no page asked for, the dashboard instead.
@@ -1442,56 +1442,56 @@ A removed staff member's stale token is covered by **TC-02** (REQ-002 decision 1
 **`users` rule after REQ-001 r5 (v1.3).** The create stays as r4 (J11, J12, J15, J24–J26). One update is allowed: the owner of the uid changing `privacyAck` alone, with the current notice `seq`, the matching `label` and `at` = server time (REQ-005 Data changes). J28–J32 prove that clause from REQ-001's side: what it lets through and what must not ride along with it. The `privacyAck` shape refusals (wrong `seq`, wrong `label`, extra keys, client time) and the common "something rides along" variants are **TC-05 block C** (C2–C7: `privacyAck` plus `name`, `email`, `role` or `staffRole` is TC-05-C5; another person's record is TC-05-C10). **Each scenario is tested once** (owner's standing practice): TC-01 keeps only the variants TC-05 doesn't have.
 
 ### TC-01-J28 — A person's first acknowledgement is allowed on a record that has none, and nothing else changes *(v1.3, REQ-001 r5)*
-**Priority** P1 · **Type** Security (rules, allowed cell) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Security (rules, allowed cell) · **Layer** API · **Writes** Yes
 - **Role / setup:** U-N's token; `users/{U-N uid}` exists **without** `privacyAck`; `config/privacy` with a current `seq` and its `privacyNotices/{seq}`.
 - **Action:** Update `users/{own uid}` setting only `privacyAck: {seq: current, label: that notice's label, at: serverTimestamp()}` (the rule compares `at` with `request.time`, so the client must send the server-time sentinel).
 - **Expected:** Allowed. `name`, `email` and `createdAt` are unchanged. **Keep this cell even if TC-05 has a similar one** (Sol Arch): it is the write that catches a rule reading `resource.data.privacyAck.seq` without first checking the field exists; a missing field is an error, and the rule would refuse every first acknowledgement.
 - **Don't assert:** the stored time's value.
 
 ### TC-01-J29 — A person can move their acknowledgement to a newer notice version *(v1.3, REQ-001 r5)*
-**Priority** P2 · **Type** Security (rules, allowed cell) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Security (rules, allowed cell) · **Layer** API · **Writes** Yes
 - **Role / setup:** After J28. Then raise `config/privacy.currentSeq` by one and create the matching `privacyNotices/{seq}` (admin SDK, as the publish script would).
 - **Action:** Update `users/{own uid}` setting only `privacyAck` with the new `seq`, its `label` and `serverTimestamp()`.
 - **Expected:** Allowed; `name`, `email`, `createdAt` unchanged. (v1.3 review: split from J28. The privacyAck-plus-name/email refusal that was here duplicated TC-05-C5 and is dropped.)
 - **Don't assert:** the stored time's value.
 
 ### TC-01-J30 — An update that adds a household or phone field alongside `privacyAck` is refused *(v1.3, REQ-001 r5)*
-**Priority** P1 · **Type** Security (rules, privilege) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security (rules, privilege) · **Layer** API · **Writes** No
 - **Role / setup:** U-N's token; `users/{U-N uid}` exists.
 - **Action:** One update setting a valid `privacyAck` and `householdId`; separately, `privacyAck` and `phone` (REQ-001 r4 dropped `phone`).
 - **Expected:** Both refused; no household or phone field is stored. (`role` and `staffRole` riding along are TC-05-C5; J13 is the refusal without `privacyAck`.)
 - **Don't assert:** error text.
 
 ### TC-01-J31 — Creating a person record that already carries `privacyAck` is refused *(v1.3, REQ-001 r5)*
-**Priority** P2 · **Type** Security (rules) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security (rules) · **Layer** API · **Writes** No
 - **Role / setup:** A new account's token.
 - **Action:** Create `users/{own uid}` with `name`, `email`, `createdAt` and a valid `privacyAck`.
 - **Expected:** Refused; no document exists afterwards (r5: the create keeps exactly `name`, `email`, `createdAt`; `privacyAck` is not allowed in the create). No TC-05 case covers this (peer review): it is TC-01's.
 - **Don't assert:** error text.
 
 ### TC-01-J32 — Staff cannot write `privacyAck` on someone else's record *(v1.3, REQ-001 r5)*
-**Priority** P1 · **Type** Security (rules) · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Security (rules) · **Layer** API · **Writes** No
 - **Role / setup:** U-P's `users` doc exists; the treasurer U-TR's and the admin office U-AD's tokens.
 - **Action:** Each updates `users/{U-P uid}` setting only a valid `privacyAck`.
 - **Expected:** Both refused; U-P's doc unchanged (r5: only "the owner of the uid" may update). The homeowner-token variant is TC-05-C10; the staff tokens matter here because r5 gives the treasurer a new read on `users`.
 - **Don't assert:** error text.
 
 ### TC-01-J33 — The treasurer can read one person record *(v1.3, REQ-001 r5)*
-**Priority** P2 · **Type** Security (rules, allowed cell) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security (rules, allowed cell) · **Layer** API · **Writes** No
 - **Role / setup:** Treasurer, U-TR's token; U-P's `users` doc.
 - **Action:** Read `users/{U-P uid}` (a `get`).
 - **Expected:** Allowed (r5: read by "the person, the admin office and the treasurer"; REQ-005 needs it for the "read / not read yet" status). J23's guard and board refusals are unchanged. Same test as TC-05-M5: QE keeps one.
 - **Don't assert:** which screen uses it (TC-05-E1).
 
 ### TC-01-J35 — The treasurer can query person records; the board can't *(v1.3, Sol Arch review)*
-**Priority** P2 · **Type** Security (rules) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security (rules) · **Layer** API · **Writes** No
 - **Role / setup:** Treasurer U-TR's and Board U-BD's tokens; several `users` docs.
 - **Action:** Each runs a `list` query on `users` (as the directory's "read / not read yet" column will, for a household's members).
 - **Expected:** Treasurer allowed; board refused. A rule written as `allow get` only would pass J33 and fail here. Whether the query must be narrowed (for example by uid) to satisfy the rule is the rule's design; the case uses the query the screen will use.
 - **Don't assert:** query shape beyond "the screen's query".
 
 ### TC-01-J34 — The treasurer can read person records but not change them *(v1.3, REQ-001 r5)*
-**Priority** P2 · **Type** Security (rules) · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Security (rules) · **Layer** API · **Writes** No
 - **Role / setup:** Treasurer, U-TR's token; U-P's `users` doc.
 - **Action:** Update `users/{U-P uid}.name`; delete it; create `users/{U-P uid}` over it.
 - **Expected:** All refused; U-P's doc unchanged. The r5 read grant carries no write.
@@ -2047,56 +2047,56 @@ Cross-reference only: owned by **TC-02** (REQ-002 decision 1, "at once"; ADR-004
 **Privacy gate in the order (v1.3, REQ-001 r5).** r5 fixes the order after sign-in: "What's your name?" (only when needed) → privacy notice (REQ-005) → the page asked for, "Enter your invite code", or the dashboard. Q14–Q18 prove the order and that nothing carried through sign-in is lost at the gate. The notice's own behaviour (tick box, copy, versions, re-showing) is TC-05.
 
 ### TC-01-Q14 — A new email account sees the privacy notice after "Create account" and before "Enter your invite code" *(v1.3, REQ-001 r5)*
-**Priority** P1 · **Type** Integration (page order) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration (page order) · **Layer** UI · **Writes** Yes
 - **Role / setup:** New homeowner, U-NEW, no invite link.
 - **Action:** Create an account by email; note each page in turn; acknowledge the notice.
 - **Expected:** Privacy notice first, with no "What's your name?" page (the name was typed at sign-up), no household data and no menu; after "Continue", "Enter your invite code". (Reloading on the notice is TC-05's.)
 - **Don't assert:** the notice's wording (TC-05).
 
 ### TC-01-Q15 — A Google account with no name is asked "What's your name?" before the privacy notice *(v1.3, REQ-001 r5)*
-**Priority** P2 · **Type** Integration (page order) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Integration (page order) · **Layer** UI · **Writes** Yes
 - **Role / setup:** New homeowner, U-GN.
 - **Action:** Sign up with Google; note each page in turn.
 - **Expected:** "What's your name?" → privacy notice → "Enter your invite code". The notice never shows before the name is saved.
 - **Don't assert:** the name rules (F24–F27).
 
 ### TC-01-Q16 — A missing person record is recreated before the privacy notice, and the acknowledgement lands on it *(v1.3, REQ-001 r5)*
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
 - **Role / setup:** U-GC's account (Google profile name "Carlo ZZTest") with its `users` doc deleted, so no `privacyAck` either.
 - **Action:** Sign in with Google; acknowledge the notice; read `users/{uid}`.
 - **Expected:** No "What's your name?" page; the record is recreated **before** the notice shows (r5: create-if-missing runs before the gate). Afterwards `users/{uid}` has a `createdAt` later than the deletion (a recreated doc, not a leftover), `name` "Carlo ZZTest", the account's email, and the `privacyAck` just given. TC-05-C12 asks the same question from REQ-005's side.
 - **Don't assert:** the landing after the notice (not linked: F23).
 
 ### TC-01-Q17 — After a deep link, a person who hasn't acknowledged sees the notice, then the page asked for *(v1.3, REQ-001 r5)*
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** Yes
+**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** Yes
 - **Role / setup:** Homeowner, U-P-NOACK, signed out; the portal address of its household's Dues & Payments page.
 - **Action:** Open the address; sign in; acknowledge the notice.
 - **Expected:** Sign-in → privacy notice → Dues & Payments for that household. The asked-for route is kept in memory through the notice, never in the page address (M19's rule), and the notice page's address carries no return route.
 - **Don't assert:** the page's figures.
 
 ### TC-01-Q18 — An invite link's code survives the privacy notice *(v1.3, REQ-001 r5)*
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
+**Priority** P1 · **Type** Integration · **Layer** UI · **Writes** Yes
 - **Role / setup:** New homeowner (a new emulator Google user with a profile name); a REQ-004 invite link `…/join#<code>` for a test household.
 - **Action:** Open the link signed out; "Continue with Google"; on the notice, reload once, then acknowledge.
 - **Expected:** After the notice, the confirm-lot screen (4C) opens with the code filled in, without typing it, both with and without the reload on the notice. (`sessionStorage` keeps the code for the tab; the notice must not clear it.)
 - **Don't assert:** redeeming (TC-04).
 
 ### TC-01-Q19 — The privacy notice's "Continue" gives up after 15 seconds, like REQ-001's other saves *(v1.3, REQ-001 r5)*
-**Priority** P3 · **Type** Negative (offline) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Negative (offline) · **Layer** Unit · **Writes** Yes
 - **Role / setup:** New homeowner past "Create account", on the notice; the `privacyAck` write held offline (the Firestore write waits rather than fails).
 - **Action:** Tick the box and press "Continue".
 - **Expected:** Within 15 seconds the page stops "Saving…", shows REQ-005's save message and enables "Continue" again (r5: the 15-second limit applies with REQ-005's own message). The same give-up limit as F11 and F26 (one shared 15-second rule, provable once in a plain function with a fake clock).
 - **Don't assert:** the message wording (TC-05-Q8); the exact second; what happens on reconnect (Q20).
 
 ### TC-01-Q20 — Back online after the give-up, a second "Continue" counts as success even if the server refuses it *(v1.3, Sol Arch review)*
-**Priority** P3 · **Type** Data integrity (assumed SDK behaviour) · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Data integrity (assumed SDK behaviour) · **Layer** API · **Writes** Yes
 - **Role / setup:** After Q19. The first `privacyAck` write was never cancelled; reconnect and let it land (confirm with an admin read).
 - **Action:** Press "Continue" again.
 - **Expected:** The person moves on to their landing with no error. The second write carries the same `seq`, which REQ-005's rule refuses (the stored `seq` is not lower than the current one); the app treats that refusal as success (REQ-005 Data changes, G-8). **On the server** there is one `privacyAck`, whose `at` is the **first** write's server time.
 - **Don't assert:** whether the app reads first or catches the refusal. Rapid double-press is TC-05-G2.
 
 ### TC-01-Q21 — Two tabs opening with a missing person record end with one record and no error *(v1.3, peer review)*
-**Priority** P3 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Priority** P3 · **Type** Concurrency · **Layer** API · **Writes** Yes
 - **Role / setup:** U-GC's account with its `users` doc deleted (Google profile has a name); signed in on one device.
 - **Action:** Open the portal in two tabs at the same moment, so both run create-if-missing.
 - **Expected:** One `users/{uid}` on the server; neither tab shows a save failure (the second create reaches the server as an update of an existing doc, which the create-only rule refuses; the app must treat that as "already saved", as in F37); each tab shows the privacy notice, and acknowledging in one tab doesn't make the other fail.
@@ -2441,6 +2441,67 @@ Every new case was put through the pyramid rule in order. Where a case holds a r
 - **Q6: Unit → UI.** The same: the expected result is now the guard holding page's content and "no menu". The landing choice for every other role stays Unit (Q4, Q5, Q13).
 
 The rest keep their layer. Notes on the ones that came closest to moving: **C12** stays API (it proves Firebase refuses a Google-only account exactly as a wrong password; the two-line copy follows from C6's mapping and C14's alert); **C11** stays Unit now that r4 says every typed email is trimmed; **G14** stays API (the duplicate is Firebase's answer, after the trim C11 proves); **J17** stays API and is now a refusal, which still holds under REQ-001 r5's `privacyAck`-only update clause; **D10** stays UI (the page stubs `window.open` to return nothing, which is how a blocked popup reaches the SDK).
+
+### v1.3 re-triage (2026-12-07)
+
+Against TC-01 v1.3 (owner-approved 2026-12-07, "Approve all three"), scope exactly the v1.3 change log: 20 new cases, 13 changed, J22 unblocked, nothing retired. Planning only: development is on hold, so no test code was written.
+
+**New cases (20): Unit 1, API 12, UI 7.**
+
+- **Unit (1): Q19.** The notice's "Continue" gives up at 15 s: the privacy-gate controller with an injected port that never answers and a fake clock (state `save-failed`, "Continue" enabled). It uses the same 15-second limit as F26. TC-05-Q8 keeps only the screen half (wording, still on the gate).
+- **API (12).** **J28–J35** go in `rules-users.spec.js`. J28 keeps its missing-field cell and sends `serverTimestamp()`. J29 raises `currentSeq` with the Admin SDK. J35 runs the screen's `list` query. **F37, Q20 and Q21** go in a new `record-retry.spec.js`, run through the app's own person-record and acknowledgement modules in Node, using the client SDK's `disableNetwork` / `enableNetwork`. The admin read decides the result: F37's `createdAt` unchanged; Q20 has one `privacyAck` with the first write's `at`; Q21 has N concurrent create-if-missing calls, one doc and no error result, with a negative control. **Q16** goes in `google-account.spec.js` beside F23 (a recreated doc with a later `createdAt`, and the acknowledgement lands on it).
+- **UI (7).** **Q14, Q15, Q17, Q18 and F36** go in a new `privacy-gate-order.spec.js`: one screen check per path, as the v1.3 decision table asks. Q17 and F36 also read storage and the address for the asked-for route (M19's rule). **F34** (banner on the signed-in notice, at 375 px, not covering the sticky footer) and **F35** (no banner on the signed-out notice view) go in `verify-banner.spec.js`. F35 is the one screen check for F15's Unit rule.
+- **The route-order decision table** (status enumeration, v1.3) is one Unit test, `landing.test.js::TC-01-route-order`, with every row of the table. QA wrote the table as a scenario without a case id, so the coverage map lists it as an extra row, `TC-01-ROUTE`, outside the 272. Q14–Q18 and F36 don't re-prove it.
+- **Two time zones:** not applicable. No new case reads a calendar date: the retry cases compare server timestamps, and the acknowledgement date is TC-05 block F.
+
+**Changed cases (13): no layer moves.**
+
+- **F11 and F21 stay API, re-checked as the change log asked.** Sol Arch's concern was the client-side offline set-up. The test reproduces it with the real client SDK in Node: create the Auth account, then `disableNetwork`, then the app's create-if-missing. The risk in F11 is that the module treats the cached, unsent write as saved. The module's own result shows that (`save-failed` within 15 s, never `saved`), and so does the admin read (no `users`, `privacyAck` or `members` doc). F21 is `enableNetwork` plus the retry with the in-memory name: the doc exists with no `privacyAck`. What's left needs a browser: which page shows the failure, its wording and the retry control. All three are held on **G-24**, so neither case asserts them. When the BA answers G-24, QE re-triages both; a screen check may then move them to UI. "No household data on screen" for a new, unlinked account is F3's (UI).
+- **J22: unblocked → Planned (API).** J22 and J20 together cover TC-05-M8.
+- **J17:** the title was refreshed to "cannot change their own name". It stays API.
+- **A6, F2, F13, F22, F24, F28, P7, Q7, Q8** keep their layer. Each only gained "after the privacy notice" or an acknowledged fixture, and that order belongs to the decision table and Q14–Q18.
+
+**Shape after v1.3 (272 cases):** Unit 48 (20% of 245 automated), API 67 (27%; 4 on staging), UI 130 (53%), Manual 27. One blocked case: F20, unchanged. The v1.3 delta alone is 1 / 12 / 7: it is mostly rules and retry data, so most of it sits at API.
+
+**Cross-plan ownership with TC-05 (TC-05 isn't triaged yet; these are for its triage).** TC-01 owns the `users` rule's variants and the page order (change log). Recommended cross-references:
+
+- **Declared in the v1.3 change log:**
+  - TC-05-C1 → **J28**;
+  - TC-05-M5 → **J33**;
+  - TC-05-M8 → **J22 + J20**;
+  - TC-05-C12 → **Q16** (create-if-missing before the gate, and the acknowledgement on the new record; F36 shows the name-page path on screen);
+  - TC-05-Q8 → Unit half **Q19**; TC-05 keeps the screen half.
+- **Not declared, found at triage:**
+  - **TC-05-C14 duplicates J31.** J31's text says no TC-05 case covers it, which is wrong for TC-05 v1.1;
+  - TC-05-M7 duplicates **J23**;
+  - TC-05-C16 duplicates **J11**'s first half;
+  - TC-05-C15's `name` and `email` updates duplicate **J17** and **J14** (C15 keeps the `phone` and `createdAt` updates);
+  - TC-05-C11's document delete duplicates **J18** (C11 keeps the field delete);
+  - TC-05-Q14 duplicates **Q20** (Q20 is stricter: the server keeps the first `at`);
+  - TC-05-C9 and **J29** both prove "a stored seq below `currentSeq` may move up". TC-01 keeps J29; the TC-05 triage decides whether C9's minor-correction framing tests anything the rule distinguishes.
+- **Kept apart:** Q21's second-acknowledgement half is TC-05-C13 (Q21 asserts only the create).
+
+**Findings (v1.3).**
+
+1. **For QA:** J31's note ("No TC-05 case covers this") is out of date. TC-05-C14 is the same write. Correct one of the two plans; the coverage map already keeps J31.
+2. **For QA and the BA:** G-24 holds the visible half of F11 and F21 (above).
+3. **For Dev (Unit seams):**
+   - `landing.js` gains `nextPage({ hasName, gateDue, linkedOrRole, askedFor })` for the decision table.
+   - The privacy-gate controller takes an injected port and clock (Q19).
+   - The person-record and acknowledgement modules must run in Node with the client SDK, and treat "refused because the doc already exists / the same seq is already stored" as saved, or read first (F37, Q20, Q21). If that logic lands in page code, those three move up to UI.
+4. **For Sol Arch:** no new item. SA-001 §4.2's missing `privacyAck` clause and treasurer read keep J28–J35 *(provisional)*, as the Sol Arch review recorded.
+
+**Locator contract additions (v1.3).** The notice screen's hooks belong to TC-05's triage. TC-01 needs these (TC-05 may rename them):
+
+| Screen | Element | Hook | Cases |
+|---|---|---|---|
+| Privacy notice (signed in) | Screen; tick box; Continue | `data-testid="screen-privacy-notice"`, `data-testid="privacy-ack"`, `data-action="privacy-continue"` | Q14–Q18, F36 |
+| | Sticky footer holding the tick box and Continue | `data-testid="privacy-footer"` | F34 |
+| Privacy notice (signed out) | Screen | `data-testid="screen-privacy-notice-public"` | F35 |
+
+The banner keeps `verify-banner`. Routing uses the existing `screen-*` hooks.
+
+**Spec files (v1.3):** `rules-users.spec.js` gains J28–J35 and J22. `google-account.spec.js` gains Q16. New: `tests/specs/api/record-retry.spec.js` (F37, Q20, Q21; `parallel-safe`: disposable accounts only). `verify-banner.spec.js` gains F34 and F35. New: `tests/specs/ui/privacy-gate-order.spec.js` (Q14, Q15, Q17, Q18, F36). `account-creation.spec.js` keeps F11 and F21. Automation order: J28–J35 join step 2 (data isolation in rules); F37, Q16, Q20 and Q21 join step 7; the gate-order spec joins step 6.
 
 ### Staging and the emulator
 

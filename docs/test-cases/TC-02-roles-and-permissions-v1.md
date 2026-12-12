@@ -275,7 +275,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 - **Expected:** each role has one word everywhere. **Today the copy uses "Admin" (switch) and "Admin office" (mock-up 2D staff list): BA gap 7.**
 
 ### TC-02-A12 No menu lists an item whose screen isn't in the build *(new in v1.1; restated after the Sol Arch review)*
-**Priority** P2 · **Type** Boundary / navigation · **Layer** TBD — QE · **Writes** No
+**Priority** P2 · **Type** Boundary / navigation · **Layer** Unit · **Writes** No
 - **Roles:** ZZ Board D1 first (r4: the board's Announcements comes "from S3"), then A1, S1 and T2.
 - **Setup:** a build without REQ-016's Announcements screen (the state before S3 merges), with the menu built from the routes registered in that build.
 - **Expected:** no role's menu lists Announcements, and no menu item points at a route the build doesn't have. A7 covers the state with S3.
@@ -599,7 +599,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 - **Role:** ZZ Homeowner A1. **Expected:** the title is a level-1 heading with the exact copy of record; the button is a button, reachable by keyboard.
 
 ### TC-02-G13 A board member's new R1 addresses open, and Approvals still doesn't *(new in v1.1)*
-**Priority** P1 · **Type** Navigation / security · **Layer** TBD — QE · **Writes** No
+**Priority** P1 · **Type** Navigation / security · **Layer** Unit · **Writes** No
 - **Role:** ZZ Board D1, R1 build with S3 released.
 - **Action:** open each staff address directly (not through the menu).
 - **Expected:** Collections, Announcements and Activity log open (r4); Approvals shows "You don't have access to this page" (no other case covers the board on Approvals). Homeowners and Settings are G7 and E6, not repeated. Before r4 a board member opening Collections or the Activity log would have had the no-access page, so this is the route-table change that goes with A7. Route access is a convenience; the rules rows are the security proof.
@@ -1094,6 +1094,31 @@ These are QE's reading of the cases, for QA to accept or reject. QE did not chan
 - **The `setRole` script must run against the emulator** (honouring `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST`), and split its checks into `runSetRole(args, deps)` so H6, H7 and H12 stay Unit. H8 relies on "production" being decided from the project id (a `-prod` suffix), which is what lets an emulator project stand in safely. Confirm that rule in SA-001.
 - **Concurrency of the script specs.** The `staff` collection and the last-treasurer count are app-wide state. QE plans exclusive specs, or one emulator project per spec file; say if SA-001 prefers one.
 - **The test folder layout and the API runner,** both raised in TC-01's triage, apply here too.
+
+### v1.1 re-triage (2026-12-07)
+
+Against TC-02 v1.1 (owner-approved 2026-12-07, "Approve all three"), scope exactly the v1.1 change log: 3 new cases, 11 changed, F13 merged into F3 during review (it never had a coverage-map row). Planning only: no test code was written.
+
+**New cases (3): Unit 2, API 1.**
+
+- **A12: Unit,** `menu.test.js::TC-02-A12`. The menu model is given the build's registered routes, with no Announcements screen (the state before S3). Two checks: the board's menu has no Announcements, and for A1, S1, T2 and D1 every menu item's route is in the registry. A7 (UI) is the screen check with S3 in.
+- **G13: Unit,** `route-access.test.js::TC-02-G13`. For the board, Collections, Announcements and Activity log are `open` and Approvals is `no-access`, beside G6–G8 and E6. G1 (UI) remains the one screen check of the no-access page. The security proof is the B rows (route access is a convenience, as the case says).
+- **B52: API,** `rules-roles.spec.js::TC-02-B52`, the `auditLog` half split from B39. No other TC-02 row tests a guard reading `auditLog`. B6 is the homeowner, B51 a hand-set claim, B39 now `staff` only. TC-06-D4 is the same check: TC-02 owns it, as the v1.1 overlap table says.
+
+**Changed cases (11): no layer moves.** A3, A5 and A7 stay UI (the rendered list). A8, A9, A10 and F3 stay Unit (the menu model; F3 now runs for T1 and D2). B39 stays API, `staff` only. E1 stays UI, blocked on gap 2 for the Dashboard note. E3 stays UI, blocked because Accounting is R2 and gap 2 hasn't said whether the scenario moves there. H3 stays API (`set-role-script.spec.js`) and now asserts the audit helper's shape and the `auditActors` upsert.
+
+**Ownership honoured (v1.1 regression section).** TC-02 owns every role's R1 menu (A1–A12, F3), the board's addresses and the G-block staff addresses (G13), and the `auditLog` B rows (B6, B17, B29, B32, B51, B52). The matching rows in TC-06, TC-08 and TC-16 become cross-references when those plans are triaged; QE didn't edit their sections. `auditActors` rules belong to TC-06's next revision. Sol Arch asked QE to place TC-16-J2's data half (board reads announcements) at API: that goes to TC-16's triage, not here.
+
+**Existing overlap closed at the same time.** TC-04's triage recorded QA's decision that TC-04-K2 and TC-04-M2 keep their tests and that TC-02-D5 and TC-02-C13 become cross-references. The coverage map now shows D5 and C13 as "Covered by TC-04-K2 / TC-04-M2: no new test" (still API, no second test). Their case text is unchanged.
+
+**Shape after v1.1 (175 cases):** Unit 21 (12% of 169 own automated), API 92 (54%), UI 56 (33%), Manual 4, plus 2 covered by TC-04 (API). 33 blocked, unchanged.
+
+**Findings (v1.1).**
+
+1. **For Dev and Sol Arch, a Unit seam change:** `menuFor` was planned as `menuFor({ role, view, release })` with a release flag. After Sol Arch's v1.1 review (no run-time release flag), it becomes `menuFor({ role, view, routes })`, where `routes` is the build's registered route table. A10 and A12 test against that. SA-001 should say so (already on Sol Arch's list).
+2. **Cross-reference fix, no case text changed:** TC-03-M17's guard half pointed at B39. The coverage map and TC-03's QE triage now point at B52. M17's case text never named B39.
+
+**Locator contract:** no additions. A12 and G13 are Unit, and B52 is API.
 
 ---
 
