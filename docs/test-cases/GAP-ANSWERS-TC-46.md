@@ -53,3 +53,7 @@ Answers start from Sol Arch's proposals and are decided by value to the treasure
 ## Still to do (other approved REQs, each its own revision)
 
 REQ-006 (`billing.bulkAdjusted`), REQ-009 ("Cancelled" for any ₱0.00 bill, correction lines, TC-09 C7), REQ-011 (two event codes, board link to Activity log · Billing), REQ-012 and REQ-014 (`oldestUnpaidDue`), REQ-015 (`summariseOpenBills` returns `oldestUnpaidDue`; `adjustBill`, the bulk worker and `billHousehold` as writers). SA-001 follow-up 1 adds `billAdjustmentRunNotes`. Open for the REQ-024 review: a late bill for a closed month can only be "Don't bill".
+
+## Sol Arch review of the answers (draft, 2026-12-13)
+
+Sol Arch reviewed REQ-046 r3, REQ-008 r7 and this log: **supports both, no must-fix.** He accepted the three departures (NG-2, NG-3, NG-5) and agrees with decision 13 (a). His should-fixes are applied as REQ-046 r3.1 and REQ-008 r7.1: every `monthlyTotals` writer changes only its own fields (SR3-1); late-bill confirm stale check `seenLastRunNo` (SR3-2); bulk start repeat key `startRequestId` (SR3-3); one peso parser core `parsePesoToCentavos()`, so malformed commas are refused in REQ-007 and REQ-008 too (SR3-4); one write helper `applyCorrectionInTx()` for the three writers of a correction (SR3-5). Nits applied or carried to REQ-006, REQ-022 and REQ-024. REQ-046's size is now 4.25–5.5 days; REQ-008's is unchanged. Follow-ups still to do: REQ-006, 007, 009, 011, 012, 014, 015, and REQ-022 and REQ-024 (R2).
