@@ -5,12 +5,12 @@
 | Raised by | Owner decision REQ-008 #5: "YES add the 'Adjust or cancel a bill' story to S2" ("Approve all as shown", 2026-11-28) |
 | Epic | [EPIC-002 Billing and statement](../epics/EPIC-002-billing-and-statement.md) |
 | Backlog story | New: not in the backlog's numbered list. Raised as a gap in REQ-008 (decision 5) and RELEASE-PLAN ("No story to correct or cancel a wrong bill") |
-| Status | **Approved** by the owner, 2026-12-07 ("Approve all as shown"), r2 with all 12 recommendations accepted. Sol Arch's changes applied. Added to S2 by owner decision (REQ-008 #5, 2026-11-28). Sol Arch review approved by the owner, 2026-11-29 ("Approve, fix 2 first") |
-| Mockup | In the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html), REQ-046 tab. Correct one bill: [46A](../mockups/req-005-011-mockup.html#s46A) where it starts, [46A2](../mockups/req-005-011-mockup.html#s46A2) form, [46A3](../mockups/req-005-011-mockup.html#s46A3) confirm, saving and saved, [46A4](../mockups/req-005-011-mockup.html#s46A4) cancel (₱108,000.00 opening balance), [46A5](../mockups/req-005-011-mockup.html#s46A5) form errors incl. over ₱100,000.00 and below zero, [46A6](../mockups/req-005-011-mockup.html#s46A6) desktop and admin office read-only. Correct every bill: [46B](../mockups/req-005-011-mockup.html#s46B) form and period picker, [46B2](../mockups/req-005-011-mockup.html#s46B2) preview, [46B3](../mockups/req-005-011-mockup.html#s46B3) progress, stopped, done with left-out. Homeowner: [46C](../mockups/req-005-011-mockup.html#s46C) "Corrected: …" line and "Cancelled". Refused: [46D](../mockups/req-005-011-mockup.html#s46D) own household, [46D2](../mockups/req-005-011-mockup.html#s46D2) role removed, bill changed, month closed, [46D3](../mockups/req-005-011-mockup.html#s46D3) period still being billed not offered, already running, preview changed, [46D4](../mockups/req-005-011-mockup.html#s46D4) board view. Alternatives for comparison: [46C2](../mockups/req-005-011-mockup.html#s46C2) decision 8 (b) "Paid", [46E](../mockups/req-005-011-mockup.html#s46E) decision 9 (b) late-bill warning |
+| Status | **Draft r3 for owner approval: TC-46 gaps answered, 1 new owner decision** (decision 13). r2 was approved by the owner, 2026-12-07 ("Approve all as shown"), with all 12 recommendations accepted; decisions 1–12 are unchanged in r3. Added to S2 by owner decision (REQ-008 #5, 2026-11-28). Sol Arch review approved by the owner, 2026-11-29 ("Approve, fix 2 first") |
+| Mockup | In the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html), REQ-046 tab. Correct one bill: [46A](../mockups/req-005-011-mockup.html#s46A) where it starts, [46A2](../mockups/req-005-011-mockup.html#s46A2) form, [46A3](../mockups/req-005-011-mockup.html#s46A3) confirm, saving and saved, [46A4](../mockups/req-005-011-mockup.html#s46A4) cancel (₱108,000.00 opening balance), [46A5](../mockups/req-005-011-mockup.html#s46A5) form errors incl. over ₱100,000.00 and below zero, [46A6](../mockups/req-005-011-mockup.html#s46A6) desktop and admin office read-only. Correct every bill: [46B](../mockups/req-005-011-mockup.html#s46B) form and period picker, [46B2](../mockups/req-005-011-mockup.html#s46B2) preview, [46B3](../mockups/req-005-011-mockup.html#s46B3) progress, stopped, done with left-out. Homeowner: [46C](../mockups/req-005-011-mockup.html#s46C) "Corrected: …" line and "Cancelled". Refused: [46D](../mockups/req-005-011-mockup.html#s46D) own household, [46D2](../mockups/req-005-011-mockup.html#s46D2) role removed, bill changed, month closed, [46D3](../mockups/req-005-011-mockup.html#s46D3) period still being billed not offered, already running, preview changed, [46D4](../mockups/req-005-011-mockup.html#s46D4) board view. **r3:** [46D5](../mockups/req-005-011-mockup.html#s46D5) ₱0.00 bill (no cancel), no reason, note counter, Escape, unknown outcome; [46D6](../mockups/req-005-011-mockup.html#s46D6) bulk with nothing to correct, bulk role removed; [46F](../mockups/req-005-011-mockup.html#s46F) late bill after a bulk correction (REQ-008 r7). Alternatives for comparison: [46C2](../mockups/req-005-011-mockup.html#s46C2) decision 8 (b) "Paid", [46E](../mockups/req-005-011-mockup.html#s46E) decision 9 (b) late-bill warning |
 | Architecture | Sol Arch's view in [REQ-008 review](REQ-008-monthly-billing-run.md#view-on-the-bas-proposed-gap-correct-or-cancel-a-bill-for-s2): adjustment lines, never edits; RELEASE-PLAN conflict C1 (a minus line in the month it is made); SA-001 §4.4 item 1 (totals kept by functions), R-11; Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-008 (bills, billing worker), REQ-009 (statement and ledger, credit), REQ-006 (activity log). Also uses REQ-011 (notifications) |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft, from the owner's decision and Sol Arch's design constraints · r2, 2026-12-07: Sol Arch's 14 required changes and cross-review note applied (own household refused, ordered repeat and stale checks with `adjustmentCount`, cancel with no limit, bulk for dues bills of completed periods only, count-plus-sum stale check, month total once per bulk run, note in a staff-only document, board sees corrections in the log and billing card and is notified, "Cancelled" status, late bills after a bulk correction, `openBills`/`oldestUnpaidDue`/`totals/receivables` kept in step); 12 scenarios added; size 4–5.25 days; owner decisions rewritten (11 open) · r2.1, 2026-12-07: mock-up screens 46A–46E drawn; gaps found while drawing closed in the copy of record (form button "Continue", cancel dialog, "{status} · {amount} left", bulk count with bills left out, opening-balance wording, the staff note line); "still being billed" copy and scenario replaced by "not offered" (decision 10's picker makes it unreachable); Sol Arch's R1/R2 write order applied (R1 writes `oldestUnpaidDue`, `totals/receivables` left to REQ-018) as new decision 12 (12 open) · r2 approved by the owner, 2026-12-07 ("Approve all as shown") |
+| Revision | r1, 2026-11-28: first draft, from the owner's decision and Sol Arch's design constraints · r2, 2026-12-07: Sol Arch's 14 required changes and cross-review note applied (own household refused, ordered repeat and stale checks with `adjustmentCount`, cancel with no limit, bulk for dues bills of completed periods only, count-plus-sum stale check, month total once per bulk run, note in a staff-only document, board sees corrections in the log and billing card and is notified, "Cancelled" status, late bills after a bulk correction, `openBills`/`oldestUnpaidDue`/`totals/receivables` kept in step); 12 scenarios added; size 4–5.25 days; owner decisions rewritten (11 open) · r2.1, 2026-12-07: mock-up screens 46A–46E drawn; gaps found while drawing closed in the copy of record (form button "Continue", cancel dialog, "{status} · {amount} left", bulk count with bills left out, opening-balance wording, the staff note line); "still being billed" copy and scenario replaced by "not offered" (decision 10's picker makes it unreachable); Sol Arch's R1/R2 write order applied (R1 writes `oldestUnpaidDue`, `totals/receivables` left to REQ-018) as new decision 12 (12 open) · r2 approved by the owner, 2026-12-07 ("Approve all as shown") · **r3, 2026-12-13: answers TC-46 v1.1 gaps NG-1 to NG-19** (owner: "Yes, approve and send", 2026-12-13), log in [GAP-ANSWERS-TC-46](../test-cases/GAP-ANSWERS-TC-46.md): the note document is always written and stores the request's shape (`cancel`), so a cancel retry returns the saved line; the bulk note moves to a staff-only `billAdjustmentRunNotes`; late-bill correction lines are dated in the month the late bill is made and raise that month's total; a completed run that would take a late bill below ₱0.00 is left out for that bill; "Cancel this bill" is not offered at ₱0.00 and is refused by the server; any bill at ₱0.00 reads "Cancelled"; the stale check applies to cancel; one amount parser (accepts "+", "−", "₱" and thousands commas); note length in code points with a counter; Escape; "Pick a reason."; an unknown-outcome save message; bulk start refused at 0 bills; progress never reads past its total. NG-19 is answered in REQ-008 r7. New scenarios tagged `@r3-new`; changed ones `@r3-changed`. **New owner decision 13** (board told of late-bill corrections) |
 
 ## Owner decisions
 
@@ -31,13 +31,20 @@
 | 11 | Do corrections of an **opening balance** count in the month's totals? | (a) No: the line is listed and dated in the month it is made, but `monthlyTotals` doesn't change · (b) Yes, like dues corrections | **(a).** REQ-008 r5 keeps opening balances out of month totals ("they are not a month's billing"). Counting a correction of old arrears would make that month's billed figure and collection rate look wrong | New · **Treasurer with the accountant:** how corrections show in REQ-023, REQ-024 and REQ-039 (Open questions) |
 | 12 | REQ-046 is R1, but `oldestUnpaidDue` and `totals/receivables` were defined in REQ-018 (R2, paused). Which does R1 write? | (a) **Split:** R1 writers write `oldestUnpaidDue`; `totals/receivables` is not written in R1, and REQ-018 adds `receivablesDelta` to every writer and fills the document with a one-off recount before its page deploys · (b) R1 writers write both from the start · (c) R1 writes neither; REQ-018 back-fills both | **(a), Sol Arch's split (2026-12-07).** `oldestUnpaidDue` is `openBills[0].dueDate` from the same `summariseOpenBills()` call: no new writer, under 0.1 day, and no back-fill of every household later. `totals/receivables` is a kept total updated on every write, with contention on the billing run, and no R1 screen reads it, so in R1 it would be written and never read. Its fill risk (a write landing during the recount) is handled in REQ-018: writers first, recount in a quiet window agreed with the treasurer, a clean nightly check before the page goes live | New · changes **REQ-008, REQ-012, REQ-014, REQ-015** (`oldestUnpaidDue`); REQ-018 grows by about 0.25 day (fill script, staging dry run, check) |
 
+**New in r3, open for the owner** (from TC-46 gap NG-1; decisions 1–12 above stay as approved):
+
+| # | Question | Options | Recommended, and why | Mark · flags |
+|---|---|---|---|---|
+| 13 | A household billed late for a period that was bulk-corrected gets the correction on its new bill (decision 9 (a)). Is every board member notified of that late-bill correction? | (a) **No**: the board was already told of the bulk run (decision 7), and the late bill's correction appears in the activity log as "{name} (Treasurer) corrected the {period} bill of {lot} by {signed amount}" · (b) Yes: one notification per board member per late bill, "{lot} was billed late for {period} with the {signed amount} correction applied." | **(a).** Decision 7 is there so that no one can lower what a household owes unseen. Here nobody chooses an amount: the late household gets exactly the per-bill correction the board was already told about, worked out by the server. A second notice per late bill tells the board nothing new and teaches them to skim. The log entry keeps it visible to anyone who checks. Cost is about 0 days either way (REQ-011's helper) | New (r3, NG-1) · (b) adds a REQ-011 event code |
+
 **Follow-up revisions to approved REQs** (not edited here; each needs its own revision once the owner decides):
 
 | REQ | Revision needed | From |
 |---|---|---|
-| REQ-008 | Late bills: `billHousehold` applies completed bulk corrections and refuses while one runs (only if decision 9 (a)); or the late-bill preview warning (9 (b)). The billing worker's lease and page loop become a helper shared with the bulk correction. Bill row: add `adjustmentCount` (missing counts as 0, no back-fill). The billing worker and `commitOpeningBalances` write `oldestUnpaidDue` | Decisions 9, 12; Sol Arch change 2 |
-| REQ-009 | Status word "Cancelled" (decision 8). Period cards show "Corrected: {signed amount} ({reason})" lines, with "Note: {note} · {name}" under them for staff only. A corrected period with something still due reads "{status} · {amount} left". Board on statements only if decision 4 (b) | Decisions 4, 8 |
-| REQ-011 | Event codes: the homeowner's "Your {period} bill was corrected" (link `dues`) and the board's correction notification (decision 7) | Sol Arch changes 11, 14 |
+| REQ-008 | Late bills: `billHousehold` applies completed bulk corrections and refuses while one runs (only if decision 9 (a)); or the late-bill preview warning (9 (b)). The billing worker's lease and page loop become a helper shared with the bulk correction. Bill row: add `adjustmentCount` (missing counts as 0, no back-fill). The billing worker and `commitOpeningBalances` write `oldestUnpaidDue`. **r3 adds:** late-bill lines dated in the month made, with that month's total, runs that would go below ₱0.00 left out (NG-1, NG-2); the run's finish merges into `monthlyTotals`, never overwriting corrections (NG-19). **Drafted as REQ-008 r7** (for owner approval) | Decisions 9, 12; Sol Arch change 2; NG-1, NG-2, NG-19 |
+| REQ-009 | Status word "Cancelled" (decision 8); **r3:** for **any** bill whose due is ₱0.00, paid or not, with the paid money shown as credit (NG-4). Period cards show "Corrected: {signed amount} ({reason})" lines, with "Note: {note} · {name}" under them for staff only. A corrected period with something still due reads "{status} · {amount} left". Board on statements only if decision 4 (b) | Decisions 4, 8 |
+| REQ-011 | Event codes: the homeowner's "Your {period} bill was corrected" (link `dues`) and the board's correction notification (decision 7), **r3:** link Activity log filtered to Billing, for single and bulk alike (NG-7) | Sol Arch changes 11, 14; NG-7 |
+| SA-001 | Follow-up 1 gains a fifth collection, `billAdjustmentRunNotes` (NG-10) | NG-10 |
 | REQ-006 | Add `billing.bulkAdjusted` to the allow-list (type Billing, target type `bill`). `bill.adjusted` is already listed | Sol Arch change 14 |
 | REQ-012 | `decidePayment` writes `oldestUnpaidDue` (from `summariseOpenBills()`) | Decision 12 |
 | REQ-014 | `voidReceipt` writes `oldestUnpaidDue` (from `summariseOpenBills()`) | Decision 12 |
@@ -252,10 +259,115 @@ Feature: Correcting a bill
     Then his statement has no correction controls
     And the correction function refuses a request from his account
 
-  Scenario: The correction fails to save
-    Given the connection drops while saving
-    Then Carmela sees "We couldn't save the correction. Nothing was changed. Try again."
+  @r3-changed
+  Scenario: The connection drops while saving (NG-15)
+    Given the connection drops after Carmela presses "Save correction", so the app can't tell whether it was saved
+    Then she sees "We couldn't confirm the correction was saved. Try again: it won't be saved twice."
+    And she is not shown "Nothing was changed."
     And the amount, reason and note she entered are kept
+    When she presses "Save correction" again and the server had saved the first one
+    Then she sees "Correction saved."
+    And exactly one correction exists
+
+  @r3-new
+  Scenario: Changing the amount after an unconfirmed save (NG-13, NG-15)
+    Given Carmela's −₱200.00 correction was saved but her phone saw "We couldn't confirm the correction was saved. Try again: it won't be saved twice."
+    When she changes the amount to -300 and saves
+    Then she sees "This bill was changed since you opened it. Reload to see the latest, then correct it again."
+    And only the −₱200.00 correction exists
+    And after "Reload" the statement shows "Corrected: −₱200.00 (Wrong rate)"
+
+  @r3-new
+  Scenario: Cancel is not offered on a bill already at ₱0.00 (NG-3)
+    Given Blk 5 Lot 1's December 2026 bill was already cancelled
+    When Carmela opens the actions for December 2026
+    Then she sees "Correct this bill" and no "Cancel this bill"
+    And the correction function refuses a cancel of that bill sent directly, and nothing is written
+    And no one is notified
+
+  @r3-new
+  Scenario: Retrying a cancel after the reply was lost returns the saved cancel (NG-16)
+    Given Carmela's "Cancel bill" for December 2026 reached the server but her phone lost the reply
+    When she presses "Cancel bill" again
+    Then she sees "Correction saved."
+    And exactly one correction exists, "Corrected: −₱1,800.00 (Billed in error)"
+    And she is not shown "This bill was changed since you opened it."
+
+  @r3-new
+  Scenario: A cancel is refused if the bill changed after the dialog opened (NG-12)
+    Given Carmela opened "Cancel Blk 5 Lot 1's December 2026 bill of ₱1,800.00?"
+    And Noel Santos then corrected the same bill by −₱200.00
+    When Carmela presses "Cancel bill"
+    Then she sees "This bill was changed since you opened it. Reload to see the latest, then correct it again."
+    And her cancel is not saved
+
+  @r3-new
+  Scenario: Cancelling a bill that was already paid (NG-4)
+    Given December 2026 is fully paid by an approved ₱1,800.00 payment
+    When Carmela cancels it with reason "Billed in error"
+    Then December 2026 reads "Cancelled" with ₱0.00 left, never "Paid"
+    And the summary reads "₱1,800.00 credit"
+
+  @r3-new
+  Scenario: Every correction records who made it, even without a note (NG-17)
+    When Carmela corrects December 2026 by −₱200.00 with reason "Wrong rate" and no note
+    Then the statement shows "Corrected: −₱200.00 (Wrong rate)" with no "Note:" line
+    And the staff-only record of the correction names Carmela Cruz as its author
+
+  @r3-new
+  Scenario Outline: Amount forms the correction field accepts (NG-5)
+    When Carmela types "<typed>" as the correction
+    Then <result>
+
+    Examples:
+      | typed       | result                                                    |
+      | -200        | the result line reads "It will be ₱1,600.00."             |
+      |  -200       | the result line reads "It will be ₱1,600.00." (spaces trimmed) |
+      | +200        | the result line reads "It will be ₱2,000.00."             |
+      | −200        | the result line reads "It will be ₱1,600.00." (U+2212 minus) |
+      | -₱200.50    | the result line reads "It will be ₱1,599.50."             |
+      | -1,000      | the result line reads "It will be ₱800.00."               |
+      | 1,80        | she sees the amount error                                 |
+      | .5          | she sees the amount error                                 |
+      | 2 00        | she sees the amount error                                 |
+
+  @r3-new
+  Scenario: The note has a visible limit (NG-6)
+    When Carmela types a 290-character note
+    Then the counter under the note reads "290/300"
+    When she pastes 40 more characters
+    Then the note holds 300 characters, the counter reads "300/300"
+    And she sees "Notes can be up to 300 characters. The rest wasn't added."
+
+  @r3-new
+  Scenario: No reason picked (NG-11)
+    When Carmela enters -200, picks no reason and presses "Continue"
+    Then she sees "Pick a reason." under the reasons
+    And the confirm doesn't open, and everything she typed is kept
+
+  @r3-new
+  Scenario: Escape on the correction form (NG-9)
+    Given Carmela has typed -200 in the correction form
+    When she presses Escape
+    Then she sees "Discard this correction? What you typed won't be saved." with "Keep editing" and "Discard"
+    When she presses "Keep editing"
+    Then the form is back with -200 kept and focus in the form
+    But if she had typed nothing, Escape closes the form at once and focus returns to "More actions for December 2026"
+
+  @r3-new
+  Scenario: The board notification opens the activity log (NG-7)
+    Given Rosa Villanueva got "Carmela Cruz corrected Blk 5 Lot 1's December 2026 bill by −₱200.00 (Wrong rate)."
+    When she opens it
+    Then the activity log opens filtered to Billing
+    And she is never sent to Blk 5 Lot 1's statement
+
+  @r3-new
+  Scenario: A single correction while a bulk correction of the same period runs (NG-14)
+    Given a bulk correction of December 2026 by −₱200.00 is running and hasn't reached Blk 4 Lot 6
+    When Noel corrects Blk 4 Lot 6's December 2026 bill by −₱1,700.00
+    Then his correction is saved
+    And when the bulk correction reaches Blk 4 Lot 6 it is left out because it would go below ₱0.00
+    And the result lists "Blk 4 Lot 6" under "left out because it would go below ₱0.00"
 
 Feature: Correcting every bill of a period
 
@@ -358,6 +470,59 @@ Feature: Correcting every bill of a period
     When the December 2026 bulk correction finishes
     Then the activity log records "Carmela Cruz (Treasurer) corrected 623 December 2026 bills by −₱200.00 each"
     And each household's log entries show its own correction
+
+  @r3-new
+  Scenario: A late bill's correction is dated when the late bill is made (NG-1, decision 13)
+    Given December 2026 was bulk-corrected by −₱200.00 per bill on Dec 8, 2026, and the run has completed
+    When Carmela bills Blk 8 Lot 2 late for December 2026 on Jan 5, 2027
+    Then Blk 8 Lot 2's December 2026 bill shows "Corrected: −₱200.00 (Wrong rate)" dated Jan 5, 2027
+    And January 2027's corrected total goes down by ₱200.00, and December 2026's doesn't change
+    And each linked person of Blk 8 Lot 2 gets "Your December 2026 statement is ready: ₱1,800.00 due Dec 31, 2026." once
+    And no one gets "Your December 2026 bill was corrected"
+    And no board member is notified (decision 13 (a))
+    And the activity log records "Carmela Cruz (Treasurer) corrected the December 2026 bill of Blk 8 Lot 2 by −₱200.00"
+
+  @r3-new
+  Scenario: A late bill leaves out a bulk correction that would take it below ₱0.00 (NG-2)
+    Given December 2026 was billed at ₱1,800.00 and bulk-corrected twice, by −₱1,000.00 per bill each time
+    When Carmela opens "Bill for December 2026" for late addition Blk 8 Lot 2
+    Then the confirm says "December 2026 was corrected by −₱1,000.00 per bill, so Blk 8 Lot 2 will owe ₱800.00."
+    And it says "The correction of −₱1,000.00 on Dec 10, 2026 is left out because it would take the bill below ₱0.00."
+    When she confirms
+    Then the bill shows one correction, −₱1,000.00, and ₱800.00 due
+    And neither bulk correction's result changes
+
+  @r3-new
+  Scenario: Nothing in the period can be corrected by that amount (NG-8)
+    Given every December 2026 bill is ₱1,800.00 or less
+    When Carmela previews a correction of December 2026 by −₱2,000.00
+    Then she sees "No December 2026 bill can be corrected by −₱2,000.00: each one would go below ₱0.00. Check the amount."
+    And "Correct bills" is disabled
+    And the start function refuses the same if sent directly, with no run, no notification and no log entry
+
+  @r3-new
+  Scenario: The bulk note is staff-only (NG-10)
+    Given Carmela started the December 2026 bulk correction with the note "Board approved ₱1,800.00, not ₱2,000.00"
+    When Rosa Villanueva, a board member, opens the Monthly billing card
+    Then she sees the run's result and reason, not the note
+    And her device's request for the run's note is refused
+    And the run record her device can read holds no note
+    And Paolo Aquino (admin office) sees the note under each corrected household's line, as with one bill
+
+  @r3-new
+  Scenario: The treasurer role is removed before starting or continuing (NG-11)
+    Given Carmela's treasurer role was removed after she opened the preview
+    When she presses "Correct bills", or "Continue correcting" on a stopped run
+    Then she sees "You no longer have permission to correct bills."
+    And nothing is started or continued
+
+  @r3-new
+  Scenario: Progress never reads past its total (NG-18)
+    Given the preview counted 623 bills
+    And a late bill for Blk 8 Lot 2 was saved in the moment between the start's check of the figures and the run starting
+    When the run has corrected 624 bills
+    Then the card reads "Correcting December 2026… 624 of 624", never "624 of 623"
+    And the result reads "December 2026 corrected: 624 bills, −₱124,800.00. …"
 ```
 
 ## Data changes
@@ -365,32 +530,49 @@ Feature: Correcting every bill of a period
 | What | Where | Rule | Written by | Read by |
 |---|---|---|---|---|
 | Correction line (household-visible): `billId`, `householdId`, `period`, `kind` (`dues` / `opening`), `amountCentavos` (negative lowers; a cancel is minus the bill's due amount at that moment, worked out by the server), `reasonCode` (`wrongRate`, `billedInError`, `waived`, `other`), `monthMade` (`YYYY-MM`, worked out by the function from server time in Asia/Manila; the browser never sends it), `runId` (or null), `at` (server) | `billAdjustments/{id}`. Single: 20-character auto id made by the browser, create-only, never starting `adj_`. Bulk: deterministic `adj_{period}_{runNo}_{householdId}` | Never edited or deleted (CS-15). No client writes | `adjustBill`, bulk worker | Members of that household; treasurer; admin office. Not the board in R1 (decision 4) |
-| Correction note (staff-only) | `billAdjustmentNotes/{id}` (same id as the line): `note` (1–300 characters after trimming, required for `waived` and `other`; at most 300 otherwise), `by`, `byName` (copied at the time) | Separate document because Firestore rules can't hide one field of a document (same split as REQ-010's `paymentPrivate`). Never in `auditLog`, notifications or function logs (CS-14). No client writes | Same | Treasurer and admin office only |
+| Correction note (staff-only) | `billAdjustmentNotes/{id}` (same id as the line): `note` (1–300 characters after trimming, required for `waived` and `other`; at most 300 otherwise; `""` when none was typed), `by`, `byName` (copied at the time), **r3:** `cancel` (`true` for "Cancel this bill", otherwise `false`; NG-16) | Separate document because Firestore rules can't hide one field of a document (same split as REQ-010's `paymentPrivate`). **r3 (NG-17): written with every line, single, bulk and late, even when no note was typed**, because it is the only record of who made the correction and step 3 reads `by` from it. Length is counted in **code points** after the same trim, by one `validateNote()` in `corrections.js` used by the screen and the function (NG-6). Never in `auditLog`, notifications or function logs (CS-14). No client writes | Same; late bills: `billHousehold` (copied from the run note, `by`/`byName` = the run's starter) | Treasurer and admin office only |
 | Bill's corrected total and counter | `bills/{id}.adjustedCentavos` (starts at 0, REQ-008) and **new** `bills/{id}.adjustmentCount` (missing counts as 0, so no back-fill). The original `amountCentavos` never changes. Due = `amount + adjusted`, never below 0 | Both raised only in the same transaction as a correction. `adjustmentCount` is the stale check, because `adjustedCentavos` can return to an earlier value (−200 then +200) | `adjustBill`, bulk worker | Statement ledger (REQ-009); the stale check |
 | Household totals and open bills | `households/{id}.billedCentavos`, `balanceCentavos` (`paidCentavos` untouched); `openBills` (REQ-015) and `oldestUnpaidDue` (REQ-018), rewritten by `summariseOpenBills()` in `shared/domain/ledger.js` | Same transaction as the correction. `oldestUnpaidDue` is written from R1 onward; it is first read by REQ-018 (decision 12). A cancelled bill leaves `openBills`, so the delinquent list (REQ-018), the next notice (REQ-020) and the booking pause (REQ-034) stop treating it as unpaid | Same | Statement, directory, dashboard, delinquent list |
 | Receivables total | `totals/receivables` (built and sized in REQ-018, L-013) | Not written in R1. REQ-018 adds `receivablesDelta` to every writer and fills the document with a one-off recount before its page deploys (decision 12, Sol Arch 2026-12-07) | REQ-018's writers, from R2 | REQ-018 summary line, REQ-025 tile |
-| Month totals | `monthlyTotals/{monthMade}.adjustedCentavos` | **Dues bills only**: corrections of opening balances are listed but don't change `monthlyTotals` (decision 11, REQ-008 r5). Single: raised in the correction's transaction, which first reads `monthlyTotals/{monthMade}` and refuses with the save-error copy if `closed` is true. **Bulk: raised once, by the run's total, when the run finishes.** In the month the correction is **made** (C1, L-008). Closed months are never touched | Same | Collections and fund summary (REQ-023, REQ-024) |
+| Month totals | `monthlyTotals/{monthMade}.adjustedCentavos` | **Dues bills only**: corrections of opening balances are listed but don't change `monthlyTotals` (decision 11, REQ-008 r5). Single: raised in the correction's transaction, which first reads `monthlyTotals/{monthMade}` and refuses with the save-error copy if `closed` is true. **Bulk: raised once, by the run's total, when the run finishes.** **Late bill (r3, NG-1): raised by each line `billHousehold` writes, in the late bill's transaction, in the month the late bill is made.** In the month the correction is **made** (C1, L-008). Closed months are never touched. Every writer increments the one field (field merge); **no writer replaces the whole document** (r3, NG-19: REQ-008 r7 makes the billing run's finish merge too) | Same | Collections and fund summary (REQ-023, REQ-024) |
 | Running bulk run per period | `billAdjustmentPeriods/{period}`: `lastRunNo`, `runningRunNo` | Read in `startBulkAdjustment`'s transaction: refuses if `runningRunNo` is set, otherwise takes `lastRunNo + 1`. Cleared at the finish | `startBulkAdjustment`, bulk worker | Start check |
-| Bulk run record: period, `runNo`, `monthMade` (fixed at the start), amount per bill, reason code, note, bills in scope (the preview's count of bills to correct, the {n} on screen; bills that would go below 0 are left out of it), `createdCount`, `skipped[]` (lots that would go below 0), `cursor`, `status`, `leaseUntil`, `heartbeatAt`, started by and at, finished at | `billAdjustmentRuns/{period}_{runNo}` | Created by `startBulkAdjustment({period, amountCentavos, reasonCode, note, expectedBillCount, expectedAdjustedSumCentavos})`, treasurer only. Refused if another run for the period is running; if the period's billing run (REQ-008) isn't `completed`; if the count of the period's **dues** bills or the sum of their `adjustedCentavos` differs from the preview; if the amount fails the single-correction checks; if the caller isn't a treasurer (L-004). "Stopped" is worked out from `heartbeatAt`, never stored, as in REQ-008 | `startBulkAdjustment`, `continueBulkAdjustment` (takes the lease in a transaction), task-queue worker | Billing card (treasurer and board) |
-| Late bills after a bulk correction (decision 9 (a)) | `bills` (REQ-008's `billHousehold`) | `billHousehold` adds every completed bulk correction of the period to a new late bill, in the same transaction, with id `adj_{period}_{runNo}_{householdId}`, and is refused while a bulk correction of the period is running. A change to approved REQ-008 | `billHousehold` | Statement |
-| Notifications | `notifications` (REQ-011), id `{eventCode}_{adjustmentId}_{uid}` | One per linked person per corrected household; one per board member per single correction and one per board member per bulk run (decision 7). Lot, period, amount and reason only, never the note | Same transaction (bulk: board notifications at the finish) | Those people |
+| Bulk run record: period, `runNo`, `monthMade` (fixed at the start), amount per bill, reason code (**no note**, r3, NG-10), bills in scope (the preview's count of bills to correct, the {n} on screen; bills that would go below 0 are left out of it), `createdCount`, `skipped[]` (lots that would go below 0), `cursor`, `status`, `leaseUntil`, `heartbeatAt`, started by and at, finished at | `billAdjustmentRuns/{period}_{runNo}` | Created by `startBulkAdjustment({period, amountCentavos, reasonCode, note, expectedBillCount, expectedAdjustedSumCentavos})`, treasurer only. Refused if another run for the period is running; if the period's billing run (REQ-008) isn't `completed`; if the count of the period's **dues** bills or the sum of their `adjustedCentavos` differs from the preview; if the amount fails the single-correction checks; if the caller isn't a treasurer (L-004); **r3 (NG-8): if the number of bills to correct, worked out at the start after the stale check, is 0** (no run, `runNo`, notification or `billing.bulkAdjusted` is written). "Stopped" is worked out from `heartbeatAt`, never stored, as in REQ-008 | `startBulkAdjustment`, `continueBulkAdjustment` (takes the lease in a transaction), task-queue worker | Billing card (treasurer and board) |
+| **r3 (NG-10):** bulk run note (staff-only) | `billAdjustmentRunNotes/{period}_{runNo}`: `note` (`""` if none), `by`, `byName` | Written by `startBulkAdjustment` in the same transaction as the run record. The board can read `billAdjustmentRuns`, and Firestore can't hide one field, so the note never sits in the run record. The worker and `billHousehold` copy it into each line's `billAdjustmentNotes` document. Never edited or deleted. No client writes | `startBulkAdjustment` | Treasurer and admin office only; the worker and `billHousehold` |
+| Late bills after a bulk correction (decision 9 (a)) | `bills` (REQ-008's `billHousehold`) | `billHousehold` adds every completed bulk correction of the period to a new late bill, in the same transaction, with id `adj_{period}_{runNo}_{householdId}`, and is refused while a bulk correction of the period is running. A change to approved REQ-008 (**REQ-008 r7**). **r3 (NG-1, NG-2):** each line has `runId` = the run's id, `monthMade` = the Manila month of the `billHousehold` transaction (never the run's), `at` = server time, and a note document copied from the run note. Runs are applied in `runNo` order; a run whose line would take the bill below ₱0.00 is left out for this bill and the next run is tried. Completed run records are never changed. Raises `monthlyTotals/{monthMade}.adjustedCentavos` by the lines, after the same closed check as step 5 (closed: the whole late bill is refused). One `bill.adjusted` per line (actor = the treasurer who billed late, with the `runId`); runs left out are listed on the late bill's `billing.lateBill` entry (`skippedRunIds`). No "bill was corrected" notification; board notification per decision 13 | `billHousehold` | Statement |
+| Notifications | `notifications` (REQ-011), id `{eventCode}_{adjustmentId}_{uid}` | One per linked person per corrected household; one per board member per single correction and one per board member per bulk run (decision 7; bulk id `{eventCode}_{runId}_{uid}`). Lot, period, amount and reason only, never the note. Homeowner's opens Dues & Payments; **r3 (NG-7):** the board's opens the Activity log filtered to Billing, single and bulk alike, never a household statement. Late-bill lines: no "bill was corrected" notification, because the household never saw the uncorrected bill and REQ-008's "statement is ready" states the corrected due (NG-1); board as decision 13 (recommended: none) | Same transaction (bulk: board notifications in the finish transaction) | Those people |
 | Change records | `auditLog` (shared helper, REQ-006) | `bill.adjusted` per correction, single or bulk (amount, reason code, never the note); `billing.bulkAdjusted` per run (count, total), written in the finish transaction | Functions | Treasurer, board, admin office |
 
 **Checks in `adjustBill({adjustmentId, billId, amountCentavos | cancel, reasonCode, note, seenAdjustmentCount})`** (CS-5), inside one transaction, **in this order** (the order is what makes a retry after a lost reply return the saved correction instead of "changed since you opened it", REQ-012 review answer 3):
 
-1. The caller holds the treasurer role (claim **and** `staff/{uid}`, L-004), and `members/{householdId}_{uid}` doesn't exist (decision 6). Otherwise, refuse.
-2. Input: `adjustmentId` is a 20-character auto id not starting with `adj_`; the amount is a whole number of centavos, not 0, and at most 10,000,000 either way, unless `cancel` (no amount sent, no limit, decision 2); `reasonCode` is in the allow-list; the note is 1–300 characters after trimming for `waived` and `other`, at most 300 otherwise.
-3. `billAdjustments/{adjustmentId}` exists: if it was made by the caller for the same bill and amount, return it and write nothing. If not, refuse. **A repeat of the same request by the same treasurer returns the saved correction and changes nothing.**
-4. The bill exists and its `kind` is `dues` or `opening` (`openingCredit` is refused, out of scope). If `adjustmentCount` doesn't equal `seenAdjustmentCount`, refuse with the stale copy.
+1. The caller holds the treasurer role (claim **and** `staff/{uid}`, L-004), and `members/{householdId}_{uid}` doesn't exist (decision 6). Otherwise, refuse (`permission-denied`).
+2. Input: `adjustmentId` is a 20-character auto id not starting with `adj_`; the amount is a whole number of centavos, not 0, and at most 10,000,000 either way, unless `cancel` (no amount sent, no limit, decision 2); **r3:** a request with both `cancel` and an amount, or with neither, is refused; `reasonCode` is present and in the allow-list (NG-11); the note passes `validateNote()`: 1–300 code points after trimming for `waived` and `other`, at most 300 otherwise (NG-6). Otherwise, refuse (`invalid-argument`).
+3. `billAdjustments/{adjustmentId}` exists: **r3 (NG-16, NG-17):** read its note document. It is a repeat when the note document exists, `note.by` is the caller, the line's `billId` is the same, and either the request is a cancel and `note.cancel` is `true`, or the request is not a cancel, `note.cancel` is `false` and `amountCentavos` is the same. A repeat returns the saved line and writes nothing. Anything else (including a missing note document) is refused (`already-exists`) and writes nothing. **A repeat of the same request by the same treasurer returns the saved correction and changes nothing, for a cancel too.**
+4. The bill exists and its `kind` is `dues` or `opening` (`openingCredit` is refused, out of scope). If `adjustmentCount` doesn't equal `seenAdjustmentCount`, refuse with the stale copy (`failed-precondition`). **r3 (NG-12): this applies to a cancel too**, because the cancel dialog promised "of {amount}" and the homeowner's notification must match what the treasurer confirmed.
 5. `monthlyTotals/{monthMade}.closed` is true: refuse with the save-error copy.
-6. `amount + adjusted + correction` is below 0: refuse with the below-zero copy and the largest amount allowed.
-7. Otherwise write: the line and its note; the bill's `adjustedCentavos` and `adjustmentCount`; household totals, `openBills` and `oldestUnpaidDue`; `monthlyTotals` (dues bills only); notifications; `bill.adjusted`.
+6. `amount + adjusted + correction` is below 0: refuse with the below-zero copy and the largest amount allowed. **r3 (NG-3): a cancel when `amount + adjusted` is already 0 is refused here (`nothingToCancel`)**, never as an input error at step 2, so a ₱0.00 line is never written. A retry of a cancel that committed never reaches this step (step 3 returns it).
+7. Otherwise write: the line and its note document (always, NG-17); the bill's `adjustedCentavos` and `adjustmentCount`; household totals, `openBills` and `oldestUnpaidDue`; `monthlyTotals` (dues bills only); notifications; `bill.adjusted`.
 
-**Bulk worker:** pages of 100 bills (`period == p`, `kind == 'dues'`, by `householdId`, from `cursor`). One transaction per household: if `adj_{period}_{runNo}_{hh}` exists, skip; if the result would go below 0, add to `skipped[]`; otherwise write as step 7, **without** the month total (and, like step 7, no `totals/receivables` in R1, decision 12). At the finish: the sum of `amountCentavos` over the run's lines raises `monthlyTotals/{monthMade}.adjustedCentavos` once, in the same transaction that marks the run `completed`, clears `runningRunNo` and logs `billing.bulkAdjusted`. The lease and page loop are shared with REQ-008's billing worker, not copied.
+The function reads the bill before step 1 (step 1 needs its `householdId`), but the steps **decide** in the order above (TC-46 SR-23).
 
-**Rules and indexes:** `billAdjustments` read by members of `resource.data.householdId`, treasurer and admin office; `billAdjustmentNotes` treasurer and admin office only; `billAdjustmentRuns` and `billAdjustmentPeriods` treasurer and board, like `billingRuns`. No client writes to any of them, or to `bills`. Indexes: `billAdjustments (householdId, at)`, `billAdjustments (runId)`, `bills (period, kind, householdId)`. Pure helpers in `shared/domain/corrections.js`: `parseCorrectionInput`, `dueAfter`, `largestReduction`, `bulkPreview`, used by the screen and the functions. Deploy order (CS-13): rules and indexes; the new codes in REQ-006's and REQ-011's lists; functions; screens.
+**r3: what the screen shows for each outcome (NG-3, NG-13, NG-15).** A reply from the function is a **definite** outcome; anything else is **unknown**.
 
-**Reconciliation (R-11):** the nightly job adds two checks: each bill's lines sum to its `adjustedCentavos`; each month's dues-bill lines sum to `monthlyTotals/{m}.adjustedCentavos`.
+| Outcome | Screen | Client-made id |
+|---|---|---|
+| Success, or step 3 returns a repeat | "Correction saved." | New id for the next correction |
+| Refused at steps 1, 2, 4, 5, 6 | The step's copy (role removed, the field error, stale, save error, below zero) | New id for the next attempt |
+| Refused at step 3 (`already-exists`) | Stale copy: true, because the bill now carries the first correction. Never the save error, whose "Nothing was changed" would be false | New id after "Reload" |
+| Refused `nothingToCancel` (not reachable from the screen, which doesn't offer cancel at ₱0.00) | Stale copy, so the treasurer reloads and sees the bill as it is | New id after "Reload" |
+| No reply: connection dropped, timeout, `unavailable`, `deadline-exceeded`, `internal`, `unknown` | "We couldn't confirm the correction was saved. Try again: it won't be saved twice." | **Same id**, everything typed kept, so the retry is a repeat if the first one landed |
+
+The same rule applies to the bulk start: a lost reply shows "We couldn't confirm the correction started. Try again: it won't start twice."; a retry then shows the run's progress or "A correction of {period} is already running."
+
+**Bulk worker:** pages of 100 bills (`period == p`, `kind == 'dues'`, by `householdId`, from `cursor`). One transaction per household: if `adj_{period}_{runNo}_{hh}` exists, skip; if the result would go below 0, add to `skipped[]`; otherwise write as step 7, **without** the month total (and, like step 7, no `totals/receivables` in R1, decision 12). **r3 (Sol Arch, TC-46 SR-12):** the household transaction reads the run document and treats "line exists **or** household already in `skipped[]`" as already decided; it raises `createdCount` in the same transaction; `skipped[]` entries are `{householdId, lot}` added with `arrayUnion`, so a repeated page or task never counts a household twice. Each household's note document is copied from `billAdjustmentRunNotes` (NG-10). At the finish: the sum of `amountCentavos` over the run's lines raises `monthlyTotals/{monthMade}.adjustedCentavos` once (field increment), in the same transaction that marks the run `completed`, clears `runningRunNo`, logs `billing.bulkAdjusted` and writes the board notifications; the "status is running" check makes it happen once. The lease and page loop are shared with REQ-008's billing worker, not copied (REQ-008 r7).
+
+**Rules and indexes:** `billAdjustments` read by members of `resource.data.householdId`, treasurer and admin office; `billAdjustmentNotes` **and `billAdjustmentRunNotes` (r3)** treasurer and admin office only; `billAdjustmentRuns` and `billAdjustmentPeriods` treasurer and board, like `billingRuns`. No client writes to any of them, or to `bills`. A homeowner's list of `billAdjustments` must filter `householdId` to their own; an unfiltered list is refused. Indexes: `billAdjustments (householdId, at)`, `billAdjustments (runId)`, `bills (period, kind, householdId)`. Pure helpers in `shared/domain/corrections.js`: `parseCorrectionInput`, `validateNote` (r3), `dueAfter`, `largestReduction`, `bulkPreview`, `lateBillCorrections` (r3: which completed runs a late bill takes and which it leaves out, NG-2), used by the screen and the functions. Deploy order (CS-13): rules and indexes; the new codes in REQ-006's and REQ-011's lists; functions; screens.
+
+**r3: amount input (NG-5).** One parser, `parseCorrectionInput`, for the single dialog and the bulk form; the server receives integer centavos only. It caps the length (20 characters) before any pattern, trims surrounding spaces, then accepts: an optional sign ("+", "-" or U+2212 "−", which is read as "-"), an optional "₱", digits with **either** no commas **or** commas exactly every three digits ("1,800", "100,000"), and up to 2 decimal places. It refuses, with the amount error: "1,80", ".5", "2 00", letters, more than 2 decimals, and every form of 0. One anchored pattern per check, no nested quantifiers (S8786). *Sol Arch to confirm it can share code with REQ-008's opening-balance peso parser, which already accepts "₱5,400.00".*
+
+**Reconciliation (R-11):** the nightly job adds two checks: each bill's lines sum to its `adjustedCentavos`; each month's dues-bill lines sum to `monthlyTotals/{m}.adjustedCentavos`. **r3:** the second check holds for late-bill lines too, because each is dated and counted in the month the late bill is made (NG-1); and every line has a note document (NG-17).
 
 ## UX/UI notes
 
@@ -403,8 +585,16 @@ Feature: Correcting every bill of a period
 - **Stable layout:** the "It will be {amount}" line reserves its space so the buttons don't jump.
 - **Roles:** treasurer corrects, but never their own household's bill (decision 6: the controls show the refusal copy on that household's statement instead of the dialog). Admin office sees corrections and notes read-only on statements. The board sees corrections in the activity log, on the billing card's bulk runs and in its notifications, **not** on household statements (decision 4; REQ-009 keeps the board out of bills in R1). Homeowners see the correction and its reason on their statement, never the note. Hidden buttons are not protection: the functions check the role against `staff/{uid}` on every call, so a role removed while the dialog is open is refused (L-004).
 - **Privacy:** the note is free text and may name people, so it lives in its own staff-only document and is never copied into the activity log, notifications or function logs. The note field's hint says "Only staff see this note." so the treasurer knows it is safe to be specific. Board notifications carry lot, period, amount and reason only.
-- **Status word:** a bill brought to ₱0.00 by a correction with nothing paid against it reads "Cancelled", never "Paid" (decision 8; needs a REQ-009 revision).
-- **Test impact:** the mock-up has no correction screen, so no existing QE page object changes. Screens 46A to 46E are drawn in the mock-up (see the Mockup row).
+- **Status word:** a bill brought to ₱0.00 by a correction with nothing paid against it reads "Cancelled", never "Paid" (decision 8; needs a REQ-009 revision). **r3 (NG-4):** the rule the ledger applies is simply "due ₱0.00 → Cancelled", so a cancelled bill that had been paid also reads "Cancelled", and the money shows as credit in the summary ("₱1,800.00 credit", REQ-009 decision 2). REQ-009 stores no per-bill payments, so "was anything paid against this bill" can't be known once its due is ₱0.00; any other word would need that stored, a REQ-009 design change not worth making for a rare case.
+- **r3, actions at ₱0.00 (NG-3):** a bill whose due is ₱0.00 offers only "Correct this bill" (to raise it); "Cancel this bill" is not shown, so the menu has one item and nothing to refuse.
+- **r3, Escape (NG-9):** Escape acts as the dialog's own back button: on the form, "Go back"; on the confirm, "Go back" to the form with everything kept; on the bulk preview, "Cancel" back to the bulk form with everything kept. On a form where something has been typed, Escape first asks "Discard this correction? What you typed won't be saved." with "Keep editing" (default focus) and "Discard"; an untouched form closes at once. The "Go back" button on the form asks the same, so a key and a button never differ. While "Saving…", Escape does nothing. Focus returns to the control that opened the dialog ("More actions for {period}" on phones). The backdrop still does nothing.
+- **r3, note counter (NG-6):** under the note, "{n}/300" counts what the treasurer has typed (code points, so an emoji counts 1, as on the server), announced politely only when the limit is reached. Input stops at 300; a paste that is cut shows "Notes can be up to 300 characters. The rest wasn't added." No error is needed on saving. Same pattern as REQ-014's "{n}/200".
+- **r3, missing reason (NG-11):** "Pick a reason." under the radio group, announced, on "Continue" (single and bulk) or "Cancel bill"; focus moves to the first reason.
+- **r3, stale "Reload" (NG-11):** the stale alert carries a "Reload" button (44 × 44 px, as drawn in 46D2). It closes the dialog and reloads the statement, so the treasurer sees the other correction before correcting again.
+- **r3, unknown outcome (NG-15):** after a dropped connection the dialog stays on the confirm with "We couldn't confirm the correction was saved. Try again: it won't be saved twice." and the same button, so the retry is one press. It never claims "Nothing was changed" when the app can't know that.
+- **r3, bulk with nothing to correct (NG-8):** the preview says so in words and "Correct bills" is disabled, with the reason as visible text next to it.
+- **r3, bulk progress (NG-18):** "{x} of {n}" uses n = the larger of the preview's count and the bills corrected so far, so it never reads "624 of 623". The done line, board notification and log use the actual count.
+- **Test impact:** the mock-up has no correction screen, so no existing QE page object changes. Screens 46A to 46E are drawn in the mock-up (see the Mockup row); r3 adds 46D5, 46D6 and 46F and a counter on every note field.
 
 ## Copy of record
 
@@ -424,7 +614,7 @@ Feature: Correcting every bill of a period
 | Statement line | Corrected: {signed amount} ({reason}) |
 | Staff note line (treasurer and admin office only, under the statement line; not shown when there is no note) | Note: {note} · {name} |
 | Status of a corrected period with something still due | {status} · {amount} left (e.g. "Unpaid · ₱1,600.00 left", "Overdue · ₱600.00 left"; same pattern as REQ-009's partly paid) |
-| Status word (₱0.00 due, nothing paid) | Cancelled |
+| Status word (₱0.00 due; r3: paid or not, NG-4) | Cancelled |
 | Saved toast | Correction saved. |
 | Own household | You can't correct your own household's bill. Another treasurer must do it. |
 | Role removed | You no longer have permission to correct bills. |
@@ -433,7 +623,19 @@ Feature: Correcting every bill of a period
 | Over limit | A correction can't be more than ₱100,000.00. |
 | Note required | Add a note explaining the correction. |
 | Stale bill | This bill was changed since you opened it. Reload to see the latest, then correct it again. |
-| Save error | We couldn't save the correction. Nothing was changed. Try again. |
+| Save error (r3: only after a definite refusal, such as a closed month) | We couldn't save the correction. Nothing was changed. Try again. |
+| **r3** Unknown outcome (no reply; same id kept, NG-15) | We couldn't confirm the correction was saved. Try again: it won't be saved twice. |
+| **r3** Unknown outcome, bulk start (NG-15) | We couldn't confirm the correction started. Try again: it won't start twice. |
+| **r3** Id collision and `nothingToCancel` (NG-13, NG-3) | The stale bill copy above, with its "Reload" button |
+| **r3** Stale alert button (NG-11) | Reload |
+| **r3** No reason picked (NG-11) | Pick a reason. |
+| **r3** Note counter and cut paste (NG-6) | {n}/300 · Notes can be up to 300 characters. The rest wasn't added. |
+| **r3** Escape or "Go back" with something typed (NG-9) | Discard this correction? What you typed won't be saved. · Keep editing · Discard |
+| **r3** Bulk role removed, on start or continue (NG-11) | You no longer have permission to correct bills. |
+| **r3** Bulk preview with 0 bills to correct (NG-8) | No {period} bill can be corrected by {signed amount}: each one would go below ₱0.00. Check the amount. · Correct bills (disabled) · Cancel |
+| **r3** Bulk progress and stopped (NG-18) | As below, with {n} = the larger of the preview's count and {x} |
+| **r3** Late bill confirm, after a completed bulk correction (REQ-008 r7, NG-1, NG-2) | Bill {lot} {amount} for {period}, due {due date}? {period} was corrected by {signed total} per bill, so {lot} will owe {due amount}. · (if a run is left out) The correction of {signed amount} on {date} is left out because it would take the bill below ₱0.00. |
+| **r3** Late bill while a bulk correction runs (REQ-008 r7) | A correction of {period} is running. Bill {lot} after it finishes. |
 | Homeowner notification | Your {period} bill was corrected: {signed amount}. |
 | Board notification, single | {name} corrected {lot}'s {period} bill by {signed amount} ({reason}). |
 | Board notification, bulk | {name} corrected {n} {period} bills by {signed amount} each ({reason}). |
@@ -469,7 +671,10 @@ Feature: Correcting every bill of a period
 
 | Question | Who decides |
 |---|---|
-| Owner decisions 1–12 above | Owner |
+| ~~Owner decisions 1–12 above~~ Approved 2026-12-07 | Owner (closed) |
+| **r3:** decision 13, is the board notified of a late bill's correction? | Owner |
+| **r3:** size. The r3 answers add a staff-only run-note document, the late-bill skip and dating, the discard prompt, the note counter and the unknown-outcome copy. BA's estimate: about +0.25 day, inside the upper end of 4–5.25 days | Sol Arch to confirm |
+| **r3:** once REQ-024 closes months, a late bill for a period whose month is closed is refused (REQ-008 r7), so the treasurer can only "Don't bill" it. Is that acceptable, or should a late bill's billed amount count in the month it is made, like corrections? Not reachable in R1 (nothing closes a month before REQ-024) | REQ-024 review (another BA), with the treasurer |
 | Does a waiver need a board resolution reference, and in what format? (decision 3) | HOA board |
 | Name a second treasurer before go-live, so a treasurer's own household can be corrected (decision 6; also REQ-012 decision 7) | HOA board |
 | Should corrections show separately in the board financial report (REQ-039), the collections figures (REQ-023) and the fund summary (REQ-024), or net against billed? Whether "billed" in the collection rate includes corrections | Treasurer, with the accountant (REQ-023 review) |
@@ -479,6 +684,8 @@ Feature: Correcting every bill of a period
 | Add "Correction" to the glossary (a line that changes what a bill asks for, dated when made; the bill itself never changes) and "Cancelled" as a bill status | BA, with the owner's approval |
 
 *Closed in r2:* "Does the note move to a staff-only document?" Yes: `billAdjustmentNotes` (Sol Arch answer 1).
+
+*Closed in r3:* TC-46 gaps NG-1 to NG-19, answered in this text; the log is [GAP-ANSWERS-TC-46](../test-cases/GAP-ANSWERS-TC-46.md). LEARNINGS candidate (Sol Arch, for when this lands): "a server-computed amount can't be the repeat key; store the request's shape" (NG-16).
 
 ## Sol Arch review
 
