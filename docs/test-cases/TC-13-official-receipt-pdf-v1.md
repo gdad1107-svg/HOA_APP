@@ -2017,3 +2017,4 @@ These are QE's reading of v1.1, for QA to accept or reject. QE changed no case b
 - **H4 also reports TC-12-F22**, which becomes a cross-reference (the lower layer wins).
 - **D13 also reports TC-14-E11.**
 - **The payment row module is `web/src/features/dues/payment-row.js`** for TC-13, TC-14 and TC-15 (TC-14 had named `web/src/ui/payment-row.js`).
+- **After S2 was merged (2026-12-13):** J17 runs in TC-11-E1's UI test, which S2 chose to own (both press an item and land on Dues & Payments).

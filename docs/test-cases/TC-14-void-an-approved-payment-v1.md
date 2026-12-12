@@ -1818,3 +1818,4 @@ These are QE's reading of v1.1, for QA to accept or reject. Apart from finding 1
 - **E11 is reported by TC-13-D13's test** (receipt-void-files), as this triage proposed.
 - **F8 (with P1) also reports TC-15-L3**, which becomes a cross-reference. **F12 and F13 keep the void step** of TC-15-L11 and TC-15-L9.
 - **The payment row module is `web/src/features/dues/payment-row.js`**, shared with TC-13 and TC-15 (renamed from `web/src/ui/payment-row.js` in the Unit list above).
+- **After S2 was merged (2026-12-13):** J12's notification half is proven by TC-11-F3 and F5 (S2's rules tests), so J12 asserts the audit-entry and `reinstatedFrom` halves. TC-06-A36 owns the void sentence; A8 proves only that the entry is written.

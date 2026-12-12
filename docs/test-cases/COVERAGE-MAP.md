@@ -3284,6 +3284,17 @@ Reasons, the Unit list for Dev, the locator contract and the automation order ar
 
 **S3 cross-plan reconciliation (TC-12 to TC-17, 2026-12-07).** The six triages ran in parallel and were reconciled when assembled. Pay dues → approve → receipt has one Journey test (TC-12-C4 with TC-13-B19). TC-12-F22 is proven by TC-13-H4 (Unit). TC-14-E11 is proven by TC-13-D13. TC-15-L3 is proven by TC-14-F8. TC-15-L9 and L11 leave the approval step to TC-12 (C23, C24) and the void step to TC-14 (F12, F13). A cross-reference row keeps its own plan's layer, and its status names the test that proves it. Each plan's **QE triage** section ends with the same reconciliation. TC-16 (triaged afresh on 2026-12-07) keeps every claim TC-15 and TC-17 make about it: TC-17-D7 and D10 run in TC-16-F16's Unit test (`shared/domain/announcementSelection.test.js`); TC-17-L8 runs in TC-16-G20's test, and "TC-16's edit-lock spec" is `api/announcement-edit-lock.spec.js`; TC-17-C5's banner sentence is TC-16-F9 (API) with F15 (Unit); TC-17 NG-1 = TC-16 NG-8. TC-16-N4 runs in TC-15-E8's UI test and TC-16-H3's dashboard half is TC-15-E4's; TC-16-P1 is proved by TC-16 at API with the card query, so TC-15-E1 doesn't report it. TC-16 also asks TC-17-H4's UI test to assert no banner in the guard app (TC-16-J4's guard-app half), and uses TC-17-F2's test for TC-16-F10's read half.
 
+**S2 ↔ S3 reconciliation (2026-12-13, after main's S2 rows were merged in).** S2's ownership choices for S3 pairs are kept, and four S3 rows were changed to match them:
+- TC-12-I5's routing half is proven by TC-11-E4 (Unit; the lower layer wins), not reported by I5.
+- TC-12-D11 also reports TC-06-H5's reject half; TC-14-A18 already reports the void half.
+- TC-13-J17 runs in TC-11-E1's UI test.
+- TC-14-J12's notification half is proven by TC-11-F3 and F5.
+
+Every other S2 claim already matches the S3 rows:
+- **TC-11 pairs:** TC-11-C4, C5, C15 and C17 run in TC-12's tests; C6, C16, C33 and H6 in TC-13's; C10, C18, C19 and C20 in TC-14's; and C24, C25, C26, B11, C29 and H7 in TC-16's. TC-11-E11, E12 and C28 host TC-14-A14, TC-16-N13 and TC-16-N14.
+- **TC-06 pairs:** TC-06-M2 to M5 host TC-16-A15, G22, H14 and A16; TC-16-P3 reports TC-06-M7.
+- **Split by contract:** TC-06-A21, A22 and A36 own the activity-log sentences, while TC-12-C10, D11 and TC-14-A8 prove only that the entry is written.
+
 
 Triaged by QE from [TC-12](TC-12-approve-or-reject-a-payment-v1.md) v1.1 on 2026-12-07 (owner-approved the same day; REQ-012 r8; SA-001 r6 Final). This is the plan's first triage: v1 was never triaged. Like the rows above, these target the **real app** (`decidePayment`, Firestore and Storage rules on the Emulator Suite), which doesn't exist yet, so nothing is automated. Each row is:
 
@@ -3414,7 +3425,7 @@ Reasons, the Unit list for Dev, the locator contract and the automation order ar
 | TC-12-D8 | The other member sees the same rejection reason in her history | integration | UI | → TC-09-E3's test::TC-09-E3 | Planned · cross-reference TC-09-E3 |
 | TC-12-D9 | Rejection leaves the balance unchanged and lowers the awaiting amount | integration | API | decide-payment-reject.spec.js::TC-12-D9 | Planned · *provisional* |
 | TC-12-D10 | Every member linked at submission gets "Payment of … wasn't approved: {reason}" | integration | API | decide-payment-reject.spec.js::TC-12-D10 | Planned · also reports TC-11-C5 |
-| TC-12-D11 | Rejection uses no receipt number, and the log holds no reason | data integrity | API | decide-payment-reject.spec.js::TC-12-D11 | Planned |
+| TC-12-D11 | Rejection uses no receipt number, and the log holds no reason | data integrity | API | decide-payment-reject.spec.js::TC-12-D11 | Planned · also reports TC-06-H5 (reject half; S2 ↔ S3 reconciled) |
 | TC-12-D12 | The reject toast says the lot was notified in the portal | usability | Unit | web/src/features/approvals/decision-messages.test.js::TC-12-D12 | Planned |
 | TC-12-D13 | With a reason typed, clicking outside or Escape keeps the dialog and the text | usability | UI | reject-dialog.spec.js::TC-12-D13 | Planned |
 | TC-12-D14 | Before anything is picked, Escape closes the dialog | usability | UI | reject-dialog.spec.js::TC-12-D14 | Planned |
@@ -3485,7 +3496,7 @@ Reasons, the Unit list for Dev, the locator contract and the automation order ar
 | TC-12-I2 | The review route carries the payment id and a reload reopens it | navigation | UI | payment-review.spec.js::TC-12-I2 | Planned |
 | TC-12-I3 | Opening an approved payment's review shows it read-only with its outcome | navigation | UI | payment-review.spec.js::TC-12-I3 | Planned |
 | TC-12-I4 | Back from the review returns to the list | navigation | UI | approvals-queue.spec.js::TC-12-I4 | Planned |
-| TC-12-I5 | The "payment submitted" notification lands on Approvals | navigation | UI | approvals-queue.spec.js::TC-12-I5 | Planned · also reports TC-11-C3 routing half |
+| TC-12-I5 | The "payment submitted" notification lands on Approvals | navigation | UI | approvals-queue.spec.js::TC-12-I5 | Planned · routing half proven by TC-11-E4 (Unit; S2 ↔ S3 reconciled), so I5 asserts only the landing on Approvals |
 | TC-12-I6 | A treasurer who is also a homeowner sees Approvals only in the Treasurer view | navigation | UI | approvals-access.spec.js::TC-12-I6 | Planned |
 | TC-12-I7 | Opening a rejected payment's review shows who rejected it, when and why | navigation | Unit | web/src/features/approvals/approval-view.test.js::TC-12-I7 | Planned |
 | TC-12-I8 | Opening a voided payment's review shows the void line | navigation | UI | payment-review.spec.js::TC-12-I8 | Planned · also reports TC-14-P6 · *provisional* |
@@ -3752,7 +3763,7 @@ Each shared test reports every id. The parent session reconciles spec file names
 | TC-13-J14 | The important-announcement pop-up doesn't block downloading a receipt afterwards | integration | UI | receipt-download.spec.js::TC-13-J14 | Planned |
 | TC-13-J15 | The "not a BIR" switch has a visible label and works by keyboard *(v1.1)* | usability | UI | receipt-settings.spec.js::TC-13-J15 | Planned |
 | TC-13-J16 | Title validation messages sit under the field and are announced *(v1.1)* | usability | UI | receipt-settings.spec.js::TC-13-J16 | Planned |
-| TC-13-J17 | Tapping "Receipt ready" opens Dues & Payments with that menu item highlighted *(v1.1)* | navigation | UI | receipt-cross-screen.spec.js::TC-13-J17 | Planned |
+| TC-13-J17 | Tapping "Receipt ready" opens Dues & Payments with that menu item highlighted *(v1.1)* | navigation | UI | (shared) bell-navigation.spec.js::TC-11-E1, reports TC-13-J17 | Planned · cross-reference: runs in TC-11-E1's test (S2 ↔ S3 reconciled) |
 | TC-13-J18 | The 95% banner fits a phone and doesn't hide the list's controls *(v1.1)* | usability | UI (mobile) | receipt-phone.spec.js::TC-13-J18 | Planned |
 | TC-13-J19 | The void failure message is text, announced, and keeps the receipt number visible *(v1.1)* | usability | UI | receipt-download.spec.js::TC-13-J19 | Planned |
 | TC-13-K1 | Each member who may download the receipt is told when its file is ready | integration | API | receipt-ready-notify.spec.js::TC-13-K1 | Planned |
@@ -3959,7 +3970,7 @@ All 162 rows are runnable once the app exists: 159 automated and 3 manual charte
 | TC-14-J9 | No client can change receipts, bills, household totals or monthly totals | security | API | void-roles-rules.spec.js::TC-14-J9 | Planned |
 | TC-14-J10 | A treasurer who submitted the payment and is still a member: refused, with one note *(v1.1)* | security | API | void-roles-rules.spec.js::TC-14-J10 | Planned · NG-7 part held |
 | TC-14-J11 | The submitter sees "You submitted this payment. Another treasurer must void it." instead of "Void" *(v1.1)* | security | Unit | shared/domain/voidRules.test.js::TC-14-J11 | Planned |
-| TC-14-J12 | No client can write void notifications, void audit entries or a `reinstatedFrom` link *(v1.1)* | security | API | void-roles-rules.spec.js::TC-14-J12 | Planned |
+| TC-14-J12 | No client can write void notifications, void audit entries or a `reinstatedFrom` link *(v1.1)* | security | API | void-roles-rules.spec.js::TC-14-J12 | Planned · notification half proven by TC-11-F3, F5 (S2 ↔ S3 reconciled); J12 asserts the audit and `reinstatedFrom` halves |
 | TC-14-J13 | No client can write, replace or delete either receipt file | security | API | void-roles-rules.spec.js::TC-14-J13 | Planned · *provisional* |
 | TC-14-K1 | Resubmitting a voided payment's reference is refused with the original date | negative | API | void-reference.spec.js::TC-14-K1 | Planned · TZ-2 · shared: also reports TC-10-C5 (reservation half) |
 | TC-14-K2 | A void leaves the reference reservation in place | data integrity | API | void-reference.spec.js::TC-14-K2 | Planned · shared: also reports TC-12-E5 |

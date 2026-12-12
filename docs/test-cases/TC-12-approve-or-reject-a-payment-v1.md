@@ -1877,3 +1877,4 @@ These are QE's reading of v1.1, for QA to accept or reject. Apart from finding 2
 - **Pay dues → approve → receipt has one Journey test.** TC-12-C4 and TC-13-B19 both proposed to be the only Journey. They run as one test in `pay-approve-receipt.journey.spec.js`, reporting both ids.
 - **F22 is a cross-reference to TC-13-H4 (Unit).** The lower layer wins. The server's last-number wiring is already covered by F7 and F11 at API.
 - **C23 and C24 keep the approval step.** TC-15-L11's approval half and TC-15-L9's approval step are reported by these tests; the plan whose requirement writes the data keeps the test.
+- **After S2 was merged (2026-12-13):** I5's routing half is proven by TC-11-E4 (Unit), so I5 asserts only the landing on Approvals. D11 also reports TC-06-H5's reject half. TC-06-A21 and A22 own the activity-log sentences; C10 and D11 prove only that the entry is written.
