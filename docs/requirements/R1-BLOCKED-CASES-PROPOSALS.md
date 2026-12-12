@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Draft for owner decision.** Nothing here is decided. No REQ, TC or coverage-map row has been changed |
+| Status | **Decided by the owner, 2026-12-13: all 23 recommendations accepted, with Sol Arch's changes** ("Accept all (Recommended)"). Q14, Q21 and Q24 remain working defaults until the admin office, the treasurer and the DPO confirm. No REQ, TC or coverage-map row has been changed yet; see **Owner decision** below |
 | Date | 2026-12-13 |
 | Source commit | `main` at `b2eb557` |
 | Author | Business Analyst |
@@ -550,9 +550,23 @@ Count: TC-12 7, TC-13 4, TC-14 12, TC-15 8, TC-16 14, TC-17 5 = **50 cases**. TC
 - TC-46 NG-7 (where the board's correction notice opens) should follow Q6's NG-3 answer.
 - No other TC-46 gap matches a Q here.
 
+## Owner decision (2026-12-13)
+
+The question put to the owner was: "accept all 23 recommendations with Sol Arch's changes, including Q25 (the receipt title moves to its own treasurer-only settings record)?"
+
+The owner answered: **"Accept all (Recommended)"**.
+
+What this means:
+- **Accepted:** all 23 decisions below (Q1 to Q27), each as recommended, and with Sol Arch's changes where the italic note gives one. For Q25, the receipt title moves to `config/receipt`, which only the treasurer writes, through `saveReceiptSettings`.
+- **Working defaults until someone else confirms:**
+  - Q14, the lot key without the phase: the admin office confirms before real data is imported.
+  - Q21, the single reference key: the treasurer confirms before go-live.
+  - Q24, the stricter screenshot rule: the DPO confirms. Until then the cases stay "pending, not blocking".
+- **Next:** the BA revises each affected REQ once. Each revision covers these answers and REQ-046 r3.1's follow-ups. The BA starts when REQ-046 r3.1 is on `main`. Sol Arch reviews where architecture is touched, and the owner approves. QA re-aligns the test plans only after that approval. REQ-022 and REQ-024 (R2, paused) are left out.
+
 ## Questions for the owner
 
-Where Sol Arch's draft check differs from the BA, the note in italics says how. Details are in the last section.
+Where Sol Arch's draft check differs from the BA, the note in italics says how. Details are in the last section. All are accepted: see **Owner decision** above.
 
 1. **Q1:** the admin office reads the whole activity log, as REQ-006 decision 2 says; REQ-003 aligns. Recommended: yes.
 2. **Q2 to Q6:** no new decisions. Approve the BA aligning REQ-009 (r7), REQ-011 (r7) and REQ-004's status line, and QA re-aligning TC-01, 02, 06, 08, 09 and 11. Recommended: yes.
