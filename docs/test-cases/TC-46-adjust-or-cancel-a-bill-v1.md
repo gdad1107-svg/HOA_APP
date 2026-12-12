@@ -14,7 +14,7 @@
 | Architecture | SA-001 r6 Final does **not** yet carry the four new collections, `adjustmentCount`, `adjustBill` / bulk functions or `oldestUnpaidDue` (Sol Arch follow-ups 1 to 3 in REQ-046). Cases asserting those carry **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions with task queues) or `hoa-portal-staging` only. Never production.** Controllable server clock; two sessions at once; admin SDK reads; fault injection in a test build; a 623-household seed for scale cases. Both brands |
 | Author / date | QA, 2026-12-07 (v1); QA, 2026-12-07 (v1.1, review fixes) |
-| Status | **v1.1 draft, for the owner's approval.** The QA peer review ("Pass with fixes") and the Sol Arch review (6 must-fix) are applied. Every fix to the plan itself is applied. Findings that need REQ-046 to change are gaps for the BA, and the affected cases are marked **pending NG-n**. Seven gaps are **must-fix before build**: NG-1, NG-3, NG-10, NG-12, NG-16, NG-17, NG-19. 305 live cases (156 P1). Not QE-triaged; every case is `TBD — QE` |
+| Status | **v1.1 approved by the owner, 2026-12-13 ("Yes, approve and send"); the 19 gaps sent to the BA.** The QA peer review ("Pass with fixes") and the Sol Arch review (6 must-fix) are applied. Every fix to the plan itself is applied. Findings that need REQ-046 to change are gaps for the BA, and the affected cases are marked **pending NG-n**. Seven gaps are **must-fix before build**: NG-1, NG-3, NG-10, NG-12, NG-16, NG-17, NG-19. 305 live cases (156 P1). Not QE-triaged; every case is `TBD — QE` |
 
 **Tags used on cases**
 
