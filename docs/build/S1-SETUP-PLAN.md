@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Status** | **DRAFT r1.** Reviewed by Sol Arch 2026-12-13: **approve with fixes**; all 29 findings, rulings R1–R7 and the added owner decisions applied in r1 (change log at the end). Not approved by the owner. No code, rules, functions, CI, Firebase config or `package.json` change has been made. |
+| **Status** | **r2, owner-approved 2026-12-13.** The owner accepted the recommendations for D1 to D23, verbatim: "Accept all (Recommended)" (question: "S1 setup plan: accept the recommendations for D1 to D23 (D22 already decided by your Q1 answer)?"). D22 is decided: the admin office reads household audit records (REQ-006 decision 2). r2 also folds in the owner-accepted BA answers Q9 to Q14 and Q27 from `docs/requirements/R1-BLOCKED-CASES-PROPOSALS.md` (branch `claude/ba-r1-blocked-4ec418`). Sol Arch reviewed r0 on 2026-12-13 (**approve with fixes**); all 29 findings and rulings R1–R7 were applied in r1. Still plan only: no code, rules, functions, CI, Firebase config or `package.json` change has been made. Not merged to `main`. |
 | **Owner** | Dev |
 | **Reviewer** | Sol Arch (design and standards), then the owner |
-| **Date** | 2026-12-13 (r0 and r1) |
+| **Date** | 2026-12-13 (r0, r1 and r2) |
 | **Baseline** | `main` at `b2eb557` |
 | **Scope** | Sprint 1 only. The owner lifted the development hold for "S1 only": REQ-001 sign-in, REQ-002 roles, REQ-003 household directory, REQ-004 invite and link. S2 and S3 stay held. R2 to R4 stay paused. This plan schedules nothing from them. Where an S1 case depends on an S2 or S3 screen, the plan lists the case as **waiting** rather than building that screen. |
 | **Design inputs** | SA-001 r6 (Final), ADR-001 to ADR-005 (Final), `CODING-STANDARDS.md`, `LEARNINGS.md` (L-001 to L-013), `REVIEW-sizing-reuse.md` (Final) |
@@ -24,13 +24,13 @@ The plan has three parts:
 2. **The four requirements, in dependency order:** 001, then 002, then 003, then 004 Step 1. Each step names the TC case ids it must pass, at the layer QE assigned.
 3. **REQ-004 Step 2 (email invitations) is not scheduled.** It waits for the owner to choose the email provider (ADR-002).
 
-**Size:** about **20.25 to 29.0 build days** for S1 without Step 2. Step 2 adds about 1.75 to 2.5 days (up to 3 if bounce handling is not inside REVIEW §5's figure) once the provider is chosen. The release plan says 16 to 22.25. The gap is mainly the foundation work, which SA-001 §12 counts as area A on top of the REQs, plus REQ-004 r5/r6 additions that the release plan never sized (Sol Arch sized them at 2 to 2.75 days in the r1 review). Section 7.2 has the breakdown.
+**Size:** about **21 to 30.25 build days** for S1 without Step 2 (r2: 20.25 to 29.0 at r1, plus 0.75 to 1.25 for the owner-accepted Q9 to Q14 answers; section 7.2 note). Step 2 adds about 1.75 to 2.5 days (up to 3 if bounce handling is not inside REVIEW §5's figure) once the provider is chosen. The release plan says 16 to 22.25. The gap is mainly the foundation work, which SA-001 §12 counts as area A on top of the REQs, plus REQ-004 r5/r6 additions that the release plan never sized (Sol Arch sized them at 2 to 2.75 days in the r1 review). Section 7.2 has the breakdown.
 
 **Before code starts,** there are seven conflicts or missing design items in section 7.4, and the owner decisions are in section 7.5. Three of them stop work:
 
 - **The Firebase projects and billing (D1 to D4).** Without them nothing deploys. Local emulator work can start before them.
 - **SA-001 r7 (Sol Arch).** It must cover the REQ-004 r5/r6 functions before those parts are built (ruling R3; scope in section 7.6).
-- **The lot-key answer, decision 2 of REQ-003.** The admin office must give it before any real import runs.
+- **The lot-key answer, decision 2 of REQ-003.** The build no longer waits: the key is built without the phase (owner-accepted Q14). Only **committing real data** waits for the admin office's answer.
 
 ---
 
@@ -600,6 +600,12 @@ This step covers:
 
 - the `staff/{uid}` rules and the `isStaff()` (claim **and** document), `hasRole()` and `isMember()` helpers;
 - the `setRole` callable and the `scripts/set-role` script, with the guard-role switch (REQ-001 decision 4), the last-treasurer transaction, and revocation only on a removal or downgrade;
+- the owner-accepted BA answers that touch this step (2026-12-13, `docs/requirements/R1-BLOCKED-CASES-PROPOSALS.md` (branch `claude/ba-r1-blocked-4ec418`); REQ-002 r5 and REQ-011 r7 will carry the wording):
+  - **Q9, no change may leave zero treasurers.** `setRole` counts `staff` where `role == 'treasurer'` **inside its transaction**, together with the target's `staff/{uid}`, and refuses any change away from treasurer (another role or none) when the count is 1: "{name} is the only treasurer. Make someone else treasurer first." Two concurrent downgrades of the last two treasurers: one retries and is refused (CS-8 concurrency test). Order: the transaction (`staff/{uid}`, the `role.set` audit entry and the notices below) first, then the custom claim, then token revocation; a failure after the transaction fails closed and a re-run repairs it. The rule check is a plain function in `functions/src/roles/logic/`.
+  - **Q10, force a token refresh on permission-denied.** Revocation stays the same for everyone. When a staff request is refused with `permission-denied`, the data layer calls `getIdToken(true)` once; after revocation that fails and the app signs the person out at once. After signing in again, a person who still belongs to a household lands in the household view.
+  - **Q11, notice to the board plus the owner alert.** `setRole` writes an in-app notice to every board member (as they are **after** the change, read inside the transaction) for each grant, change or removal, in the **same transaction**, through a plain `notify()` helper. Ids are deterministic, `roleset_{auditEntryId}_{uid}`, so a re-run writes nothing twice; `householdId: null`, `link: 'activity'`, names and role only, no contact details. A person removed from the board gets no notice of their own removal unless REQ-002 r5 says otherwise. **And** the owner alert of SA-001 §8.3: a log-based alert on every `setRole` run (the only alert while no board member exists). The notices have no screen until REQ-011 (S2, held); S1 writes and tests the documents only. The alert policy is a shared setting: the owner approves it in the session that creates it (§2.6).
+  - **Q12, views after a reload.** A reload keeps the current view for this tab (tab-scoped storage, choosing only between roles already held); a new sign-in starts in the staff view, and falls back to the household view when no role is held. TC-02-L3 still proves storage grants no role. The choice is a plain function `startViewFor({rolesHeld, tabView, isNewSignIn})`.
+  - **Q27, guards refused `config/features`.** The read rule is: the caller is a member (`memberOf/{uid}` lists a household), or staff with role admin, treasurer or board (claim **and** `staff/{uid}`). Guards fall to deny by default; a guard who is also a member reads it as a member. The clause lands with `memberOf` (SA-001 r7); until then deny-by-default refuses everyone. Its rules tests (guard refused, guard-member allowed, unlinked refused) go with `rules-config`; TC-15-G5 itself is S3's.
 - the audit helper, `writeAudit()`;
 - the read-only Settings → Staff screen, the no-access page and the dual-role switch.
 
@@ -610,9 +616,9 @@ Settings → Staff lists the `staff` collection. `users.staffRole` does not exis
 
 | Layer | Cases |
 |---|---|
-| Unit | TC-02-H6, H7, H12 (`runSetRole` checks behind injected ports) |
-| API, "at once" first | TC-02-B44 to B48, B51, I1, I2, I14; then B7, B8, B16, B17, B27, C11 (self-granted privilege); H8 (script on `-prod`), H2, H3, H10, H11, H13, H14, I5, I16 (`set-role-script`); J1, J2, J4, J5, J6 (`last-treasurer`); the rest of the B matrix as each collection lands (B1 to B18, B20, B22 to B25, B27, B29 to B35, B37, B39, B40, B42, B43, B50, B52); D6; C12 (with step 4) |
-| UI | TC-02-A1, A3, A5, A7 (`role-menus`, with the S1 limit in section 6.6 note 4); E2; F1, F2, F4, F5, F7, F8, F9, F12 (`dual-role`); G1 to G5, G9 to G12, K6, K11 (`no-access`); H1, H15, H16, I4 (`staff-settings`); H4, H5, I3, I6, I7, I8, I11, I12, I13, I15, L7 (`role-change-live`); K1, K2, K4, K8 (`roles-a11y`); F10, K3, K7, K9 (`roles-phone`) |
+| Unit | TC-02-H6, H7, H12 (`runSetRole` checks behind injected ports); the Q9 last-treasurer rule and the Q12 `startViewFor` table, with case ids as QE assigns them after re-triage |
+| API, "at once" first | TC-02-B44 to B48, B51, I1, I2, I14; then B7, B8, B16, B17, B27, C11 (self-granted privilege); H8 (script on `-prod`), H2, H3, H10, H11, H13, H14, H17 (Q11: one notice per board member per run, none duplicated on a re-run), I5, I16 (`set-role-script`); I9 (Q10: household access after sign-in; sign-out via the forced refresh); J1, J2, J3 (Q9: removal **and** downgrade refused), J4, J5, J6 (`last-treasurer`); the rest of the B matrix as each collection lands (B1 to B18, B20, B22 to B25, B27, B29 to B35, B37, B39, B40, B42, B43, B50, B52); D6; C12 (with step 4) |
+| UI | TC-02-A1, A3, A5, A7 (`role-menus`, with the S1 limit in section 6.6 note 4); E2; F1, F2, F4, F5, F7, F8, F9, F11 (Q12, reload keeps the tab's view), F12 (`dual-role`); G1 to G5, G9 to G12, K6, K11 (`no-access`); H1, H15, H16, I4 (`staff-settings`); H4, H5, I3, I6, I7, I8, I11, I12, I13, I15, L7 (`role-change-live`); K1, K2, K4, K8 (`roles-a11y`); F10, K3, K7, K9 (`roles-phone`) |
 | Manual | TC-02-K5, M1, M2, M3 |
 
 ### 6.4 Step 4: REQ-003 household directory
@@ -624,7 +630,9 @@ This step covers the domain modules first (TC-03 automation order step 5), then 
 - the "deactivation refused while anyone is linked" rule (r6, REQ-004 decision 9 c), with its text builder in `shared/domain/householdMessages.js`, not in `web/src/features/invites/` (TC-03 v1.1 finding 2);
 - the directory, import and dialog UI.
 
-**The lot key:** `lotKeyFor()` and `lotLabelFor()` are the only places the key format lives. Tests assert equality and distinctness, never the key string (TC-03 unit list). **No real import runs** until the admin office answers decision 2 (section 7.4, item 4).
+**The lot key (owner-accepted Q14):** the key is built **without the phase** (`B04-L12`, phase optional). `lotKeyFor()` and `lotLabelFor()` are the only places the key format lives. Tests assert equality and distinctness, never the key string (TC-03 unit list). The import preview refuses two rows with the same Block and Lot in one file ("appears more than once in the file"), and adds a **preview check** for a lot already in the directory under a **different** phase: "Blk 4 Lot 12 is already in the directory under Phase 1." (no extra read: the commit already reads `lots/{lotKey}`). Building isn't held; **committing real data** waits for the admin office's answer (section 7.4, item 4). TC-03-C27, C28, C29 and Q2 get their layers from QE.
+
+**Deactivate toast (owner-accepted Q13):** there is **no Undo**. The toast reads "{lot} deactivated." and a mistake is fixed with **Reactivate**, which asks first and sets `activeSince`. TC-03-H23 retires, K33's wording changes and H31's NG16 part closes, once REQ-003 r7 and QE's re-triage land.
 
 | Layer | Cases |
 |---|---|
@@ -669,30 +677,13 @@ This step covers:
 
 ### 6.6 Waiting and blocked cases: what S1 builds around
 
-**TC-03-M17: blocked by a REQ-003 vs REQ-006 conflict.**
+**TC-03-M17: decided (owner, 2026-12-13, D22 via the BA's Q1).** The admin office **does** read household audit records (REQ-006 decision 2). The BA's coming REQ-003 revision brings REQ-003's Data row ("Board, treasurer") into line.
 
-REQ-003 r6 (Data: change records readable by "Board, treasurer") refuses the admin office's read of household audit entries. REQ-006 decision 2 gives the admin office the log (TC-06-D3 expects "allowed"). REQ-002 r4 also puts Activity log in the admin office's R1 menu (TC-02-A3). One rule can't satisfy both. Only the BA can settle it.
-
-- **What is deferred:**
-  - the **admin-office cell** of the `auditLog` read rule;
-  - the TC-03-M17 admin-office test (or, if REQ-006 wins, TC-06-D3, which is S2 anyway);
-  - the admin office's Activity log menu item.
-
-  REQ-006's screen is S2. Under TC-02-A12's rule (no menu item without its screen in the build), no S1 menu shows Activity log for any role, so nothing in S1 has to choose.
-- **How the code stays open for either answer:**
-  - Every `auditLog` read clause in `firestore.rules` calls **one** helper, `canReadAuditLog()`.
-  - In S1 it allows the treasurer and the board, which both REQs agree on (TC-02-B29, B32 allowed). It refuses the homeowner and the guard, which both REQs also agree on (TC-02-B6, B52; B51 for a hand-set claim).
-  - The admin office falls to deny-by-default. That is REQ-003's answer and the safe default.
-  - If the BA rules for REQ-006, the change is one line in that helper plus one test cell, deployed rules-first. The audit entries don't change shape, so no data migrates.
-  - If the answer is split by entry type (REQ-006's "admin office sees payment entries" part is held), the helper takes `resource.data.action`. The screen's queries then filter by type, because Firestore list rules can't filter results on their own.
-- **Not blocked:**
-  - every audit **write**, which only functions make (`household.*`, `import.completed`, `role.*`, `invite.*`);
-  - TC-02-B6, B17, B29, B32, B51, B52;
-  - TC-03-M16 (covered by B29 and B32);
-  - TC-02-H3 (the audit helper's shape).
-
-  The rest of S1 doesn't depend on M17.
-- **Further conditions (Sol Arch ruling R7):** No S1 test asserts either answer for the admin-office `auditLog` read. The rules file carries a comment at `canReadAuditLog()` naming TC-03-M17 and TC-06-D3. No S1 screen reads `auditLog`, so neither answer breaks a page. `writeAudit()` writes `auditLog` only. Whether it also writes `auditActors` (REQ-006) in S1 is set by SA-001 r7, so S2 needs no back-fill. The BA must settle REQ-003 vs REQ-006 before REQ-006 is built (S2): decision D22.
+- **The rule:** every `auditLog` read clause in `firestore.rules` calls **one** helper, `canReadAuditLog()`. It allows exactly **the admin office, the treasurer and the board**, named explicitly as three roles (claim **and** `staff/{uid}`), not "any staff". It refuses the guard and the homeowner (TC-02-B6, B52; B51 for a hand-set claim), so a fourth staff role added later is refused until someone adds it.
+- **Tests:** TC-03-M17 asserts **allowed** for the admin office (QE updates the case's expected result after the REQ-003 revision; until then it stays out of the S1 green count). TC-02-B29 and B32 (treasurer, board) stand. TC-06-D3 is S2's.
+- **No screen in S1:** REQ-006's Activity log screen is S2. Under TC-02-A12's rule no S1 menu shows Activity log, so no page reads `auditLog` yet.
+- **If entry-type limits come later** (REQ-006's held "payment entries" part), the helper takes `resource.data.action` and the screen's queries filter by type.
+- **Also:** every audit **write** is made by functions only (`household.*`, `import.completed`, `role.*`, `invite.*`). The rules file carries a comment at `canReadAuditLog()` naming TC-03-M17, TC-06-D3 and D22. Whether `writeAudit()` also writes `auditActors` (REQ-006) in S1 is set by SA-001 r7, so S2 needs no back-fill.
 
 **Other S1 cases blocked on `main`.** These are from the coverage map and the sibling notes (`r1-blocked-inventory.md`).
 
@@ -701,14 +692,14 @@ REQ-003 r6 (Data: change records readable by "Board, treasurer") refuses the adm
 | TC-01-F20 | Marked "REQ-004 r5 lacks the r4 follow-up". **REQ-004 r6 now has it** ("Linking is refused while the person record is missing"), and TC-04-Y2 (Planned) is the same test (map line 564). | Build it with Y2. QE to re-triage F20 as "covered by TC-04-Y2". |
 | TC-02-B21, B26, B28, B36, B38, B41, B49, C1 to C10, C14, D1 to D4, and I10 (half) | BA gap 10: payments and bills. REQ-008 to REQ-014 now exist, but they are S2 and S3. | Not built in S1. The payment, bill and receipt rules don't exist yet. Deny-by-default already refuses them. |
 | TC-02-A11 | Gap 7 ("Admin" vs "Admin office") | One copy module for role words, so the answer is a one-line change |
-| TC-02-B19 | Gap 12 (which settings the admin office may write) | The `config/settings` write rule allows the treasurer only, until answered |
+| TC-02-B19 | Gap 12 (which settings the admin office may write; not part of r2) | The `config/settings` write rule allows the treasurer only, until answered |
 | TC-02-E1, E3, E4, E5 | Gap 2 (board view-only note; Accounting is R2) | No board note in S1 |
-| TC-02-F11 | Gap 13 (dual-role view after a reload) | The switch defaults to the staff view. The case stays blocked. |
-| TC-02-H17 | Gap 9 (owner alert on every `setRole`) | Not built. It is in SA-001 §8.3 but not in REQ-002. |
-| TC-02-I9 | Gap 4 (the sign-out half) | The household-access half runs at API. Sign-out is held. |
-| TC-02-J3 | Gap 3 (downgrading the only treasurer) | The transaction counts treasurers on removal **and** downgrade, the stricter reading. The test stays blocked. |
-| TC-03-C27, C28, C29, Q2 | Decision 2: the lot key and phase (admin office) | `lotKeyFor()` is isolated, and no real import runs (section 7.4, item 4) |
-| TC-03-H23 | NG8 (Undo after deactivate) | No Undo on the deactivate toast until answered |
+| TC-02-F11 | Gap 13: **answered** (owner-accepted Q12) | Built in step 3: a reload keeps the tab's view. QE re-triages. |
+| TC-02-H17 | Gap 9: **answered** (owner-accepted Q11) | Built in step 3: board notices in the `setRole` transaction, plus the owner's log-based alert. QE re-triages. |
+| TC-02-I9 | Gap 4: **answered** (owner-accepted Q10) | Built in step 3: forced token refresh on `permission-denied` signs the person out at once. QE re-triages. |
+| TC-02-J3 | Gap 3: **answered** (owner-accepted Q9) | Built in step 3: the transaction counts treasurers and refuses any change that leaves none. QE re-triages. |
+| TC-03-C27, C28, C29, Q2 | Decision 2: **working default accepted** (owner-accepted Q14) | Built in step 4: key without the phase, plus the different-phase preview check. Committing real data waits for the admin office. QE assigns layers. |
+| TC-03-H23 | NG8: **answered** (owner-accepted Q13) | No Undo; "Reactivate" instead. H23 retires once REQ-003 r7 lands. |
 | TC-03-H8, J14 | Marked blocked on TC-04 G-5 and G-3, which **REQ-004 r5 answered**. TC-04-J16 and S10 are Planned. | They run with J16 and S10. QE to refresh the two rows. |
 | TC-04-G12, G13, G14 | The email provider's bounce events (Step 2) | Not scheduled |
 | TC-04-J18 | The board's people-per-household limit | No limit enforced |
@@ -751,7 +742,7 @@ REQ-003 r6 (Data: change records readable by "Board, treasurer") refuses the adm
 | 8 | **The UI-heavy shape (TD-004)** makes a slow, brittle suite | Medium | Long CI, flaky runs | UI only on change; QE batches cases per page load; the unit seams keep Unit cases at Unit |
 | 9 | **Wrong region fixed for good**, or Blaze billing surprises | Low | A new project, or cost | D3 before the database is created; a budget alert from day one |
 | 10 | **No email provider**, so REQ-004 can't complete and second people can join only by slip | Certain until D9 | REQ-004 open; onboarding by paper | Step 1 ships slips, including "Invite another person" by slip (decision 8) |
-| 11 | **Size over plan:** 20.25 to 29.0 days against 16 to 22.25 | High | The release date | Section 7.2: the foundation and the r5/r6 items (sized by Sol Arch) are shown explicitly. D20 asks whether to update the release plan. |
+| 11 | **Size over plan:** 21 to 30.25 days (r2) against 16 to 22.25 | High | The release date | Section 7.2: the foundation and the r5/r6 items (sized by Sol Arch) are shown explicitly. D20 asks whether to update the release plan. |
 | 12 | **Several sessions edit the repo at once** | Medium | Overwritten work | One worktree per step branch (safety rule 1); short branches, merged promptly |
 | 13 | **The SonarQube batch scan finds a pile of issues late** (L-007) | Medium | The Demo date slips | Write to the gate rules on every merge; 0.5 to 1 day allowance for scan fixes |
 
@@ -773,6 +764,8 @@ The REQ rows are Sol Arch's reuse sizes (`REVIEW-sizing-reuse.md` §5, S1 table)
 | *Not scheduled:* REQ-004 Step 2 (mail function, invite email, bulk invite, bounces) | 0 | 0 | 0.25 | 1.25 – 1.75 | 0.25 – 0.5 | *≈ 1.75 – 2.5; up to 3 if bounce events (ADR-002 r2, 0.5 – 1) were not inside REVIEW's figure* | REVIEW §5 and ADR-002 r2. Waits for D9. |
 | *If adopted:* staff 2-step verification | | | | | | *+1 – 1.5* | REQ-001 decision 2, SA-001 §8.4. Waits for D10. |
 
+**r2 note (owner-accepted Q9 to Q14, Q27):** Q9 was already built the stricter way (0); Q10 forced refresh +0.25; Q11 board notices and the owner alert +0.25 – 0.5; Q12 tab view +0.25; Q14 preview check +0.25; Q13 removes the Undo window (−0.25); Q27 is one rule clause (0). Net about **+0.75 – 1.25 days**, so S1 is now **≈ 21 – 30.25** build days. The owner approved ≈ 20.25 – 29 under D20; the release plan update should use the r2 figure.
+
 The release plan's S1 row (16 to 22.25) counts only the REQs. SA-001 §12 phase 1 adds area A on top, which is the foundation row here. QE's test automation work (API and UI specs) is QE's and isn't in these days.
 
 ### 7.3 Tech-debt register entries to add (proposed; the register isn't edited by this plan)
@@ -784,7 +777,7 @@ The release plan's S1 row (16 to 22.25) counts only the REQs. SA-001 §12 phase 
 | TD-010 | Test folder layout and API runner differ between SA-001 and the QE triages | Sol Arch | Confusion over where API specs live | Record ruling R1 in SA-001 r7 (section 3.4), and normalise every API row to `tests/specs/api/<file>` | SA-001, `tests/README.md` and the coverage map agree |
 | TD-011 | Coverage-map rows still blocked on answered questions: TC-01-F20, TC-03-H8, TC-03-J14 | QE | Three runnable cases not counted | Re-triage | The rows read Planned or Covered |
 | TD-012 | S1 landing pages are placeholders until REQ-015 and REQ-025 | Dev, BA | Thin first screen at Demo | Replace with the S3 and R2 dashboards | The placeholders are removed, and TC-01-A1 and A2 still pass |
-| TD-013 | The lot-key format isn't settled; the import can't run on real data | BA (admin office), Dev | Onboarding waits | Decision 2 answered; `lotKeyFor` fixed | TC-03-C27 to C29 and Q2 have layers and pass |
+| TD-013 | The lot-key format is a working default (no phase, Q14); real data can't be committed until the admin office confirms | BA (admin office), Dev | Onboarding waits | Decision 2 answered; `lotKeyFor` confirmed or changed (free before real data) | TC-03-C27 to C29 and Q2 have layers and pass; first real import committed |
 | TD-014 | SonarQube runs only on Dev's machine, not in CI | Dev, SA | The gate evidence is a manual step | Accept as designed (the owner's "before Demo" rule), or host a scanner CI can reach | The decision is recorded; each Demo record links the gate result |
 
 **Existing entries S1 would close or move:**
@@ -801,8 +794,8 @@ The release plan's S1 row (16 to 22.25) counts only the REQs. SA-001 §12 phase 
 |---|---|---|---|---|
 | 1 | SA-001 r6 on `main` has no `changeOwner`, `memberOf`, `setInviteExpiry`, invitation slots, `cancelReason`, `inviteExpiresAt`, `members.name/email`, removal listener, `privacyAck` clause, treasurer `users` read, `auditActors`, `billedThrough`/`activeSince`, or the board's `lots` read. It still lists `users.phone`, which REQ-001 r4 drops. | REQ-001 r5, REQ-002 r4, REQ-003 r5/r6, REQ-004 r5/r6 vs SA-001 r6 | Sol Arch (SA-001 r7) | Step 5's waiting rows; the `users` and `lots` rule details |
 | 2 | REQ-002's data table has `users/{uid}.staffRole` written by `setRole` for the staff list. SA-001 §4.2 r2 says `staff/{uid}` **replaces** `users.staffRole`, and REQ-001 r4 makes `users` create-only with three keys. | REQ-002 vs SA-001, REQ-001 | Settled (Sol Arch, R4); BA to correct REQ-002 | Nothing now. Settings → Staff lists `staff`; no `staffRole` exists (section 6.3). |
-| 3 | TC-03-M17 and TC-06-D3: who reads `auditLog` | REQ-003 vs REQ-006 | BA | Only the admin-office cell (section 6.6) |
-| 4 | REQ-003 decision 2 says "building the import waits" for the lot-key answer. This plan builds it with the key isolated and runs no real import. | REQ-003 vs this plan | Owner and BA (D15) | If refused, the TC-03 import blocks (A, B, D) wait |
+| 3 | TC-03-M17 and TC-06-D3: who reads `auditLog` | REQ-003 vs REQ-006 | **Settled** (owner, D22, 2026-12-13): admin office, treasurer and board read; BA to revise REQ-003 | Nothing now (section 6.6) |
+| 4 | REQ-003 decision 2 said "building the import waits" for the lot-key answer. | REQ-003 vs this plan | **Settled** (owner, D15 and Q14, 2026-12-13): build now, key without phase; committing real data waits; BA's REQ-003 r7 changes the timing | The first real import commit only |
 | 5 | Environments: ADR-005 has staging and prod. WORKFLOW has test, demo and prod. | ADR-005 vs WORKFLOW | Owner (D2), then Sol Arch writes ADR-006 (Demo environment), which supersedes ADR-005 in part and links it | The Demo deploy |
 | 6 | Household dialog (TC-03, mock-up 3F, not drawn) vs household detail (TC-04, 4E): one screen or two? | TC-03 vs TC-04 | QA and BA | The names of the `household-dialog` and `screen-household-detail` hooks |
 | 7 | Functions packaging of `shared/domain` (section 1.4), and the test layout and API runner (section 3.4) | SA-001 §3 vs deploy behaviour and the QE triages | Settled (Sol Arch, R1 and R2); SA-001 r7 records them | Nothing now |
@@ -832,7 +825,7 @@ The release plan's S1 row (16 to 22.25) counts only the REQs. SA-001 §12 phase 
 | D19 | **One wiring list** (section 3.8): do you approve one glob list of wiring files excluded from coverage, mutation and SonarQube alike? It changes the scope of the quality gates, so it needs your explicit approval. | Yes |
 | D20 | **Size:** S1 is about 20.25 to 29 build days, against the release plan's 16 to 22.25. Should the release plan and its chart be updated? | Yes |
 | D21 | **Approvals scope:** does D6 cover the full section 2.6 list, each item approved in the session that changes it? | Yes |
-| D22 | **REQ-003 vs REQ-006 (does the admin office read the audit log?):** the BA proposes, you decide, before S2 builds REQ-006. It doesn't block S1. | BA to propose |
+| D22 | **REQ-003 vs REQ-006 (does the admin office read the audit log?):** the BA proposes, you decide, before S2 builds REQ-006. It doesn't block S1. | **Decided 2026-12-13** (BA's Q1, owner-accepted): yes, the admin office reads household audit records; the rule names admin office, treasurer and board |
 | D23 | **`setRole` on staging and Demo:** may Dev run `setRole` against staging for fixture accounts without asking each time? | Yes for staging; per-run approval for Demo |
 
 ### 7.6 SA-001 r7 must cover (before the r7-gated parts of step 5)
@@ -854,7 +847,8 @@ From Sol Arch's review (ruling R3). Until r7 is on `main`, `changeOwner`, `membe
    - `staff/{uid}` fields and read rules (section 6.3);
    - `config/settings` invite expiry (written by the callable only) and `config/privacy`;
    - whether `auditActors` is written in S1 (section 6.6).
-3. **§8.1 rules helpers:** `isStaff`, `hasRole`, `isMember`, `canReadAuditLog` (M17), and the read budget per rule. Decision 9 (c) means no `isActiveMember` helper; r7 says so.
+3. **§8.1 rules helpers:** `isStaff`, `hasRole`, `isMember`, `canReadAuditLog` (M17: admin office, treasurer and board, per D22), the `config/features` read (Q27: members or admin, treasurer, board; guards refused), and the read budget per rule. Decision 9 (c) means no `isActiveMember` helper; r7 says so.
+7. **From the owner-accepted BA answers (2026-12-13):** §3 and §8.1 change "refuses to remove the last treasurer" to "refuses any change that leaves no treasurer" (Q9) and state the order transaction → claim → revocation; `setRole` writes board notices in its transaction with deterministic ids (Q11); the forced token refresh on `permission-denied` (Q10); `config/features` and `memberOf/{uid}` in §4.2 (Q27); the §4.2 lot key stays provisional, "commit of real data waits" (Q14).
 4. **Client flows:** the removal listener (what it watches, where it re-routes); `redeemInvite` refusing when there is no `users/{uid}`; the 15-second give-up.
 5. **§3 and §10 tooling:** the test layout and runner (R1); `tests/unit/`; esbuild packaging (R2, section 1.4); the wiring list (section 3.8); the Node runtime; the rules-coverage artefact.
 6. **§10 environments and CI:** the Demo project per ADR-006; the WIF identity per ADR-007; `GUARD_ROLE_ENABLED` per project; the HMAC key per project and its rotation rule.
@@ -867,6 +861,7 @@ From Sol Arch's review (ruling R3). Until r7 is on `main`, `changeOwner`, `membe
 |---|---|---|
 | r0 | 2026-12-13 | First draft (Dev), for Sol Arch review |
 | r1 | 2026-12-13 | Sol Arch review (approve with fixes) applied: 29 findings, rulings R1–R7, owner decisions D18–D23, D2 restated, section 7.6 added. Change log below. |
+| r2 | 2026-12-13 | Owner approval recorded (D1–D23, "Accept all (Recommended)"). D22 decided: `canReadAuditLog()` allows admin office, treasurer and board (§6.6, §7.4, D22). Owner-accepted BA answers folded in: Q9, Q10, Q11, Q12, Q27 in §6.3; Q13, Q14 in §6.4; blocked-case table, TD-013, §7.4 item 4, §7.6 item 7, §7.2 r2 note, §0 lot-key line. |
 
 ### r1 change log (Sol Arch finding → where applied)
 
