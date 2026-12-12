@@ -5,12 +5,12 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-002 Billing and statement](../epics/EPIC-002-billing-and-statement.md) |
 | Backlog story | [08 Monthly billing run](../backlog/BACKLOG.md#08-monthly-billing-run) |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
-| Mockup | Screens 8A–8D of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html). Not yet published as an artifact: ready for the main session to publish |
+| Status | **Approved** by the owner, 2026-12-13 ("Approve, D13 = (a) (Recommended)"), r7.1 (REQ-046 follow-ups and NG-19). Sol Arch reviewed r7 on 2026-12-13: supports, no must-fix; his should-fixes and nits are applied (see "Sol Arch review of r7"). No owner decision is open in REQ-008 (REQ-046 decision 13 touches late bills; Sol Arch agrees with (a)). r6 was approved by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted; decisions 1–7 are unchanged in r7. Sol Arch reviewed: supports Option A with changes (applied in r3) |
+| Mockup | Screens 8A–8D of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html); r7's late bill after a bulk correction is screen [46F](../mockups/req-005-011-mockup.html#s46F) on the REQ-046 tab. Not yet published as an artifact: ready for the main session to publish |
 | Architecture | SA-001 Flow 4 (`billingRun`, `billingRuns/{period}`, deterministic `bills/{period}_{householdId}`), §3, §4.4 item 1 (totals kept by functions), R-8 (onboarding and opening balances), R-15 (time zone); Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-003 (households), REQ-007 (dues rate), REQ-006 (activity log), REQ-011 (notifications). Bill corrections: [REQ-046](REQ-046-adjust-or-cancel-a-bill.md) (added to S2 by decision 5) |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (`households.billedThrough` replaces `skipped[]`, no stored overdue count, start without opening balances, stale-rate refusal, stopped run derived from a heartbeat, one worker on Continue, credit and months owed in opening balances, preview copy now that corrections exist, deactivation during a run, deterministic notification ids, production guard) · r4, 2026-11-28: owner approval recorded; recommendations accepted; decision 5 points to REQ-046 · **r5, 2026-11-28: answers TC-08 gaps G-1 to G-18** (see [r5 gap answers](#r5-gap-answers-tc-08)): board menu, run bills only households active before it started and refuses a stale household count, undecided late additions block the next run, reminder on a stopped run, late-bill amount, notification and month total, opening balances update household totals, CSV file and row rules, first-run and zero-household refusals, go-live script, singular copy, read rules, `billedThrough` back-fill. **New owner decision 7** (due date of a bill generated after its period has ended). New scenarios tagged `@r5-new` · r6, 2026-11-28: owner approved decision 7 as recommended ("Approve all") · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (`households.billedThrough` replaces `skipped[]`, no stored overdue count, start without opening balances, stale-rate refusal, stopped run derived from a heartbeat, one worker on Continue, credit and months owed in opening balances, preview copy now that corrections exist, deactivation during a run, deterministic notification ids, production guard) · r4, 2026-11-28: owner approval recorded; recommendations accepted; decision 5 points to REQ-046 · **r5, 2026-11-28: answers TC-08 gaps G-1 to G-18** (see [r5 gap answers](#r5-gap-answers-tc-08)): board menu, run bills only households active before it started and refuses a stale household count, undecided late additions block the next run, reminder on a stopped run, late-bill amount, notification and month total, opening balances update household totals, CSV file and row rules, first-run and zero-household refusals, go-live script, singular copy, read rules, `billedThrough` back-fill. **New owner decision 7** (due date of a bill generated after its period has ended). New scenarios tagged `@r5-new` · r6, 2026-11-28: owner approved decision 7 as recommended ("Approve all") · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r7, 2026-12-13: REQ-046 follow-ups and TC-46 NG-19** (see [r7 rules](#r7-rules-req-046-follow-ups-and-tc-46-ng-19)): the run's finish writes `monthlyTotals/{period}` as a field merge, never overwriting corrections already counted (NG-19); late bills apply every completed bulk correction of the period and are refused while one runs (REQ-046 decision 9 (a)), with the lines dated in the month the late bill is made (NG-1) and a run that would take the bill below ₱0.00 left out (NG-2); a late bill into a closed month is refused; the lease and page loop become a helper shared with REQ-046's bulk correction; `adjustmentCount` on the Bill row; the billing worker, `billHousehold` and `commitOpeningBalances` write `oldestUnpaidDue` (REQ-046 decision 12). New scenarios tagged `@r7-new`. No new owner decision · **r7.1, 2026-12-13: Sol Arch's review of r7 applied** (supports, no must-fix): every `monthlyTotals` writer changes only its own fields (SR3-1); late-bill confirm stale check `seenLastRunNo` (SR3-2); one shared peso parser, malformed commas refused in the opening-balance file (SR3-4); runs read by id, one write helper, one `monthlyTotals` write when the months match (SR3-5); REQ-024 carries the other closed checks (SR3-6); note authorship (SR3-7); log payload (SR3-8). Size unchanged · approved by the owner, 2026-12-13 ("Approve, D13 = (a) (Recommended)") |
 
 ## Owner decisions
 
@@ -370,19 +370,74 @@ Feature: Monthly billing (r5 answers to TC-08 gaps)
     When the developer runs the back-fill script
     Then every household has "billed through" set to "" unless it already had a value
     And the data check reports 0 households without it
+
+  @r7-new
+  Scenario: Finishing a run keeps corrections already counted in its month (TC-46 NG-19)
+    Given it is 9:00 AM on Jan 1, 2027 in Manila
+    And Carmela corrects Blk 5 Lot 1's December 2026 bill by −₱200.00, so January 2027's corrected total is −₱200.00
+    When the January 2027 billing run starts and finishes
+    Then January 2027's corrected total is still −₱200.00
+    And January 2027's billed total is the sum of its 623 bills
+
+  @r7-new
+  Scenario: A late bill picks up a completed bulk correction (REQ-046 decision 9 (a))
+    Given December 2026 was billed at ₱2,000.00 and bulk-corrected by −₱200.00 per bill on Dec 8, 2026
+    When Carmela opens "Bill for December 2026" for late addition Blk 8 Lot 2 on Dec 15, 2026
+    Then the confirm reads "Bill Blk 8 Lot 2 ₱2,000.00 for December 2026, due Dec 31, 2026? December 2026 was corrected by −₱200.00 per bill, so Blk 8 Lot 2 will owe ₱1,800.00."
+    When she confirms
+    Then Blk 8 Lot 2's December 2026 bill shows ₱2,000.00 with "Corrected: −₱200.00 (Wrong rate)" and ₱1,800.00 due
+    And each linked person of Blk 8 Lot 2 gets "Your December 2026 statement is ready: ₱1,800.00 due Dec 31, 2026." once
+    And December 2026's billed total goes up by ₱2,000.00 and its corrected total down by ₱200.00
+
+  @r7-new
+  Scenario: A late bill can't be added while a bulk correction runs (REQ-046 decision 9 (a))
+    Given a bulk correction of December 2026 is running
+    Then "Bill for December 2026" for Blk 8 Lot 2 is disabled with "A correction of December 2026 is running. Bill Blk 8 Lot 2 after it finishes."
+    And the late-bill function refuses the same if sent directly, and nothing is created
+    And "Don't bill" stays available
+
+  @r7-new
+  Scenario: The late-bill confirm is out of date (Sol Arch SR3-2)
+    Given Carmela opened "Bill Blk 8 Lot 2 ₱2,000.00 for December 2026, due Dec 31, 2026? December 2026 was corrected by −₱200.00 per bill, so Blk 8 Lot 2 will owe ₱1,800.00."
+    And Noel Santos then started and finished a second correction of December 2026
+    When Carmela presses "Bill for December 2026"
+    Then she sees "December 2026 was corrected again since you opened this. Reload to see what Blk 8 Lot 2 will owe."
+    And no bill is created
+
+  @r7-new
+  Scenario: Malformed commas in the opening balance file (Sol Arch SR3-4)
+    When a row for Blk 3 Lot 9 has Amount "1,80"
+    Then the check shows "Amount must be a number, like 5400.00"
+    And a row with Amount "₱5,400.00" is still ready, ₱5,400.00
+
+  @r7-new
+  Scenario: Pressing "Bill for December 2026" twice after a bulk correction (TC-46 SR-13)
+    Given December 2026 was bulk-corrected twice
+    When Carmela presses "Bill for December 2026" for Blk 8 Lot 2 twice quickly
+    Then exactly one bill exists, with exactly one correction from each run
+    And the household's totals moved once
+
+  @r7-new
+  Scenario: The open-bill summary is kept up to date by billing (REQ-046 decision 12)
+    Given Blk 4 Lot 6 owes nothing and its `oldestUnpaidDue` is null
+    When December 2026 is billed
+    Then Blk 4 Lot 6's `oldestUnpaidDue` reads "2026-12-31", written in the same transaction as its bill
+    And the same holds when a household is billed late, or its opening balance is loaded (its "as of" date)
+    And no screen in R1 shows it (REQ-018 reads it in R2)
 ```
 
 ## Data changes
 
 | What | Where | Rule | Written by | Read by |
 |---|---|---|---|---|
-| Bill: household, period `YYYY-MM`, `amountCentavos` (copied from the rate when the run started; never changed), `adjustedCentavos` (0; only REQ-046 changes it), due date `YYYY-MM-DD` (last day of the period, Asia/Manila), run id, kind (`dues` / `opening`), optional `monthsOwed` (opening only) | `bills/{period}_{householdId}`; opening balance above zero as `bills/opening_{householdId}`, with `period` the month before the first billed period and `dueDate` the "as of" date | Deterministic id, so a rerun or double tap skips existing bills. Never edited or deleted (CS-15). No client writes | Billing worker, `billHousehold`, `commitOpeningBalances` | Statement (REQ-009); treasurer and admin office |
+| Bill: household, period `YYYY-MM`, `amountCentavos` (copied from the rate when the run started; never changed), `adjustedCentavos` (0; only REQ-046 changes it), **r7:** `adjustmentCount` (not written on create; a missing count reads as 0, so no back-fill; raised only by REQ-046's corrections, including those `billHousehold` adds to a late bill), due date `YYYY-MM-DD` (last day of the period, Asia/Manila), run id, kind (`dues` / `opening`), optional `monthsOwed` (opening only) | `bills/{period}_{householdId}`; opening balance above zero as `bills/opening_{householdId}`, with `period` the month before the first billed period and `dueDate` the "as of" date | Deterministic id, so a rerun or double tap skips existing bills. Never edited or deleted (CS-15). No client writes | Billing worker, `billHousehold`, `commitOpeningBalances` | Statement (REQ-009); treasurer and admin office |
 | Credit before the portal (negative opening amount) | `bills/opening_{householdId}` with `kind: openingCredit` and a positive credit amount. Not a bill: the ledger adds it to the payment pool (REQ-009 decision 2, keep credit) | Same id rules | `commitOpeningBalances` | Same |
 | Run record: period, rate snapshot, households to bill, `createdCount`, `cursor`, total, `status` (`running` / `completed`), `leaseUntil`, `heartbeatAt`, started by, started at, finished at | `billingRuns/{period}` | Created by `startBillingRun({period, expectedRateCentavos})`, treasurer only, in a transaction that refuses: a run that exists; a period that isn't the month after the last completed run (or `config/billing.firstPeriod`); today before the 1st (Asia/Manila); `config/payment.monthlyDuesCentavos != expectedRateCentavos`; a `-prod` project without `config/billing.goLive`. **"Stopped" is not stored:** the screen shows it when `status == running` and `heartbeatAt` is older than 5 minutes. `continueBillingRun({period})` takes the lease in a transaction, refusing if a live lease is held | `startBillingRun`, `continueBillingRun`, the task-queue worker (only writer while running) | Billing card (treasurer, board read-only) |
 | Per-household billing | One transaction per household: read `bills/{period}_{hh}`; if absent, create it, raise `households.billedCentavos` and `balanceCentavos`, set `households.billedThrough = period`, and write that household's notifications. **Totals rise exactly once per bill, even on a resume.** No batched writes without the existence check | — | Task-queue worker, pages of 100 households from `cursor` | — |
 | Household totals: `billedCentavos`, `paidCentavos`, `balanceCentavos`, `pendingCentavos` | `households/{id}` (SA-001 §4.4 item 1) | Updated in the same transaction as each bill. **No stored overdue count** (conflict C4: worked out when read) | Functions | Statement, directory |
+| **r7:** open-bill summary | `households/{id}.openBills` (REQ-015) and `oldestUnpaidDue` (`YYYY-MM-DD` Manila date string or null, never a timestamp), both from one `summariseOpenBills()` call in `shared/domain/ledger.js` | Rewritten in the same transaction as each bill or opening line. `totals/receivables` is **not** written in R1 (REQ-046 decision 12; REQ-018 adds it) | Billing worker, `billHousehold`, `commitOpeningBalances` | Dashboard (REQ-015); `oldestUnpaidDue` first read by REQ-018 (R2) |
 | Billed-through marker | `households/{id}.billedThrough` (`YYYY-MM`, or `""` if never billed) | Written only by the billing functions. "Don't bill" sets it to the period | Billing worker, `billHousehold`, `skipLateBill` | Late additions query |
-| Monthly totals: billed | `monthlyTotals/{period}.billedCentavos` | **Set** (not incremented) from a `sum()` over the period's bills when the run finishes, so it is idempotent | Billing worker | Reports (R2) |
+| Monthly totals: billed | `monthlyTotals/{period}.billedCentavos` | **Set** (not incremented) from a `sum()` over the period's bills when the run finishes, so it is idempotent. **r7 (TC-46 NG-19): written as a field merge that touches `billedCentavos` only, never a whole-document set**, because REQ-046 corrections made from the 1st can already have written `adjustedCentavos` (and REQ-024 `closed`) in the same document before the run finishes. Every writer of this document changes only its own fields (r7 rules, SR3-1) | Billing worker | Reports (R2) |
 | Late additions | Query `active == true && billedThrough < latestPeriod` (index `active, billedThrough`) | Only the latest billed period is offered (no back-billing) | — | Billing card |
 | First period | `config/billing` `{firstPeriod, openingClosed, goLive}` | Set by committing opening balances or by "Start with everyone at ₱0.00"; either closes the opening-balance load | `commitOpeningBalances`, `startAtZero` | Billing card |
 | Opening balance import: file check results | `importRuns/{id}` (REQ-003 pattern: preview, then commit) | Staff only; deleted after 30 days. Commit refused once any run exists | `previewOpeningBalances`, `commitOpeningBalances` | Treasurer |
@@ -404,6 +459,26 @@ Feature: Monthly billing (r5 answers to TC-08 gaps)
 - **Back-fill (G-17).** A developer script sets `billedThrough: ""` (only where the field is missing) on every household, in staging now and in any project holding households created before REQ-003 r5. A data check (count of households without the field = 0) is on the S2 release checklist. Production holds no households yet (development hold), so it needs none if REQ-003 r5 ships first.
 - **Deactivated households (G-15).** Not billed, so their linked people get no billing notification of any kind (confirms the existing rule).
 
+### r7 rules (REQ-046 follow-ups and TC-46 NG-19)
+
+From [REQ-046](REQ-046-adjust-or-cancel-a-bill.md) r2 (approved 2026-12-07: decisions 9 (a) and 12, Sol Arch change 2) and r3 (TC-46 gaps NG-1, NG-2, NG-19).
+
+- **The finish never wipes corrections (NG-19).** The run's finish writes `monthlyTotals/{period}.billedCentavos` as a field merge (it touches that field only), never a whole-document set. A correction made on Jan 1–2 is dated January (REQ-046, L-008) and writes `monthlyTotals/2027-01.adjustedCentavos` before January's run finishes; a whole-document set would erase it with no error, and the nightly check would only catch it the next night. The value is still set from a `sum()`, so the finish stays idempotent. **Every writer of `monthlyTotals` changes only its own fields** (Sol Arch SR3-1): running totals by field increment (map entries by their dotted path, e.g. `expensesByCategoryCentavos.utilities`, REQ-022); `closeMonth` and `reopenMonth` (REQ-024) by an update or merge of their own fields. No writer replaces the whole document or a whole map. In R1 every writer complies; REQ-022 and REQ-024 carry it as follow-ups. TC-08's D-block regression gains TC-46's G15.
+- **Late bills apply completed bulk corrections (decision 9 (a)).** In the same transaction as the late bill, `billHousehold`:
+  1. refuses while `billAdjustmentPeriods/{period}.runningRunNo` is set ("A correction of {period} is running. Bill {lot} after it finishes."), because a bill created behind the run's cursor would be missed; **and (SR3-2)** refuses if `lastRunNo` in the same document differs from the `seenLastRunNo` the confirm sent ("{period} was corrected again since you opened this. Reload to see what {lot} will owe."), so the treasurer never confirms one figure and gets another. No extra read;
+  2. reads every **completed** bulk run of the period **by id** (`billAdjustmentRuns/{period}_{1..lastRunNo}` and their run notes, not a query, SR3-5) and applies them in `runNo` order, each as a correction line `adj_{period}_{runNo}_{householdId}` with `runId` = the run's id, using the worker's rule: if a run's line would take the bill below ₱0.00, that run is left out for this bill and the next run is tried (NG-2). Completed run records are never changed;
+  3. dates each line in the **month the late bill is made** (`monthMade` from the server's time in Asia/Manila, never the run's month) and raises `monthlyTotals/{monthMade}.adjustedCentavos` by the lines, a field increment (NG-1; REQ-046's nightly check then still balances). When the period and `monthMade` are the same month, `monthlyTotals/{period}` is written once with both increments (SR3-5);
+  4. writes a staff note document for each line, copied from the run's staff-only note (`billAdjustmentRunNotes`), with `by`/`byName` = the run's starter (the note's author; who made the line is the `bill.adjusted` actor) and `cancel: false` (SR3-7);
+  5. raises the bill's `adjustedCentavos` and `adjustmentCount`, and moves the household totals, `openBills` and `oldestUnpaidDue` by the corrected amount. Items 3–5 go through REQ-046's one write helper, `applyCorrectionInTx()`, shared with `adjustBill` and the bulk worker, never a copy (SR3-5);
+  6. logs `billing.lateBill` (payload now also lists `appliedRunIds` and `skippedRunIds`, ids only; the REQ-006 follow-up adds " · {n} correction(s) left out (would go below ₱0.00)" to its display line, SR3-8) and one `bill.adjusted` per line (actor = the treasurer who billed late, with the `runId`);
+  7. sends the usual "statement is ready" notification with **the amount due after the corrections**, and no "bill was corrected" notification (the household never saw the uncorrected bill). Board: per REQ-046 decision 13 (recommended: none).
+  The confirm shows the result before anything is created (copy below), worked out by `lateBillCorrections()` in `shared/domain/corrections.js`, the same helper the function uses. **Sol Arch confirmed (2026-12-13)** that the extra reads fit: `billAdjustmentPeriods` (already read), k run records, k run notes and 1–2 `monthlyTotals`, with k = completed runs, in practice 1–3.
+- **A late bill into a closed month is refused.** The late-bill transaction reads `monthlyTotals/{period}` (for the billed increment) and `monthlyTotals/{monthMade}` (for the correction lines) and refuses if either is `closed` (REQ-024), so a closed month never changes (L-008; REQ-024 draft line 280). Nothing closes a month in R1. What the treasurer does with such a household afterwards is an open question for the REQ-024 review. The closed checks on `startBillingRun`, the finish and `closeMonth` are added by REQ-024; the late-bill refusal copy comes with them (like REQ-012's "The month has just closed. Try again.") (SR3-6).
+- **Shared lease and page loop.** The billing worker's lease (`leaseUntil`, `heartbeatAt`, continue takes the lease in a transaction) and its page loop (pages of 100 from `cursor`, one transaction per household, re-enqueue) become one helper, used by this worker and by REQ-046's bulk correction worker. Not a copy (duplicated lines ≤ 3%). Every change to the helper runs both features' tests.
+- **`adjustmentCount` (Bill row).** Not written when a bill is created; missing reads as 0, so the bills already created need no back-fill. REQ-046's stale check reads it.
+- **One peso parser (SR3-4, REQ-046 NG-5).** The opening-balance file's amounts use the shared core `parsePesoToCentavos()` in `shared/domain/money.js`, the same as REQ-007's dues field and REQ-046's corrections. It now **refuses malformed commas** ("1,80"): commas are allowed only in exact groups of three. The file's own rules stay in its wrapper (0.00 allowed, ₱1,000,000.00 limit, minus means credit). TC-08 G-10 gains a "1,80" row ("Amount must be a number, like 5400.00").
+- **`oldestUnpaidDue` (REQ-046 decision 12).** The billing worker, `billHousehold` and `commitOpeningBalances` rewrite `openBills` and `oldestUnpaidDue` from one `summariseOpenBills()` call, in the same transaction as each bill or opening line. `billHousehold` is included because a late bill changes the same summary.
+
 **Observability:** alert on a run that is `running` with a heartbeat older than 10 minutes, and on a period not billed by the 5th. Time-zone tests at 23:59 and 00:00 Manila, on a server clock in UTC (R-15).
 
 ## UX/UI notes
@@ -415,6 +490,7 @@ Feature: Monthly billing (r5 answers to TC-08 gaps)
 - **Safe actions:** "Generate billing", "Continue billing", "Bill for {period}", "Don't bill", "Start with everyone at ₱0.00" and "Load opening balances" are disabled while in flight, and the server refuses repeats (deterministic ids plus the run record and its lease). The preview states the count, rate and total before anything is created, and is refused if the rate changed since it opened. A bill is never undone; a wrong one is corrected afterwards with an adjustment line (REQ-046), which the preview says.
 - **Stable layout:** the progress line replaces the button in the same space.
 - **Roles:** treasurer runs; board sees the card read-only with the last result; admin office doesn't see Collections in R1.
+- **r7, late bill after a bulk correction:** the confirm states what the household will owe after the correction, in words, before anything is created (mock-up [46F](../mockups/req-005-011-mockup.html#s46F)). While a bulk correction of the period runs, "Bill for {period}" is disabled with its reason as visible text next to it (not only a tooltip), and "Don't bill" stays available. The reason line reserves its space so the row doesn't jump when the run finishes.
 
 ## Copy of record
 
@@ -455,6 +531,10 @@ Feature: Monthly billing (r5 answers to TC-08 gaps)
 | Stopped reminder **(r5, G-5)** | {period} billing stopped at {x} of {n}. Open Collections to finish it. |
 | No opening choice **(r5, G-11)** | Load opening balances, or start everyone at ₱0.00, first. |
 | Opening balances card **(r5, G-9)** | Opening balances · Load what each household owed before the portal, once, before the first billing. · Upload CSV file · Check file · Save your spreadsheet as CSV (comma separated), then upload that file. Columns: Block, Lot, Amount, Months owed (optional). (Replaces "Upload spreadsheet") |
+| Late bill confirm, after a completed bulk correction **(r7)** | Bill {lot} {amount} for {period}, due {due date}? {period} was corrected by {signed total} per bill, so {lot} will owe {due amount}. · (for each run left out) The correction of {signed amount} on {date} is left out because it would take the bill below ₱0.00. ({signed total} is the sum of the runs applied; {date} is the run's finish date) |
+| Late bill while a bulk correction runs **(r7)** | A correction of {period} is running. Bill {lot} after it finishes. (next to the disabled "Bill for {period}"; also the server refusal) |
+| Late bill confirm out of date **(r7, SR3-2)** | {period} was corrected again since you opened this. Reload to see what {lot} will owe. · Reload |
+| Statement ready notification, late bill after a correction **(r7)** | Your {period} statement is ready: {amount} due {due date}. ({amount} is the amount due after the corrections applied) |
 | Row problems, added **(r5, G-10)** | {lot}: nothing owed, no line added · Amount can't be more than ₱1,000,000.00. Check the amount. · Months owed must be a whole number, 0 or more. · Months owed can't be given for a credit. · (inactive) after a ready row for a deactivated household |
 
 ## r5 gap answers (TC-08)
@@ -499,6 +579,8 @@ Answers to QA's gaps in [TC-08](../test-cases/TC-08-monthly-billing-run-v1.md). 
 | What date are opening balances "as of", and which period is billed first (`config/billing.firstPeriod`)? | Treasurer |
 | Will the office fill the optional "Months owed" column? (Stored now; R2 collection notices use it) | Treasurer |
 | Who keeps the current records of what each household owes, and in what format? | Admin office and treasurer |
+| **r7:** once REQ-024 closes months, a late addition for a period whose month is closed can only be "Don't bill". Acceptable, or should a late bill count in the month it is made? (Not reachable in R1) | REQ-024 review, with the treasurer |
+| **r7:** REQ-046 follow-ups still to do in other approved REQs: REQ-006 (`billing.bulkAdjusted`; `billing.lateBill` payload `appliedRunIds`/`skippedRunIds` and display text, SR3-8), REQ-007 (shared parser, malformed commas refused, SR3-4), REQ-009 ("Cancelled", correction lines), REQ-011 (two event codes), REQ-012 and REQ-014 (`oldestUnpaidDue`), REQ-015 (`summariseOpenBills` returns `oldestUnpaidDue`; new writers); R2: REQ-022 (category map by dotted path) and REQ-024 (`closeMonth`/`reopenMonth` change only their own fields; other closed checks), SR3-1, SR3-6 | BA, each as its own revision |
 
 ## Sol Arch review
 
@@ -612,3 +694,21 @@ Separately, **deterministic ids mean a wrong bill can never be "re-run"**. This 
 
 - **Parts** (port UI · extend UI · new UI · back end · tests): 0.25 · 0.25–0.5 · 0.5 · 3–3.5 · 0.5–0.75
 - **Reuses:** Port: "Monthly billing" card in `aColl()` 801–802 and the `genBilling` confirm 1387–1388. Extend: the card states (603). New: opening balances, built on REQ-003's import preview (604). The billing worker, lease and resume are all BE
+
+**r7 size (Sol Arch, 2026-12-13): unchanged, 4.5–5.5 person-days.** The r7 late-bill work (applying completed bulk corrections, dating, skip, closed check, `seenLastRunNo`) is sized in [REQ-046](REQ-046-adjust-or-cancel-a-bill.md) (decision 9 (a), now 4.25–5.5 days in total), so it isn't counted twice. The finish merge, `adjustmentCount` and the parser's comma rule cost about 0.
+
+### Sol Arch review of r7 (draft, 2026-12-13)
+
+*Sol Arch, 2026-12-13, read-only review of REQ-008 r7 with REQ-046 r3 and [GAP-ANSWERS-TC-46](../test-cases/GAP-ANSWERS-TC-46.md) (commit `c0ffca6`).* **Verdict: supports, no must-fix.** The finish merge (NG-19) and the late-bill rules are right. Applied in r7.1:
+
+| Finding | Severity | How it was handled |
+|---|---|---|
+| SR3-1 "Every other writer increments" is wrong for REQ-024's `closeMonth`/`reopenMonth` and REQ-022's category map | should-fix | Reworded in the r7 rules and the Monthly totals row: each writer changes only its own fields, never the whole document or a whole map. Follow-ups for REQ-022 and REQ-024 listed in REQ-046 |
+| SR3-2 The late-bill confirm can go stale | should-fix | `seenLastRunNo` check (item 1), copy row and scenario "The late-bill confirm is out of date" |
+| SR3-4 The shared parser changes this file's behaviour | should-fix | r7 rules "One peso parser": malformed commas refused; scenario added; TC-08 G-10 gains a row |
+| SR3-5 Extra reads fit; a third writer of the same correction | should-fix | Runs read by id; one `monthlyTotals` write when the months match; items 3–5 use `applyCorrectionInTx()` |
+| SR3-6 Other closed checks and the refusal copy | nit | Line added: carried by REQ-024. "Don't bill only" stays an open question for the REQ-024 review |
+| SR3-7 Note authorship on late lines | nit | Item 4: `by` names the note's author; `cancel: false` |
+| SR3-8 The left-out run isn't in the log line | nit | Item 6: payload arrays; REQ-006 follow-up adds the display text |
+
+**Departures accepted by Sol Arch:** NG-2 (left-out runs on `billing.lateBill`), NG-5 ("₱" and exact thousands commas, one shared parser). **REQ-046 decision 13:** Sol Arch agrees with (a), no board notification for a late bill's correction.
