@@ -552,27 +552,29 @@ Count: TC-12 7, TC-13 4, TC-14 12, TC-15 8, TC-16 14, TC-17 5 = **50 cases**. TC
 
 ## Questions for the owner
 
+Where Sol Arch's draft check differs from the BA, the note in italics says how. Details are in the last section.
+
 1. **Q1:** the admin office reads the whole activity log, as REQ-006 decision 2 says; REQ-003 aligns. Recommended: yes.
 2. **Q2 to Q6:** no new decisions. Approve the BA aligning REQ-009 (r7), REQ-011 (r7) and REQ-004's status line, and QA re-aligning TC-01, 02, 06, 08, 09 and 11. Recommended: yes.
 3. **Q7:** "Admin office" is the one word for the role everywhere. Recommended: yes.
 4. **Q8:** every board page, the Dashboard included, shows the view-only note. Recommended: yes.
-5. **Q9:** refuse any role change that leaves no treasurer. Recommended: yes.
-6. **Q10:** keep sign-out on removal for everyone, including staff who are also homeowners. Recommended: yes.
-7. **Q11:** every board member gets an in-app notice of each role change. Recommended: yes.
+5. **Q9:** refuse any role change that leaves no treasurer. Recommended: yes. *Sol Arch: supports with changes. Count treasurers inside the `setRole` transaction, and on failure refuse access, never grant it.*
+6. **Q10:** keep sign-out on removal for everyone, including staff who are also homeowners. Recommended: yes. *Sol Arch: sign-out takes effect at the next token refresh, up to 1 hour later, so the wording can't say "at once" unless the app forces a refresh.*
+7. **Q11:** every board member gets an in-app notice of each role change. Recommended: yes. *Sol Arch: also keep the owner alert, which SA-001 §8.3 already requires. It is not optional.*
 8. **Q12:** a reload keeps the current view for that tab; a new sign-in starts in the staff view. Recommended: yes.
 9. **Q13:** remove "Undo" from the deactivate toast; use "Reactivate". Recommended: yes.
-10. **Q14:** working default is a lot key without the phase; the admin office confirms before real data is imported. Recommended: yes.
-11. **Q15:** announcement log entries are plain sentences, and their writer updates the Person list. Recommended: yes.
+10. **Q14:** working default is a lot key without the phase; the admin office confirms before real data is imported. Recommended: yes. *Sol Arch: the import preview needs a check for the same lot in two phases.*
+11. **Q15:** announcement log entries are plain sentences, and their writer updates the Person list. Recommended: yes. *Sol Arch: a trigger writes in its own transaction, keyed by event id, so REQ-006's "same transaction" wording needs an exception.*
 12. **Q16:** run TC-07-D5 now with a test code; the 15-minute spike waits for Dev. Recommended: yes.
 13. **Q17:** TC-07-P6 becomes Planned for S3, like TC-08-P8. Recommended: yes.
-14. **Q18:** the treasurer enters "Balances as of" and "First month to bill", with defaults. Recommended: yes.
+14. **Q18:** the treasurer enters "Balances as of" and "First month to bill", with defaults. Recommended: yes. *Sol Arch: store `config/billing.openingAsOf`, set once with the opening-balance load, and check the dates on the server.*
 15. **Q19:** a `voidedCount` on each household tells the statement there was a void. Recommended: yes.
 16. **Q20:** the midnight timer also moves "As of". Recommended: yes.
-17. **Q21:** working default is a single reference key; the treasurer confirms before build. Recommended: yes.
+17. **Q21:** working default is a single reference key; the treasurer confirms before build. Recommended: yes. *Sol Arch: the answer is needed before go-live, because old references can't be migrated later.*
 18. **Q22:** members of a legacy inactive lot keep reading their own payments. Recommended: yes.
 19. **Q23:** DEF-001 cases become "Planned, fails until fixed"; the viewport tag is a shell build condition. Recommended: yes.
 20. **Q24:** build the approved, stricter screenshot rule now; DPO pending, not blocking. Recommended: yes.
-21. **Q25:** the server enforces the receipt title, and approval refuses a blank title. Recommended: yes.
+21. **Q25:** the server enforces the receipt title, and approval refuses a blank title. Recommended: yes. *Sol Arch disagrees on where the title is stored. It can't stay in `config/settings`, which only the admin office writes. Move it to a new `config/receipt`, written by a treasurer-only `saveReceiptSettings`.*
 22. **Q26:** no "notices" line on the overdue alert until R2. Recommended: yes.
 23. **Q27:** guards can't read `config/features`. Recommended: yes.
 
