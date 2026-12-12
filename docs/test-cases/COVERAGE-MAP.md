@@ -1342,7 +1342,7 @@ Reasons, the Unit list for Dev, the locator contract, the spec list, the automat
 
 ## TC-12 Approve or reject a payment (REQ-012): planned for the real app
 
-**S3 cross-plan reconciliation (TC-12 to TC-17, 2026-12-07).** The six triages ran in parallel and were reconciled when assembled. Pay dues → approve → receipt has one Journey test (TC-12-C4 with TC-13-B19). TC-12-F22 is proven by TC-13-H4 (Unit). TC-14-E11 is proven by TC-13-D13. TC-15-L3 is proven by TC-14-F8. TC-15-L9 and L11 leave the approval step to TC-12 (C23, C24) and the void step to TC-14 (F12, F13). A cross-reference row keeps its own plan's layer, and its status names the test that proves it. Each plan's **QE triage** section ends with the same reconciliation. TC-16's rows are held back until the owner decides whether its triage is kept or redone; TC-15 and TC-17 rows that name a TC-16 test point at that pending triage.
+**S3 cross-plan reconciliation (TC-12 to TC-17, 2026-12-07).** The six triages ran in parallel and were reconciled when assembled. Pay dues → approve → receipt has one Journey test (TC-12-C4 with TC-13-B19). TC-12-F22 is proven by TC-13-H4 (Unit). TC-14-E11 is proven by TC-13-D13. TC-15-L3 is proven by TC-14-F8. TC-15-L9 and L11 leave the approval step to TC-12 (C23, C24) and the void step to TC-14 (F12, F13). A cross-reference row keeps its own plan's layer, and its status names the test that proves it. Each plan's **QE triage** section ends with the same reconciliation. TC-16 (triaged afresh on 2026-12-07) keeps every claim TC-15 and TC-17 make about it: TC-17-D7 and D10 run in TC-16-F16's Unit test (`shared/domain/announcementSelection.test.js`); TC-17-L8 runs in TC-16-G20's test, and "TC-16's edit-lock spec" is `api/announcement-edit-lock.spec.js`; TC-17-C5's banner sentence is TC-16-F9 (API) with F15 (Unit); TC-17 NG-1 = TC-16 NG-8. TC-16-N4 runs in TC-15-E8's UI test and TC-16-H3's dashboard half is TC-15-E4's; TC-16-P1 is proved by TC-16 at API with the card query, so TC-15-E1 doesn't report it. TC-16 also asks TC-17-H4's UI test to assert no banner in the guard app (TC-16-J4's guard-app half), and uses TC-17-F2's test for TC-16-F10's read half.
 
 
 Triaged by QE from [TC-12](TC-12-approve-or-reject-a-payment-v1.md) v1.1 on 2026-12-07 (owner-approved the same day; REQ-012 r8; SA-001 r6 Final). This is the plan's first triage: v1 was never triaged. Like the rows above, these target the **real app** (`decidePayment`, Firestore and Storage rules on the Emulator Suite), which doesn't exist yet, so nothing is automated. Each row is:
@@ -2234,6 +2234,241 @@ These pairs are QE's proposal; the sibling triages running now (TC-12, TC-13, TC
 | TC-15-L11 | Approvals and voids write no per-bill paid amount and don't change bill documents *(v1.1)* | data integrity | API | decide-payment-approve.spec.js::TC-12-C23 + void-ledger.spec.js::TC-14-F12 | Cross-reference: approval half TC-12-C23, void half TC-14-F12 (each writer's plan owns its step; reconciled) · *provisional* |
 | TC-15-X1 | 20 minutes trying to make the dashboard and statement disagree | exploratory | Manual | Manual: exploratory charter::TC-15-X1 | Planned |
 | TC-15-X2 | 15 minutes on a cheap Android phone on 3G | exploratory | Manual | Manual: exploratory charter::TC-15-X2 | Planned |
+
+## TC-16 Post an announcement (REQ-016): planned for the real app
+
+QE triaged [TC-16](TC-16-post-an-announcement-v1.md) v1.1 afresh on 2026-12-07, at the owner's request ("Redo TC-16"). The plan was owner-approved 2026-12-07 ("Approve all six") and is checked against REQ-016 r6 and REQ-017 r7. Like the TC-12 to TC-15 and TC-17 rows, these target the **real app** (Firestore rules, the audit and staff-alert triggers, and Functions on the Emulator Suite), which doesn't exist yet, so nothing is automated. Each row is:
+
+- **Planned**;
+- **NG-n part held**: automated now, without the part an open BA gap names;
+- or *provisional*: it rests on a detail SA-001 doesn't carry yet (`memberOf`, the actor fields, the retry guard, the live listener, the staff-alert trigger).
+
+Nothing is blocked. The reasons, the Unit list for Dev, the locator contract, the spec list and the automation order are in TC-16's **QE triage** section. Unit files are Dev's, under `shared/domain/` and `web/src/features/announcements/`. API specs go in `tests/specs/api/`, UI specs in `tests/specs/ui/`. Date cases run with a seeded date in Asia/Manila and UTC.
+
+| Layer | Cases | P1 | Share of automated | Blocked | NG-n part held | Provisional |
+|---|---|---|---|---|---|---|
+| Unit | 54 | 13 | 29% | 0 | 6 | 3 |
+| API | 65 (1 `exclusive`) | 34 | 35% | 0 | 4 | 19 |
+| UI | 65 (4 `mobile`, 30 `exclusive`) | 13 | 35% | 0 | 4 | 5 |
+| Journey | 1 (A3) | 1 | <1% | 0 | 0 | 0 |
+| Manual | 3 (X1–X3) | 0 | — | 0 | 0 | 0 |
+| **Total** | **188** | **61** | | **0** | **14** | **27** |
+
+A11 is retired and has no row. 185 rows are automated; 8 of them run in a sibling plan's test, so TC-16 adds 177 tests.
+
+**Gaps:** none. Every live case has a layer and a named test or manual run. QA is asked to add one missing case: the nightly missing-entry check that TC-06-M7 says TC-16 owns (TC-16 finding 1).
+
+**Overlaps** (each scenario runs once and reports every id):
+
+- **With TC-17:** TC-17-D7 and D10 run in F16's Unit test; TC-17-L8 runs in G20's API test (`api/announcement-edit-lock.spec.js`, the "TC-16 edit-lock spec" that TC-17 names). TC-17-C5's banner sentence is F9 with F15. TC-17 NG-1 is the same question as TC-16 NG-8.
+- **With TC-15:** N4 runs in TC-15-E8's test. H3's dashboard half is TC-15-E4's. P1 is proved here at API, as TC-15 offered, so TC-15-E1 doesn't report it.
+- **With TC-11:** TC-16 owns the writer and TC-11 the bell. N2, N9, N10, N11, N12 and N15 also report TC-11-C24 (write half), C25, B11, C26, H7 and C29. N13 runs in TC-11-E12's test and N14 in TC-11-C28's.
+- **With TC-06:** A15, G22 and H14 run in TC-06-M2, M3 and M4's tests, and A16 in TC-06-M5's. P3 also reports TC-06-M7.
+- **With TC-04:** J9 and J10 assert only the read side; the `memberOf` writes are TC-04-Z3 and Z1.
+- **With TC-02:** J8 runs in TC-02-B50's test.
+- **Inside TC-16, at the same layer:** "× at least 44 px" is asserted once, in F8's test.
+
+**Smoke additions** (read-only: nothing is posted, dismissed or deleted). The mock-up rows inside `SMK-owner-*` and `SMK-admin-*` stay until these run in CI against the real app.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-admin-announcements-form | The admin office's Announcements page shows the form ("Post to all homeowners" not pressed) and each item's "Banner until" or "Banner ended" line | happy | UI | smoke.spec.js::SMK-admin-announcements-form | Planned |
+| SMK-treasurer-announcements-form | The same for the treasurer | happy | UI | smoke.spec.js::SMK-treasurer-announcements-form | Planned |
+| SMK-owner-announcement-banner | A fixture homeowner sees the banner with "Dismiss announcement" (not pressed) and the footer; the Announcements page lists the fixture | happy | UI | smoke.spec.js::SMK-owner-announcement-banner | Planned |
+| SMK-board-announcements-readonly | The board's list shows no form, Edit or Delete (menu half: TC-02-A7) | happy | UI | smoke.spec.js::SMK-board-announcements-readonly | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-16-A1 | Posting shows the toast that says when homeowners will see it | happy path | UI | ui/announcement-post-form.spec.js::TC-16-A1 | Planned |
+| TC-16-A2 | While saving, the button reads "Posting…" and is disabled | usability | UI | ui/announcement-post-form.spec.js::TC-16-A2 | Planned |
+| TC-16-A3 | Every homeowner sees it as the banner the next time they open the portal | integration | Journey | ui/announcement-post.journey.spec.js::TC-16-A3 | Planned |
+| TC-16-A4 | The new announcement is first on the Announcements page | happy path | API | api/announcement-queries.spec.js::TC-16-A4 | Planned |
+| TC-16-A5 | The activity log records who posted it and when | integration | API | api/announcement-audit-trigger.spec.js::TC-16-A5 | Planned · *provisional* |
+| TC-16-A6 | "Show banner until" defaults to 14 days after today | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-A6 | Planned |
+| TC-16-A7 | The server records the poster and the server time | data integrity | API | api/announcement-post.spec.js::TC-16-A7 | Planned |
+| TC-16-A8 | The treasurer can post | security (role) | API | api/announcement-post.spec.js::TC-16-A8 | Planned |
+| TC-16-A9 | The form carries the privacy hint | ui/ux | UI | ui/announcement-post-form.spec.js::TC-16-A9 | Planned |
+| TC-16-A10 | The form offers the Important tick with its hint | happy path | UI | ui/announcement-post-form.spec.js::TC-16-A10 | Planned |
+| TC-16-A12 | The staff list shows the banner end date on the new announcement *(v1.1)* | happy path (round trip) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-A12 | Planned |
+| TC-16-A13 | Only important announcements carry the "Pop-up on sign-in" pill in the staff list *(v1.1)* | ui/ux | UI | ui/announcement-staff-list.spec.js::TC-16-A13 | Planned |
+| TC-16-A14 | After a post, the form is cleared and the date returns to 14 days ahead *(v1.1)* | usability | Unit | web/src/features/announcements/announcement-form.test.js::TC-16-A14 | Planned |
+| TC-16-A15 | The activity log shows "{name} posted an announcement" under the type "Announcements" *(v1.1)* | integration | Unit | (shared) web/src/features/activity-log/sentence.test.js::TC-06-M2, reports TC-16-A15 | Planned · cross-reference: runs in TC-06-M2's test · NG-2 part held |
+| TC-16-A16 | Filtering the activity log by "Announcements" shows only announcement entries *(v1.1)* | integration | API | (shared) shared/domain/auditCatalogue.test.js::TC-06-M5, reports TC-16-A16 | Planned · cross-reference: runs in TC-06-M5's test |
+| TC-16-B1 | An empty title shows "Add a title" and keeps the message | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B1 | Planned |
+| TC-16-B2 | An empty message shows "Add a message" and keeps the title | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B2 | Planned |
+| TC-16-B3 | A 100-character title posts | boundary | API | api/announcement-post.spec.js::TC-16-B3 | Planned |
+| TC-16-B4 | A 101-character title is refused with the limit | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-B4 | Planned |
+| TC-16-B5 | A 2,000-character message posts | boundary | API | api/announcement-post.spec.js::TC-16-B5 | Planned |
+| TC-16-B6 | A 2,001-character message is refused with the limit | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-B6 | Planned |
+| TC-16-B7 | A title of only spaces shows "Add a title" when the field is left | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B7 | Planned |
+| TC-16-B8 | Character counters show 100 and 2,000 | usability | UI | ui/announcement-post-form.spec.js::TC-16-B8 | Planned |
+| TC-16-B9 | Errors appear on leaving a field and are announced | usability | UI | ui/announcement-post-form.spec.js::TC-16-B9 | Planned |
+| TC-16-B10 | The server refuses a title or message outside the lengths | security | API | api/rules-announcements.spec.js::TC-16-B10 | Planned |
+| TC-16-B11 | The server refuses extra or rules-only keys on create | security | API | api/rules-announcements.spec.js::TC-16-B11 | Planned |
+| TC-16-B12 | The server refuses a wrong poster, a client-chosen time or a non-live status | security | API | api/rules-announcements.spec.js::TC-16-B12 | Planned |
+| TC-16-B13 | The server refuses a title or message of only spaces *(v1.1)* | security | API | api/rules-announcements.spec.js::TC-16-B13 | Planned · *provisional* |
+| TC-16-B14 | A title typed with spaces around it is saved without them *(v1.1)* | data integrity | Unit | shared/domain/announcementRules.test.js::TC-16-B14 | Planned |
+| TC-16-B15 | A message of only spaces and line breaks shows "Add a message" *(v1.1)* | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B15 | Planned |
+| TC-16-B16 | A 100-character title with spaces around it posts *(v1.1)* | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-B16 | Planned |
+| TC-16-B17 | Editing a title to only spaces shows "Add a title" and saves nothing *(v1.1)* | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B17 | Planned · NG-12 part held |
+| TC-16-C1 | A banner end date before today is refused | negative | Unit | shared/domain/announcementRules.test.js::TC-16-C1 | Planned |
+| TC-16-C2 | Today is accepted as the banner end date | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-C2 | Planned |
+| TC-16-C3 | Today + 90 days is accepted | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-C3 | Planned |
+| TC-16-C4 | Today + 91 days is refused | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-C4 | Planned |
+| TC-16-C5 | The REQ's example (Mar 1, 2027 from Nov 28, 2026) is refused | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-C5 | Planned |
+| TC-16-C6 | The banner shows through its end date and is gone the next day, Manila time | boundary | Unit | shared/domain/announcementSelection.test.js::TC-16-C6 | Planned |
+| TC-16-C7 | The end of the banner follows Manila midnight, not UTC | boundary | Unit | shared/domain/announcementSelection.test.js::TC-16-C7 | Planned |
+| TC-16-C8 | A banner ending Dec 31 is gone on Jan 1 | boundary | Unit | shared/domain/announcementSelection.test.js::TC-16-C8 | Planned |
+| TC-16-C9 | The date field is a labelled native date input limited to today through today + 90 | usability | UI | ui/announcement-post-form.spec.js::TC-16-C9 | Planned |
+| TC-16-C10 | The staff list shows "Banner ended" once the end date has passed *(v1.1)* | integration (round trip) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-C10 | Planned |
+| TC-16-C11 | The staff list switches to "Banner ended" at Manila midnight, not UTC *(v1.1)* | boundary | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-C11 | Planned |
+| TC-16-C12 | A homeowner with the portal open across Manila midnight *(v1.1)* | boundary | UI | ui/announcement-banner.exclusive.spec.js::TC-16-C12 | Planned · NG-11 part held |
+| TC-16-D1 | Pressing "Post to all homeowners" twice posts once | concurrency | API | api/announcement-post.spec.js::TC-16-D1 | Planned |
+| TC-16-D2 | A retry after the post had saved shows "Posted" and makes no second announcement | concurrency | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D2 | Planned · *provisional* |
+| TC-16-D3 | The id check doesn't claim success for someone else's announcement | negative | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D3 | Planned · *provisional* |
+| TC-16-D4 | Offline, after 10 seconds the form says it isn't posted yet and keeps the text | negative | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D4 | Planned |
+| TC-16-D5 | When the connection returns, the form says "Posted" | happy path | UI | ui/announcement-post-form.spec.js::TC-16-D5 | Planned |
+| TC-16-D6 | Closing the tab while the post is waiting loses it | negative | UI | ui/announcement-post-form.spec.js::TC-16-D6 | Planned |
+| TC-16-D7 | If the server refuses the post, the text stays | negative | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D7 | Planned |
+| TC-16-D8 | Posting two announcements in a row creates two | happy path | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D8 | Planned |
+| TC-16-E1 | Two paragraphs show as two paragraphs | happy path | UI | ui/announcement-rendering.exclusive.spec.js::TC-16-E1 | Planned |
+| TC-16-E2 | Markup is shown as literal text | security | UI | ui/announcement-rendering.exclusive.spec.js::TC-16-E2 | Planned |
+| TC-16-E3 | A script or event-handler payload does nothing | security | UI | ui/announcement-rendering.exclusive.spec.js::TC-16-E3 | Planned |
+| TC-16-E4 | Links are shown as text and aren't clickable | security | UI | ui/announcement-rendering.exclusive.spec.js::TC-16-E4 | Planned |
+| TC-16-E5 | A long unbroken string wraps at 375 px | responsive | UI | ui/announcement-phone.exclusive.spec.js::TC-16-E5 | Planned |
+| TC-16-E6 | "ñ", "₱" and emoji display correctly | data integrity | API | api/announcement-post.spec.js::TC-16-E6 | Planned |
+| TC-16-F1 | With two live announcements, the newer one is the banner | happy path | Unit | shared/domain/announcementSelection.test.js::TC-16-F1 | Planned |
+| TC-16-F2 | Dismissing the banner shows the next newest live one | happy path | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F2 | Planned |
+| TC-16-F3 | A dismissal holds on the person's other devices | integration | API | api/announcement-queries.spec.js::TC-16-F3 | Planned |
+| TC-16-F4 | Other people, including others in the same household, still see it | integration | API | api/announcement-queries.spec.js::TC-16-F4 | Planned |
+| TC-16-F5 | A dismissed announcement is still listed | integration | API | api/announcement-queries.spec.js::TC-16-F5 | Planned |
+| TC-16-F6 | The banner shows at the top of every homeowner page, including Pay with QR, never over a form | navigation | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F6 | Planned |
+| TC-16-F7 | "All announcements" on the banner opens the Announcements page | navigation | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F7 | Planned |
+| TC-16-F8 | The dismiss control is labelled and at least 44 px | usability | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F8 | Planned |
+| TC-16-F9 | With 11 live banners, the newest is the banner even when its end date is the latest | boundary | API | api/announcement-queries.spec.js::TC-16-F9 | Planned |
+| TC-16-F10 | A person can only write their own dismissal | security | API | api/rules-announcements.spec.js::TC-16-F10 | Planned |
+| TC-16-F11 | A dismissal made offline is kept once the connection returns | negative | UI | ui/announcement-network.exclusive.spec.js::TC-16-F11 | Planned |
+| TC-16-F12 | An announcement posted while a homeowner is signed in shows on their next open at the latest | ui/ux (copy honesty) | UI | ui/announcement-live.exclusive.spec.js::TC-16-F12 | Planned |
+| TC-16-F13 | The treasurer view shows no banner | security (role) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-F13 | Planned |
+| TC-16-F14 | With 12 live banners, the newest is the banner even when its end date is the earliest *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-F14 | Planned |
+| TC-16-F15 | When the newest is important, it shows as the pop-up and the banner shows the newest normal one *(v1.1)* | integration | Unit | shared/domain/announcementSelection.test.js::TC-16-F15 | Planned |
+| TC-16-F16 | An important announcement never becomes the banner, even after "Got it" *(v1.1)* | negative | Unit | shared/domain/announcementSelection.test.js::TC-16-F16 | Planned · also reports TC-17-D7, D10 |
+| TC-16-F17 | An announcement posted exactly 90 days ago with its banner ending today is still the banner *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-F17 | Planned |
+| TC-16-F18 | A staff member who switches to "My household" sees the banner *(v1.1)* | navigation | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F18 | Planned |
+| TC-16-F19 | The admin office and board views show no banner *(v1.1)* | security (role) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-F19 | Planned |
+| TC-16-F20 | With 11 live, after dismissing the 10 newest, the 11th is the banner *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-F20 | Planned |
+| TC-16-F21 | With exactly 10 live banners, the newest is the banner *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-F21 | Planned |
+| TC-16-G1 | Editing the title shows the new title with "Edited {date}" in the homeowner list | happy path | UI | ui/announcement-staff-list.spec.js::TC-16-G1 | Planned |
+| TC-16-G2 | People who dismissed the banner don't see it again after an edit | integration | API | api/announcement-queries.spec.js::TC-16-G2 | Planned |
+| TC-16-G3 | Editing the message keeps line breaks and the rendering rule | happy path | Unit | shared/domain/announcementRules.test.js::TC-16-G3 | Planned |
+| TC-16-G4 | Extending the banner end date brings the banner back for people who hadn't dismissed it | integration | API | api/announcement-queries.spec.js::TC-16-G4 | Planned |
+| TC-16-G5 | On edit, the banner end date runs from today to 90 days after posting | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-G5 | Planned |
+| TC-16-G6 | Editing an announcement another staff member just deleted shows that nothing was saved | stale reference | Unit | web/src/features/announcements/edit-controller.test.js::TC-16-G6 | Planned |
+| TC-16-G7 | The treasurer can edit an announcement the admin office posted | security (role) | API | api/announcement-edit.spec.js::TC-16-G7 | Planned |
+| TC-16-G8 | An important announcement that a household has pressed "Got it" on can't have its title or message edited | negative | Unit | web/src/features/announcements/announcement-form.test.js::TC-16-G8 | Planned |
+| TC-16-G9 | An edit can't change `important`, `postedAt`, `postedBy`, `seenHouseholdCount` or `status` | security | API | api/rules-announcements.spec.js::TC-16-G9 | Planned |
+| TC-16-G10 | The activity log records each edit with its actor | integration | API | api/announcement-audit-trigger.spec.js::TC-16-G10 | Planned · *provisional* |
+| TC-16-G11 | When two staff edit at once, the last save wins and both edits are logged | concurrency | API | api/announcement-edit.spec.js::TC-16-G11 | Planned |
+| TC-16-G12 | After an edit, the banner shows the new title with the posting date and no "Edited" *(v1.1)* | ui/ux | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-G12 | Planned |
+| TC-16-G13 | On edit, a date more than 90 days after posting is refused *(v1.1)* | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-G13 | Planned |
+| TC-16-G14 | On edit, a date before today is refused *(v1.1)* | negative | Unit | shared/domain/announcementRules.test.js::TC-16-G14 | Planned |
+| TC-16-G15 | Editing the date to today ends the banner after today *(v1.1)* | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-G15 | Planned |
+| TC-16-G16 | The server refuses a title or message edit on an important announcement a household has pressed "Got it" on *(v1.1)* | security | API | api/announcement-edit-lock.spec.js::TC-16-G16 | Planned |
+| TC-16-G17 | The banner end date of a locked important announcement can still be changed *(v1.1)* | happy path | API | api/announcement-edit-lock.spec.js::TC-16-G17 | Planned |
+| TC-16-G18 | An important announcement that no household has pressed "Got it" on can still be edited *(v1.1)* | boundary | API | api/announcement-edit-lock.spec.js::TC-16-G18 | Planned |
+| TC-16-G19 | A household pressing "Got it" while staff have the edit open makes the text save fail *(v1.1)* | stale reference | API | api/announcement-edit-lock.spec.js::TC-16-G19 | Planned · NG-7, NG-8 part held |
+| TC-16-G20 | "Got it" pressed only by staff with no household doesn't lock the text *(v1.1)* | boundary | API | api/announcement-edit-lock.spec.js::TC-16-G20 | Planned · also reports TC-17-L8 |
+| TC-16-G21 | An edit reaches a signed-in homeowner's banner within seconds, without a reload *(v1.1)* | integration | UI | ui/announcement-live.exclusive.spec.js::TC-16-G21 | Planned · *provisional* |
+| TC-16-G22 | The activity log shows "{name} edited an announcement" *(v1.1)* | integration | Unit | (shared) web/src/features/activity-log/sentence.test.js::TC-06-M3, reports TC-16-G22 | Planned · cross-reference: runs in TC-06-M3's test · NG-2 part held |
+| TC-16-G23 | The staff list shows "Edited {date}" after an edit *(v1.1)* | integration (round trip) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-G23 | Planned |
+| TC-16-G24 | Editing the title of an announcement posted more than 90 days ago *(v1.1)* | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-G24 | Planned · NG-3 part held |
+| TC-16-G25 | The server re-checks lengths, blank text and the date format on an edit *(v1.1)* | security | API | api/rules-announcements.spec.js::TC-16-G25 | Planned · NG-12 part held |
+| TC-16-H1 | "Delete" asks first | usability | UI | ui/announcement-staff-list.spec.js::TC-16-H1 | Planned |
+| TC-16-H2 | Cancel deletes nothing | negative | UI | ui/announcement-staff-list.spec.js::TC-16-H2 | Planned |
+| TC-16-H3 | After the delete, homeowners no longer see it as a banner, in the list or on the dashboard | happy path | API | api/announcement-queries.spec.js::TC-16-H3 | Planned |
+| TC-16-H4 | The activity log records who deleted it and when | integration | API | api/announcement-audit-trigger.spec.js::TC-16-H4 | Planned · *provisional* |
+| TC-16-H5 | A deleted announcement stays on record | data integrity | API | api/announcement-edit.spec.js::TC-16-H5 | Planned |
+| TC-16-H6 | No client can hard-delete an announcement | security | API | api/rules-announcements.spec.js::TC-16-H6 | Planned |
+| TC-16-H7 | Deleted announcements aren't listed for any staff role | ui/ux | API | api/announcement-queries.spec.js::TC-16-H7 | Planned |
+| TC-16-H8 | Editing a deleted announcement directly is refused | security | API | api/rules-announcements.spec.js::TC-16-H8 | Planned |
+| TC-16-H9 | Deleting twice changes nothing the second time | negative | API | api/announcement-edit.spec.js::TC-16-H9 | Planned |
+| TC-16-H10 | A homeowner already signed in loses the deleted banner within seconds, without a reload | integration (copy honesty) | UI | ui/announcement-live.exclusive.spec.js::TC-16-H10 | Planned · *provisional* |
+| TC-16-H11 | Clicking outside the delete confirm doesn't delete | usability | UI | ui/announcement-staff-list.spec.js::TC-16-H11 | Planned |
+| TC-16-H12 | Deleting the banner a signed-in homeowner sees brings in the next newest one *(v1.1)* | integration | UI | ui/announcement-live.exclusive.spec.js::TC-16-H12 | Planned · *provisional* |
+| TC-16-H13 | A homeowner with the Announcements page open when an announcement is deleted *(v1.1)* | ui/ux (copy honesty) | UI | ui/announcement-live.exclusive.spec.js::TC-16-H13 | Planned · NG-10 part held |
+| TC-16-H14 | The activity log shows "{name} deleted an announcement" *(v1.1)* | integration | Unit | (shared) web/src/features/activity-log/sentence.test.js::TC-06-M4, reports TC-16-H14 | Planned · cross-reference: runs in TC-06-M4's test · NG-2 part held |
+| TC-16-H15 | An open session drops a banner deleted while it was offline, once it reconnects *(v1.1)* | negative | UI | ui/announcement-network.exclusive.spec.js::TC-16-H15 | Planned |
+| TC-16-H16 | The server refuses a delete that names the wrong actor, sets its own time or edits at the same time *(v1.1)* | security | API | api/rules-announcements.spec.js::TC-16-H16 | Planned · *provisional* |
+| TC-16-J1 | Homeowners see no form and their direct write is refused | security (role) | UI | ui/announcement-roles.spec.js::TC-16-J1 | Planned |
+| TC-16-J2 | Board members see every live announcement with no post, edit or delete controls | security (role) | UI | ui/announcement-roles.spec.js::TC-16-J2 | Planned |
+| TC-16-J3 | A board member's direct create, edit or delete is refused | security (role) | API | api/rules-announcements.spec.js::TC-16-J3 | Planned |
+| TC-16-J4 | Guards can't read announcements | security | API | api/rules-announcements.spec.js::TC-16-J4 | Planned |
+| TC-16-J5 | A signed-in person with no household can't read announcements | security | API | api/rules-announcements.spec.js::TC-16-J5 | Planned · *provisional* |
+| TC-16-J6 | A member's query that doesn't ask for live only is refused | security | API | api/rules-announcements.spec.js::TC-16-J6 | Planned |
+| TC-16-J7 | A member can't read a deleted announcement by id | security | API | api/rules-announcements.spec.js::TC-16-J7 | Planned |
+| TC-16-J8 | A signed-out visitor can't read announcements | security | API | (shared) rules-roles.spec.js::TC-02-B50, reports TC-16-J8 | Planned · cross-reference: runs in TC-02-B50's test |
+| TC-16-J9 | A member removed from their household loses access | security | API | api/announcement-membership.spec.js::TC-16-J9 | Planned · *provisional* |
+| TC-16-J10 | A newly linked member gains access at once | integration | API | api/announcement-membership.spec.js::TC-16-J10 | Planned · *provisional* |
+| TC-16-J11 | Staff with no household read every announcement | security (role) | API | api/rules-announcements.spec.js::TC-16-J11 | Planned |
+| TC-16-J12 | No client can write `memberOf` | security | API | api/announcement-membership.spec.js::TC-16-J12 | Planned · *provisional* |
+| TC-16-J13 | Members linked before `memberOf` existed can read announcements after the release | back-compat | API | api/memberof-backfill.spec.js::TC-16-J13 | Planned · *provisional* |
+| TC-16-J14 | The release check finds one `memberOf` document per distinct linked person *(v1.1)* | data integrity | API | api/memberof-backfill.spec.js::TC-16-J14 | Planned · *provisional* |
+| TC-16-J15 | A person linked to two households before the release gets one `memberOf` listing both *(v1.1)* | data integrity | API | api/memberof-backfill.spec.js::TC-16-J15 | Planned · *provisional* |
+| TC-16-J16 | A member removed while the portal is open gets no raw error from the live banner *(v1.1)* | security | UI | ui/announcement-live.exclusive.spec.js::TC-16-J16 | Planned · *provisional* |
+| TC-16-J17 | Signing out stops the live banner *(v1.1)* | security | UI | ui/announcement-live.exclusive.spec.js::TC-16-J17 | Planned · *provisional* |
+| TC-16-K1 | Nothing posted yet | boundary (not set) | Unit | web/src/features/announcements/list-state.test.js::TC-16-K1 | Planned |
+| TC-16-K2 | The list shows placeholders while loading | usability | Unit | web/src/features/announcements/list-state.test.js::TC-16-K2 | Planned |
+| TC-16-K3 | With 25 announcements, "Show more announcements" adds the other 5 below | boundary | UI | ui/announcement-list.exclusive.spec.js::TC-16-K3 | Planned · NG-4 part held |
+| TC-16-K4 | A failed list load shows the error with "Try again", never "No announcements yet." | negative | Unit | web/src/features/announcements/list-state.test.js::TC-16-K4 | Planned |
+| TC-16-K5 | Exactly 20 announcements *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-K5 | Planned · NG-4 part held |
+| TC-16-K6 | "Try again" loads the list once the connection is back *(v1.1)* | happy path | UI | ui/announcement-network.exclusive.spec.js::TC-16-K6 | Planned |
+| TC-16-K7 | After "Show more announcements", keyboard focus isn't thrown to the top *(v1.1)* | usability | UI | ui/announcement-list.exclusive.spec.js::TC-16-K7 | Planned |
+| TC-16-K8 | "Show more announcements" failing keeps the first 20 *(v1.1)* | negative | Unit | web/src/features/announcements/list-state.test.js::TC-16-K8 | Planned · NG-4 part held |
+| TC-16-L1 | Staff reach the form from the Announcements menu item, on a page, not a modal | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L1 | Planned |
+| TC-16-L2 | Homeowners reach the page from the menu | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L2 | Planned |
+| TC-16-L3 | A draft survives moving around within the page | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L3 | Planned |
+| TC-16-L4 | Leaving for another page with a draft asks first, and "Stay" keeps the text | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L4 | Planned |
+| TC-16-L5 | A homeowner can't reach the staff form by address | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L5 | Planned |
+| TC-16-L6 | Refreshing the staff page keeps the person there | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L6 | Planned |
+| TC-16-L7 | The board opens Announcements from its menu *(v1.1)* | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L7 | Planned |
+| TC-16-L8 | "Leave" discards the draft and opens the other page *(v1.1)* | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L8 | Planned |
+| TC-16-L9 | Closing the tab with a draft brings the browser's own leave prompt *(v1.1)* | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L9 | Planned |
+| TC-16-L10 | No leave warning with an empty form or right after a post *(v1.1)* | navigation | Unit | web/src/features/announcements/announcement-form.test.js::TC-16-L10 | Planned |
+| TC-16-L11 | Leaving with an unsaved edit open *(v1.1)* | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L11 | Planned · NG-6 part held |
+| TC-16-L12 | Escape on the leave confirm keeps the draft *(v1.1)* | usability | UI | ui/announcement-navigation.spec.js::TC-16-L12 | Planned |
+| TC-16-M1 | Title and message have visible labels | usability | UI | ui/announcement-post-form.spec.js::TC-16-M1 | Planned |
+| TC-16-M2 | After a refused post, focus goes to the first field in error | usability | UI | ui/announcement-post-form.spec.js::TC-16-M2 | Planned |
+| TC-16-M3 | The banner wraps at 375 px with × reachable | responsive | UI | ui/announcement-phone.exclusive.spec.js::TC-16-M3 | Planned |
+| TC-16-M4 | The post form works on a phone | responsive | UI | ui/announcement-phone.exclusive.spec.js::TC-16-M4 | Planned |
+| TC-16-M5 | The banner and list meet contrast | usability | UI | ui/announcement-a11y.spec.js::TC-16-M5 | Planned |
+| TC-16-M6 | Screens say "Announcement", never "post" or "news" as a noun | ui/ux (consistency) | Unit | web/src/features/announcements/announcement-copy.test.js::TC-16-M6 | Planned |
+| TC-16-M7 | When a banner with keyboard focus is removed live, focus isn't lost *(v1.1)* | usability | UI | ui/announcement-live.exclusive.spec.js::TC-16-M7 | Planned |
+| TC-16-M8 | The leave confirm is a labelled dialog with focus on "Stay" *(v1.1)* | usability | UI | ui/announcement-navigation.spec.js::TC-16-M8 | Planned |
+| TC-16-M9 | The locked title and message say why they are locked *(v1.1)* | usability | UI | ui/announcement-a11y.spec.js::TC-16-M9 | Planned |
+| TC-16-N1 | The banner ends with the fixed payment-account footer | security | UI | ui/announcement-banner.exclusive.spec.js::TC-16-N1 | Planned |
+| TC-16-N2 | Each post alerts every other admin and treasurer in the bell | integration | API | api/announcement-staff-alert.spec.js::TC-16-N2 | Planned · also reports TC-11-C24 (write half) · *provisional* |
+| TC-16-N3 | Every item on the Announcements page ends with the footer *(v1.1)* | security | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-N3 | Planned |
+| TC-16-N4 | The dashboard card shows the footer *(v1.1)* | security | UI | (shared) ui/dashboard-announcements.exclusive.spec.js::TC-15-E8, reports TC-16-N4 | Planned · cross-reference: runs in TC-15-E8's test |
+| TC-16-N5 | The important pop-up shows the footer *(v1.1)* | security | UI | ui/announcement-banner.exclusive.spec.js::TC-16-N5 | Planned |
+| TC-16-N6 | The footer isn't stored, so no post can remove or bury it *(v1.1)* | security | UI | ui/announcement-banner.exclusive.spec.js::TC-16-N6 | Planned |
+| TC-16-N7 | The footer wraps at 375 px and keeps × reachable *(v1.1)* | responsive | UI | ui/announcement-phone.exclusive.spec.js::TC-16-N7 | Planned |
+| TC-16-N8 | The footer names the payment screen exactly as the dues screen labels it *(v1.1)* | ui/ux (consistency) | Unit | web/src/features/announcements/announcement-copy.test.js::TC-16-N8 | Planned |
+| TC-16-N9 | The poster's own bell shows nothing for their post *(v1.1)* | negative | API | api/announcement-staff-alert.spec.js::TC-16-N9 | Planned · also reports TC-11-C25 · *provisional* |
+| TC-16-N10 | No homeowner, board member or guard gets a notification for a post *(v1.1)* | security | API | api/announcement-staff-alert.exclusive.spec.js::TC-16-N10 | Planned · also reports TC-11-B11, C26 · `exclusive` · *provisional* |
+| TC-16-N11 | When the treasurer posts, the admins and the other treasurers are alerted *(v1.1)* | integration | API | api/announcement-staff-alert.spec.js::TC-16-N11 | Planned · also reports TC-11-C25 · *provisional* |
+| TC-16-N12 | A replayed trigger doesn't send the alert twice *(v1.1)* | data integrity | API | api/announcement-staff-alert.spec.js::TC-16-N12 | Planned · also reports TC-11-H7 · *provisional* |
+| TC-16-N13 | Tapping the staff alert opens Announcements *(v1.1)* | navigation | UI | (shared) shared/domain/notificationRoutes.test.js::TC-11-E12, reports TC-16-N13 | Planned · cross-reference: runs in TC-11-E12's test |
+| TC-16-N14 | A title with markup appears as literal text in the staff alert *(v1.1)* | security | UI | (shared) bell-panel.spec.js::TC-11-C28, reports TC-16-N14 | Planned · cross-reference: runs in TC-11-C28's test |
+| TC-16-N15 | An edit sends no staff alert *(v1.1)* | security | API | api/announcement-staff-alert.spec.js::TC-16-N15 | Planned · also reports TC-11-C29 · NG-9 part held |
+| TC-16-P1 | The dashboard card shows the new announcement | integration | API | api/announcement-queries.spec.js::TC-16-P1 | Planned |
+| TC-16-P2 | The banner and pop-up share one live listener per session | data integrity (cost) | Unit | web/src/features/announcements/announcement-feed.test.js::TC-16-P2 | Planned · *provisional* |
+| TC-16-P3 | A retried audit trigger writes one entry | data integrity | API | api/announcement-audit-trigger.spec.js::TC-16-P3 | Planned · also reports TC-06-M7 · *provisional* |
+| TC-16-P4 | The live listener adds reads only when an announcement changes *(v1.1)* | data integrity (cost) | API | api/announcement-listener-cost.spec.js::TC-16-P4 | Planned · *provisional* |
+| TC-16-X1 | 20 minutes trying to read announcements you shouldn't | exploratory | Manual | Manual: exploratory charter::TC-16-X1 | Planned |
+| TC-16-X2 | 15 minutes breaking the post form | exploratory | Manual | Manual: exploratory charter::TC-16-X2 | Planned |
+| TC-16-X3 | 15 minutes trying to slip a payment-account change past the controls *(v1.1)* | exploratory | Manual | Manual: exploratory charter::TC-16-X3 | Planned |
 
 ## TC-17 Important announcement on sign-in (REQ-017): planned for the real app
 
