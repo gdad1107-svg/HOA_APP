@@ -5,12 +5,12 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-003 Payments and receipts](../epics/EPIC-003-payments-and-receipts.md) |
 | Backlog story | [13 Official receipt PDF](../backlog/BACKLOG.md#13-official-receipt-pdf) |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted (REQ-013 #3 as Sol Arch proposed). Sol Arch reviewed: supports Option A with changes (applied in r3). **Go-live of receipts is gated on D5** (decision 2), not the build |
+| Status | **r8 is a draft awaiting owner approval** (2026-12-13): it records R1-BLOCKED-CASES-PROPOSALS Q25, accepted by the owner on 2026-12-13 ("Accept all (Recommended)") in Sol Arch's version: receipt settings move to a new treasurer-only `config/receipt`. Sol Arch review needed (new document, callable and rules). r7 and earlier: **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted (REQ-013 #3 as Sol Arch proposed). Sol Arch reviewed: supports Option A with changes (applied in r3). **Go-live of receipts is gated on D5** (decision 2), not the build |
 | Mockup | Screens 13A–13E of the payments and announcements mockup (not yet published as an artifact). Repo copy: [req-012-017-mockup.html](../mockups/req-012-017-mockup.html) |
 | Architecture | SA-001 §3 (receipt PDF function), §4.2 (`receipts`, Storage `receipts/{orNo}/issued.pdf` and `void.pdf`), §4.3 Flow 1 points 2 and 4, §8.2, R-1, R-16, Q4, Q12; CODING-STANDARDS rules 9, 12, 14. Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-012 (receipt record and snapshot), REQ-009 (statement, credit display), REQ-007 (HOA name, payee) |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (series in `counters/or` set by a developer script, optional `rangeEnd`, issued and void files kept separately, status read from the payment, sale rule by submission time, D5 "not a BIR receipt" branch, optional TIN and address); change 3 not applied, see note · r4, 2026-11-28: owner approval recorded; recommendations accepted, decision 3 as Sol Arch proposed · r5, 2026-11-28: decision 6 changed by the owner ("Sol Arch: at submission"): "Received from" is the owner on file when the payment is submitted; Sol Arch's change 3 applied, sale-while-pending scenario added · r6, 2026-11-28: answers TC-13 gaps G-1 to G-11 (and TC-14 G-6, G-7): "Receipt ready" notification; "not a BIR document" line as a setting; amount-in-words rules; where and how the 95% warning shows (`rangeStart` added); HOA name, payee and approver in the snapshot; "Made before you joined" rows hide the receipt number; a person removed from the lot loses receipt access, including receipts they submitted (approved TC-04-L5); void-file states and no fallback to the unstamped file; receipt-title validation; numbers beyond `width`; stale owner name after a sale as open decision 8 · r7, 2026-11-28: decision 8 approved as (a) (owner: "Approve all"); scenario for the name shown on the review screen added · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (series in `counters/or` set by a developer script, optional `rangeEnd`, issued and void files kept separately, status read from the payment, sale rule by submission time, D5 "not a BIR receipt" branch, optional TIN and address); change 3 not applied, see note · r4, 2026-11-28: owner approval recorded; recommendations accepted, decision 3 as Sol Arch proposed · r5, 2026-11-28: decision 6 changed by the owner ("Sol Arch: at submission"): "Received from" is the owner on file when the payment is submitted; Sol Arch's change 3 applied, sale-while-pending scenario added · r6, 2026-11-28: answers TC-13 gaps G-1 to G-11 (and TC-14 G-6, G-7): "Receipt ready" notification; "not a BIR document" line as a setting; amount-in-words rules; where and how the 95% warning shows (`rangeStart` added); HOA name, payee and approver in the snapshot; "Made before you joined" rows hide the receipt number; a person removed from the lot loses receipt access, including receipts they submitted (approved TC-04-L5); void-file states and no fallback to the unstamped file; receipt-title validation; numbers beyond `width`; stale owner name after a sale as open decision 8 · r7, 2026-11-28: decision 8 approved as (a) (owner: "Approve all"); scenario for the name shown on the review screen added · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r8, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q25 (TC-13 NG-2).** The title, the "not a BIR document" setting, TIN and address move from `config/settings` to a new `config/receipt`, written only by the treasurer-only callable `saveReceiptSettings`, which trims the title and checks 1 to 60 characters on the server, with a stale-save check and an audit entry in the same transaction; approval refuses a blank title (REQ-012 r9). Owner decision 9 added; "SA to name fields" answered. New scenarios tagged `@r8-new`. No REQ-046 follow-up for this REQ |
 
 ## Owner decisions
 
@@ -26,6 +26,7 @@ Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendati
 | 6 | Whose name is printed as "Received from" | **The owner on file for the lot at the moment the payment is submitted** (REQ-003), as Sol Arch proposed. Owner: "Sol Arch: at submission" (2026-11-28). `submitPayment` copies `households.displayName` into the payment (`paymentPrivate.receivedFromName`, REQ-010); approval copies it into the receipt, so a sale while the payment is pending, or a later name change, never alters it. Not the name of the person who submitted (it may be a family member) |
 | 7 | Signature block | **"Approved by {treasurer's name}, Treasurer"** with "This receipt was issued electronically by the {HOA name} portal." No image of a signature |
 | 8 | *Added 2026-11-28 from the test plan (TC-13 G-7).* After a sale, if the office hasn't yet changed the owner on file when the new owner submits a payment, decision 6 prints the **previous** owner's name on the new owner's receipt, and an issued receipt is never edited | **(a)**, approved 2026-11-28 ("Approve all"): a process rule, no build: the office changes the owner on file **before** it invites the new owner (REQ-004), so the new owner can't submit while the old name stands; the treasurer's review screen shows "Received from on the receipt: {name}", so a wrong name can be caught before approval, and the treasurer then rejects with "Other: owner name on file needs updating" and the homeowner resubmits. Not chosen: (b) the treasurer can correct the "Received from" name on the review screen before approving, recorded in the activity log (+0.5 day, and a person can then put any name on an official receipt) |
+| 9 | *Added in r8 from R1-BLOCKED Q25 (TC-13 NG-2).* Who enforces the receipt title's 1 to 60 characters, and where the receipt settings live | **The server**, accepted by the owner on 2026-12-13 ("Accept all (Recommended)") with Sol Arch's change. The receipt settings move to a new `config/receipt`, written only by the callable `saveReceiptSettings` (treasurer only), which refuses a blank or too-long title. They can't stay in `config/settings`: that document is the admin office's closed key list (REQ-007 G-15), so either the treasurer's save would be refused or the office could change the official receipt's title. Not `config/payment` either: everyone reads it, and sharing its stale-save check would make the dues card and the receipt card refuse each other's saves. As a backstop, approval refuses while the title is blank (REQ-012 r9) |
 
 ## Problem
 
@@ -234,6 +235,48 @@ Feature: Official receipt
     When they type 61 characters
     Then "Receipt title can be up to 60 characters" shows under it
 
+  @r8-new
+  Scenario: The server refuses a blank or too-long title (decision 9, TC-13 NG-2)
+    When a request to save the receipt settings with the title "   " is sent directly, bypassing the form
+    Then the save function refuses it and the saved title is unchanged
+    When a request with a title of 61 characters is sent directly
+    Then it is refused and the saved title is unchanged
+    When a request with " Acknowledgement Receipt " is sent
+    Then the title is saved as "Acknowledgement Receipt"
+
+  @r8-new
+  Scenario: Only the treasurer can change the receipt settings (decision 9)
+    Given Paolo Aquino holds the admin office role
+    Then he has no way to change the receipt settings in Settings
+    And the save function refuses a request from his account, and from a board member's
+    And Firestore refuses any write to the receipt settings from any browser, the treasurer's included
+
+  @r8-new
+  Scenario: Saving the receipt settings is logged (decision 9)
+    When the treasurer Liza Santos changes the receipt title from "Official Receipt" to "Acknowledgement Receipt" and presses "Save settings"
+    Then she sees "Saved. New receipts will use these settings."
+    And the activity log records that Liza Santos changed the receipt title, under the type "Settings"
+
+  @r8-new
+  Scenario: Someone else saved the receipt settings first (decision 9)
+    Given Liza and Mark, both treasurers, opened Settings
+    And Mark saved a new receipt title
+    When Liza presses "Save settings" on the receipt card
+    Then she sees "Someone else changed these settings since you opened them. Reload to see the latest, then make your change again."
+    And her change is not saved
+
+  @r8-new
+  Scenario: Saving the receipt card doesn't block the dues card (decision 9)
+    Given the treasurer has both the dues card and the receipt card open
+    When she saves the receipt title and then saves the monthly dues
+    Then both saves succeed
+
+  @r8-new
+  Scenario: Pressing Save twice saves once (decision 9)
+    When the treasurer presses "Save settings" on the receipt card twice quickly
+    Then the button reads "Saving…" and is disabled until the save finishes
+    And the activity log records one change
+
   Scenario: The treasurer downloads any receipt
     When the treasurer opens a payment approved as OR-00093
     Then they can press "Receipt PDF" and get the same file
@@ -284,7 +327,7 @@ Feature: Official receipt
 | Void file status: `voidPdfPath`, `voidPdfStatus` | `receipts/{orNo}` | Same `preparing` / `ready` / `failed` handling, alert and sweep job as `pdfStatus` (G-9) | Receipt PDF trigger, sweep job | Staff |
 | "Receipt ready" notification | `notifications` (REQ-011), id `rcpt_{orNo}_{uid}` | Sent **once**, when the issued file first becomes `ready` (including after a sweep retry), to each linked member who may download it under decision 5. Never for a `failed` file, never for the void file (G-1) | Receipt PDF trigger, sweep job | Homeowner bell |
 | Receipt series: `prefix`, `next`, `width`, `rangeStart`, optional `rangeEnd` | `counters/or` (decision 3) | **Set once by a developer script** on the treasurer's written instruction, after any paper booklet's last number. Not editable in Settings. `decidePayment` refuses past `rangeEnd`. **95% warning (G-4):** shown when `(next − rangeStart) ≥ 0.95 × (rangeEnd − rangeStart + 1)`, only when `rangeEnd` is set. `decidePayment` returns a "nearly used" flag with each approval (for the toast line) and sets a staff-readable flag for the Approvals banner, which the developer script clears when it sets a new range (Sol Arch to name the field; `counters/or` itself stays functions-only). **`width` is a minimum** (G-11): numbers are zero-padded to it and grow past it unchanged; anything that orders receipts sorts by the number, not the document id | Developer script; `decidePayment` takes numbers | `decidePayment` |
-| Receipt settings: title (1–60 characters, trimmed); `printNotBirNotice` (true/false, default false, G-2); optional `hoaTin`, `hoaAddress` | `config/settings` (SA to name fields) | Title required; the "not a BIR document" line printed only when the setting is on; TIN and address printed only when set. All copied into the snapshot at approval | Treasurer, in Settings | `decidePayment` (into the snapshot) |
+| Receipt settings: `title` (1–60 characters, trimmed); `printNotBirNotice` (true/false, default false, G-2); optional `hoaTin`, `hoaAddress`; **(r8)** `updatedAt` | ~~`config/settings` (SA to name fields)~~ **(r8, decision 9)** `config/receipt` (new; fields named by Sol Arch, R1-BLOCKED Q25) | Title required; the "not a BIR document" line printed only when the setting is on; TIN and address printed only when set. All copied into the snapshot at approval. **(r8)** No client writes. Written only by the callable `saveReceiptSettings({changes, seenUpdatedAt})`: treasurer only (claim **and** `staff/{uid}`, L-004); trims the title and checks 1–60 characters, **length before any pattern**; refuses if `updatedAt` changed since the screen loaded; writes one `settings.changed` audit entry per changed field in the same transaction (SA-001 §8.3, as REQ-007's callables); a save with no changed field writes nothing. Its own `updatedAt`, so it never clashes with `config/payment`'s stale check. Read: staff (treasurer, admin office, board; not guards) and functions. *Sol Arch to confirm the read list* | ~~Treasurer, in Settings~~ `saveReceiptSettings` (the treasurer, in Settings) | `decidePayment` (into the snapshot; refuses approval when the title is blank, REQ-012 r9); Settings receipt card |
 | Download link | `getReceiptUrl(orNo)` callable | Returns a **V4 signed URL valid for 15 minutes** (not `getDownloadURL()`, which makes a permanent link). Allowed only if the caller holds the treasurer role, **or** is a **current** member of the payment's household (`members/{hh}_{uid}` exists now) **and** either submitted the payment or has `linkedAt` on or before its server `submittedAt` (decision 5). Being the submitter alone is **not** enough: a person removed from the lot loses every receipt, including ones they submitted (r6, G-8; approved TC-04-L5). Homeowners get the void file after a void and are **refused** while it is `preparing` or `failed`, never given `issued.pdf` (G-9); the treasurer may ask for either (`variant: 'void' | 'issued'`) | Function | — |
 | Visibility after a sale | `getReceiptUrl`; the shared payment row in REQ-010 and REQ-015 | Decision 5: no receipt download for a payment **submitted** before the member's `members.linkedAt`, unless they submitted it. Such rows read "Made before you joined" (REQ-009, REQ-010) and show **no receipt number**, reason or reference (G-6) | Function | — |
 
@@ -297,7 +340,8 @@ No personal data in the file name, the Storage path or the download address (SA-
 - **Mobile-first:** the button is at least 44 px; on a phone the PDF opens in the phone's viewer; the page fits A4 and US Letter printers without clipping (both are common in the Philippines).
 - **States:** preparing (disabled button, text "Preparing receipt…", keeps its width), ready, failed (plain message, number still shown), not available (no button for pending or rejected payments), void (REQ-014).
 - **Safe actions:** downloading changes nothing; repeated presses are harmless.
-- **Roles:** the household's members (subject to decision 5), treasurer, board (read-only, if the board role sees payments in R2). Admin office staff: not in R1 (REQ-002 decision 3 keeps payments with the treasurer). Enforced by `getReceiptUrl`, not just by hiding the button. The receipt series is not a screen at all (decision 3).
+- **Roles:** the household's members (subject to decision 5), treasurer, board (read-only, if the board role sees payments in R2). Admin office staff: not in R1 (REQ-002 decision 3 keeps payments with the treasurer). Enforced by `getReceiptUrl`, not just by hiding the button. The receipt series is not a screen at all (decision 3). **(r8, decision 9)** Only the treasurer changes the receipt settings, enforced by `saveReceiptSettings` and by rules that refuse every client write to `config/receipt`, not just by hiding the card.
+- **(r8) Receipt settings card:** its own card in Settings with its own "Save settings" button, separate from the dues card, so saving one never refuses the other. Validates the title on blur and keeps what was typed after any error. "Save settings" shows "Saving…" and is disabled until the save finishes; the server's stale check is the second guard. No new screen: the receipt fields stay where the mock-up draws them; only the save behaviour changes.
 - **Accessibility caveat (Sol Arch, uncertain):** `pdf-lib` may not write tagged PDF, so the drawing order is the reading order. Dev checks before the library choice is final.
 - **Copy honesty:** the receipt says "issued electronically after the treasurer matched the reference number with the collection account"; it does not say the portal verified the payment.
 
@@ -306,7 +350,7 @@ No personal data in the file name, the Storage path or the download address (SA-
 | Where | Text |
 |---|---|
 | Button | Receipt PDF · (preparing) Preparing receipt… |
-| PDF title | {receipt title setting}, default "Official Receipt" |
+| PDF title | {receipt title setting}, ~~default "Official Receipt"~~ **(r8)** no default: the PDF never falls back to a built-in title. The treasurer saves the title (D5's answer) before go-live; until then approval is refused (REQ-012 r9) |
 | PDF fields | {title} No. · Date of payment · Date issued · Received from · Amount received · The sum of {amount in words} · Applied to · Amount · Total · Payment method: QR Ph transfer · Reference no. · Paid to |
 | Lines | Association dues · {Period} · Advance payment (credit) |
 | PDF balance line | Account balance after this payment, as of {date issued}: {₱x due / ₱x credit / Fully paid} |
@@ -316,6 +360,8 @@ No personal data in the file name, the Storage path or the download address (SA-
 | PDF header (only when set) | TIN {hoaTin} · {hoaAddress} |
 | PDF line if D5 says it isn't the BIR document (printed when the setting is on) | This is not a BIR official receipt or invoice. |
 | Settings | Receipt title · Print "This is not a BIR official receipt or invoice." on new receipts · (validation) Add a receipt title · Receipt title can be up to 60 characters |
+| Settings, receipt card **(r8, decision 9)** | Save settings (in flight: Saving…) · (saved) Saved. New receipts will use these settings. · (stale) Someone else changed these settings since you opened them. Reload to see the latest, then make your change again. · (save failed) Couldn't save. Nothing was changed. Check your connection and try again. |
+| Approval refused, blank title **(r8, REQ-012 r9)** | Couldn't approve. Add a receipt title in Settings before approving. |
 | Amount in words | {Pesos in words} Peso(s) Only · {Pesos in words} Peso(s) and {cc}/100 Only · Zero Pesos and {cc}/100 Only. Title case, compounds 21–99 hyphenated ("Ninety-Nine"), no "and" between hundreds and tens, "Peso" when the whole-peso part is exactly one |
 | Notification (REQ-011 catalogue) | Receipt {OR no.} is ready to download. |
 | Void receipt (homeowner) | (preparing) Preparing receipt… · (failed) {OR no.} is void, but the void copy of the receipt isn't ready yet. Try again later, or contact the admin office. |
@@ -342,6 +388,10 @@ No personal data in the file name, the Storage path or the download address (SA-
 | Does the HOA have a TIN and a BIR registration as a non-stock association, and does it currently issue BIR-registered paper receipts? | Treasurer / accountant |
 | Should the receipt show the HOA's TIN and address? | Accountant (follows decision 2) |
 | How long must receipts be kept? (Records law, SA-001 §8.2) | Accountant, with the Data Protection Officer |
+| **(r8)** Before go-live, the treasurer saves the receipt title from D5's answer; until then approval is refused (REQ-012 r9). Add to the go-live checklist | Treasurer |
+| **(r8) SA-001 follow-up:** add `config/receipt` and its fields to §4.2 (SA-001 r7 draft) | Sol Arch |
+
+*Closed in r8:* who enforces the title's 1 to 60 characters (R1-BLOCKED Q25, decision 9); where the receipt settings live (was "SA to name fields": `config/receipt`).
 
 ## Sol Arch review
 

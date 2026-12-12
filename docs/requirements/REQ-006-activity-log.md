@@ -5,12 +5,12 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-001 Access and households](../epics/EPIC-001-access-and-households.md) |
 | Backlog story | [06 Activity log of money and record changes](../backlog/BACKLOG.md#06-activity-log-of-money-and-record-changes) |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
+| Status | **r6 is a draft awaiting the owner's approval** (2026-12-13). It writes in decisions the owner already made on 2026-12-13 ("Accept all (Recommended)", [R1-BLOCKED-CASES-PROPOSALS](R1-BLOCKED-CASES-PROPOSALS.md) Q1, Q6 (NG-3 part), Q11, Q15, with Sol Arch's changes) and the REQ-006 row of [REQ-046](REQ-046-adjust-or-cancel-a-bill.md) r3.1's follow-ups (approved 2026-12-13). Sol Arch review of r6: needed (read rule, trigger transaction, `auditActors`). r5 and earlier: **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
 | Mockup | Screens 6A–6C of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html). Not yet published as an artifact: ready for the main session to publish |
 | Architecture | SA-001 §3 ("Audit log: function / trigger only"), §4.4 item 9, §8.2 (no personal data in free text), §8.3; Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-002 (roles). Entries are already written by REQ-002, REQ-003 and REQ-004; this REQ adds the screen and the common format |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (shared audit helper with allow-list, homeowner actor null, no personal values in before/after, `targetType` and `count`, functions only, Person filter, unknown-code fallback, billing skip / late bill / bill adjusted entries) · r4, 2026-11-28: owner approval recorded; recommendations accepted · **r5, 2026-11-28: answers TC-06 gaps G-1 to G-16** (see [r5 gap answers](#r5-gap-answers-tc-06)): full sentence and type catalogue for every R1 code, one invitation entry per household, payee values kept and instructions as field only, Person filter from an actor list, three more indexes, board lot suggestions from `lots`, date and empty-state copy, filters in memory, no live updates, helper built in S1; plus the S3 BA's request, an "Announcements" type with three sentences (TC-16 G-7). No new owner decision. New scenarios tagged `@r5-new` · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (shared audit helper with allow-list, homeowner actor null, no personal values in before/after, `targetType` and `count`, functions only, Person filter, unknown-code fallback, billing skip / late bill / bill adjusted entries) · r4, 2026-11-28: owner approval recorded; recommendations accepted · **r5, 2026-11-28: answers TC-06 gaps G-1 to G-16** (see [r5 gap answers](#r5-gap-answers-tc-06)): full sentence and type catalogue for every R1 code, one invitation entry per household, payee values kept and instructions as field only, Person filter from an actor list, three more indexes, board lot suggestions from `lots`, date and empty-state copy, filters in memory, no live updates, helper built in S1; plus the S3 BA's request, an "Announcements" type with three sentences (TC-16 G-7). No new owner decision. New scenarios tagged `@r5-new` · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r6, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q1, Q6 (NG-3), Q11, Q15 and the REQ-046 r3.1 follow-up.** Q1: the read rule is a role list (treasurer, board, admin office); guards are refused, never a bare `isStaff()`; the admin office's view of payment entries is "all" as a working default for the board to confirm. Q15: entries stay plain sentences with no link; REQ-016's trigger writes in its own transaction keyed by the event id, an exception to "same transaction", and updates `auditActors`. Q6: a notification that opens the log hands its Type filter over in memory. Q11: `role.set` gains a "changed" sentence. REQ-046: `billing.bulkAdjusted` target type `bill`; the `billing.lateBill` payload gains `appliedRunIds` and `skippedRunIds`, and its sentence says when corrections were left out. New scenarios tagged `@r6-new` |
 
 ## Owner decisions
 
@@ -19,7 +19,7 @@ Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendati
 | # | Decision | Approved |
 |---|---|---|
 | 1 | Option A (one Activity log page with filters), B (a history panel on each record only) or C (a monthly CSV export only) | **A**. Per-record history panels can be added by the payment and household REQs later, reading the same log |
-| 2 | Who may read the log | **Treasurer and board (all entries); admin office staff too**. Homeowners and guards never |
+| 2 | Who may read the log | **Treasurer and board (all entries); admin office staff too**. Homeowners and guards never. **(r6, Q1, owner 2026-12-13)** Confirmed: the admin office reads the whole log, household entries included (REQ-003 r7 aligns). Payment entries included as a **working default** ("all"), for the HOA board to confirm (Open questions) |
 | 3 | How long entries are kept | **Never deleted by the portal** until the DPO and treasurer set a period (see Open questions) |
 | 4 | What the log shows about homeowners | **The lot ("Blk 5 Lot 1"), never the homeowner's name, email or phone**. Staff are shown by name, because who did it is the point |
 
@@ -61,7 +61,7 @@ As a board member, I want every approval, rejection, void and edit recorded with
 
 ## What is logged in R1
 
-Each REQ that changes money or records writes its own entries from a callable function, through one shared audit helper, in the same server transaction as the change. If the change is saved, its entry is saved; if not, neither is. No entry in R1 is written by a trigger.
+Each REQ that changes money or records writes its own entries from a callable function, through one shared audit helper, in the same server transaction as the change. If the change is saved, its entry is saved; if not, neither is. ~~No entry in R1 is written by a trigger.~~ **(r6, Q15, Sol Arch) One exception:** REQ-016's announcement entries are written by a trigger, which runs after the client's write and can't join its transaction. The trigger runs **its own** transaction, keyed by the event id: see "Entries written by a trigger" below.
 
 | Type | Entry (as shown) | Written by |
 |---|---|---|
@@ -81,7 +81,7 @@ This is the copy of record for entry sentences. `{actor}` is "Name (Role)" for s
 
 | Code | Type | Sentence |
 |---|---|---|
-| `role.set` | Roles | Developer {name} made {person} {role} (board request {ref}) · Developer {name} removed the {role} role from {person} |
+| `role.set` | Roles | Developer {name} made {person} {role} (board request {ref}) · **(r6, Q11)** Developer {name} changed {person} from {old role} to {new role} (board request {ref}) · Developer {name} removed the {role} role from {person}. Role names as REQ-002 r5: Treasurer, Admin office, Board, Guard |
 | `household.created` | Households | {actor} added {lot} |
 | `household.updated` | Households | {actor} changed the {field} of {lot} (field label only, for example "owner name", "contact mobile", "contact email", "phase"; never the old or new value of a personal field) |
 | `household.relotted` | Households | {actor} changed the lot number of {old lot} to {new lot} (lot labels are not personal data) |
@@ -96,13 +96,13 @@ This is the copy of record for entry sentences. `{actor}` is "Name (Role)" for s
 | `settings.changed` | Settings | {actor} changed monthly dues from {old} to {new} · changed the payee name from "{old}" to "{new}" · changed the account label from "{old}" to "{new}" · changed the payment instructions. One entry per changed field (REQ-007) |
 | `settings.qrReplaced` | Settings | {actor} replaced the payment QR code · (first upload, `before` null) {actor} set up the payment QR code |
 | `billing.run` | Billing | {actor} generated {period} billing: {count} bills, {amount} |
-| `billing.lateBill` | Billing | {actor} billed {lot} for {period} |
+| `billing.lateBill` | Billing | {actor} billed {lot} for {period} · **(r6, REQ-046 SR3-8)** when `skippedRunIds` isn't empty, the sentence adds " · 1 correction left out (would go below ₱0.00)" or " · {n} corrections left out (would go below ₱0.00)" |
 | `billing.skip` | Billing | {actor} chose not to bill {lot} for {period} |
 | `billing.opening` | Billing | {actor} loaded opening balances for {count} households |
 | `billing.startAtZero` | Billing | {actor} started every household at ₱0.00 before {period} |
 | `billing.goLive` | Billing | Developer {name} switched billing on for this portal |
 | `bill.adjusted` | Billing | {actor} corrected the {period} bill of {lot} by {signed amount} |
-| `billing.bulkAdjusted` | Billing | {actor} corrected {count} {period} bills by {signed amount} each |
+| `billing.bulkAdjusted` | Billing | {actor} corrected {count} {period} bills by {signed amount} each. **(r6, REQ-046)** In the helper's allow-list with target type `bill` |
 | `payment.submitted` | Payments | {lot} submitted {amount} (ref ending {last 4}) |
 | `payment.approved` | Payments | {actor} approved {amount} from {lot} ({OR no.}) |
 | `payment.rejected` | Payments | {actor} rejected {amount} from {lot} (ref ending {last 4}) |
@@ -113,6 +113,18 @@ This is the copy of record for entry sentences. `{actor}` is "Name (Role)" for s
 | `announcement.deleted` | Announcements | {actor} deleted an announcement |
 
 **(r5, S3 BA, TC-16 G-7)** The type **Announcements** is added to the Type filter (after Privacy) for REQ-016's codes. Those entries are written by REQ-016's trigger under this REQ's rule for unavoidable triggers (entry id = event id, retry on, nightly missing-entry check); they carry no title or message text. Later REQs add their rows here when they add a code.
+
+**(r6, Q15) Entries are plain sentences.** No entry links to a record, announcements included: a deleted announcement can't be opened, and a link would need an extra read per entry. The reader matches an announcement entry to the Announcements list by its date. Links from entries, if wanted, come later for every type at once.
+
+### Entries written by a trigger (r6, Q15, Sol Arch)
+
+Only REQ-016's announcement codes. The trigger `onDocumentWritten(announcements/{id})`, with retries on, runs its own transaction through the shared audit helper:
+- **creates** `auditLog/{eventId}`; a repeat delivery finds it and writes nothing;
+- **upserts** `auditActors/{uid}`, with `lastAt` only moving forward, so the person who posted appears in the Person filter;
+- for a post, writes REQ-016's `annpost_` notices in the same transaction;
+- reads the actor's name and role from `staff/{postedBy | editedBy | deletedBy}` inside that transaction.
+
+The entry is saved shortly after the change, not with it. The nightly missing-entry check stays the backstop.
 
 ## Acceptance criteria (Option A)
 
@@ -314,16 +326,70 @@ Feature: Activity log (r5 answers to TC-06 gaps)
     And the new entry shows when she reloads, changes a filter or presses "Try again"
 ```
 
+### New in r6: R1 blocked cases and REQ-046 r3.1
+
+```gherkin
+Feature: Activity log (r6)
+
+  @r6-new
+  Scenario: The admin office reads every entry; a guard is refused (Q1)
+    Given Paolo Aquino holds the admin office role
+    When he opens the Activity log
+    Then he sees entries of every type, Households and Payments included
+    And a guard's read of any log entry or actor list entry is refused
+    And a removed admin whose sign-in token still carries the role is refused
+
+  @r6-new
+  Scenario: An announcement entry is a plain sentence (Q15)
+    Given Carmela Cruz (Treasurer) posted an announcement and later deleted it
+    When the board member opens the Activity log
+    Then she sees "Carmela Cruz (Treasurer) posted an announcement" and "Carmela Cruz (Treasurer) deleted an announcement"
+    And neither entry is a link
+
+  @r6-new
+  Scenario: Someone who has only posted announcements can be picked in the Person filter (Q15)
+    Given Lea Ramos (Admin office) has no entries
+    When she posts an announcement
+    Then "Lea Ramos" is offered in the Person filter
+    And picking her shows "Lea Ramos (Admin office) posted an announcement"
+
+  @r6-new
+  Scenario: An announcement event delivered twice writes one entry (Q15)
+    Given the announcement trigger receives the same event twice
+    Then the log has one "posted an announcement" entry for it
+
+  @r6-new
+  Scenario: A notification opens the log with its type filter, which a reload clears (Q6, TC-06 NG-3)
+    Given a board member has a notice that opens the Activity log filtered to Billing
+    When they press it
+    Then the Activity log opens with Type "Billing" picked
+    And the page address contains no type, lot, household id or person
+    When they reload the page
+    Then the filters are cleared
+
+  @r6-new
+  Scenario: A role change from one role to another (Q11)
+    When the developer changes Paolo Aquino from Admin office to Board, citing board request "BR-2026-015"
+    Then the entry reads "Developer {name} changed Paolo Aquino from Admin office to Board (board request BR-2026-015)"
+
+  @r6-new
+  Scenario: A late bill that left out a correction says so (REQ-046 SR3-8)
+    Given December 2026 was bulk-corrected twice, and one run would take Blk 8 Lot 2's late bill below ₱0.00
+    When Carmela bills Blk 8 Lot 2 late for December 2026
+    Then the entry reads "Carmela Cruz (Treasurer) billed Blk 8 Lot 2 for December 2026 · 1 correction left out (would go below ₱0.00)"
+    And the entry holds the ids of the applied and left-out runs, and no note text
+```
+
 ## Data changes
 
 | What | Where | Rule | Written by | Read by |
 |---|---|---|---|---|
-| Log entry: `action` (code, e.g. `payment.approved`), `type` (filter group), `targetType` (`payment`, `bill`, `household`, `settings`, `invite`, `role`, `privacy`), `targetId`, `actorUid`, `actorName` and `actorRole` (copied at the time for staff and the developer, so a later name change doesn't rewrite history; for a homeowner's action `actorName` is null and `actorRole` is `homeowner`), `householdId` and `lotLabel` (or null), `before`, `after`, `amountCentavos` (or null), `count` (bulk actions such as an import or a billing run, or null), `refLast4` (or null), `requestRef` (or null), `at` (server time) | `auditLog/{id}` (SA-001 §3, §8.3) | No client writes at all. Ids, codes and amounts only; no free text, no homeowner names, contacts or full reference numbers. **`before` / `after` hold only non-personal values**: statuses, amounts, HOA settings values (dues, payee name) and field names. A contact edit is `{field: 'contactMobile'}` with no old or new number | **Functions only, through the shared audit helper `functions/src/audit/audit.js`, in the same transaction as the change.** The helper has an allow-list of fields per action code and refuses unknown codes and unlisted fields (unit-tested). No function writes `auditLog` any other way | Treasurer, board, admin office (decision 2) |
+| Log entry: `action` (code, e.g. `payment.approved`), `type` (filter group), `targetType` (`payment`, `bill`, `household`, `settings`, `invite`, `role`, `privacy`), `targetId`, `actorUid`, `actorName` and `actorRole` (copied at the time for staff and the developer, so a later name change doesn't rewrite history; for a homeowner's action `actorName` is null and `actorRole` is `homeowner`), `householdId` and `lotLabel` (or null), `before`, `after`, `amountCentavos` (or null), `count` (bulk actions such as an import or a billing run, or null), `refLast4` (or null), `requestRef` (or null), `at` (server time) | `auditLog/{id}` (SA-001 §3, §8.3) | No client writes at all. Ids, codes and amounts only; no free text, no homeowner names, contacts or full reference numbers. **`before` / `after` hold only non-personal values**: statuses, amounts, HOA settings values (dues, payee name) and field names. A contact edit is `{field: 'contactMobile'}` with no old or new number | **Functions only, through the shared audit helper `functions/src/audit/audit.js`, in the same transaction as the change.** **(r6, Q15)** Exception: REQ-016's announcement trigger, which runs the helper in its own transaction with entry id = event id. The helper has an allow-list of fields per action code and refuses unknown codes and unlisted fields (unit-tested). No function writes `auditLog` any other way. **(r6, REQ-046 SR3-8)** `billing.lateBill` allows `appliedRunIds` and `skippedRunIds` (bulk run ids only, never a note) | Treasurer, board, admin office (decision 2); guards and homeowners refused |
 | Indexes | `firestore.indexes.json` | (`at` desc); (`householdId`, `at` desc); (`type`, `at` desc); (`householdId`, `type`, `at` desc); (`actorUid`, `at` desc). **(r5, G-9)** plus (`actorUid`, `type`, `at` desc); (`actorUid`, `householdId`, `at` desc); (`actorUid`, `householdId`, `type`, `at` desc), so every filter combination is served and none is refused. "{n} entries" uses a `count()` aggregation | — | — |
-| **(r5, G-8)** Actor list for the Person filter | `auditActors/{uid}` `{name, role, lastAt}` | Upserted by the audit helper **in the same transaction** as each staff or developer entry (homeowner actions are not listed). Kept when a role is removed, so former staff can still be picked. No client writes | Audit helper | Treasurer, board, admin office |
+| **(r5, G-8)** Actor list for the Person filter | `auditActors/{uid}` `{name, role, lastAt}` | Upserted by the audit helper **in the same transaction** as each staff or developer entry (homeowner actions are not listed), **(r6, Q15)** including the announcement trigger's own transaction; `lastAt` only moves forward. Kept when a role is removed, so former staff can still be picked. No client writes | Audit helper | Treasurer, board, admin office; guards and homeowners refused |
 | **(r5, G-5)** Free text in `before` / `after` | — | Payee name and account label are short HOA values and are stored (REQ-007). **Payment instructions are stored as the field name only**, because they are up to 500 characters of free text that could name a person or a number | Audit helper allow-list | — |
 
-The screen builds each sentence from the codes, so wording can change without rewriting entries. An entry whose code the screen doesn't know reads "{actor} made a change ({code})". **Fit to S1:** the functions approved in REQ-002 to REQ-004 (`role.set`, `household.*`, `import.completed`, `invite.*`, `member.removed`) move onto the shared helper; REQ-002's `role.set` gains `actorName` and `requestRef`, and REQ-003's contact edits drop the old and new values. **Rules:** deny every client write; read for `isStaff()` (the claim **and** `staff/{uid}`, L-004) with role treasurer, board or admin office; rules tests include a removed treasurer whose token is still valid.
+The screen builds each sentence from the codes, so wording can change without rewriting entries. An entry whose code the screen doesn't know reads "{actor} made a change ({code})". **Fit to S1:** the functions approved in REQ-002 to REQ-004 (`role.set`, `household.*`, `import.completed`, `invite.*`, `member.removed`) move onto the shared helper; REQ-002's `role.set` gains `actorName` and `requestRef`, and REQ-003's contact edits drop the old and new values. **Rules:** deny every client write; read for `isStaff()` (the claim **and** `staff/{uid}`, L-004) with role treasurer, board or admin office; rules tests include a removed treasurer whose token is still valid. **(r6, Q1, Sol Arch)** The read rule for `auditLog` and `auditActors` is a **role list** (treasurer, board, admin), never a bare `isStaff()`: a guard holds a staff claim too and is refused. There is no filter by entry type, so every office query works without one. Rules tests add a guard and a removed admin whose token is still valid. SA-001 follow-up (Sol Arch): name these readers in §4.2 and §8.2.
 
 **What "nobody can edit" means.** No app user, including the treasurer, can change an entry: rules deny it and no function edits one. People with owner access to the Firebase project (the developer) could still change data through the console or the Admin SDK. That is true of any database. It is made visible, not prevented, by point-in-time recovery and daily backups (SA-001 §7) and by keeping production owner access to as few people as possible (ADR-005). The board should know this rather than be told "nobody can ever change it".
 
@@ -336,11 +402,12 @@ The screen builds each sentence from the codes, so wording can change without re
 - **States:** loading (skeleton rows); empty log ("No activity yet. Changes to money and records will appear here."); empty filter (above); error (above); partial (older pages load on demand).
 - **Live filtering:** the lot filter is a search box, debounced, that offers matching lots; it doesn't reload the page on every key. **(r5, G-10)** Suggestions come from `lots` (lot key and household id only), which the board may read (REQ-003 r5). A typed lot is normalised with REQ-003's rules and looked up; if it isn't there: "{lot} isn't in the directory." The lot filter matches on `householdId`, so a renumbered lot (G-13) shows its entries under both labels when the current label is picked; the old label is no longer in `lots`.
 - **(r5, G-11) Dates:** From and To are whole days in Manila time, both inclusive; either may be left empty; neither may be after today (the date picker's maximum, and a typed later date shows "Pick a date up to today."); From after To shows the message under To and the filter isn't applied.
-- **(r5, G-14) Filters** are held in the page's memory for the visit, so moving to another page and back keeps them; a reload clears them. They never go in the page address (SA-001 §8.2), so a lot or household id never appears in a URL from this page.
+- **(r5, G-14) Filters** are held in the page's memory for the visit, so moving to another page and back keeps them; a reload clears them. They never go in the page address (SA-001 §8.2), so a lot or household id never appears in a URL from this page. **(r6, Q6, TC-06 NG-3)** A notification that opens the log (route `activity` or `activityLog` with a type, REQ-002, REQ-007, REQ-011, REQ-046) hands its Type over through the in-app router, in memory. The log opens with that type picked; a reload clears it; nothing goes in the address.
 - **(r5, G-16) No live updates:** the list is read when opened, when a filter changes, on "Show older entries" and on "Try again". It does not listen for new entries, so nothing moves under the reader.
 - **(r5, G-15) Staff dashboard:** the mock-up's "Recent activity" card is **not** built in R1. It returns with story 25 (R2), reading this log.
 - **Safe actions:** none: the page is read-only.
-- **Roles:** treasurer, board, admin office (decision 2). The menu item is hidden for others, and rules refuse the read (a hidden menu is not protection).
+- **Roles:** treasurer, board, admin office (decision 2). The menu item is hidden for others, and rules refuse the read (a hidden menu is not protection). **(r6)** Guards are refused by the rule's role list.
+- **(r6, Q15) Entries are not links.** Every entry, announcements included, is a plain sentence.
 
 ## Copy of record
 
@@ -401,7 +468,7 @@ Answers to QA's gaps in [TC-06](../test-cases/TC-06-activity-log-v1.md). None ne
 |---|---|
 | Is Cloud Audit Logs *Data Access* logging (records console and Admin SDK writes) worth its cost? Not priced (Sol Arch: Uncertain) | Owner, later |
 | How long must the HOA keep these records? Financial records are often kept for years; the period should come from the treasurer's accountant and the DPO | Treasurer and DPO |
-| Should the admin office see payment entries, or only household and invitation entries? (Recommended: all; they're ids and amounts) | HOA board |
+| Should the admin office see payment entries, or only household and invitation entries? (Recommended: all; they're ids and amounts.) **(r6, Q1)** Working default: **all**, built and tested that way; the office already reads amounts on statements (REQ-009). Narrowing it later would need a type filter in the rule and on every office query | HOA board, to confirm |
 
 ## Sol Arch review
 

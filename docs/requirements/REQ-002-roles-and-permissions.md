@@ -5,12 +5,12 @@
 | Raised by | Owner: "draft req-001 to 004 and have SA review it. I'll approve it tomorrow" (2026-11-28) |
 | Epic | [EPIC-001 Access and households](../epics/EPIC-001-access-and-households.md) |
 | Backlog story | [02 Roles and permissions enforced on the server](../backlog/BACKLOG.md#02-roles-and-permissions-enforced-on-the-server) |
-| Status | **Approved** by the owner, 2026-11-28 ("approve it"), with every recommendation accepted. Sol Arch reviewed: supports Option B with changes (applied in r2) |
+| Status | **r5 is a draft awaiting the owner's approval** (2026-12-13). It writes in decisions the owner already made on 2026-12-13 ("Accept all (Recommended)", [R1-BLOCKED-CASES-PROPOSALS](R1-BLOCKED-CASES-PROPOSALS.md) Q7 to Q12, with Sol Arch's changes); the owner approves the wording. Sol Arch review of r5: needed (`setRole` transaction, notices, sign-out). r4 and earlier: **Approved** by the owner, 2026-11-28 ("approve it"), with every recommendation accepted. Sol Arch reviewed: supports Option B with changes (applied in r2) |
 | Mockup | Screens 2A–2D of the [access and households mockup](https://claude.ai/artifact/KaNMpY53cLTtrk8HARZgUr). Repo copy: [req-001-004-access-mockup.html](../mockups/req-001-004-access-mockup.html) |
 | Architecture | SA-001 §8.1 and ADR-004, Draft on branch `docs/sa-001-architecture`. Sol Arch recommends revising both (see its review) |
 | Depends on | REQ-001 |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch's corrections applied; removal promise made an owner decision; R1 admin menu depends on D4 · r3, 2026-11-28: owner approval recorded; recommendations accepted · r4, 2026-11-28: R1 menus gain Activity log (REQ-006) and Collections (REQ-008), answering TC-06 G-1 and TC-08 G-1; board gains Announcements (read-only) for the S3 BA (TC-16 G-8) |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch's corrections applied; removal promise made an owner decision; R1 admin menu depends on D4 · r3, 2026-11-28: owner approval recorded; recommendations accepted · r4, 2026-11-28: R1 menus gain Activity log (REQ-006) and Collections (REQ-008), answering TC-06 G-1 and TC-08 G-1; board gains Announcements (read-only) for the S3 BA (TC-16 G-8) · **r5, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q7 to Q12, with Sol Arch's changes** (owner decisions 4 to 9): "Admin office" is the one name for the role; every board page shows the view-only note; no change may leave the HOA without a treasurer, counted inside the `setRole` transaction and failing closed; a removed role is refused at once and the person is signed out at the next token refresh (forced by the app), then sees their household; each role change sends an in-app notice to every board member (id `roleset_{auditEntryId}_{uid}`) and keeps the owner alert (SA-001 §8.3); a reload keeps the tab's view, a new sign-in starts in the staff view. Also: the admin office reads role-change records (Q1); payment scenarios run in S3 (Q2); the admin office's only writable settings in R1 are the invitation expiry fields (Q3). No REQ-046 r3.1 follow-up applies. New scenarios tagged `@r5-new`, changed ones `@r5-changed` |
 
 ## Owner decisions
 
@@ -21,6 +21,17 @@ Approved by the owner on 2026-11-28 ("approve it"): every recommendation in the 
 | 1 | How fast a removed staff role stops working. **"At once"**: Firestore rules also check a staff record only the server writes (`staff/{uid}`), costing about one extra read per staff request. **"Within 1 hour"**: rules check only the role in the sign-in token, which stays valid for up to an hour after removal. SA-001 currently says "within the hour or at once", which Sol Arch says is wrong. | **At once.** The cost is small, and an ex-treasurer keeping access to approvals for an hour is not acceptable for money |
 | 2 | Option A (Staff and roles page now) or Option B (developer sets roles on the board's written request; read-only staff list) | **B for R1**, A with the gate add-on |
 | 3 | D4: may the admin office approve payments? This decides whether admins see Approvals in R1 | Treasurer only in R1; admins don't see payment approvals |
+
+**r5 (draft): decisions 4 to 9** were made by the owner on 2026-12-13 ("Accept all (Recommended)", [R1-BLOCKED-CASES-PROPOSALS](R1-BLOCKED-CASES-PROPOSALS.md)), each as recommended and with Sol Arch's changes. The wording below awaits the owner's approval.
+
+| # | Decision | Decided |
+|---|---|---|
+| 4 | **(Q7, TC-02 gap 7)** One name for the `admin` role | **"Admin office" everywhere:** the view switch, Settings → Staff, menus and messages. It matches the glossary and "contact the admin office" |
+| 5 | **(Q8, gap 2)** Which board pages show the view-only note | **Every board page**, the Dashboard included |
+| 6 | **(Q9, gap 3)** Can a change leave the HOA with no treasurer? | **No.** `setRole` refuses any change away from treasurer (another role or none) that would leave no treasurer, with the same copy as a removal. *Sol Arch:* the treasurers are counted inside the `setRole` transaction, and a failure part-way fails closed (refuses access, never grants it) |
+| 7 | **(Q10, gap 4)** A person who loses a staff role but also belongs to a household | **One rule for everyone:** their sessions are revoked, they sign in once more and land in their household. *Sol Arch:* revocation ends the session at the next token refresh (up to 1 hour), so the app forces a refresh when a staff request is refused; staff requests are refused at once either way |
+| 8 | **(Q11, gap 9)** Who is told of a role change | **Every board member gets an in-app notice** of each grant, change and removal. *Sol Arch:* the owner alert SA-001 §8.3 already requires is kept as well (it is the only alert before any board member has an account). Notice ids `roleset_{auditEntryId}_{uid}` |
+| 9 | **(Q12, gap 13)** Which view a person with a staff role and a household sees after a reload | **A reload keeps the tab's current view; a new sign-in starts in the staff view.** *Sol Arch:* if the person no longer holds a staff role, the household view |
 
 ## Problem
 
@@ -33,12 +44,12 @@ A **staff role** is held by a few people (SA-001: a custom claim set by a Cloud 
 | Role | Who | Menu (from the mock-up's `NAV`, line 546) | Can't |
 |---|---|---|---|
 | Homeowner | Member of a household | Dashboard, Dues & Payments, Book Amenities, My Vehicles, Requests & Complaints, Guest Passes, Request a Report, Announcements (each only once released) | See other households or any staff page |
-| Admin office staff (`admin`) | Office staff | Dashboard, Approvals (bookings and vehicles once released; payments only if D4 allows), Homeowners, Requests & Complaints, Report Requests, Visitor Log, Announcements, Settings (non-financial) | Approve or void payments; record expenses; close months (unless D4 says otherwise) |
+| Admin office (`admin`; shown as "Admin office", decision 4) | Office staff | Dashboard, Approvals (bookings and vehicles once released; payments only if D4 allows), Homeowners, Requests & Complaints, Report Requests, Visitor Log, Announcements, Settings (non-financial). **(r5, Q3)** In R1 the only settings the admin office may change are the two invitation expiry fields (REQ-004 decision 6, REQ-007 `config/settings`); booking pause arrives in R3 | Approve or void payments; record expenses; close months (unless D4 says otherwise) |
 | Treasurer (`treasurer`) | Elected treasurer | Everything an admin has, plus payment approvals, Accounting, Collections & Notices, Reports, dues and QR settings | Change receipt numbers or edit a closed month (no one can) |
 | Board member (`board`) | Elected directors | Dashboard, Accounting, Collections & Notices, Reports, Announcements: **read-only** | Any change |
 | Guard (`guard`) | Security agency staff | Scan Pass, Visitors Inside, Today's Log (R4 only) | See households, balances or past ID photos. Whether a guard sees the homeowner's number on a pass is decided in the gate REQ: the mock-up tells guards to call the homeowner |
 
-Only menus for released features appear. **In R1:** Homeowner: Dashboard, Dues & Payments, Announcements. Treasurer: Dashboard, Approvals (payments), Homeowners, Announcements, Settings. Admin office: the same without Approvals unless D4 lets them approve payments. Board: Dashboard (Reports and Accounting arrive in R2). **(r4, from approved REQ-006 and REQ-008; TC-06 G-1, TC-08 G-1)** Board in R1: Dashboard, Collections (the Monthly billing card, read-only), Announcements (read-only, from S3, REQ-016; S3 BA, TC-16 G-8), Activity log. Treasurer and admin office: "Activity log" after Settings; treasurer: Collections after Approvals. Admin office: no Collections in R1 (REQ-008).
+Only menus for released features appear. **In R1:** Homeowner: Dashboard, Dues & Payments, Announcements. Treasurer: Dashboard, Approvals (payments), Homeowners, Announcements, Settings. Admin office: the same without Approvals unless D4 lets them approve payments. Board: Dashboard (Reports and Accounting arrive in R2). **(r4, from approved REQ-006 and REQ-008; TC-06 G-1, TC-08 G-1)** Board in R1: Dashboard, Collections (the Monthly billing card, read-only), Announcements (read-only, from S3, REQ-016; S3 BA, TC-16 G-8), Activity log. Treasurer and admin office: "Activity log" after Settings; treasurer: Collections after Approvals. Admin office: no Collections in R1 (REQ-008). **(r5, decision 5)** Every page a board member opens shows "View only. Board members can't change records.", the Dashboard included.
 
 ## Options
 
@@ -124,14 +135,97 @@ Feature: Roles and permissions
     And while his device is online, the Homeowners page changes to "You don't have access to this page" within a minute
     And Settings → Staff no longer lists him
 
-  Scenario: The last treasurer can't be removed
+  @r5-changed
+  Scenario Outline: No change may leave the HOA without a treasurer (decision 6)
     Given Carmela Cruz is the only treasurer
-    When the developer removes her treasurer role
+    When the developer <change>
     Then the change is refused with "Carmela Cruz is the only treasurer. Make someone else treasurer first."
     And Settings → Staff still lists "Carmela Cruz · Treasurer"
+    And no role-change record and no notice is written
+
+    Examples:
+      | change                                   |
+      | removes her treasurer role               |
+      | changes her role to Admin office         |
+      | changes her role to Board                |
 ```
 
 The owner chose "at once" (decision 1), so the `staff/{uid}` check is part of this REQ.
+
+### New in r5: R1 blocked cases (decisions 4 to 9)
+
+```gherkin
+Feature: Roles and permissions (r5)
+
+  @r5-new
+  Scenario: The admin office role has one name (decision 4)
+    Given Paolo Aquino has the admin role and is a member of Blk 3 Lot 2
+    When he signs in
+    Then the view switch shows "Admin office" and "My household"
+    And Settings → Staff lists "Paolo Aquino · Admin office"
+    And no screen in the portal shows the role as "Admin"
+
+  @r5-new
+  Scenario: Every board page says it is view only (decision 5)
+    Given a board member is signed in
+    When they open the Dashboard, Collections, Announcements or the Activity log
+    Then each page shows "View only. Board members can't change records."
+
+  @r5-new
+  Scenario: Two treasurers stepped down at the same moment (decision 6)
+    Given Carmela Cruz and Ramon Reyes are the only treasurers
+    When the developer runs two changes at the same moment, one making Carmela Board and one removing Ramon's role
+    Then exactly one change is saved
+    And the other is refused with "{name} is the only treasurer. Make someone else treasurer first."
+    And Settings → Staff still lists exactly one treasurer
+
+  @r5-new
+  Scenario: Removing a staff role from someone who also belongs to a household (decision 7)
+    Given Carmela Cruz has the treasurer role, is a member of Blk 2 Lot 10, and is signed in on the Approvals page
+    And Ramon Reyes is also a treasurer
+    When the developer removes Carmela's treasurer role
+    Then any staff read or approval her device sends from then on is refused
+    And when her device's next staff request is refused, the app refreshes her sign-in, finds it revoked, and shows the sign-in page
+    And if her device sends no staff request, she is signed out within the hour, when her sign-in next refreshes
+    When she signs in again
+    Then she lands on Blk 2 Lot 10's dashboard with the homeowner menu
+    And there is no view switch
+
+  @r5-new
+  Scenario: Every board member is told of a role change (decision 8)
+    Given Ana Lim and Jose Tan are board members with accounts
+    When the developer makes Ramon Reyes treasurer, citing board request "BR-2026-014"
+    Then Ana and Jose each get one notice "Ramon Reyes was made Treasurer (board request BR-2026-014). If the board didn't ask for this, contact the developer."
+    And pressing it opens the Activity log filtered to Roles
+    And the project owner gets the operations alert for the role change (SA-001 §8.3)
+    And running the same change again writes no second notice
+
+  @r5-new
+  Scenario: A board member removed from the board is not told of their own removal (decision 8)
+    Given Ana Lim and Jose Tan are board members with accounts
+    When the developer removes Ana's board role
+    Then Jose gets "Ana Lim no longer has the Board role (board request {ref}). If the board didn't ask for this, contact the developer."
+    And Ana gets no notice of it
+
+  @r5-new
+  Scenario: The first treasurer, before any board member has an account (decision 8)
+    Given no board member has an account
+    When the developer makes Carmela Cruz treasurer
+    Then no in-app notice is written
+    And the project owner still gets the operations alert
+
+  @r5-new
+  Scenario: A reload keeps the view; a new sign-in starts in the staff view (decision 9)
+    Given Carmela Cruz has the treasurer role and is a member of Blk 2 Lot 10
+    And she chose "My household" in this browser tab
+    When she reloads the page
+    Then she still sees Blk 2 Lot 10's homeowner pages
+    When she signs out and signs in again
+    Then she sees the treasurer menu
+    And a new tab opened after sign-in starts in the treasurer view
+```
+
+**Q2 timing (r5):** payments are built in S2 and S3, so the scenario "A refused action is refused by the server, not only hidden" can't run at the S1 gate. At S1 it is proven by a board member's write to a setting and a call to `createHousehold` (TC-02-B34, C12), and household isolation by TC-02-B2 and B4. The payment cases run in S2 and S3 (TC-02 v1.2, QA).
 
 ## Data changes
 
@@ -140,29 +234,40 @@ The owner chose "at once" (decision 1), so the `staff/{uid}` check is part of th
 | Staff role | Firebase Auth custom claim `role` (SA-001, ADR-004) | `setRole` Cloud Function only | Firestore and Storage rules; the app's menu |
 | Staff record (owner chose "at once") | `staff/{uid}`: role, granted by, request reference, since | `setRole` only; deleted on removal | Firestore and Storage rules, alongside the claim |
 | Mirror of the role, for listing staff | `users/{uid}.staffRole` | `setRole` only | Settings → Staff |
-| Role change record: who ran it, whom, old role, new role, board request reference, when | `auditLog` (SA-001 §8.3) | `setRole` only | Board, treasurer (activity log UI is backlog story 06) |
+| Role change record: who ran it, whom, old role, new role, board request reference, when | `auditLog` (SA-001 §8.3) | `setRole` only | Board, treasurer, **(r5, Q1)** admin office (REQ-006 decision 2); guards and homeowners refused |
+| **(r5, decision 8)** Board notice of a role change | `notifications/roleset_{auditEntryId}_{uid}` (REQ-011 format `{eventCode}_{sourceId}_{uid}`), `householdId: null`, link `activity` (the Activity log, Roles type). Parameters: staff names, old and new role, board request reference; no contact details | Written through REQ-011's `notify()` helper **in the same transaction** as `staff/{uid}` and the audit entry, so a re-run writes nothing twice. Recipients: the board members **after** the change, looked up inside that transaction, so a person removed from the board is not told of their own removal, and a new board member is told of their own grant | Each board member |
+| **(r5, decision 8)** Owner alert | Log-based alert to the project owner on every `setRole` run (SA-001 §8.3) | Outside the app; kept, not optional | Project owner |
 
 `setRole` revokes the person's sessions only on removal or downgrade, never on a grant.
+
+**(r5) `setRole` order and the treasurer count (decision 6, Sol Arch).** One transaction reads the target's `staff/{uid}` and the `staff` records where `role == 'treasurer'`. It refuses when the target is a treasurer, the new role is anything other than treasurer (another role or none), and the count is 1; a refusal writes nothing. Two changes at the same moment both read both records, so one retries and is refused (concurrency test). Then, in this order: (1) the transaction writes `staff/{uid}`, the `role.set` audit entry and the board notices; (2) the custom claim is set; (3) on removal or downgrade, tokens are revoked. A failure after step 1 leaves the claim and `staff/{uid}` disagreeing, which `isStaff()` treats as refused, so it fails closed; running the script again repairs it.
+
+**(r5) Sign-out after removal (decision 7, Sol Arch).** Revoking refresh tokens does not end the current sign-in token. Staff requests are refused at once by the `staff/{uid}` check. When a staff request is refused with permission-denied, the app calls `getIdToken(true)`; after a revocation that fails and the app signs the person out. Without a staff request, the sign-out lands when the token next refreshes, within about an hour. Household access is unaffected: `isMember()` checks `members/{hh}_{uid}` and `memberOf/{uid}`, never the role claim, so after signing in again the household works.
+
+**(r5) View per tab (decision 9).** The chosen view is kept in the tab's session storage, so a reload keeps it and a new tab or sign-in does not. It only chooses between roles the person already holds; storage never grants a role (TC-02-L3). A new sign-in starts in the staff view, or the household view if the person holds no staff role. Where REQ-001 r4 (G-11) returns a person to the page they asked for, that page decides the view: a homeowner page opens in the household view, a staff page in the staff view.
 
 ## UX/UI notes
 
 - **Accessibility:** the role switch is a labelled button group with `aria-pressed`, reusing the mock-up's `.seg` control; the no-access page has a heading and a way back ("Go to my dashboard").
-- **Consistency:** the switch replaces the mock-up's "Homeowner | Admin | Guard" switch, in the same place; it appears only for people who hold both.
+- **Consistency:** the switch replaces the mock-up's "Homeowner | Admin | Guard" switch, in the same place; it appears only for people who hold both. **(r5, decision 4)** The `admin` role reads "Admin office" on every screen, as in the glossary. The switch label is 6 characters longer; TC-02-F10 proves it fits at 375 px. **(r5, decision 5)** The board's view-only note sits in the same place on every board page, under the page heading.
 - **Mobile-first:** menus already collapse into the mock-up's side drawer at phone width.
-- **States:** no-access page (above); a signed-in person with no role and no household sees REQ-001's "not linked" screen; while roles load, the menu shows a skeleton, never a staff menu that then disappears.
-- **Safe actions:** role changes go through one function that refuses to remove the last treasurer.
+- **States:** no-access page (above); a signed-in person with no role and no household sees REQ-001's "not linked" screen; while roles load, the menu shows a skeleton, never a staff menu that then disappears. **(r5, decision 9)** A reload keeps the tab's view; a new sign-in starts in the staff view.
+- **Safe actions:** role changes go through one function that refuses any change leaving no treasurer (r5, decision 6). **(r5, decision 8)** Every board member is told of each role change, so a change the board didn't ask for is seen at once.
+- **Mock-up follow-up (r5):** screen 2B's switch and any "Admin" label change to "Admin office"; the board's Dashboard gains the view-only note. Not edited in this revision.
 - **Roles:** every rule is deny-by-default and tested against every role (SA-001 §8.1), including a token that still carries a removed role. Hidden is not protected.
 
 ## Copy of record
 
 | Where | Text |
 |---|---|
-| Role switch buttons | Treasurer · My household (or Admin, Board), shown as two buttons |
+| Role switch buttons | Treasurer · My household (or **(r5)** Admin office, Board), shown as two buttons |
+| Role names **(r5, decision 4)** | Treasurer · Admin office · Board · Guard |
+| Board notice of a role change **(r5, decision 8)** | Grant: {person} was made {role} (board request {ref}). · Change: {person} was changed from {old role} to {new role} (board request {ref}). · Removal: {person} no longer has the {old role} role (board request {ref}). · Each ends: If the board didn't ask for this, contact the developer. REQ-011 r7's catalogue row takes this wording |
 | No-access page | You don't have access to this page · If you think you should, contact the admin office. · Go to my dashboard |
 | Settings → Staff heading | Staff and roles |
 | Settings → Staff note (Option B) | To add, change or remove a staff role, the board president asks the developer in writing. |
 | Last treasurer refusal | {name} is the only treasurer. Make someone else treasurer first. |
-| Board read-only note | View only. Board members can't change records. |
+| Board read-only note | View only. Board members can't change records. **(r5)** On every board page, the Dashboard included |
 
 ## Out of scope
 
@@ -175,7 +280,10 @@ The owner chose "at once" (decision 1), so the `staff/{uid}` check is part of th
 
 | Question | Who decides |
 |---|---|
-| Decisions for the owner, rows 1–3 | Owner |
+| Decisions for the owner, rows 1–3 | Owner (decided 2026-11-28) |
+| **(r5)** Decisions 4–9 (R1 blocked cases Q7–Q12): closed, decided by the owner 2026-12-13. Approval of the r5 wording | Owner |
+| **(r5)** REQ-011 gains the event code `roleset` for the board notice (decision 8); drafted in REQ-011's own revision, not here | BA (REQ-011 revision) |
+| **(r5)** Sol Arch to confirm: the forced token refresh on permission-denied, alongside the existing `staff/{uid}` listener (which also refreshes the token, so after a revocation an open staff page may show the sign-in page rather than "You don't have access to this page") | Sol Arch |
 | Who may ask for a role change: the president only, or any two directors? | HOA board |
 | Should board members see the household directory (names and contacts)? Recommended no, to keep personal data to the people who need it. | HOA board |
 

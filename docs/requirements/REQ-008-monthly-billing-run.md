@@ -5,12 +5,12 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-002 Billing and statement](../epics/EPIC-002-billing-and-statement.md) |
 | Backlog story | [08 Monthly billing run](../backlog/BACKLOG.md#08-monthly-billing-run) |
-| Status | **Approved** by the owner, 2026-12-13 ("Approve, D13 = (a) (Recommended)"), r7.1 (REQ-046 follow-ups and NG-19). Sol Arch reviewed r7 on 2026-12-13: supports, no must-fix; his should-fixes and nits are applied (see "Sol Arch review of r7"). No owner decision is open in REQ-008 (REQ-046 decision 13 touches late bills; Sol Arch agrees with (a)). r6 was approved by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted; decisions 1–7 are unchanged in r7. Sol Arch reviewed: supports Option A with changes (applied in r3) |
+| Status | **r8 is a draft awaiting the owner's approval** (2026-12-13). It writes in the decision the owner already made on 2026-12-13 ("Accept all (Recommended)", [R1-BLOCKED-CASES-PROPOSALS](R1-BLOCKED-CASES-PROPOSALS.md) Q18, with Sol Arch's changes); the owner approves the wording. Sol Arch review of r8: needed (`config/billing.openingAsOf`, server date checks). The REQ-046 r3.1 follow-ups for REQ-008 are already in r7.1 and are not repeated. r7.1: **Approved** by the owner, 2026-12-13 ("Approve, D13 = (a) (Recommended)"), r7.1 (REQ-046 follow-ups and NG-19). Sol Arch reviewed r7 on 2026-12-13: supports, no must-fix; his should-fixes and nits are applied (see "Sol Arch review of r7"). No owner decision is open in REQ-008 (REQ-046 decision 13 touches late bills; Sol Arch agrees with (a)). r6 was approved by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted; decisions 1–7 are unchanged in r7. Sol Arch reviewed: supports Option A with changes (applied in r3) |
 | Mockup | Screens 8A–8D of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html); r7's late bill after a bulk correction is screen [46F](../mockups/req-005-011-mockup.html#s46F) on the REQ-046 tab. Not yet published as an artifact: ready for the main session to publish |
 | Architecture | SA-001 Flow 4 (`billingRun`, `billingRuns/{period}`, deterministic `bills/{period}_{householdId}`), §3, §4.4 item 1 (totals kept by functions), R-8 (onboarding and opening balances), R-15 (time zone); Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-003 (households), REQ-007 (dues rate), REQ-006 (activity log), REQ-011 (notifications). Bill corrections: [REQ-046](REQ-046-adjust-or-cancel-a-bill.md) (added to S2 by decision 5) |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (`households.billedThrough` replaces `skipped[]`, no stored overdue count, start without opening balances, stale-rate refusal, stopped run derived from a heartbeat, one worker on Continue, credit and months owed in opening balances, preview copy now that corrections exist, deactivation during a run, deterministic notification ids, production guard) · r4, 2026-11-28: owner approval recorded; recommendations accepted; decision 5 points to REQ-046 · **r5, 2026-11-28: answers TC-08 gaps G-1 to G-18** (see [r5 gap answers](#r5-gap-answers-tc-08)): board menu, run bills only households active before it started and refuses a stale household count, undecided late additions block the next run, reminder on a stopped run, late-bill amount, notification and month total, opening balances update household totals, CSV file and row rules, first-run and zero-household refusals, go-live script, singular copy, read rules, `billedThrough` back-fill. **New owner decision 7** (due date of a bill generated after its period has ended). New scenarios tagged `@r5-new` · r6, 2026-11-28: owner approved decision 7 as recommended ("Approve all") · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r7, 2026-12-13: REQ-046 follow-ups and TC-46 NG-19** (see [r7 rules](#r7-rules-req-046-follow-ups-and-tc-46-ng-19)): the run's finish writes `monthlyTotals/{period}` as a field merge, never overwriting corrections already counted (NG-19); late bills apply every completed bulk correction of the period and are refused while one runs (REQ-046 decision 9 (a)), with the lines dated in the month the late bill is made (NG-1) and a run that would take the bill below ₱0.00 left out (NG-2); a late bill into a closed month is refused; the lease and page loop become a helper shared with REQ-046's bulk correction; `adjustmentCount` on the Bill row; the billing worker, `billHousehold` and `commitOpeningBalances` write `oldestUnpaidDue` (REQ-046 decision 12). New scenarios tagged `@r7-new`. No new owner decision · **r7.1, 2026-12-13: Sol Arch's review of r7 applied** (supports, no must-fix): every `monthlyTotals` writer changes only its own fields (SR3-1); late-bill confirm stale check `seenLastRunNo` (SR3-2); one shared peso parser, malformed commas refused in the opening-balance file (SR3-4); runs read by id, one write helper, one `monthlyTotals` write when the months match (SR3-5); REQ-024 carries the other closed checks (SR3-6); note authorship (SR3-7); log payload (SR3-8). Size unchanged · approved by the owner, 2026-12-13 ("Approve, D13 = (a) (Recommended)") |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (`households.billedThrough` replaces `skipped[]`, no stored overdue count, start without opening balances, stale-rate refusal, stopped run derived from a heartbeat, one worker on Continue, credit and months owed in opening balances, preview copy now that corrections exist, deactivation during a run, deterministic notification ids, production guard) · r4, 2026-11-28: owner approval recorded; recommendations accepted; decision 5 points to REQ-046 · **r5, 2026-11-28: answers TC-08 gaps G-1 to G-18** (see [r5 gap answers](#r5-gap-answers-tc-08)): board menu, run bills only households active before it started and refuses a stale household count, undecided late additions block the next run, reminder on a stopped run, late-bill amount, notification and month total, opening balances update household totals, CSV file and row rules, first-run and zero-household refusals, go-live script, singular copy, read rules, `billedThrough` back-fill. **New owner decision 7** (due date of a bill generated after its period has ended). New scenarios tagged `@r5-new` · r6, 2026-11-28: owner approved decision 7 as recommended ("Approve all") · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r7, 2026-12-13: REQ-046 follow-ups and TC-46 NG-19** (see [r7 rules](#r7-rules-req-046-follow-ups-and-tc-46-ng-19)): the run's finish writes `monthlyTotals/{period}` as a field merge, never overwriting corrections already counted (NG-19); late bills apply every completed bulk correction of the period and are refused while one runs (REQ-046 decision 9 (a)), with the lines dated in the month the late bill is made (NG-1) and a run that would take the bill below ₱0.00 left out (NG-2); a late bill into a closed month is refused; the lease and page loop become a helper shared with REQ-046's bulk correction; `adjustmentCount` on the Bill row; the billing worker, `billHousehold` and `commitOpeningBalances` write `oldestUnpaidDue` (REQ-046 decision 12). New scenarios tagged `@r7-new`. No new owner decision · **r7.1, 2026-12-13: Sol Arch's review of r7 applied** (supports, no must-fix): every `monthlyTotals` writer changes only its own fields (SR3-1); late-bill confirm stale check `seenLastRunNo` (SR3-2); one shared peso parser, malformed commas refused in the opening-balance file (SR3-4); runs read by id, one write helper, one `monthlyTotals` write when the months match (SR3-5); REQ-024 carries the other closed checks (SR3-6); note authorship (SR3-7); log payload (SR3-8). Size unchanged · approved by the owner, 2026-12-13 ("Approve, D13 = (a) (Recommended)") · **r8, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q18, with Sol Arch's changes** (decision 8): the treasurer enters "Balances as of" and "First month to bill" on the opening-balances card, and "First month to bill" on the "Start with everyone at ₱0.00" confirm, with defaults; `config/billing.openingAsOf` is new, written once with `firstPeriod` in the transaction that closes the opening load; the server checks both dates; the confirm says which months will never be billed. The REQ-046 r3.1 follow-ups are already in r7.1. New scenarios tagged `@r8-new`, changed ones `@r8-changed` |
 
 ## Owner decisions
 
@@ -25,6 +25,7 @@ Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendati
 | 5 | Correcting a wrong bill. Without a correction story, a wrong rate billed to 623 households would stay wrong | **Add a story "Adjust or cancel a bill, with a reason"** to S2: [REQ-046](REQ-046-adjust-or-cancel-a-bill.md). Adjustment lines in the month they're made, never edits; bulk by period included. Sol Arch: M, 2.5–3.5 days, bulk +1 day |
 | 6 | **D2**: late penalty, interest and grace period | **None in R1** until the board decides. Bills are dues only, due on the last day of the period |
 | 7 | **(r5, TC-08 G-4)** A period billed after it has ended (the treasurer was away, so December is generated on Jan 5): its bills are due Dec 31, already past, so every statement shows them "Overdue" the moment they appear. Keep the period's due date, or give late-run bills a later one? | **Approved: keep the period's due date** (owner, "Approve all", 2026-11-28, relayed by the coordinator) (decision 6), and warn in the preview: "These bills are due {due date}, which has passed, so they will show as overdue at once." There are no penalties in R1 (decision 6), so "Overdue" costs the homeowner nothing, and one due date per period keeps aging and R2 notices simple. The alternative (due 15 days after the run) is fairer to homeowners but makes due dates differ within a period and needs a rule for late bills too. |
+| 8 | **(r8, Q18, TC-08 C11, J8, J9, J16)** Where does the treasurer set the first period billed and the date opening balances are "as of"? | **Decided by the owner, 2026-12-13** ("Accept all (Recommended)"), with Sol Arch's changes; wording awaits approval. **The treasurer enters both, with defaults:** "Balances as of" defaults to the last day of the previous month (Manila), "First month to bill" to the month after the "as of" month. Both are on the opening-balances card and in its confirm; "Start with everyone at ₱0.00" asks for "First month to bill" only. The treasurer knows the date the old balances were worked out; a wrong date makes a household look overdue for the wrong length of time. *Sol Arch:* store `config/billing.openingAsOf`, written once with `firstPeriod` in the commit transaction, and check the dates on the server. **The real values** are the treasurer's, at go-live; testing uses fixed values and doesn't wait |
 
 ## Problem
 
@@ -205,18 +206,23 @@ Feature: Opening balances
     Given the file has a row for "Blk 99 Lot 1", which isn't in the directory, and a row with amount "1,8OO"
     Then they show "Blk 99 Lot 1 isn't in the directory." and "Amount must be a number, like 5400.00"
 
+  @r8-changed
   Scenario: Commit the opening balances
-    When Carmela presses "Load 610 opening balances" and confirms
+    Given "Balances as of" is Nov 30, 2026 and "First month to bill" is December 2026 (r8)
+    When Carmela presses "Load 610 opening balances" and confirms "Load 610 opening balances as of Nov 30, 2026? Billing starts with December 2026. You can't change these dates afterwards."
     Then each household with a positive amount shows one line "Balance before December 2026" with its amount
     And a positive amount counts as overdue from the "as of" date
     And a household with a negative amount shows "Credit before December 2026" with the amount, which pays its first bills
     And "Months owed", where given, is stored for the collection notices in R2
     And households not in the file start at ₱0.00
 
+  @r8-changed
   Scenario: First billing without opening balances
     Given no period has been billed and no opening balances are loaded
+    And today is Dec 2, 2026 in Manila
     When Carmela presses "Start with everyone at ₱0.00"
-    Then she sees "Start every household at ₱0.00? You won't be able to load opening balances afterwards."
+    Then she sees "Start every household at ₱0.00? Billing starts with December 2026. You won't be able to load opening balances afterwards."
+    And the confirm has "First month to bill" set to December 2026, which she can change
     When she confirms
     Then "Load opening balances" is no longer shown
     And "Generate December 2026 billing" becomes available
@@ -426,6 +432,66 @@ Feature: Monthly billing (r5 answers to TC-08 gaps)
     And no screen in R1 shows it (REQ-018 reads it in R2)
 ```
 
+### New in r8: first month to bill and "Balances as of" (decision 8, R1-BLOCKED-CASES-PROPOSALS Q18)
+
+```gherkin
+Feature: Opening dates (r8)
+
+  Background:
+    Given Carmela Cruz holds the treasurer role
+    And no period has been billed and the opening load is still open
+
+  @r8-new
+  Scenario: The dates start with sensible defaults (TC-08 C11, J16)
+    Given today is Dec 2, 2026 in Manila
+    When Carmela opens the opening-balances card
+    Then "Balances as of" reads Nov 30, 2026
+    And "First month to bill" reads December 2026
+    And both can be changed before the file is loaded
+
+  @r8-new
+  Scenario: The dates are stored with the load (TC-08 J8, J9)
+    Given "Balances as of" is Oct 31, 2026 and "First month to bill" is November 2026
+    When Carmela loads the opening balances and confirms
+    Then the billing card offers "Generate November 2026 billing"
+    And Blk 4 Lot 6's opening line "Balance before November 2026" is due Oct 31, 2026, so it shows as overdue
+    And the dates on the card read "Balances as of Oct 31, 2026 · First month billed: November 2026"
+    And neither date can be changed afterwards
+
+  @r8-new
+  Scenario: The confirm says which months will never be billed
+    Given "Balances as of" is Oct 31, 2026 and "First month to bill" is December 2026
+    When Carmela presses "Load 610 opening balances"
+    Then the confirm also says "November 2026 won't be billed by the portal. If households owe for it, include it in the opening balances."
+    And with "First month to bill" set to January 2027 it says "November 2026 and December 2026 won't be billed by the portal. If households owe for them, include them in the opening balances."
+
+  @r8-new
+  Scenario Outline: Dates the server refuses
+    Given today is Dec 2, 2026 in Manila
+    When Carmela sets "Balances as of" to <as of> and "First month to bill" to <first>
+    Then she sees "<message>" under the field
+    And nothing is saved, and a request sent straight to the server is refused with the same message
+
+    Examples:
+      | as of        | first         | message                                 |
+      | Dec 3, 2026  | January 2027  | Pick a date up to today.                |
+      | Nov 30, 2026 | November 2026 | Pick a month after November 2026.       |
+      | Nov 30, 2026 | February 2027 | Pick a month up to January 2027.        |
+
+  @r8-new
+  Scenario: Start at zero with a later first month
+    Given today is Dec 2, 2026 in Manila
+    When Carmela presses "Start with everyone at ₱0.00", sets "First month to bill" to January 2027 and confirms
+    Then "Generate January 2027 billing" is offered from Jan 1, 2027
+    And no "as of" date is stored
+
+  @r8-new
+  Scenario: Two devices load the opening balances at the same moment
+    Given Carmela and a second treasurer press "Load 610 opening balances" at the same moment, with different dates
+    Then exactly one load is saved, with its own dates
+    And the other is refused with "Opening balances are already loaded."
+```
+
 ## Data changes
 
 | What | Where | Rule | Written by | Read by |
@@ -439,7 +505,7 @@ Feature: Monthly billing (r5 answers to TC-08 gaps)
 | Billed-through marker | `households/{id}.billedThrough` (`YYYY-MM`, or `""` if never billed) | Written only by the billing functions. "Don't bill" sets it to the period | Billing worker, `billHousehold`, `skipLateBill` | Late additions query |
 | Monthly totals: billed | `monthlyTotals/{period}.billedCentavos` | **Set** (not incremented) from a `sum()` over the period's bills when the run finishes, so it is idempotent. **r7 (TC-46 NG-19): written as a field merge that touches `billedCentavos` only, never a whole-document set**, because REQ-046 corrections made from the 1st can already have written `adjustedCentavos` (and REQ-024 `closed`) in the same document before the run finishes. Every writer of this document changes only its own fields (r7 rules, SR3-1) | Billing worker | Reports (R2) |
 | Late additions | Query `active == true && billedThrough < latestPeriod` (index `active, billedThrough`) | Only the latest billed period is offered (no back-billing) | — | Billing card |
-| First period | `config/billing` `{firstPeriod, openingClosed, goLive}` | Set by committing opening balances or by "Start with everyone at ₱0.00"; either closes the opening-balance load | `commitOpeningBalances`, `startAtZero` | Billing card |
+| First period | `config/billing` `{firstPeriod, openingClosed, goLive}` **(r8)** `+ openingAsOf` | Set by committing opening balances or by "Start with everyone at ₱0.00"; either closes the opening-balance load. **(r8, decision 8, Sol Arch)** `firstPeriod` (`YYYY-MM`) and `openingAsOf` (`YYYY-MM-DD`, Asia/Manila) come from the treasurer's two fields. `commitOpeningBalances` writes both **in the same transaction that sets `openingClosed`**, so a double press or a second device is refused ("Opening balances are already loaded."). `startAtZero` writes `firstPeriod` only; `openingAsOf` stays absent. Server checks, not only the form: `openingAsOf` no later than today (Manila); `firstPeriod` later than the month of `openingAsOf` and no later than the month after today (Manila). Neither can be changed after it is written (no client writes; read rules unchanged, G-16). The opening bill's `dueDate` is `openingAsOf` (the existing rule); overdue is still worked out when read (L-009) | `commitOpeningBalances`, `startAtZero` | Billing card |
 | Opening balance import: file check results | `importRuns/{id}` (REQ-003 pattern: preview, then commit) | Staff only; deleted after 30 days. Commit refused once any run exists | `previewOpeningBalances`, `commitOpeningBalances` | Treasurer |
 | Notifications | `notifications` (REQ-011), ids `stmt_{period}_{householdId}_{uid}` and `billrem_{period}_{uid}` | One per linked person per billed household; one reminder per treasurer per period, by construction | Billing worker; a separate reminder `onSchedule` at `0 9 1 * *`, `timeZone: Asia/Manila` | Those people |
 | Change records | `auditLog` (shared helper, REQ-006) | `billing.run`, `billing.lateBill`, `billing.skip`, `billing.opening`, `billing.startAtZero` (counts and totals) | Functions | Treasurer, board, admin office |
@@ -489,6 +555,7 @@ From [REQ-046](REQ-046-adjust-or-cancel-a-bill.md) r2 (approved 2026-12-07: deci
 - **States:** before first run ("Load opening balances, then generate your first billing." with "Start with everyone at ₱0.00"); ready; too early (disabled with date); running (progress); stopped (Continue); completed (result line); no households or no rate (disabled with reason); error ("We couldn't start billing. Nothing was created. Try again.").
 - **Safe actions:** "Generate billing", "Continue billing", "Bill for {period}", "Don't bill", "Start with everyone at ₱0.00" and "Load opening balances" are disabled while in flight, and the server refuses repeats (deterministic ids plus the run record and its lease). The preview states the count, rate and total before anything is created, and is refused if the rate changed since it opened. A bill is never undone; a wrong one is corrected afterwards with an adjustment line (REQ-046), which the preview says.
 - **Stable layout:** the progress line replaces the button in the same space.
+- **(r8) Opening dates:** "Balances as of" is a labelled date input and "First month to bill" a labelled month picker, both pre-filled with the defaults, validated on blur, with the error under the field and announced. The "months never billed" line reserves its space in the confirm so the buttons don't jump when it appears. After the load the card shows the two dates as text. **Mock-up follow-up:** the opening-balances and start-at-zero screens (8A–8D) need the two fields, the new confirms and the "months never billed" line; not drawn in this revision.
 - **Roles:** treasurer runs; board sees the card read-only with the last result; admin office doesn't see Collections in R1.
 - **r7, late bill after a bulk correction:** the confirm states what the household will owe after the correction, in words, before anything is created (mock-up [46F](../mockups/req-005-011-mockup.html#s46F)). While a bulk correction of the period runs, "Bill for {period}" is disabled with its reason as visible text next to it (not only a tooltip), and "Don't bill" stays available. The reason line reserves its space so the row doesn't jump when the run finishes.
 
@@ -535,6 +602,13 @@ From [REQ-046](REQ-046-adjust-or-cancel-a-bill.md) r2 (approved 2026-12-07: deci
 | Late bill while a bulk correction runs **(r7)** | A correction of {period} is running. Bill {lot} after it finishes. (next to the disabled "Bill for {period}"; also the server refusal) |
 | Late bill confirm out of date **(r7, SR3-2)** | {period} was corrected again since you opened this. Reload to see what {lot} will owe. · Reload |
 | Statement ready notification, late bill after a correction **(r7)** | Your {period} statement is ready: {amount} due {due date}. ({amount} is the amount due after the corrections applied) |
+| Opening dates fields **(r8)** | Balances as of (date) · First month to bill (month) · hint under "Balances as of": The date your records were worked out to. |
+| Load confirm **(r8)** | Load {r} opening balances as of {date}? Billing starts with {first period}. You can't change these dates afterwards. · Load {r} opening balances (in flight: Loading…) · Cancel |
+| Start at zero confirm **(r8, replaces the r1 confirm text)** | Start every household at ₱0.00? Billing starts with {first period}. You won't be able to load opening balances afterwards. · with the "First month to bill" field |
+| Months never billed **(r8)** | {month} won't be billed by the portal. If households owe for it, include it in the opening balances. · (two or more) {month} and {month} won't be billed… / {month}, {month} and {month} won't be billed by the portal. If households owe for them, include them in the opening balances. · (none: left out) |
+| Date errors **(r8)** | Pick a date up to today. · Pick a month after {as-of month}. · Pick a month up to {month after today}. |
+| Already loaded **(r8)** | Opening balances are already loaded. |
+| Card, after the load **(r8)** | Balances as of {date} · First month billed: {first period} (start at zero: First month billed: {first period}) |
 | Row problems, added **(r5, G-10)** | {lot}: nothing owed, no line added · Amount can't be more than ₱1,000,000.00. Check the amount. · Months owed must be a whole number, 0 or more. · Months owed can't be given for a credit. · (inactive) after a ready row for a deactivated household |
 
 ## r5 gap answers (TC-08)
@@ -576,7 +650,8 @@ Answers to QA's gaps in [TC-08](../test-cases/TC-08-monthly-billing-run-v1.md). 
 | Question | Who decides |
 |---|---|
 | Does a household added mid-month owe the full month? (Recommended: full month or nothing, the treasurer's choice; no pro-rating) | HOA board |
-| What date are opening balances "as of", and which period is billed first (`config/billing.firstPeriod`)? | Treasurer |
+| ~~What date are opening balances "as of", and which period is billed first (`config/billing.firstPeriod`)?~~ **(r8) Closed as a requirement:** the treasurer enters both (decision 8). The real values are entered at go-live | Treasurer, at go-live |
+| **(r8)** Is there an earliest allowed "First month to bill"? Sol Arch's checks bound it only from above (and from the "as of" month). A first month far in the past would make the treasurer run one catch-up billing per month since then. BA suggests no earlier than the month before today; not decided | Sol Arch, with the treasurer |
 | Will the office fill the optional "Months owed" column? (Stored now; R2 collection notices use it) | Treasurer |
 | Who keeps the current records of what each household owes, and in what format? | Admin office and treasurer |
 | **r7:** once REQ-024 closes months, a late addition for a period whose month is closed can only be "Don't bill". Acceptable, or should a late bill count in the month it is made? (Not reachable in R1) | REQ-024 review, with the treasurer |
