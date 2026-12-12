@@ -3279,3 +3279,1304 @@ Reasons, the Unit list for Dev, the locator contract and the automation order ar
 | TC-11-X1 | 15 minutes looking for duplicate, missing or leaked notifications | exploratory | Manual | Manual: exploratory charter::TC-11-X1 | Planned |
 | TC-11-X2 | 10 minutes using the bell one-handed on a phone and with a screen reader | exploratory | Manual | Manual: exploratory charter::TC-11-X2 | Planned |
 | TC-11-X3 | 15 minutes trying to make a later-joined owner see an earlier payment's details *(v1.1)* | exploratory | Manual | Manual: exploratory charter::TC-11-X3 | Planned |
+
+## TC-12 Approve or reject a payment (REQ-012): planned for the real app
+
+**S3 cross-plan reconciliation (TC-12 to TC-17, 2026-12-07).** The six triages ran in parallel and were reconciled when assembled. Pay dues → approve → receipt has one Journey test (TC-12-C4 with TC-13-B19). TC-12-F22 is proven by TC-13-H4 (Unit). TC-14-E11 is proven by TC-13-D13. TC-15-L3 is proven by TC-14-F8. TC-15-L9 and L11 leave the approval step to TC-12 (C23, C24) and the void step to TC-14 (F12, F13). A cross-reference row keeps its own plan's layer, and its status names the test that proves it. Each plan's **QE triage** section ends with the same reconciliation. TC-16 (triaged afresh on 2026-12-07) keeps every claim TC-15 and TC-17 make about it: TC-17-D7 and D10 run in TC-16-F16's Unit test (`shared/domain/announcementSelection.test.js`); TC-17-L8 runs in TC-16-G20's test, and "TC-16's edit-lock spec" is `api/announcement-edit-lock.spec.js`; TC-17-C5's banner sentence is TC-16-F9 (API) with F15 (Unit); TC-17 NG-1 = TC-16 NG-8. TC-16-N4 runs in TC-15-E8's UI test and TC-16-H3's dashboard half is TC-15-E4's; TC-16-P1 is proved by TC-16 at API with the card query, so TC-15-E1 doesn't report it. TC-16 also asks TC-17-H4's UI test to assert no banner in the guard app (TC-16-J4's guard-app half), and uses TC-17-F2's test for TC-16-F10's read half.
+
+**S2 ↔ S3 reconciliation (2026-12-13, after main's S2 rows were merged in).** S2's ownership choices for S3 pairs are kept, and four S3 rows were changed to match them:
+- TC-12-I5's routing half is proven by TC-11-E4 (Unit; the lower layer wins), not reported by I5.
+- TC-12-D11 also reports TC-06-H5's reject half; TC-14-A18 already reports the void half.
+- TC-13-J17 runs in TC-11-E1's UI test.
+- TC-14-J12's notification half is proven by TC-11-F3 and F5.
+
+Every other S2 claim already matches the S3 rows:
+- **TC-11 pairs:** TC-11-C4, C5, C15 and C17 run in TC-12's tests; C6, C16, C33 and H6 in TC-13's; C10, C18, C19 and C20 in TC-14's; and C24, C25, C26, B11, C29 and H7 in TC-16's. TC-11-E11, E12 and C28 host TC-14-A14, TC-16-N13 and TC-16-N14.
+- **TC-06 pairs:** TC-06-M2 to M5 host TC-16-A15, G22, H14 and A16; TC-16-P3 reports TC-06-M7.
+- **Split by contract:** TC-06-A21, A22 and A36 own the activity-log sentences, while TC-12-C10, D11 and TC-14-A8 prove only that the entry is written.
+
+
+Triaged by QE from [TC-12](TC-12-approve-or-reject-a-payment-v1.md) v1.1 on 2026-12-07 (owner-approved the same day; REQ-012 r8; SA-001 r6 Final). This is the plan's first triage: v1 was never triaged. Like the rows above, these target the **real app** (`decidePayment`, Firestore and Storage rules on the Emulator Suite), which doesn't exist yet, so nothing is automated. Each row is:
+
+- **Planned**;
+- **Planned (needs Dev clock / fault hook)** for the five *Emulator only* cases;
+- **Planned (needs DEF-001 fixed)** for K1;
+- or **Blocked** on the DPO's confirmation of decision 6 (B8, B17).
+
+**NG-n part held** marks a row where one named part waits on a new BA gap; the rest of the row is automated now. *provisional* marks a row that rests on a REQ-012 detail SA-001 doesn't carry yet (check order, `decidedByName`, `paymentRefs` deleted on reject, the receipt snapshot, `pendingCentavos`, `openBills` and so on). **Cross-reference** marks a row whose test belongs to another plan and reports the TC-12 id too. Money and numbers are asserted at data level; no notification leaves the emulator.
+
+Reasons, the Unit list for Dev, the locator contract and the automation order are in TC-12's **QE triage** section. Unit files are Dev's, under `shared/domain/` and `web/src/features/approvals/` (paths anticipated from SA-001 §9). API specs live in `tests/specs/api/`, UI specs in `tests/specs/ui/`. Each API file runs against its own emulator project, so `counters/or` is file-local.
+
+| Layer | Cases | P1 | Share of automated | Blocked | NG-n part held | *provisional* |
+|---|---|---|---|---|---|---|
+| Unit | 40 | 16 | 24% | 0 | 2 | 5 |
+| API | 72 (5 *Emulator only*; 5 cross-references) | 52 | 44% | 2 | 4 | 26 |
+| UI | 51 (2 `mobile`, 4 `exclusive`; 6 cross-references) | 19 | 31% | 0 | 1 | 4 |
+| Journey | 1 | 1 | <1% | 0 | 0 | 0 |
+| Manual | 3 | 0 | — | 0 | 0 | 0 |
+| **Total** | **167** | **88** | | **2** | **7** | **35** |
+
+165 rows are runnable once the app exists. F10 was retired in v1.1, and it has no row.
+
+**Gaps:** none. Every live case has one layer and a named test or manual run. Eleven rows are run by another plan's test, listed below. Those plans (TC-02, TC-09, TC-10, TC-13, TC-14, TC-15) must keep the named case when they're triaged.
+
+**Shape:** Unit is low against the 70/20/10 aim, because the feature is one money transaction whose promises are mostly "nothing else was written". This is raised with Sol Arch. If `decisionCheck` returns the whole enumeration outcome, the outcome selection of F1, F3, F4, F9, F17, F18 and F21 can move to Unit.
+
+**Overlaps:**
+
+- **TC-12 keeps the test, and it also reports:**
+  - TC-13-C9 (B15), TC-13-C10 (B16), TC-13-H4 (F22);
+  - TC-13-H3's server half (F11), and TC-13-H2's numbering half (F7, *proposed*);
+  - TC-11-C4 (C9), TC-11-C5 (D10), TC-11-C15 (H4), TC-11-C17 (D21), and TC-11-C3's routing half (I5);
+  - TC-10-K15 (D20), TC-10-C4 (E1), and TC-10-J8 with TC-13-F12's create and counter halves (N2);
+  - TC-14-P6 (I8);
+  - TC-15-L11's approval half (C23), and TC-15-L9's approval steps (C24);
+  - TC-13-B10 (C17, one Unit table).
+- **Another plan keeps the test:**
+  - B17 → TC-10-K3;
+  - C11 → TC-09-F1;
+  - C21 → TC-09-B5;
+  - C22 → TC-15-B3;
+  - D8 → TC-09-E3;
+  - D22 → TC-09-E17;
+  - E5 → TC-14-K2 (with TC-10-C5);
+  - E6 → TC-10-C6;
+  - F12 → TC-14-H5;
+  - G15 → TC-02-I3;
+  - H6 → TC-13-K9 (also TC-11-C16).
+- **Inside TC-12, at the same layer:** C14, C15 and C16 share one ledger fixture (Unit); E7 runs in E1's test; F21 shares F17's setup. Each runs as one test reporting every id.
+- **Split by contract, not duplicated:** the conflict copy of F1, F3, F4, F9, F13, F17, F21 and G6 is asserted in `decision-messages.test.js`, and their API tests assert the error code. G9's menu and route rows run in G7's UI test.
+
+**Smoke additions** (new rows, not TC-12 cases). Item 3 of the plan (no payment approvals for admin) is one more assertion in the existing `SMK-admin-nav`, so it has no row here.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-treasurer-approvals | A treasurer sees Approvals with a numeric badge; the list opens with "Payments to approve · Check each reference number…" and the pending list or the empty message | happy | UI | smoke.spec.js::SMK-treasurer-approvals | Planned |
+| SMK-treasurer-payment-review | A seeded pending payment opens with the screenshot area, details, Approve and Reject (neither pressed) | happy | UI | smoke.spec.js::SMK-treasurer-payment-review | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-12-A1 | The menu badge shows the number of pending payments, the same as the list | happy | API | api/approvals-queue.exclusive.spec.js::TC-12-A1 | Planned |
+| TC-12-A2 | Pending payments are listed oldest first | happy | API | api/approvals-queue.exclusive.spec.js::TC-12-A2 | Planned |
+| TC-12-A3 | Each card shows the lot, amount, reference number as typed and date submitted | usability | Unit | web/src/features/approvals/approval-view.test.js::TC-12-A3 | Planned |
+| TC-12-A4 | No pending payments shows the empty message | usability | UI | ui/approvals-queue.exclusive.spec.js::TC-12-A4 | Planned |
+| TC-12-A5 | On a slow connection, placeholder rows show, never a blank page | usability | UI | approvals-queue.spec.js::TC-12-A5 | Planned |
+| TC-12-A6 | The badge and list go down after the treasurer's own decision, without a reload | integration | UI | ui/approvals-queue.exclusive.spec.js::TC-12-A6 | Planned |
+| TC-12-A7 | A list load failure says so and offers "Try again", never "All payments are reviewed" | negative | UI | approvals-queue.spec.js::TC-12-A7 | Planned |
+| TC-12-A8 | Approving the last pending payment shows the empty message | boundary | UI | ui/approvals-queue.exclusive.spec.js::TC-12-A8 | Planned |
+| TC-12-A9 | Another treasurer's badge catches up on their next page change | integration | UI | ui/approvals-queue.exclusive.spec.js::TC-12-A9 | Planned |
+| TC-12-A10 | A treasurer's badge counts her own household's payment, which she can't decide | boundary | API | api/approvals-queue.exclusive.spec.js::TC-12-A10 | Planned |
+| TC-12-A11 | "Try again" after a load failure loads the list | negative | UI | approvals-queue.spec.js::TC-12-A11 | Planned |
+| TC-12-B1 | The review shows lot, submitter, amount, reference, date paid and "Balance now" | happy | Unit | web/src/features/approvals/approval-view.test.js::TC-12-B1 | Planned |
+| TC-12-B2 | The screenshot is shown with its alt text and opens full size by keyboard | usability | UI | payment-review.spec.js::TC-12-B2 | Planned |
+| TC-12-B3 | The submitter's name shows, not the owner on file, when a family member submitted | integration | Unit | web/src/features/approvals/approval-view.test.js::TC-12-B3 | Planned |
+| TC-12-B4 | A payment made with a replaced QR shows "Paid using the QR code replaced on {date}" | integration | Unit | web/src/features/approvals/approval-view.test.js::TC-12-B4 | Planned |
+| TC-12-B5 | A payment made with the current QR shows no "replaced" line | negative | Unit | web/src/features/approvals/approval-view.test.js::TC-12-B5 | Planned |
+| TC-12-B6 | A screenshot that won't load says so in its area | negative | UI | payment-review.spec.js::TC-12-B6 | Planned |
+| TC-12-B7 | Approve and Reject still work when the screenshot won't load | negative | UI | payment-review.spec.js::TC-12-B7 | Planned |
+| TC-12-B8 | The admin office can't open a payment screenshot | security | API | storage-proofs.spec.js::TC-12-B8 | Blocked: DPO (decision 6) |
+| TC-12-B9 | Board and guard can't open a payment screenshot | security | API | storage-proofs.spec.js::TC-12-B9 | Planned |
+| TC-12-B10 | Every treasurer can open the screenshot, including a second treasurer | security | API | storage-proofs.spec.js::TC-12-B10 | Planned |
+| TC-12-B11 | With other money pending from the lot, the review shows "Balance now" and "Also awaiting approval from this lot" | integration | UI | payment-review.spec.js::TC-12-B11 | Planned |
+| TC-12-B12 | "Also awaiting approval" leaves out the payment being reviewed | boundary | Unit | web/src/features/approvals/approval-view.test.js::TC-12-B12 | Planned |
+| TC-12-B13 | The review shows the reference number as the homeowner typed it | usability | Unit | web/src/features/approvals/approval-view.test.js::TC-12-B13 | Planned |
+| TC-12-B14 | "Copy" copies the reference without spaces or dashes | happy | UI | payment-review.spec.js::TC-12-B14 | Planned |
+| TC-12-B15 | The review shows "Received from on the receipt" from the name copied at submission | integration | UI | payment-review.spec.js::TC-12-B15 | Planned · also reports TC-13-C9 · *provisional* |
+| TC-12-B16 | After a sale while pending, the review shows the earlier owner's name, so it can be caught | integration | UI | payment-review.spec.js::TC-12-B16 | Planned · also reports TC-13-C10 |
+| TC-12-B17 | A household member who didn't upload the screenshot can't open it | security | API | → TC-10-K3's test::TC-10-K3 | Blocked: DPO (decision 6) · cross-reference TC-10-K3 |
+| TC-12-B18 | "Balance now" for a lot in credit doesn't read as money owed | boundary | Unit | web/src/features/approvals/approval-view.test.js::TC-12-B18 | Planned · NG-3 part held |
+| TC-12-C1 | "Approve" reads "Approving…" and is disabled until the save finishes | usability | Unit | web/src/features/approvals/review-controller.test.js::TC-12-C1 | Planned |
+| TC-12-C2 | Approving shows the toast naming the receipt number and lot | happy | Unit | web/src/features/approvals/decision-messages.test.js::TC-12-C2 | Planned |
+| TC-12-C3 | After approving, the oldest payment the treasurer can decide opens | navigation | UI | payment-review.spec.js::TC-12-C3 | Planned |
+| TC-12-C4 | The household's payment history shows "Approved" with the receipt number | integration | Journey | pay-approve-receipt.journey.spec.js::TC-12-C4 | Planned · one Journey test with TC-13-B19 (pay → approve → receipt; reconciled) |
+| TC-12-C5 | The household's balance reads ₱0.00 after approval | integration | API | decide-payment-approve.spec.js::TC-12-C5 | Planned |
+| TC-12-C6 | One receipt record is created with the approved fields | data integrity | API | decide-payment-approve.spec.js::TC-12-C6 | Planned · *provisional* |
+| TC-12-C7 | The receipt's received-from is the name copied at submission | data integrity | API | decide-payment-approve.spec.js::TC-12-C7 | Planned · *provisional* |
+| TC-12-C8 | The payment records who decided, their name and when | data integrity | API | decide-payment-approve.spec.js::TC-12-C8 | Planned · *provisional* |
+| TC-12-C9 | Every member linked at submission gets "Payment approved: … Receipt … is being prepared." | integration | API | decide-payment-approve.spec.js::TC-12-C9 | Planned · also reports TC-11-C4 |
+| TC-12-C10 | The activity log records who approved, the receipt number and when, with ids only | integration | API | decide-payment-approve.spec.js::TC-12-C10 | Planned |
+| TC-12-C11 | An open statement updates live after the approval | integration | UI | → TC-09-F1's test::TC-09-F1 | Planned · cross-reference TC-09-F1 |
+| TC-12-C12 | The awaiting amount goes down by the approved amount | integration | API | decide-payment-approve.spec.js::TC-12-C12 | Planned · *provisional* |
+| TC-12-C13 | The month's dues collected rise in the approval month, Manila | integration | API | decide-payment-clock.spec.js::TC-12-C13 | Planned (needs Dev clock / fault hook) · *Emulator only* |
+| TC-12-C14 | A partial payment pays the oldest bill | happy | Unit | shared/domain/ledger.test.js::TC-12-C14 | Planned |
+| TC-12-C15 | After a partial payment the balance reads ₱2,600.00 | integration | Unit | shared/domain/ledger.test.js::TC-12-C15 | Planned · also reports runs in C14's test |
+| TC-12-C16 | After a partial payment October shows ₱800.00 still owing, derived from the paid total | integration | Unit | shared/domain/ledger.test.js::TC-12-C16 | Planned · also reports runs in C14's test |
+| TC-12-C17 | A payment larger than owed gives a credit line on the receipt and a negative stored balance | boundary | Unit | shared/domain/ledger.test.js::TC-12-C17 | Planned · also reports TC-13-B10 |
+| TC-12-C18 | A payment covering several months lists each month oldest first | happy | Unit | shared/domain/ledger.test.js::TC-12-C18 | Planned |
+| TC-12-C19 | An approval applies to the opening balance before billed periods | integration | Unit | shared/domain/ledger.test.js::TC-12-C19 | Planned |
+| TC-12-C20 | An approval doesn't touch another household's figures | data integrity | API | decide-payment-approve.spec.js::TC-12-C20 | Planned |
+| TC-12-C21 | After an over-payment, the statement summary reads "₱1,800.00 credit" | usability | UI | → TC-09-B5's test::TC-09-B5 | Planned · cross-reference TC-09-B5 |
+| TC-12-C22 | After an over-payment, the dashboard balance tile reads "₱0.00" with "₱1,800.00 credit" | usability | UI | → TC-15-B3's test::TC-15-B3 | Planned · cross-reference TC-15-B3 |
+| TC-12-C23 | An approval writes no bill document | data integrity | API | decide-payment-approve.spec.js::TC-12-C23 | Planned · also reports TC-15-L11 approval half |
+| TC-12-C24 | An approval recalculates the household's `openBills` summary in the same transaction | integration | API | decide-payment-approve.spec.js::TC-12-C24 | Planned · also reports TC-15-L9 approval steps · *provisional* |
+| TC-12-C25 | "Approve and next" skips the treasurer's own household's payment | navigation | Unit | web/src/features/approvals/next-payment.test.js::TC-12-C25 | Planned |
+| TC-12-C26 | "Approve and next" skips a payment the treasurer submitted | navigation | Unit | web/src/features/approvals/next-payment.test.js::TC-12-C26 | Planned |
+| TC-12-C27 | When only undecidable payments are left, the list opens | boundary | Unit | web/src/features/approvals/next-payment.test.js::TC-12-C27 | Planned · NG-2 part held |
+| TC-12-C28 | A second partial payment's receipt lists only what that payment covered | data integrity | Unit | shared/domain/ledger.test.js::TC-12-C28 | Planned |
+| TC-12-D1 | "Reject payment" stays disabled until a reason is picked | negative | UI | reject-dialog.spec.js::TC-12-D1 | Planned |
+| TC-12-D2 | The preset reasons include "Submitted by mistake" | usability | Unit | web/src/features/approvals/reject-form.test.js::TC-12-D2 | Planned |
+| TC-12-D3 | "Other" with an empty box keeps "Reject payment" disabled | negative | Unit | web/src/features/approvals/reject-form.test.js::TC-12-D3 | Planned |
+| TC-12-D4 | Typing an "Other" reason enables "Reject payment" | happy | Unit | web/src/features/approvals/reject-form.test.js::TC-12-D4 | Planned |
+| TC-12-D5 | "Other" accepts 200 characters and stops at 200, with a counter | boundary | Unit | web/src/features/approvals/reject-form.test.js::TC-12-D5 | Planned |
+| TC-12-D6 | The "Other" box shows the privacy hint | usability | UI | reject-dialog.spec.js::TC-12-D6 | Planned |
+| TC-12-D7 | The household's history shows "Rejected: {reason}" | happy | UI | reject-dialog.spec.js::TC-12-D7 | Planned |
+| TC-12-D8 | The other member sees the same rejection reason in her history | integration | UI | → TC-09-E3's test::TC-09-E3 | Planned · cross-reference TC-09-E3 |
+| TC-12-D9 | Rejection leaves the balance unchanged and lowers the awaiting amount | integration | API | decide-payment-reject.spec.js::TC-12-D9 | Planned · *provisional* |
+| TC-12-D10 | Every member linked at submission gets "Payment of … wasn't approved: {reason}" | integration | API | decide-payment-reject.spec.js::TC-12-D10 | Planned · also reports TC-11-C5 |
+| TC-12-D11 | Rejection uses no receipt number, and the log holds no reason | data integrity | API | decide-payment-reject.spec.js::TC-12-D11 | Planned · also reports TC-06-H5 (reject half; S2 ↔ S3 reconciled) |
+| TC-12-D12 | The reject toast says the lot was notified in the portal | usability | Unit | web/src/features/approvals/decision-messages.test.js::TC-12-D12 | Planned |
+| TC-12-D13 | With a reason typed, clicking outside or Escape keeps the dialog and the text | usability | UI | reject-dialog.spec.js::TC-12-D13 | Planned |
+| TC-12-D14 | Before anything is picked, Escape closes the dialog | usability | UI | reject-dialog.spec.js::TC-12-D14 | Planned |
+| TC-12-D15 | A typed reason survives switching to the collection-account app | usability | UI | reject-dialog.spec.js::TC-12-D15 | Planned |
+| TC-12-D16 | "Cancel" clears the kept reason | usability | Unit | web/src/features/approvals/reason-draft.test.js::TC-12-D16 | Planned |
+| TC-12-D17 | "Rejecting…" shows in flight and both buttons are disabled | usability | Unit | web/src/features/approvals/review-controller.test.js::TC-12-D17 | Planned |
+| TC-12-D18 | The function refuses a reject with no reason sent directly | security | API | decide-payment-reject.spec.js::TC-12-D18 | Planned |
+| TC-12-D19 | Rejecting with "Submitted by mistake" shows that reason in the history | happy | API | decide-payment-reject.spec.js::TC-12-D19 | Planned |
+| TC-12-D20 | The rejection reason is stored on the payment summary, not in `paymentPrivate` | data integrity | API | decide-payment-reject.spec.js::TC-12-D20 | Planned · also reports TC-10-K15 |
+| TC-12-D21 | A member linked after the payment was submitted gets no rejection notice | security | API | decide-payment-reject.spec.js::TC-12-D21 | Planned · also reports TC-11-C17 |
+| TC-12-D22 | The reason is not shown on screen on a "Made before you joined" row | usability | UI | → TC-09-E17's test::TC-09-E17 | Planned · cross-reference TC-09-E17 · NG-7 part held |
+| TC-12-D23 | Rejecting in a closed month works as usual and writes no monthly total | boundary | API | decide-payment-clock.spec.js::TC-12-D23 | Planned (needs Dev clock / fault hook) · *Emulator only* |
+| TC-12-E1 | A rejected payment's reference can be submitted again | integration | API | decide-payment-reject.spec.js::TC-12-E1 | Planned · also reports TC-10-C4 |
+| TC-12-E2 | Rejecting deletes the reservation in the same transaction | data integrity | API | decide-payment-reject.spec.js::TC-12-E2 | Planned · *provisional* |
+| TC-12-E3 | A reservation already pointing at a newer payment is not deleted | data integrity | API | decide-payment-reject.spec.js::TC-12-E3 | Planned · *provisional* |
+| TC-12-E4 | Approving keeps the reservation | data integrity | API | decide-payment-approve.spec.js::TC-12-E4 | Planned |
+| TC-12-E5 | Voiding an approved payment keeps the reservation | integration | API | → TC-14-K2's test::TC-14-K2 | Planned · cross-reference TC-14-K2 |
+| TC-12-E6 | Two members resubmitting a freed reference at once create one payment | concurrency | API | → TC-10-C6's test::TC-10-C6 | Planned · cross-reference TC-10-C6 |
+| TC-12-E7 | The reference of a payment rejected as "Submitted by mistake" can be submitted again | integration | API | decide-payment-reject.spec.js::TC-12-E7 | Planned · also reports runs in E1's test |
+| TC-12-F1 | The same treasurer rejecting on a stale screen after approving is told so | concurrency | API | decide-payment-repeat.spec.js::TC-12-F1 | Planned · *provisional* |
+| TC-12-F2 | Pressing Approve twice issues one receipt number | concurrency | API | decide-payment-repeat.spec.js::TC-12-F2 | Planned |
+| TC-12-F3 | Two treasurers approving at once issue one receipt, and the second is told who | concurrency | API | decide-payment-repeat.spec.js::TC-12-F3 | Planned · *provisional* |
+| TC-12-F4 | Approving a payment someone rejected while it was open is refused | concurrency | API | decide-payment-repeat.spec.js::TC-12-F4 | Planned · *provisional* |
+| TC-12-F5 | A retry after a dropped reply returns the same receipt and writes nothing | concurrency | API | decide-payment-repeat.spec.js::TC-12-F5 | Planned · *provisional* |
+| TC-12-F6 | Ten parallel approvals of one payment issue one receipt | concurrency | API | decide-payment-race.spec.js::TC-12-F6 | Planned |
+| TC-12-F7 | 200 approvals by two treasurers, some at once, run OR-00093 to OR-00292 with no gaps | data integrity | API | receipt-series.spec.js::TC-12-F7 | Planned · also reports TC-13-H2 numbering half, proposed |
+| TC-12-F8 | Approving a payment changed since the screen loaded is refused and the review reloads | concurrency | UI | payment-review.spec.js::TC-12-F8 | Planned · *provisional* |
+| TC-12-F9 | Approving a payment that was voided while open says who voided it | negative | API | decide-payment-repeat.spec.js::TC-12-F9 | Planned · *provisional* |
+| TC-12-F11 | An approval when the receipt range has run out is refused and writes nothing | boundary | API | receipt-series.spec.js::TC-12-F11 | Planned · also reports TC-13-H3 server half · *provisional* |
+| TC-12-F12 | An approval and a void on the same household at once both apply, in order | concurrency | API | → TC-14-H5's test::TC-14-H5 | Planned · cross-reference TC-14-H5 |
+| TC-12-F13 | An approval while its month is closed is refused with "The month has just closed" | negative | API | decide-payment-clock.spec.js::TC-12-F13 | Planned (needs Dev clock / fault hook) · *Emulator only* |
+| TC-12-F14 | Pressing "Approve" again after the closed-month refusal approves it in the new month | boundary | API | decide-payment-clock.spec.js::TC-12-F14 | Planned (needs Dev clock / fault hook) · *Emulator only* |
+| TC-12-F15 | An approval at 23:59:59 counts in November, at 00:00:00 Manila in December | boundary | Unit | shared/domain/dates.test.js::TC-12-F15 | Planned |
+| TC-12-F16 | Rejecting a payment changed since the screen loaded is refused the same way | concurrency | API | decide-payment-repeat.spec.js::TC-12-F16 | Planned · NG-5 part held · *provisional* |
+| TC-12-F17 | The treasurer who approved a payment, after someone else voided it, gets the voided conflict | concurrency | API | decide-payment-repeat.spec.js::TC-12-F17 | Planned · *provisional* |
+| TC-12-F18 | A treasurer who rejected a payment can't approve it from a stale screen | concurrency | API | decide-payment-repeat.spec.js::TC-12-F18 | Planned · NG-6 part held · *provisional* |
+| TC-12-F19 | The role check runs before the repeat check: a former treasurer's retry gets no success toast | security | Unit | shared/domain/paymentDecision.test.js::TC-12-F19 | Planned · *provisional* |
+| TC-12-F20 | Approve and reject arriving at the same moment give exactly one outcome | concurrency | API | decide-payment-race.spec.js::TC-12-F20 | Planned |
+| TC-12-F21 | The treasurer who approved a payment, after someone else voided it, can't reject it either | concurrency | API | decide-payment-repeat.spec.js::TC-12-F21 | Planned · also reports shares F17's setup · *provisional* |
+| TC-12-F22 | The last number in the receipt range is issued | boundary | API | shared/domain/receiptSeries.test.js::TC-13-H4 | Cross-reference: proven by TC-13-H4 (Unit; lower layer wins, reconciled) · *provisional* |
+| TC-12-G1 | The treasurer's own household's payment shows the note instead of the buttons | security | UI | payment-review.spec.js::TC-12-G1 | Planned |
+| TC-12-G2 | The server refuses a self-approval sent anyway | security | API | decide-payment-roles.spec.js::TC-12-G2 | Planned |
+| TC-12-G3 | The server refuses a decision by the payment's submitter even after leaving the lot | security | API | decide-payment-roles.spec.js::TC-12-G3 | Planned · *provisional* |
+| TC-12-G4 | A treasurer's own-household payment is marked "Needs another treasurer" from the third working day | boundary | UI | payment-review.spec.js::TC-12-G4 | Planned · *provisional* |
+| TC-12-G5 | Another treasurer can decide the first treasurer's household payment | happy | API | decide-payment-roles.spec.js::TC-12-G5 | Planned |
+| TC-12-G6 | A role removed while the payment is open is refused with "You no longer have the treasurer role" | security | API | decide-payment-roles.spec.js::TC-12-G6 | Planned |
+| TC-12-G7 | The admin office has no payment approvals in the menu | security | UI | approvals-access.spec.js::TC-12-G7 | Planned |
+| TC-12-G8 | The server refuses an approval from the admin office | security | API | decide-payment-roles.spec.js::TC-12-G8 | Planned |
+| TC-12-G9 | Board, guard, homeowners and signed-out callers are refused | security | API | decide-payment-roles.spec.js::TC-12-G9 | Planned · also reports menu and route rows in G7's UI test |
+| TC-12-G10 | With only one treasurer, her own household's payment stays pending and can't be self-approved | negative | API | decide-payment-roles.spec.js::TC-12-G10 | Planned |
+| TC-12-G11 | A treasurer opening a payment they submitted sees "You submitted this payment" instead of the buttons | security | Unit | web/src/features/approvals/approval-view.test.js::TC-12-G11 | Planned · *provisional* |
+| TC-12-G12 | The marker appears at 12:00 AM Manila on the third working day, not at UTC midnight | boundary | Unit | shared/domain/workingDays.test.js::TC-12-G12 | Planned |
+| TC-12-G13 | A payment submitted on a Saturday is marked from the Wednesday after | boundary | Unit | shared/domain/workingDays.test.js::TC-12-G13 | Planned |
+| TC-12-G14 | Public holidays count as working days in R1, across the year end | boundary | Unit | shared/domain/workingDays.test.js::TC-12-G14 | Planned |
+| TC-12-G15 | After a role removal the Approvals page turns into the no-access page within a minute | navigation | UI | role-change-live.spec.js::TC-02-I3 | Planned · cross-reference TC-02-I3 |
+| TC-12-G16 | An old payment from a household with no treasurer in it is not marked | negative | Unit | shared/domain/workingDays.test.js::TC-12-G16 | Planned |
+| TC-12-G17 | A removed treasurer with a still-valid ID token can't read the screenshot or `paymentPrivate` | security | API | rules-payment-decision.spec.js::TC-12-G17 | Planned · *provisional* |
+| TC-12-G18 | The household's own treasurer or the submitter is refused on an approved, rejected or voided payment | security | Unit | shared/domain/paymentDecision.test.js::TC-12-G18 | Planned · *provisional* |
+| TC-12-G19 | Admin, board, guard, homeowner and a removed treasurer are refused on an approved, rejected or voided payment | security | Unit | shared/domain/paymentDecision.test.js::TC-12-G19 | Planned · *provisional* |
+| TC-12-H1 | A payment from a deactivated household (nobody linked) is approved as usual and notifies nobody | happy | API | decide-payment-approve.spec.js::TC-12-H1 | Planned · NG-4 part held |
+| TC-12-H2 | A payment whose kind isn't dues is refused for approve and for reject | negative | API | decide-payment-roles.spec.js::TC-12-H2 | Planned · *provisional* |
+| TC-12-H3 | A lot sold while the payment was pending names the earlier owner on the receipt | integration | API | decide-payment-approve.spec.js::TC-12-H3 | Planned · *provisional* |
+| TC-12-H4 | A member linked after the payment was submitted gets the "made before you joined" approval notice | security | API | decide-payment-approve.spec.js::TC-12-H4 | Planned · also reports TC-11-C15 |
+| TC-12-H5 | A non-dues payment is neither listed nor counted in the badge | negative | API | api/approvals-queue.exclusive.spec.js::TC-12-H5 | Planned |
+| TC-12-H6 | A member linked after the payment gets no "Receipt ready" for its receipt | security | API | → TC-13-K9's test::TC-13-K9 | Planned · cross-reference TC-13-K9 |
+| TC-12-H7 | In one approval, members linked at submission get the full text and a later member the variant | integration | API | decide-payment-approve.spec.js::TC-12-H7 | Planned · NG-1 part held |
+| TC-12-I1 | Approvals is reached from the menu and highlighted | navigation | UI | approvals-queue.spec.js::TC-12-I1 | Planned |
+| TC-12-I2 | The review route carries the payment id and a reload reopens it | navigation | UI | payment-review.spec.js::TC-12-I2 | Planned |
+| TC-12-I3 | Opening an approved payment's review shows it read-only with its outcome | navigation | UI | payment-review.spec.js::TC-12-I3 | Planned |
+| TC-12-I4 | Back from the review returns to the list | navigation | UI | approvals-queue.spec.js::TC-12-I4 | Planned |
+| TC-12-I5 | The "payment submitted" notification lands on Approvals | navigation | UI | approvals-queue.spec.js::TC-12-I5 | Planned · routing half proven by TC-11-E4 (Unit; S2 ↔ S3 reconciled), so I5 asserts only the landing on Approvals |
+| TC-12-I6 | A treasurer who is also a homeowner sees Approvals only in the Treasurer view | navigation | UI | approvals-access.spec.js::TC-12-I6 | Planned |
+| TC-12-I7 | Opening a rejected payment's review shows who rejected it, when and why | navigation | Unit | web/src/features/approvals/approval-view.test.js::TC-12-I7 | Planned |
+| TC-12-I8 | Opening a voided payment's review shows the void line | navigation | UI | payment-review.spec.js::TC-12-I8 | Planned · also reports TC-14-P6 · *provisional* |
+| TC-12-I9 | An unknown payment id shows "This payment can't be found." | negative | UI | payment-review.spec.js::TC-12-I9 | Planned |
+| TC-12-I10 | A non-dues payment's review address shows "This payment can't be found." | negative | Unit | web/src/features/approvals/approval-view.test.js::TC-12-I10 | Planned · *provisional* |
+| TC-12-I11 | "Back to payments to approve" returns to the list | navigation | UI | payment-review.spec.js::TC-12-I11 | Planned |
+| TC-12-I12 | Only an approved payment's read-only review offers "Void" | navigation | Unit | web/src/features/approvals/approval-view.test.js::TC-12-I12 | Planned |
+| TC-12-K1 | At 375 px the queue is cards with one "Review" button each, no sideways scroll | usability | UI | payment-review-phone.spec.js::TC-12-K1 | Planned (needs DEF-001 fixed) |
+| TC-12-K2 | On a phone the screenshot is above the details and the buttons are at the bottom | usability | UI | payment-review-phone.spec.js::TC-12-K2 | Planned |
+| TC-12-K3 | Approve and Reject are real buttons at least 44 px tall | usability | UI | payment-review.spec.js::TC-12-K3 | Planned |
+| TC-12-K4 | The reject dialog takes focus and returns it to the payment when closed | usability | UI | reject-dialog.spec.js::TC-12-K4 | Planned |
+| TC-12-K5 | "Approving…" and the decision toast are announced | usability | UI | payment-review.spec.js::TC-12-K5 | Planned |
+| TC-12-K6 | The screenshot area keeps its height while loading | usability | UI | payment-review.spec.js::TC-12-K6 | Planned |
+| TC-12-K7 | An important announcement pop-up mid-review doesn't lose a typed reason | usability | UI | reject-dialog.spec.js::TC-12-K7 | Planned |
+| TC-12-K8 | Approving 30 payments in a row is practical on a phone | usability | Manual | Manual: real phone | Planned |
+| TC-12-K9 | "Copy" is a real button with an accessible name, reachable by keyboard | usability | UI | payment-review.spec.js::TC-12-K9 | Planned |
+| TC-12-L1 | A failed save says nothing was approved and leaves the payment pending | negative | UI | payment-review.spec.js::TC-12-L1 | Planned |
+| TC-12-L2 | A failed reject says nothing was rejected and keeps the dialog and the reason | negative | UI | reject-dialog.spec.js::TC-12-L2 | Planned |
+| TC-12-M1 | Decision words are "Approved", "Rejected" and "issued", never "paid" or "sent" | usability | Unit | web/src/features/approvals/decision-messages.test.js::TC-12-M1 | Planned |
+| TC-12-M2 | The treasurer's names in conflict messages match the decider | usability | API | decide-payment-repeat.spec.js::TC-12-M2 | Planned · *provisional* |
+| TC-12-M3 | "Rejected: {reason}" reads the same on the history, the dashboard row and the read-only review | usability | UI | decision-readback.spec.js::TC-12-M3 | Planned |
+| TC-12-N1 | Receipts run from the first number to `next − 1` with none missing | data integrity | API | receipt-series.spec.js::TC-12-N1 | Planned |
+| TC-12-N2 | No client can write the decision's documents, treasurer included | security | API | rules-payment-decision.spec.js::TC-12-N2 | Planned · also reports TC-10-J8; TC-13-F12 part · *provisional* |
+| TC-12-N3 | Household totals reconcile after the approve and reject cases | data integrity | API | decide-payment-integrity.spec.js::TC-12-N3 | Planned · *provisional* |
+| TC-12-N4 | The decision transaction writes all or nothing | data integrity | API | decide-payment-clock.spec.js::TC-12-N4 | Planned (needs Dev clock / fault hook) · *Emulator only* |
+| TC-12-N5 | Function logs hold ids and receipt numbers only | security | API | decide-payment-integrity.spec.js::TC-12-N5 | Planned |
+| TC-12-X1 | 20 minutes trying to get two receipts for one payment | exploratory | Manual | Manual: exploratory charter | Planned |
+| TC-12-X2 | 15 minutes as a treasurer who is also a homeowner | exploratory | Manual | Manual: exploratory charter | Planned |
+
+## TC-13 Official receipt PDF (REQ-013): planned for the real app
+
+Triaged by QE from [TC-13](TC-13-official-receipt-pdf-v1.md) v1.1 (owner-approved 2026-12-07, REQ-013 r7, SA-001 r3 Final) on 2026-12-07. v1 was never triaged, so every live case is triaged here; *(v1.1)* marks the 66 cases new in v1.1. Like TC-04's rows, these target the **real app** (Firebase Auth, Firestore, Functions and Storage on the Emulator Suite; `hoa-portal-staging` for the three signed-URL expiry cases). That app doesn't exist yet, so nothing is automated. Each row is:
+
+- **Planned**;
+- or **Blocked** on an open BA gap (H18, NG-2).
+
+**NG-n part held** marks a row where one named part waits on a new BA gap; the rest of the row is automated now. *provisional* marks a row that rests on a REQ-013 design detail SA-001 r3 doesn't carry yet, or where SA-001 r3 still says otherwise: `getReceiptUrl` and `variant`, `issued.pdf` / `void.pdf`, the file statuses, the sweep job, `rangeStart` / `rangeEnd`, `staffStatus/receiptSeries`, `printNotBirNotice`, the snapshot fields, `rcpt_{orNo}_{uid}`. Every date case runs on an injected instant, never today's date. The Two time zones cases run under `TZ=Asia/Manila` and `TZ=UTC`, all at Unit. Only E1–E3 wait real time, on staging.
+
+Reasons, the Unit list for Dev with its mutation-check expectation (at least 85% of deliberate breaks caught per module), the locator contract and the automation order are in TC-13's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `shared/pdf/`, `functions/src/payments/`, `functions/src/receipts/` and `web/src/features/` (paths anticipated from SA-001 §9 and REQ-013's Sol Arch notes). API specs live in `tests/specs/api/`, the staging spec in `tests/specs/staging/`, and UI specs in `tests/specs/ui/`. **The receipt PDF's content and layout are proven at Unit,** on the `shared/pdf/` template rendered in Node; real viewers and printers are Manual (J8, X2).
+
+| Layer | Cases | New in v1.1 | Share of automated | P1 | Blocked | NG part held | *provisional* |
+|---|---|---|---|---|---|---|---|
+| Unit | 69 | 22 | 39% | 22 | 0 | 3 | 15 |
+| API | 75 (3 on staging, 1 `exclusive` lane) | 27 | 42% | 46 | 1 | 0 | 40 |
+| UI | 34 (3 `mobile`) | 15 | 19% | 9 | 0 | 1 | 8 |
+| Journey | 1 | 1 | <1% | 1 | 0 | 0 | 0 |
+| Manual | 4 | 1 | — | 0 | 0 | 0 | 0 |
+| **Total** | **183** | **66** | | **78** | **1** | **4** | **63** |
+
+178 automated rows are runnable once the app exists (183 minus H18 and the 4 Manual rows). 4 rows have an NG part held (B20, H5, H20, H24). 63 rows are *provisional*. D14 and E11 were retired in v1.1 and have no row. The shape is heavier at API than the 70/20/10 aim, because the feature is functions, rules and a transactional counter. QE has raised this with Sol Arch in TC-13's triage. No case can move down without one of the plain-function design changes listed there.
+
+**Gaps:** none. Every live case has a layer and a named test or manual run. Two coverage questions have gone to QA: what a later-linked member's client can read on a pre-link payment (TC-13 finding 2), and the exactly-15-minutes sweep age in D6 (finding 3).
+
+**Overlaps:**
+
+- **With TC-12:**
+  - TC-13-H2 reports from TC-12-F7's gap-free race test.
+  - TC-13-H3 and TC-12-F11 are one test in `receipt-series.spec.js`.
+  - TC-13-H4 proves the last-number rule at Unit, so TC-12-F22 is a cross-reference.
+  - TC-13-C6 and TC-12-H3 are one API test.
+  - TC-13-C9 / C10 and TC-12-B15 / B16 are one UI test each.
+  - TC-13-B8 / B10 / B20 and TC-12-C18 / C17 / C19 are one Unit test each in `ledger.test.js`.
+  - TC-13-K9 reports TC-12-H6 (and TC-11-C16).
+- **With TC-11:**
+  - K1 ≡ TC-11-C6 (writer and recipients; the navigation is J17);
+  - K6 and K12 ≡ TC-11-C33;
+  - K7 ≡ TC-11-H6.
+
+  TC-13 owns the "Receipt ready" writer.
+- **With TC-14:**
+  - D10 ≡ TC-14-E6 (Unit row model);
+  - D11, D13, D19 ≡ TC-14-E7 (one parametrised API test);
+  - D12 ≡ E12;
+  - D15 ≡ E3 / E4;
+  - D17 ≡ E14;
+  - D18 ≡ E10;
+  - K12 ≡ E15.
+
+  TC-14 keeps the stamp's content.
+- **With TC-09 and TC-15:**
+  - K3 is one Unit test with TC-09's ₱ case;
+  - G10, B11 and K4 should be cross-referenced by TC-09's and TC-15's "Made before you joined", credit and recent-payment rows.
+- **Journey:** TC-13-B19 is the single Journey for **pay dues → approve → receipt**. TC-10's and TC-12's triages shouldn't add a second one for this flow.
+- **Inside TC-13:**
+  - C3's retried-trigger half runs in C4's test;
+  - C7's first half runs in C1's test.
+
+Each shared test reports every id. The parent session reconciles spec file names with the TC-11, TC-12 and TC-14 triages, which ran at the same time.
+
+**Smoke additions** (new rows, not TC-13 cases). All three are read-only: nothing is saved or approved, and `getReceiptUrl` writes nothing.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-owner-receipt-download | A homeowner's Dues & Payments shows an enabled "Receipt PDF" on a seeded approved payment, and pressing it returns a PDF with no page error | happy | UI | smoke.spec.js::SMK-owner-receipt-download | Planned · *provisional* |
+| SMK-treasurer-receipt-detail | An approved payment's detail shows "Receipt PDF" for the treasurer | happy | UI | smoke.spec.js::SMK-treasurer-receipt-detail | Planned |
+| SMK-treasurer-receipt-settings | Settings shows the receipt title and the "not a BIR" switch for the treasurer, and no prefix or first-number field (Save not pressed) | happy | UI | smoke.spec.js::SMK-treasurer-receipt-settings | Planned · *provisional* |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-13-A1 | Pressing "Receipt PDF" on an approved payment opens a file named after the receipt number | happy | UI | receipt-download.spec.js::TC-13-A1 | Planned · *provisional* |
+| TC-13-A2 | The receipt shows the title, number, date of payment and date issued | happy | Unit | shared/pdf/receipt.test.js::TC-13-A2 | Planned |
+| TC-13-A3 | "Received from" is the owner on file at submission, with the lot, not the submitter | happy | Unit | shared/pdf/receipt.test.js::TC-13-A3 | Planned |
+| TC-13-A4 | The amount appears in figures with the ₱ sign and in words | happy | Unit | shared/pdf/receipt.test.js::TC-13-A4 | Planned |
+| TC-13-A5 | "Applied to" lists the period and amount the payment covered | happy | Unit | shared/pdf/receipt.test.js::TC-13-A5 | Planned |
+| TC-13-A6 | The receipt shows the payment method, the full reference number and the payee | happy | Unit | shared/pdf/receipt.test.js::TC-13-A6 | Planned |
+| TC-13-A7 | The signature block names the approving treasurer, with no signature image | happy | Unit | shared/pdf/receipt.test.js::TC-13-A7 | Planned |
+| TC-13-A8 | The note says the receipt was issued after the treasurer matched the reference, not that the portal verified it | usability | Unit | shared/pdf/receipt.test.js::TC-13-A8 | Planned |
+| TC-13-A9 | The balance line shows the amount still due as of the date issued | happy | Unit | shared/pdf/receipt.test.js::TC-13-A9 | Planned |
+| TC-13-A10 | The balance line reads "Fully paid" when the payment clears the account | boundary | Unit | shared/pdf/receipt.test.js::TC-13-A10 | Planned |
+| TC-13-A11 | The balance line reads "₱x credit" after an overpayment | boundary | Unit | shared/pdf/receipt.test.js::TC-13-A11 | Planned |
+| TC-13-A12 | The footer carries the HOA name, the receipt number and the lot | happy | Unit | shared/pdf/receipt.test.js::TC-13-A12 | Planned |
+| TC-13-A13 | The peso sign prints as "₱" and reads back as U+20B1, never "PHP" | data integrity | Unit | shared/pdf/receipt.test.js::TC-13-A13 | Planned |
+| TC-13-A14 | A name with "ñ" prints correctly | data integrity | Unit | shared/pdf/receipt.test.js::TC-13-A14 | Planned |
+| TC-13-A15 | With TIN and address unset, the receipt has no TIN or address line | boundary | Unit | shared/pdf/receipt.test.js::TC-13-A15 | Planned |
+| TC-13-A16 | TIN and address set later print on new receipts only | integration | API | receipt-snapshot.spec.js::TC-13-A16 | Planned |
+| TC-13-A17 | The receipt title comes from the title setting in force at issue | integration | API | receipt-snapshot.spec.js::TC-13-A17 | Planned |
+| TC-13-A18 | Changing the title doesn't change receipts already issued | data integrity | API | receipt-snapshot.spec.js::TC-13-A18 | Planned |
+| TC-13-A19 | With "Print 'This is not a BIR official receipt or invoice.'" turned on, new receipts carry the line and earlier ones don't | happy | API | receipt-snapshot.spec.js::TC-13-A19 | Planned · *provisional* |
+| TC-13-A20 | With the switch never set, receipts carry no "not a BIR" line *(v1.1)* | boundary | Unit | functions/src/payments/receiptSnapshot.test.js::TC-13-A20 | Planned · *provisional* |
+| TC-13-A21 | Turning the switch off again stops the line on later receipts only *(v1.1)* | integration | API | receipt-snapshot.spec.js::TC-13-A21 | Planned |
+| TC-13-A22 | An approval just after midnight Manila time is dated with the Manila date, not the UTC date *(v1.1)* | boundary | Unit | shared/pdf/receipt.test.js::TC-13-A22 | Planned |
+| TC-13-B1 | Whole pesos are written "… Pesos Only" | boundary | Unit | shared/domain/money.test.js::TC-13-B1 | Planned |
+| TC-13-B2 | Centavos are written as "and nn/100" | boundary | Unit | shared/domain/money.test.js::TC-13-B2 | Planned |
+| TC-13-B3 | Single-digit centavos keep two digits | boundary | Unit | shared/domain/money.test.js::TC-13-B3 | Planned |
+| TC-13-B4 | The largest accepted payment, ₱100,000.00, is written correctly | boundary | Unit | shared/domain/money.test.js::TC-13-B4 | Planned |
+| TC-13-B5 | Teens, tens and hundreds are written without gaps or doubled words | boundary | Unit | shared/domain/money.test.js::TC-13-B5 | Planned |
+| TC-13-B6 | One peso is singular, and an amount under one peso starts "Zero Pesos" | boundary | Unit | shared/domain/money.test.js::TC-13-B6 | Planned |
+| TC-13-B7 | The amount in words never disagrees with the figure | data integrity | Unit | shared/domain/money.test.js::TC-13-B7 | Planned |
+| TC-13-B8 | A payment covering several months lists each month, oldest first | happy | Unit | shared/domain/ledger.test.js::TC-13-B8 | Planned |
+| TC-13-B9 | A partial payment is applied to the oldest bill only | boundary | Unit | shared/domain/ledger.test.js::TC-13-B9 | Planned |
+| TC-13-B10 | An overpayment adds an "Advance payment (credit)" line | happy | Unit | shared/domain/ledger.test.js::TC-13-B10 | Planned |
+| TC-13-B11 | After the overpayment, the statement reads "₱200.00 credit" | integration | UI | receipt-cross-screen.spec.js::TC-13-B11 | Planned |
+| TC-13-B12 | A payment made entirely in advance, with nothing owed, is all credit | boundary | Unit | shared/domain/ledger.test.js::TC-13-B12 | Planned |
+| TC-13-B13 | Lines applied always add up to the receipt total | data integrity | API | receipt-integrity.spec.js::TC-13-B13 | Planned |
+| TC-13-B14 | "Peso" is singular only when the whole-peso part is exactly one *(v1.1)* | boundary | Unit | shared/domain/money.test.js::TC-13-B14 | Planned |
+| TC-13-B15 | The smallest and largest amounts under one peso *(v1.1)* | boundary | Unit | shared/domain/money.test.js::TC-13-B15 | Planned |
+| TC-13-B16 | Compounds from 21 to 99 are hyphenated; round tens and teens are not *(v1.1)* | boundary | Unit | shared/domain/money.test.js::TC-13-B16 | Planned |
+| TC-13-B17 | "and" appears only before the centavos, never between hundreds and tens *(v1.1)* | boundary | Unit | shared/domain/money.test.js::TC-13-B17 | Planned |
+| TC-13-B18 | Every word is in title case, including both halves of a compound *(v1.1)* | usability | Unit | shared/domain/money.test.js::TC-13-B18 | Planned |
+| TC-13-B19 | An approved receipt prints the amount in words from the rule, next to the matching figure *(v1.1)* | happy | Journey | pay-approve-receipt.journey.spec.js::TC-13-B19 | Planned · one Journey test, also reports TC-12-C4 (reconciled) |
+| TC-13-B20 | A payment that falls on an opening balance prints a line for it *(v1.1)* | integration | Unit | shared/domain/ledger.test.js::TC-13-B20 | Planned · NG-3 part held |
+| TC-13-C1 | A receipt downloaded after the dues rate changed and the owner was renamed shows the same content | data integrity | API | receipt-snapshot.spec.js::TC-13-C1 | Planned |
+| TC-13-C2 | Two downloads of the same receipt return the same file | data integrity | API | receipt-files.spec.js::TC-13-C2 | Planned · *provisional* |
+| TC-13-C3 | A re-render of the same receipt produces the same file | data integrity | Unit | shared/pdf/receipt.test.js::TC-13-C3 | Planned · *provisional* |
+| TC-13-C4 | The issued file is never overwritten | data integrity | API | receipt-files.spec.js::TC-13-C4 | Planned · *provisional* |
+| TC-13-C5 | A late first render prints the values in force at approval, not the values at render time | stale reference | API | receipt-snapshot.spec.js::TC-13-C5 | Planned · *provisional* |
+| TC-13-C6 | A sale while the payment is pending doesn't change "Received from" | stale reference | API | receipt-snapshot.spec.js::TC-13-C6 | Planned |
+| TC-13-C7 | A rename after approval doesn't change an issued receipt | data integrity | API | receipt-snapshot.spec.js::TC-13-C7 | Planned |
+| TC-13-C8 | The receipt record's snapshot holds every printed value that could change later *(v1.1)* | data integrity | API | receipt-snapshot.spec.js::TC-13-C8 | Planned · *provisional* |
+| TC-13-C9 | The treasurer's review of a pending payment shows "Received from on the receipt: {name}" *(v1.1)* | happy | UI | receipt-review-name.spec.js::TC-13-C9 | Planned |
+| TC-13-C10 | After a sale while pending, the review shows the name copied at submission, not the new owner on file *(v1.1)* | stale reference | UI | receipt-review-name.spec.js::TC-13-C10 | Planned |
+| TC-13-C11 | A stale name is caught by rejecting with "Other", and the resubmitted payment's receipt carries the updated name *(v1.1)* | integration | API | receipt-snapshot.spec.js::TC-13-C11 | Planned |
+| TC-13-C12 | The review-screen name and the printed name are the same text, special characters included *(v1.1)* | usability | UI | receipt-review-name.spec.js::TC-13-C12 | Planned |
+| TC-13-C13 | The treasurer can't change the "Received from" name (decision 8 option (b) is not built) *(v1.1)* | negative | API | rules-receipts.spec.js::TC-13-C13 | Planned |
+| TC-13-C14 | A crash after uploading the file but before marking it ready is finished without rewriting the file, and "Receipt ready" goes out once *(v1.1)* | data integrity | API | receipt-files.spec.js::TC-13-C14 | Planned · *provisional* |
+| TC-13-C15 | The receipt's snapshot doesn't change after a void or any sweep run *(v1.1)* | data integrity | API | receipt-snapshot.spec.js::TC-13-C15 | Planned · *provisional* |
+| TC-13-D1 | While the file is being made, the row shows "Approved · OR-nnnnn" and a disabled "Preparing receipt…" | happy | Unit | web/src/features/dues/payment-row.test.js::TC-13-D1 | Planned · *provisional* |
+| TC-13-D2 | "Preparing receipt…" turns into "Receipt PDF" without reloading | integration | UI | receipt-download.spec.js::TC-13-D2 | Planned · *provisional* |
+| TC-13-D3 | A failed file shows the issued number and a plain message | negative | API | receipt-files.spec.js::TC-13-D3 | Planned · *provisional* |
+| TC-13-D4 | The sweep job re-renders a failed receipt and the button becomes available | integration | API | receipt-files.spec.js::TC-13-D4 | Planned · *provisional* |
+| TC-13-D5 | After five failed sweep tries the receipt stays failed and one alert log carries the number only | boundary | API | receipt-files.spec.js::TC-13-D5 | Planned · *provisional* |
+| TC-13-D6 | A receipt stuck in "preparing" for over 15 minutes is picked up by the sweep job | boundary | Unit | functions/src/receipts/sweepSelect.test.js::TC-13-D6 | Planned · *provisional* |
+| TC-13-D7 | A pending payment has no "Receipt PDF" button | negative | Unit | web/src/features/dues/payment-row.test.js::TC-13-D7 | Planned |
+| TC-13-D8 | A rejected payment has no "Receipt PDF" button | negative | Unit | web/src/features/dues/payment-row.test.js::TC-13-D8 | Planned |
+| TC-13-D9 | The treasurer's payment detail shows the same file states | integration | Unit | web/src/features/approvals/payment-detail-receipt.test.js::TC-13-D9 | Planned · *provisional* |
+| TC-13-D10 | While the void file is being made, the homeowner row shows "Void" and a disabled "Preparing receipt…" *(v1.1)* | happy | Unit | web/src/features/dues/payment-row.test.js::TC-13-D10 | Planned · *provisional* |
+| TC-13-D11 | While the void file is being made, a direct request is refused rather than served the unstamped file *(v1.1)* | security | API | receipt-void-files.spec.js::TC-13-D11 | Planned · *provisional* |
+| TC-13-D12 | When the void file is ready, "Receipt PDF" returns without a reload and gives the file stamped "VOID" *(v1.1)* | integration | UI | receipt-download.spec.js::TC-13-D12 | Planned · *provisional* |
+| TC-13-D13 | A failed void file shows the void failure message and offers no unstamped file *(v1.1)* | negative | API | receipt-void-files.spec.js::TC-13-D13 | Planned · also reports TC-14-E11 (reconciled) · *provisional* |
+| TC-13-D15 | The treasurer sees "Receipt PDF (void copy)" and "Original as issued", each giving its own file *(v1.1)* | happy | UI | receipt-treasurer.spec.js::TC-13-D15 | Planned · *provisional* |
+| TC-13-D16 | The sweep job retries a failed or stuck void file as it does an issued file *(v1.1)* | integration | API | receipt-files.spec.js::TC-13-D16 | Planned · *provisional* |
+| TC-13-D17 | A void before the issued file was ever ready never exposes the unstamped file to homeowners *(v1.1)* | stale reference | API | receipt-void-files.spec.js::TC-13-D17 | Planned · *provisional* |
+| TC-13-D18 | A homeowner's "Made before you joined" void row shows no receipt control at all *(v1.1)* | security | Unit | web/src/features/dues/payment-row.test.js::TC-13-D18 | Planned |
+| TC-13-D19 | Once the void file is ready, a homeowner asking for the issued variant never gets the unstamped file *(v1.1)* | security | API | receipt-void-files.spec.js::TC-13-D19 | Planned · *provisional* |
+| TC-13-E1 | A copied download address stops working after 15 minutes | security | API (staging) | receipt-link-expiry.staging.spec.js::TC-13-E1 | Planned (staging, real time) · *provisional* |
+| TC-13-E2 | The address works within 15 minutes | boundary | API (staging) | receipt-link-expiry.staging.spec.js::TC-13-E2 | Planned (staging, real time) · *provisional* |
+| TC-13-E3 | Pressing "Receipt PDF" again after expiry gives a fresh working link | happy | API (staging) | receipt-link-expiry.staging.spec.js::TC-13-E3 | Planned (staging, real time) · *provisional* |
+| TC-13-E4 | The link is a time-limited signed address, not a permanent token link | security | API | receipt-url-access.spec.js::TC-13-E4 | Planned · *provisional* |
+| TC-13-E5 | Repeated presses change nothing | concurrency | API | receipt-url-access.spec.js::TC-13-E5 | Planned |
+| TC-13-E6 | A dropped connection during download shows how to recover | negative | UI | receipt-download.spec.js::TC-13-E6 | Planned |
+| TC-13-E7 | No client can read `receipts/` in Storage directly | security | API | rules-receipts.spec.js::TC-13-E7 | Planned · *provisional* |
+| TC-13-E8 | No client can write or delete in `receipts/` in Storage | security | API | rules-receipts.spec.js::TC-13-E8 | Planned · *provisional* |
+| TC-13-E9 | File name, Storage path and link carry no personal data | security | API | receipt-url-access.spec.js::TC-13-E9 | Planned · *provisional* |
+| TC-13-E10 | Signed links never appear in logs | security | API | receipt-logs.spec.js::TC-13-E10 | Planned |
+| TC-13-F1 | A member of another household is refused a receipt by number | security | API | receipt-url-access.spec.js::TC-13-F1 | Planned |
+| TC-13-F2 | Guessing neighbouring receipt numbers is refused for each one | security | API | receipt-url-access.spec.js::TC-13-F2 | Planned |
+| TC-13-F3 | Opening another household's receipt by link is refused | security | UI | receipt-download.spec.js::TC-13-F3 | Planned |
+| TC-13-F4 | The treasurer can download any household's receipt from the payment detail | happy | API | receipt-url-access.spec.js::TC-13-F4 | Planned |
+| TC-13-F5 | A treasurer who is also a homeowner can download receipts in the treasurer view | security | UI | receipt-treasurer.spec.js::TC-13-F5 | Planned |
+| TC-13-F6 | Admin office staff see no receipt button and are refused by the server | security | API | receipt-url-access.spec.js::TC-13-F6 | Planned |
+| TC-13-F7 | Board members are refused receipts in R1 | security | API | receipt-url-access.spec.js::TC-13-F7 | Planned |
+| TC-13-F8 | Guards are refused receipts | security | API | receipt-url-access.spec.js::TC-13-F8 | Planned |
+| TC-13-F9 | A signed-in person with no household is refused | security | API | receipt-url-access.spec.js::TC-13-F9 | Planned |
+| TC-13-F10 | A signed-out caller is refused | security | API | receipt-url-access.spec.js::TC-13-F10 | Planned |
+| TC-13-F11 | Homeowners can't read `receipts/{orNo}` in Firestore, even their own | security | API | rules-receipts.spec.js::TC-13-F11 | Planned · *provisional* |
+| TC-13-F12 | No client can write a receipt or the counter | security | API | rules-receipts.spec.js::TC-13-F12 | Planned · *provisional* |
+| TC-13-F13 | A treasurer whose role was removed is refused, even with a still-valid token | security | API | receipt-url-access.spec.js::TC-13-F13 | Planned |
+| TC-13-F14 | A household member who didn't submit, linked before submission, can download | happy | API | receipt-url-access.spec.js::TC-13-F14 | Planned |
+| TC-13-G1 | A new owner sees the lot's full current balance | integration | API | receipt-url-access.spec.js::TC-13-G1 | Planned |
+| TC-13-G2 | Payments submitted before the new owner's link date show date, amount and status only, with no receipt number | security | Unit | web/src/features/dues/payment-row.test.js::TC-13-G2 | Planned |
+| TC-13-G3 | A new owner asking for a pre-link receipt directly is refused | security | API | receipt-url-access.spec.js::TC-13-G3 | Planned |
+| TC-13-G4 | The rule uses submission time, not the typed date paid | boundary | Unit | shared/domain/receiptAccess.test.js::TC-13-G4 | Planned |
+| TC-13-G5 | A payment submitted at exactly the link time is visible | boundary | Unit | shared/domain/receiptAccess.test.js::TC-13-G5 | Planned |
+| TC-13-G6 | A payment submitted one second before the link time is not | boundary | Unit | shared/domain/receiptAccess.test.js::TC-13-G6 | Planned |
+| TC-13-G7 | Payments submitted after the new owner linked have receipts | happy | API | receipt-url-access.spec.js::TC-13-G7 | Planned |
+| TC-13-G8 | A family member linked after the owner loses the earlier receipts (accepted consequence) | security | API | receipt-url-access.spec.js::TC-13-G8 | Planned |
+| TC-13-G9 | A removed submitter is refused their own receipt, and gets it back once re-linked | security | API | receipt-url-access.spec.js::TC-13-G9 | Planned |
+| TC-13-G10 | The pre-link row uses the label "Made before you joined", as on the statement | usability | UI | receipt-cross-screen.spec.js::TC-13-G10 | Planned |
+| TC-13-G11 | The removed previous owner can't download any of the lot's receipts | security | API | receipt-url-access.spec.js::TC-13-G11 | Planned |
+| TC-13-G12 | Staff still download every receipt of the lot after a sale | integration | API | receipt-url-access.spec.js::TC-13-G12 | Planned |
+| TC-13-G13 | A removed person pressing the "Receipt PDF" button still open on their screen is refused *(v1.1)* | security | UI | receipt-download.spec.js::TC-13-G13 | Planned |
+| TC-13-G14 | A rejected payment made before the viewer joined shows no rejection reason *(v1.1)* | security | Unit | web/src/features/dues/payment-row.test.js::TC-13-G14 | Planned |
+| TC-13-G15 | A "Made before you joined" row shows no reference number, not even the last four digits *(v1.1)* | security | Unit | web/src/features/dues/payment-row.test.js::TC-13-G15 | Planned |
+| TC-13-G16 | The submitter's own pre-link payment is not labelled "Made before you joined" *(v1.1)* | boundary | Unit | web/src/features/dues/payment-row.test.js::TC-13-G16 | Planned |
+| TC-13-H1 | The receipt number is the prefix plus the next number, padded to the set width | happy | Unit | shared/domain/receiptSeries.test.js::TC-13-H1 | Planned |
+| TC-13-H2 | Approvals take consecutive numbers with none skipped or repeated | data integrity | API | receipt-series.spec.js::TC-13-H2 | Planned |
+| TC-13-H3 | Past the end of a registered range the approval is refused and the payment stays pending | negative | API | receipt-series.spec.js::TC-13-H3 | Planned · *provisional* |
+| TC-13-H4 | The last number in the range can be issued | boundary | Unit | shared/domain/receiptSeries.test.js::TC-13-H4 | Planned · also reports TC-12-F22 (reconciled) · *provisional* |
+| TC-13-H5 | The approval that reaches 95% of the range adds the warning line to its toast | boundary | Unit | shared/domain/receiptSeries.test.js::TC-13-H5 | Planned · NG-4 part held · *provisional* |
+| TC-13-H6 | The approval just below 95% carries no warning line | boundary | Unit | shared/domain/receiptSeries.test.js::TC-13-H6 | Planned · *provisional* |
+| TC-13-H7 | With no range end set there is no warning and no refusal | boundary | Unit | shared/domain/receiptSeries.test.js::TC-13-H7 | Planned · *provisional* |
+| TC-13-H8 | Settings has no field for the receipt prefix or first number | negative | UI | receipt-settings.spec.js::TC-13-H8 | Planned |
+| TC-13-H9 | A treasurer's browser can't change the series | security | API | rules-receipts.spec.js::TC-13-H9 | Planned |
+| TC-13-H10 | The treasurer can change the receipt title, and an empty title isn't saved | negative | UI | receipt-settings.spec.js::TC-13-H10 | Planned |
+| TC-13-H11 | Admin office staff can't change the receipt title, TIN or address | security | API | rules-receipts.spec.js::TC-13-H11 | Planned |
+| TC-13-H12 | A series set to start after a paper booklet issues that number first | back-compat | Unit | shared/domain/receiptSeries.test.js::TC-13-H12 | Planned |
+| TC-13-H13 | After OR-99999 the next receipt is OR-100000, with nothing skipped or repeated | boundary | Unit | shared/domain/receiptSeries.test.js::TC-13-H13 | Planned · *provisional* |
+| TC-13-H14 | A title of spaces only is treated as empty *(v1.1)* | negative | Unit | shared/domain/receiptTitle.test.js::TC-13-H14 | Planned |
+| TC-13-H15 | A title of exactly 60 characters saves and prints in full *(v1.1)* | boundary | Unit | shared/domain/receiptTitle.test.js::TC-13-H15 | Planned |
+| TC-13-H16 | A title of 61 characters shows the limit message and isn't saved *(v1.1)* | boundary | Unit | shared/domain/receiptTitle.test.js::TC-13-H16 | Planned |
+| TC-13-H17 | Spaces around the title are trimmed, and the 60 limit counts the trimmed title *(v1.1)* | boundary | Unit | shared/domain/receiptTitle.test.js::TC-13-H17 | Planned |
+| TC-13-H18 | A direct write of an empty or 61-character title is refused *(v1.1)* | security | API | rules-receipts.spec.js::TC-13-H18 | Blocked (NG-2) |
+| TC-13-H19 | Every later approval at or above 95% repeats the warning line *(v1.1)* | boundary | UI | receipt-series-warning.spec.js::TC-13-H19 | Planned · *provisional* |
+| TC-13-H20 | Once 95% is reached, Approvals shows the warning banner above the list for every treasurer *(v1.1)* | integration | UI | receipt-series-warning.spec.js::TC-13-H20 | Planned · NG-4 part held · *provisional* |
+| TC-13-H21 | The banner goes away only when the developer script sets a new range *(v1.1)* | integration | UI | receipt-series-warning.spec.js::TC-13-H21 | Planned · *provisional* |
+| TC-13-H22 | A range that continues a paper booklet warns at 95% of its own size *(v1.1)* | boundary | Unit | shared/domain/receiptSeries.test.js::TC-13-H22 | Planned · *provisional* |
+| TC-13-H23 | When 95% of the range isn't a whole number, the threshold is not rounded down *(v1.1)* | boundary | Unit | shared/domain/receiptSeries.test.js::TC-13-H23 | Planned · *provisional* |
+| TC-13-H24 | The last number in the range carries the warning line *(v1.1)* | boundary | Unit | shared/domain/receiptSeries.test.js::TC-13-H24 | Planned · NG-5 part held · *provisional* |
+| TC-13-H25 | Nobody but treasurers sees the warning, and homeowners can't read its flag *(v1.1)* | security | API | rules-receipts.spec.js::TC-13-H25 | Planned · *provisional* |
+| TC-13-H33 | A one-character title saves and prints *(v1.1)* | boundary | Unit | shared/domain/receiptTitle.test.js::TC-13-H33 | Planned |
+| TC-13-H34 | The "nearly used" status changes only when its value changes, and the range script resets it *(v1.1)* | data integrity | API | receipt-series.spec.js::TC-13-H34 | Planned · *provisional* |
+| TC-13-H26 | Two treasurers approving at once with one number left: one gets the last number, the other is refused and nothing else changes *(v1.1)* | concurrency | API | receipt-series.spec.js::TC-13-H26 | Planned · *provisional* |
+| TC-13-H27 | Two approvals at once across the 95% threshold get consecutive numbers, and only the one that reaches 95% warns *(v1.1)* | concurrency | API | receipt-series.spec.js::TC-13-H27 | Planned · *provisional* |
+| TC-13-H28 | After the developer adds the next range, a payment refused at run-out can be approved and takes the new range's first number *(v1.1)* | integration | API | receipt-series.spec.js::TC-13-H28 | Planned · *provisional* |
+| TC-13-H29 | Two approvals at once at OR-99999 give OR-99999 and OR-100000 *(v1.1)* | concurrency | API | receipt-series.spec.js::TC-13-H29 | Planned · *provisional* |
+| TC-13-H30 | OR-100000 is shown whole everywhere it appears *(v1.1)* | boundary | UI | receipt-series-warning.spec.js::TC-13-H30 | Planned · *provisional* |
+| TC-13-H31 | Anything that lists receipts in order sorts by number, not by text *(v1.1)* | data integrity | Unit | shared/domain/receiptSeries.test.js::TC-13-H31 | Planned · *provisional* |
+| TC-13-H32 | Only the treasurer can change the "not a BIR" switch *(v1.1)* | security | API | rules-receipts.spec.js::TC-13-H32 | Planned · *provisional* |
+| TC-13-J1 | From Dues & Payments a homeowner opens the receipt and returns to the same place | navigation | UI | receipt-download.spec.js::TC-13-J1 | Planned |
+| TC-13-J2 | From Approvals the treasurer opens an approved payment's receipt and returns | navigation | UI | receipt-treasurer.spec.js::TC-13-J2 | Planned |
+| TC-13-J3 | The receipt button names the receipt for screen readers | usability | UI | receipt-download.spec.js::TC-13-J3 | Planned |
+| TC-13-J4 | The button is at least 44 px and "Preparing receipt…" keeps its width | usability | UI (mobile) | receipt-phone.spec.js::TC-13-J4 | Planned |
+| TC-13-J5 | The PDF has real, selectable text in the reading order number → date → received from → amount → lines | usability | Unit | shared/pdf/receipt.test.js::TC-13-J5 | Planned |
+| TC-13-J6 | Type is at least 9 pt and text contrast at least 4.5:1 | usability | Unit | shared/pdf/receipt.test.js::TC-13-J6 | Planned |
+| TC-13-J7 | The receipt prints on A4 and US Letter without clipping | usability | Unit | shared/pdf/receipt.test.js::TC-13-J7 | Planned |
+| TC-13-J8 | On a phone the PDF opens in the phone's viewer | usability | Manual | Manual: real Android and iPhone::TC-13-J8 | Planned |
+| TC-13-J9 | The payment row with its receipt control fits 375 px | usability | UI (mobile) | receipt-phone.spec.js::TC-13-J9 | Planned |
+| TC-13-J10 | Screens say "official receipt" or "receipt OR-nnnnn", never "e-receipt" | usability | Unit | web/src/features/receipt-copy.test.js::TC-13-J10 | Planned |
+| TC-13-J11 | Refreshing while "Preparing receipt…" shows the current state | navigation | UI | receipt-download.spec.js::TC-13-J11 | Planned |
+| TC-13-J12 | An admin or board member can't reach a receipt by typing a payment address | navigation | UI | receipt-treasurer.spec.js::TC-13-J12 | Planned |
+| TC-13-J13 | The failed-file message tells the homeowner what to do, in plain words | usability | UI | receipt-download.spec.js::TC-13-J13 | Planned |
+| TC-13-J14 | The important-announcement pop-up doesn't block downloading a receipt afterwards | integration | UI | receipt-download.spec.js::TC-13-J14 | Planned |
+| TC-13-J15 | The "not a BIR" switch has a visible label and works by keyboard *(v1.1)* | usability | UI | receipt-settings.spec.js::TC-13-J15 | Planned |
+| TC-13-J16 | Title validation messages sit under the field and are announced *(v1.1)* | usability | UI | receipt-settings.spec.js::TC-13-J16 | Planned |
+| TC-13-J17 | Tapping "Receipt ready" opens Dues & Payments with that menu item highlighted *(v1.1)* | navigation | UI | (shared) bell-navigation.spec.js::TC-11-E1, reports TC-13-J17 | Planned · cross-reference: runs in TC-11-E1's test (S2 ↔ S3 reconciled) |
+| TC-13-J18 | The 95% banner fits a phone and doesn't hide the list's controls *(v1.1)* | usability | UI (mobile) | receipt-phone.spec.js::TC-13-J18 | Planned |
+| TC-13-J19 | The void failure message is text, announced, and keeps the receipt number visible *(v1.1)* | usability | UI | receipt-download.spec.js::TC-13-J19 | Planned |
+| TC-13-K1 | Each member who may download the receipt is told when its file is ready | integration | API | receipt-ready-notify.spec.js::TC-13-K1 | Planned |
+| TC-13-K2 | The payment's mirrored status always matches the receipt's file status | data integrity | API | receipt-integrity.spec.js::TC-13-K2 | Planned · *provisional* |
+| TC-13-K3 | The statement PDF still prints "₱" after the shared PDF module lands | integration | Unit | shared/pdf/statement.test.js::TC-13-K3 | Planned |
+| TC-13-K4 | The dashboard's recent payments show the same receipt states as Dues & Payments | integration | UI | receipt-cross-screen.spec.js::TC-13-K4 | Planned |
+| TC-13-K5 | No "Receipt ready" while the file is still being prepared *(v1.1)* | negative | API | receipt-ready-notify.spec.js::TC-13-K5 | Planned |
+| TC-13-K6 | A failed file sends no "Receipt ready" *(v1.1)* | negative | API | receipt-ready-notify.spec.js::TC-13-K6 | Planned · *provisional* |
+| TC-13-K7 | When the hourly retry makes a failed file, "Receipt ready" is sent once *(v1.1)* | integration | API | receipt-ready-notify.spec.js::TC-13-K7 | Planned · *provisional* |
+| TC-13-K8 | A retried trigger, a replayed event and the sweep together still make one notification per member *(v1.1)* | concurrency | API | receipt-ready-notify.exclusive.spec.js::TC-13-K8 | Planned · *provisional* |
+| TC-13-K9 | A member linked after the payment was submitted gets no "Receipt ready" *(v1.1)* | security | API | receipt-ready-notify.spec.js::TC-13-K9 | Planned · *provisional* |
+| TC-13-K10 | A member removed before the file is ready gets no "Receipt ready" *(v1.1)* | security | API | receipt-ready-notify.spec.js::TC-13-K10 | Planned · *provisional* |
+| TC-13-K11 | "Receipt ready" never goes to another household or to staff without a household *(v1.1)* | security | API | receipt-ready-notify.spec.js::TC-13-K11 | Planned · *provisional* |
+| TC-13-K12 | The void file becoming ready sends no "Receipt ready" *(v1.1)* | negative | API | receipt-ready-notify.spec.js::TC-13-K12 | Planned · *provisional* |
+| TC-13-X1 | 20 minutes trying to get a receipt you shouldn't have | exploratory | Manual | Manual: exploratory charter::TC-13-X1 | Planned |
+| TC-13-X2 | 15 minutes with the receipt on real phones and printers | exploratory | Manual | Manual: exploratory charter::TC-13-X2 | Planned |
+| TC-13-X3 | 20 minutes trying to make the receipt counter skip, repeat or pass its range end *(v1.1)* | exploratory | Manual | Manual: exploratory charter::TC-13-X3 | Planned |
+
+## TC-14 Void an approved payment (REQ-014): planned for the real app
+
+QE triaged these rows on 2026-12-07 from [TC-14](TC-14-void-an-approved-payment-v1.md) v1.1 (owner-approved 2026-12-07, REQ-014 r9). It was the first triage: v1 was approved but never triaged. Like TC-01's to TC-04's rows, these target the **real app** (Firebase Auth, Firestore, Functions and Storage on the Emulator Suite), which doesn't exist yet. Development is on hold, so nothing is automated. Each row is **Planned**, with these markers where they apply:
+
+- **NG-n part held**: one named part waits on a new BA gap, and the rest of the row is automated now;
+- ***provisional***: the row rests on a REQ-014 r7–r9 design detail SA-001 r3 Final doesn't carry yet (`voidPeriod`, `voidedByName`, the closed flag, `void.pdf` / void-file status, `openBills`, `reinstatePayment`, the board notice);
+- **TZ-2**: the row runs on a fixed instant in both Asia/Manila and UTC, using the test-only server clock where it needs one.
+
+Notifications are asserted as stored documents, never as delivered messages. The `reinstatePayment` developer script is tested at API: its entry function is called against the emulator under the environment guard.
+
+Reasons, the Unit list for Dev (with the 85% mutation-check expectation), the locator contract and the automation order are in TC-14's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `web/src/features/payments/`, `web/src/features/dues/`, `web/src/ui/` and `functions/src/receipts/` (paths anticipated from SA-001 §9). API specs live in `tests/specs/api/`, UI specs in `tests/specs/ui/`. A row whose test file starts with **(shared)** is run by the named sibling plan's test, which reports the TC-14 id too. The file name follows that plan's triage.
+
+| Layer | Cases | P1 | Share of automated | Hosted by a sibling | Blocked | NG part held | Provisional |
+|---|---|---|---|---|---|---|---|
+| Unit | 33 | 8 | 21% | 2 | 0 | 0 | 3 |
+| API | 81 (1 `exclusive`) | 47 | 51% | 3 | 0 | 10 | 28 |
+| UI | 44 (1 `mobile`) | 8 | 28% | 9 | 0 | 2 | 8 |
+| Journey | 1 | 1 | <1% | 0 | 0 | 0 | 0 |
+| Manual | 3 | 0 | — | 0 | 0 | 0 | 0 |
+| **Total** | **162** | **64** | | **14** | **0** | **12** | **39** |
+
+All 162 rows are runnable once the app exists: 159 automated and 3 manual charters. None is blocked. E1 waits on D5 for go-live sign-off only. 12 rows have an NG part held, 39 are *provisional*, and 15 carry TZ-2. No case was retired in v1.1.
+
+**Shape against the 70 / 20 / 10 target:** API 51% and UI 28%. A void is one callable with function-only writes, so most P1s are server statements. Nine of the UI rows are sibling-hosted. TC-14 raised this with Sol Arch (QE triage, *Shape*).
+
+**Gaps:** none. Every case has a layer and a named test or manual run.
+
+**Overlaps** (each scenario proven once; one test reports every id):
+
+- **TC-14 hosts:**
+  - A6, A13, A12, A15 report TC-11-C10, C18, C19, C20;
+  - A18 reports TC-06-H5 (void half);
+  - F8 (with P1) reports TC-15-L3;
+  - F12 reports TC-15-L11 (void half);
+  - F13 reports TC-15-L9 (void step);
+  - H5 reports TC-12-F12;
+  - K2 reports TC-12-E5;
+  - K1 and K3 report the reservation half of TC-10-C5 and C15;
+  - E10 reports TC-13-D18 and TC-15-D17;
+  - P2 reports the row text of TC-15-D5 and TC-09-E2.
+- **A sibling hosts:**
+  - TC-13: D15 (E3, E4), D10 (E6), D11 with D19 (E7), D13 (E11), D12 (E12), D17 (E14), K12 (E15);
+  - TC-09: R2 with R6 (F4), R1 (F17), R3 (F18), F2 (H4);
+  - TC-11: E11 (A14, also TC-06-P10);
+  - TC-12: I8 (P6).
+- **Inside TC-14, at the same layer:**
+  - P1 runs in F8's UI test;
+  - P3 runs in F11's API test;
+  - F9's sweep reuses F13's helper on other households (both kept).
+- **Partial overlaps for the sibling triages to trim:**
+  - TC-13-D10's `receiptPdfStatus` read (E13 proves it);
+  - TC-13-E8 with J13 (one rules test);
+  - TC-15-L10's re-allocation rule (F2 at Unit);
+  - TC-12-I12 (renders J5 / J11's `voidActionFor`).
+
+  If a sibling's triage put a shared scenario at a different layer, the lower layer wins.
+
+**Smoke additions** (new rows, not TC-14 cases; all read-only, "Void payment" never pressed):
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-treasurer-void-dialog | The review route of an approved fixture payment shows "Void"; the dialog opens with the reason box, "0/200" and a disabled "Void payment"; Cancel closes it | happy | UI | smoke.spec.js::SMK-treasurer-void-dialog | Planned |
+| SMK-owner-void-row | Dues & Payments shows a seeded voided fixture payment as "Void: {reason}" | happy | UI | smoke.spec.js::SMK-owner-void-row | Planned |
+| SMK-board-void-notice | A seeded "Payment voided by …" board notice opens the Activity log filtered to Payments | navigation | UI | smoke.spec.js::SMK-board-void-notice | Planned · *provisional* (board notice) |
+| SMK-treasurer-void-files | A seeded voided payment shows "Receipt PDF (void copy)" and "Original as issued" (presence and enabled state only) | happy | UI | smoke.spec.js::SMK-treasurer-void-files | Planned · *provisional* (`void.pdf`) |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-14-A1 | Voiding an approved payment marks it "Void" in the treasurer's payment detail | happy | UI | void-dialog.spec.js::TC-14-A1 | Planned |
+| TC-14-A2 | The household's payment history shows "Void: {reason}" | integration | Journey | void-payment.journey.spec.js::TC-14-A2 | Planned |
+| TC-14-A3 | The household's balance goes back up by the voided amount | integration | API | void-receipt.spec.js::TC-14-A3 | Planned |
+| TC-14-A4 | The success toast states the new balance from the save | usability | UI | void-dialog.spec.js::TC-14-A4 | Planned |
+| TC-14-A5 | While saving, the button reads "Voiding…" and is disabled | usability | Unit | web/src/features/payments/void-controller.test.js::TC-14-A5 | Planned |
+| TC-14-A6 | Every person linked when the payment was submitted gets "Payment voided" | integration | API | void-notifications.spec.js::TC-14-A6 | Planned · shared: also reports TC-11-C10 |
+| TC-14-A7 | People not linked to the household at the void get no notification | security | API | void-notifications.spec.js::TC-14-A7 | Planned |
+| TC-14-A8 | The activity log records who voided which receipt and when, pointing to the payment | integration | API | void-audit-log.spec.js::TC-14-A8 | Planned |
+| TC-14-A9 | The receipt record is marked voided while its number and snapshot stay the same | data integrity | API | void-receipt.spec.js::TC-14-A9 | Planned · *provisional* |
+| TC-14-A10 | The voider's name is stored with the void | data integrity | API | void-receipt.spec.js::TC-14-A10 | Planned · *provisional* |
+| TC-14-A11 | A void doesn't change the household's "awaiting approval" amount | integration | API | void-receipt.spec.js::TC-14-A11 | Planned |
+| TC-14-A12 | Every board member is told of every void, naming the treasurer who voided | integration | API | void-notifications.spec.js::TC-14-A12 | Planned · *provisional* · shared: also reports TC-11-C19 |
+| TC-14-A13 | A member linked after the payment was submitted gets the "made before you joined" notice, without receipt number or reason *(v1.1)* | security | API | void-notifications.spec.js::TC-14-A13 | Planned · shared: also reports TC-11-C18 |
+| TC-14-A14 | Tapping the board notice opens the Activity log filtered to Payments *(v1.1)* | navigation | UI | (shared) TC-11 spec::TC-11-E11, reports TC-14-A14 | Planned · *provisional* · shared: TC-11 hosts (also TC-06-P10) |
+| TC-14-A15 | Only board members get the board notice *(v1.1)* | security | API | void-notifications.spec.js::TC-14-A15 | Planned · *provisional* · shared: also reports TC-11-C20 |
+| TC-14-A16 | A former board member gets no board notice *(v1.1)* | concurrency | API | void-notifications.spec.js::TC-14-A16 | Planned · *provisional* |
+| TC-14-A17 | A refused void sends no notification of any kind *(v1.1)* | negative | API | void-notifications.spec.js::TC-14-A17 | Planned |
+| TC-14-A18 | The void reason never appears in the activity log *(v1.1)* | security | API | void-audit-log.spec.js::TC-14-A18 | Planned · shared: also reports TC-06-H5 (void half) |
+| TC-14-A19 | A removed submitter gets no member notice when their payment is voided | security | API | void-notifications.spec.js::TC-14-A19 | Planned |
+| TC-14-B1 | The next approval after a void takes the next number, not the voided one | data integrity | API | void-numbering.spec.js::TC-14-B1 | Planned |
+| TC-14-B2 | A void doesn't touch the receipt counter | data integrity | API | void-numbering.spec.js::TC-14-B2 | Planned |
+| TC-14-B3 | Voided receipts stay in the gap-free run | data integrity | API | void-numbering.spec.js::TC-14-B3 | Planned |
+| TC-14-C1 | The dialog states the amount, the balance effect, and that the number is kept | usability | Unit | web/src/features/payments/void-messages.test.js::TC-14-C1 | Planned |
+| TC-14-C2 | "Void payment" stays disabled while the reason is blank | negative | UI | void-dialog.spec.js::TC-14-C2 | Planned |
+| TC-14-C3 | The reason box carries the privacy hint | usability | UI | void-dialog.spec.js::TC-14-C3 | Planned |
+| TC-14-C4 | A reason of exactly 4 characters keeps "Void payment" disabled | boundary | Unit | shared/domain/voidReason.test.js::TC-14-C4 | Planned |
+| TC-14-C5 | A reason of exactly 5 characters is accepted | boundary | Unit | shared/domain/voidReason.test.js::TC-14-C5 | Planned |
+| TC-14-C6 | A reason of exactly 200 characters is accepted and shown whole | boundary | Unit | functions/src/receipts/void-stamp.test.js::TC-14-C6 | Planned |
+| TC-14-C7 | Typing a 201st character is not accepted and the counter stays at "200/200" | boundary | UI | void-dialog.spec.js::TC-14-C7 | Planned |
+| TC-14-C8 | A reason of only spaces counts as blank | negative | Unit | shared/domain/voidReason.test.js::TC-14-C8 | Planned |
+| TC-14-C9 | Clicking outside the dialog doesn't close it | usability | UI | void-dialog.spec.js::TC-14-C9 | Planned |
+| TC-14-C10 | Escape doesn't close the dialog once a reason is typed | usability | UI | void-dialog.spec.js::TC-14-C10 | Planned |
+| TC-14-C11 | Cancel closes the dialog, saves nothing and returns focus to "Void" | navigation | UI | void-dialog.spec.js::TC-14-C11 | Planned |
+| TC-14-C12 | The server refuses a reason under 5 or over 200 characters sent directly | security | API | void-receipt.spec.js::TC-14-C12 | Planned |
+| TC-14-C13 | A reason containing markup is shown as plain text everywhere | security | UI | void-effects.spec.js::TC-14-C13 | Planned |
+| TC-14-C14 | "Write at least 5 characters." shows on leaving the box with fewer than 5 characters, not while typing *(v1.1)* | usability | Unit | web/src/features/payments/void-reason-field.test.js::TC-14-C14 | Planned |
+| TC-14-C15 | The message clears and "Void payment" enables once the reason reaches 5 characters *(v1.1)* | usability | Unit | web/src/features/payments/void-reason-field.test.js::TC-14-C15 | Planned |
+| TC-14-C16 | The counter reads "{n}/200" and follows the typing *(v1.1)* | usability | Unit | web/src/features/payments/void-reason-field.test.js::TC-14-C16 | Planned |
+| TC-14-C17 | Pasting more than 200 characters leaves at most 200 in the box *(v1.1)* | boundary | UI | void-dialog.spec.js::TC-14-C17 | Planned |
+| TC-14-C18 | Leading and trailing spaces don't count toward the 5, and the saved reason is trimmed *(v1.1)* | boundary | Unit | shared/domain/voidReason.test.js::TC-14-C18 | Planned |
+| TC-14-C19 | Leaving the box empty shows "Write at least 5 characters." *(v1.1)* | usability | Unit | web/src/features/payments/void-reason-field.test.js::TC-14-C19 | Planned |
+| TC-14-C20 | Screen and server count non-Latin characters the same way *(v1.1)* | boundary | Unit | shared/domain/voidReason.test.js::TC-14-C20 | Planned |
+| TC-14-D1 | A pending payment has no "Void", and the server refuses to void it | negative | API | void-receipt.spec.js::TC-14-D1 | Planned |
+| TC-14-D2 | A rejected payment has no "Void", and the server refuses to void it | negative | API | void-receipt.spec.js::TC-14-D2 | Planned |
+| TC-14-D3 | A voided payment has no "Void", and another treasurer's direct void gets the conflict | negative | API | void-receipt.spec.js::TC-14-D3 | Planned · TZ-2 |
+| TC-14-D4 | An approved payment from another household shows "Void" at the bottom of the detail | happy | UI | void-dialog.spec.js::TC-14-D4 | Planned |
+| TC-14-D5 | A payment from a deactivated household is voided as usual | negative | API | void-deactivated.spec.js::TC-14-D5 | Planned · NG-10 part held |
+| TC-14-D6 | A void on a deactivated household notifies no homeowner and still notifies the board *(v1.1)* | integration | API | void-deactivated.spec.js::TC-14-D6 | Planned · *provisional* |
+| TC-14-D7 | After a void on a deactivated household, the billing run still skips it | integration | API | void-deactivated.spec.js::TC-14-D7 | Planned · TZ-2 |
+| TC-14-E1 | After a void, the household downloads a receipt stamped "VOID" with the date and reason | happy | Unit | functions/src/receipts/void-stamp.test.js::TC-14-E1 | Planned · *provisional* · go-live sign-off waits on D5 |
+| TC-14-E2 | Everything else on the voided receipt is unchanged | data integrity | Unit | functions/src/receipts/void-stamp.test.js::TC-14-E2 | Planned |
+| TC-14-E3 | "Original as issued" gives the treasurer the unstamped file | happy | UI | (shared) TC-13 spec::TC-13-D15, reports TC-14-E3 | Planned · *provisional* · shared: TC-13 hosts |
+| TC-14-E4 | "Receipt PDF (void copy)" gives the treasurer the stamped file | happy | UI | (shared) TC-13 spec::TC-13-D15, reports TC-14-E4 | Planned · *provisional* · shared: TC-13 hosts |
+| TC-14-E5 | The issued file is not overwritten by the void | data integrity | API | void-receipt-files.spec.js::TC-14-E5 | Planned · *provisional* |
+| TC-14-E6 | While the void copy is being made, the household sees "Void" and a disabled "Preparing receipt…" | negative | UI | (shared) TC-13 spec::TC-13-D10, reports TC-14-E6 | Planned · *provisional* · shared: TC-13 hosts |
+| TC-14-E7 | A homeowner can never get the unstamped file after a void | security | API | (shared) TC-13 spec::TC-13-D11, reports TC-14-E7 | Planned · *provisional* · shared: TC-13 hosts (D11, D19) |
+| TC-14-E8 | The stamp's date is the Manila date of the void | boundary | Unit | functions/src/receipts/void-stamp.test.js::TC-14-E8 | Planned · TZ-2 |
+| TC-14-E9 | Voiding a receipt whose issued file failed still produces a void file | negative | API | void-receipt-files.spec.js::TC-14-E9 | Planned · *provisional* |
+| TC-14-E10 | A member linked after the payment sees it as "Void · Made before you joined", with no reason and no receipt number | security | Unit | web/src/features/dues/payment-row.test.js::TC-14-E10 | Planned · shared: also reports TC-13-D18, TC-15-D17 |
+| TC-14-E11 | When the void copy fails, the household is told and offered no file *(v1.1)* | negative | UI | (shared) TC-13 spec::TC-13-D13, reports TC-14-E11 | Planned · *provisional* · shared: TC-13 hosts |
+| TC-14-E12 | When the void copy becomes ready, "Receipt PDF" appears without a reload *(v1.1)* | integration | UI | (shared) TC-13 spec::TC-13-D12, reports TC-14-E12 | Planned · *provisional* · shared: TC-13 hosts |
+| TC-14-E13 | The void transaction resets the payment's receipt status to "preparing" *(v1.1)* | data integrity | API | void-receipt-files.spec.js::TC-14-E13 | Planned · *provisional* |
+| TC-14-E14 | An issued-file render finishing after the void doesn't make the homeowner's status read ready *(v1.1)* | concurrency | API | (shared) TC-13 spec::TC-13-D17, reports TC-14-E14 | Planned · *provisional* · shared: TC-13 hosts |
+| TC-14-E15 | No "Receipt ready" notification is sent for the void copy *(v1.1)* | integration | API | (shared) TC-13 spec::TC-13-K12, reports TC-14-E15 | Planned · *provisional* · shared: TC-13 hosts |
+| TC-14-E16 | A member linked after the payment can't get the voided receipt in any form *(v1.1)* | security | API | void-receipt-files.spec.js::TC-14-E16 | Planned · *provisional* |
+| TC-14-E17 | The treasurer's file buttons while the void copy is preparing or failed *(v1.1)* | negative | UI | void-effects.spec.js::TC-14-E17 | Planned · NG-5 part held · *provisional* |
+| TC-14-F1 | Voiding an earlier receipt when a later one exists raises the balance by the voided amount | integration | Unit | shared/domain/ledger.test.js::TC-14-F1 | Planned |
+| TC-14-F2 | After the void, the remaining payment covers the oldest bill | data integrity | Unit | shared/domain/ledger.test.js::TC-14-F2 | Planned |
+| TC-14-F3 | The later receipt's file is unchanged | data integrity | API | void-receipt-files.spec.js::TC-14-F3 | Planned |
+| TC-14-F4 | Once the lot has a void, the statement notes that receipts show how a payment was applied on the day it was issued | usability | UI | (shared) TC-09 spec::TC-09-R2, reports TC-14-F4 | Planned · shared: TC-09 hosts (R2, R6) |
+| TC-14-F5 | Voiding an overpayment whose credit was already used | boundary | Unit | shared/domain/ledger.test.js::TC-14-F5 | Planned |
+| TC-14-F6 | A void that leaves the household still in credit shows the credit, in the toast and on the screens | boundary | Unit | web/src/features/payments/void-messages.test.js::TC-14-F6 | Planned |
+| TC-14-F7 | Voiding a partial payment restores the full bill | boundary | Unit | shared/domain/ledger.test.js::TC-14-F7 | Planned |
+| TC-14-F8 | The overdue warning reflects the void at once | integration | UI | void-effects.spec.js::TC-14-F8 | Planned · *provisional* · TZ-2 · shared: also reports TC-15-L3 |
+| TC-14-F9 | After any void, the statement's worked-out balance equals the stored balance | data integrity | API | void-ledger.spec.js::TC-14-F9 | Planned · *provisional* |
+| TC-14-F10 | A void changes no other household | security | API | void-isolation.exclusive.spec.js::TC-14-F10 | Planned · exclusive |
+| TC-14-F11 | A void lowers the household's paid total by exactly the payment's amount *(v1.1)* | data integrity | API | void-ledger.spec.js::TC-14-F11 | Planned |
+| TC-14-F12 | A void writes no bill document *(v1.1)* | data integrity | API | void-ledger.spec.js::TC-14-F12 | Planned · shared: also reports TC-15-L11 (void half) |
+| TC-14-F13 | `openBills` after a void equals a fresh recalculation from all bills and the new paid total *(v1.1)* | data integrity | API | void-ledger.spec.js::TC-14-F13 | Planned · *provisional* · shared: also reports TC-15-L9 (void step) |
+| TC-14-F14 | A void on a lot with an opening credit and a corrected bill still gives the ledger's balance *(v1.1)* | integration | Unit | shared/domain/ledger.test.js::TC-14-F14 | Planned |
+| TC-14-F15 | A void that leaves exactly ₱0.00 uses the "balance is back to" toast, not the credit one *(v1.1)* | boundary | Unit | web/src/features/payments/void-messages.test.js::TC-14-F15 | Planned |
+| TC-14-F16 | Voiding the only payment of a lot with no bills leaves ₱0.00, not a credit and not a due amount *(v1.1)* | boundary | Unit | shared/domain/ledger.test.js::TC-14-F16 | Planned |
+| TC-14-F17 | The statement note is not shown on a lot that has never had a void *(v1.1)* | negative | Unit | web/src/features/dues/receipts-note.test.js::TC-14-F17 | Planned · shared: TC-09 hosts (R1) |
+| TC-14-F18 | A rejected payment alone doesn't bring up the statement note *(v1.1)* | negative | Unit | web/src/features/dues/receipts-note.test.js::TC-14-F18 | Planned · shared: TC-09 hosts (R3) |
+| TC-14-F19 | When the lot is in credit, the dialog still says "goes back up by {amount}" *(v1.1)* | usability | Unit | web/src/features/payments/void-messages.test.js::TC-14-F19 | Planned |
+| TC-14-G1 | A void made in a later month reduces that month's total, not the receipt's month | integration | API | void-month.spec.js::TC-14-G1 | Planned · *provisional* · TZ-2 |
+| TC-14-G2 | A void at 23:59:59 Manila on the last day counts in that month; at 00:00:00 in the next | boundary | Unit | shared/domain/dates.test.js::TC-14-G2 | Planned · *provisional* · TZ-2 |
+| TC-14-G3 | A void in the same month as the receipt nets that month to zero | boundary | API | void-month.spec.js::TC-14-G3 | Planned · TZ-2 |
+| TC-14-G4 | A receipt from a closed month can be voided without reopening it | integration | API | void-month.spec.js::TC-14-G4 | Planned · *provisional* · TZ-2 |
+| TC-14-G5 | A void whose month is already closed is refused, and the retry counts in the new month | concurrency | API | void-month.spec.js::TC-14-G5 | Planned · *provisional* · TZ-2 |
+| TC-14-G6 | A void just after midnight on Jan 1 counts in January of the new year | boundary | Unit | shared/domain/dates.test.js::TC-14-G6 | Planned · *provisional* · TZ-2 |
+| TC-14-G7 | After the closed-period refusal the dialog stays open with the typed reason *(v1.1)* | usability | UI | void-dialog.spec.js::TC-14-G7 | Planned · TZ-2 |
+| TC-14-H1 | Pressing "Void payment" twice voids once | concurrency | API | void-concurrency.spec.js::TC-14-H1 | Planned |
+| TC-14-H2 | When two treasurers void the same receipt, the second is told who did it | concurrency | API | void-concurrency.spec.js::TC-14-H2 | Planned |
+| TC-14-H3 | The same treasurer retrying after a dropped connection sees the success toast, and nothing is written twice | concurrency | API | void-concurrency.spec.js::TC-14-H3 | Planned |
+| TC-14-H4 | A homeowner with Dues & Payments open sees the void without reloading | integration | UI | (shared) TC-09 spec::TC-09-F2, reports TC-14-H4 | Planned · shared: TC-09 hosts |
+| TC-14-H5 | A void and an approval for the same household at the same moment both land correctly | concurrency | API | void-concurrency.spec.js::TC-14-H5 | Planned · *provisional* · shared: also reports TC-12-F12 |
+| TC-14-H6 | A treasurer whose role was removed while the receipt was open is refused | concurrency | API | void-roles-rules.spec.js::TC-14-H6 | Planned |
+| TC-14-H7 | A stale screen still showing "Void" gets the conflict message | concurrency | UI | void-stale-screens.spec.js::TC-14-H7 | Planned |
+| TC-14-H8 | The same treasurer voiding again from a second, stale tab sees the success toast, not the conflict *(v1.1)* | concurrency | UI | void-stale-screens.spec.js::TC-14-H8 | Planned |
+| TC-14-H9 | A retry after midnight and a month close returns success and writes nothing *(v1.1)* | boundary | API | void-month.spec.js::TC-14-H9 | Planned · NG-8 part held · *provisional* · TZ-2 |
+| TC-14-H10 | A retry creates no second member notification, board notice or audit entry *(v1.1)* | concurrency | API | void-concurrency.spec.js::TC-14-H10 | Planned · *provisional* |
+| TC-14-H11 | A void and a billing run on the same household at once leave the balance and `openBills` right *(v1.1)* | concurrency | API | void-concurrency.spec.js::TC-14-H11 | Planned · *provisional* |
+| TC-14-H12 | Two treasurers voiding two different receipts of one household at once both land *(v1.1)* | concurrency | API | void-concurrency.spec.js::TC-14-H12 | Planned · *provisional* |
+| TC-14-H13 | A void while a homeowner submits a payment leaves "awaiting approval" raised by the new payment only *(v1.1)* | concurrency | API | void-concurrency.spec.js::TC-14-H13 | Planned |
+| TC-14-H14 | A retry after the balance changed again: what the toast states *(v1.1)* | usability | API | void-concurrency.spec.js::TC-14-H14 | Planned · NG-8 part held |
+| TC-14-H15 | A member removed at the same moment as the void ends up with no void notification *(v1.1)* | concurrency | API | void-notifications.spec.js::TC-14-H15 | Planned |
+| TC-14-J1 | Admin office staff see no "Void" and the server refuses them | security | API | void-roles-rules.spec.js::TC-14-J1 | Planned |
+| TC-14-J2 | Board members see no "Void" and the server refuses them | security | API | void-roles-rules.spec.js::TC-14-J2 | Planned |
+| TC-14-J3 | Guards and homeowners are refused | security | API | void-roles-rules.spec.js::TC-14-J3 | Planned |
+| TC-14-J4 | A signed-out or no-household caller is refused | security | API | void-roles-rules.spec.js::TC-14-J4 | Planned |
+| TC-14-J5 | The treasurer's own household's payment shows the note instead of "Void" | security | Unit | shared/domain/voidRules.test.js::TC-14-J5 | Planned |
+| TC-14-J6 | The server refuses a void of the caller's own household's payment | security | API | void-roles-rules.spec.js::TC-14-J6 | Planned |
+| TC-14-J7 | The server refuses a void by the payment's submitter | security | API | void-roles-rules.spec.js::TC-14-J7 | Planned |
+| TC-14-J8 | No client can set a payment to voided | security | API | void-roles-rules.spec.js::TC-14-J8 | Planned |
+| TC-14-J9 | No client can change receipts, bills, household totals or monthly totals | security | API | void-roles-rules.spec.js::TC-14-J9 | Planned |
+| TC-14-J10 | A treasurer who submitted the payment and is still a member: refused, with one note *(v1.1)* | security | API | void-roles-rules.spec.js::TC-14-J10 | Planned · NG-7 part held |
+| TC-14-J11 | The submitter sees "You submitted this payment. Another treasurer must void it." instead of "Void" *(v1.1)* | security | Unit | shared/domain/voidRules.test.js::TC-14-J11 | Planned |
+| TC-14-J12 | No client can write void notifications, void audit entries or a `reinstatedFrom` link *(v1.1)* | security | API | void-roles-rules.spec.js::TC-14-J12 | Planned · notification half proven by TC-11-F3, F5 (S2 ↔ S3 reconciled); J12 asserts the audit and `reinstatedFrom` halves |
+| TC-14-J13 | No client can write, replace or delete either receipt file | security | API | void-roles-rules.spec.js::TC-14-J13 | Planned · *provisional* |
+| TC-14-K1 | Resubmitting a voided payment's reference is refused with the original date | negative | API | void-reference.spec.js::TC-14-K1 | Planned · TZ-2 · shared: also reports TC-10-C5 (reservation half) |
+| TC-14-K2 | A void leaves the reference reservation in place | data integrity | API | void-reference.spec.js::TC-14-K2 | Planned · shared: also reports TC-12-E5 |
+| TC-14-K3 | Another household submitting the voided reference is refused without the date | security | API | void-reference.spec.js::TC-14-K3 | Planned · shared: also reports TC-10-C15 (reservation half) |
+| TC-14-K4 | After a reinstatement, a homeowner still can't submit the reference again *(v1.1)* | negative | API | void-reference.spec.js::TC-14-K4 | Planned · NG-1 part held |
+| TC-14-L1 | A lost connection shows how to recover, and keeps the reason | negative | UI | void-dialog.spec.js::TC-14-L1 | Planned |
+| TC-14-L2 | After a failed void nothing changed | negative | API | void-receipt.spec.js::TC-14-L2 | Planned |
+| TC-14-L3 | Retrying after the connection returns voids once | concurrency | UI | void-dialog.spec.js::TC-14-L3 | Planned |
+| TC-14-M1 | Focus moves into the dialog and returns to the payment after closing | usability | UI | void-dialog.spec.js::TC-14-M1 | Planned |
+| TC-14-M2 | The reason box has a visible label and a "{n}/200" counter | usability | UI | void-dialog.spec.js::TC-14-M2 | Planned |
+| TC-14-M3 | The dialog fits 375 px with both buttons reachable | usability | UI | void-dialog-phone.spec.js::TC-14-M3 | Planned · mobile project |
+| TC-14-M4 | "Void" is shown with text and a strike-through amount, not colour alone | usability | UI | void-effects.spec.js::TC-14-M4 | Planned |
+| TC-14-M5 | Buttons in the dialog and "Void" are at least 44 px | usability | UI | void-dialog.spec.js::TC-14-M5 | Planned |
+| TC-14-M6 | After a void the treasurer stays on the review route showing "Void", with "Back to payments to approve" | navigation | UI | void-navigation.spec.js::TC-14-M6 | Planned |
+| TC-14-M7 | Refreshing after a void shows "Void", not "Void" offered again | navigation | UI | void-navigation.spec.js::TC-14-M7 | Planned |
+| TC-14-M8 | A non-treasurer can't open the void dialog by address | navigation | UI | void-navigation.spec.js::TC-14-M8 | Planned |
+| TC-14-M9 | The "own household" note keeps the layout stable | usability | UI | void-navigation.spec.js::TC-14-M9 | Planned |
+| TC-14-M10 | Every screen uses "Void", never "delete" or "reverse" | usability | Unit | web/src/features/payments/void-messages.test.js::TC-14-M10 | Planned |
+| TC-14-M11 | No announcement pop-up interrupts the treasurer view mid-void | integration | UI | void-navigation.spec.js::TC-14-M11 | Planned |
+| TC-14-M12 | "Write at least 5 characters." is tied to the box and announced *(v1.1)* | usability | UI | void-dialog.spec.js::TC-14-M12 | Planned |
+| TC-14-M13 | The treasurer's two file buttons are told apart by text and are large enough *(v1.1)* | usability | UI | void-effects.spec.js::TC-14-M13 | Planned |
+| TC-14-N1 | The reinstatement script creates a new pending payment linked to the voided one | happy | API | reinstate-payment.spec.js::TC-14-N1 | Planned · *provisional* |
+| TC-14-N2 | The reinstated payment gets a new receipt number when approved | data integrity | API | void-numbering.spec.js::TC-14-N2 | Planned |
+| TC-14-N3 | No screen offers to undo a void | negative | UI | reinstate-screens.spec.js::TC-14-N3 | Planned |
+| TC-14-N4 | The treasurer sees "Reinstated from {OR no.}" on the reinstated payment *(v1.1)* | integration | UI | reinstate-screens.spec.js::TC-14-N4 | Planned |
+| TC-14-N5 | Reinstating leaves the voided receipt, its month totals and the balance untouched *(v1.1)* | data integrity | API | reinstate-payment.spec.js::TC-14-N5 | Planned · NG-2 part held · *provisional* |
+| TC-14-N6 | Approving the reinstated payment lowers the balance and counts in the approval month *(v1.1)* | integration | API | reinstate-payment.spec.js::TC-14-N6 | Planned · *provisional* · TZ-2 |
+| TC-14-N7 | Running the script twice for the same void creates one pending payment *(v1.1)* | concurrency | API | reinstate-payment.spec.js::TC-14-N7 | Planned · NG-3 part held |
+| TC-14-N8 | The script refuses a payment that isn't voided *(v1.1)* | negative | API | reinstate-payment.spec.js::TC-14-N8 | Planned · NG-3 part held |
+| TC-14-N9 | Rejecting a reinstated payment: what happens to the reference reservation *(v1.1)* | integration | API | reinstate-payment.spec.js::TC-14-N9 | Planned · NG-1 part held |
+| TC-14-N10 | A reinstated payment, once approved, can be voided like any other *(v1.1)* | happy | API | void-receipt.spec.js::TC-14-N10 | Planned |
+| TC-14-N11 | A reinstated payment's effect on "awaiting approval" *(v1.1)* | integration | API | reinstate-payment.spec.js::TC-14-N11 | Planned · NG-2 part held |
+| TC-14-N12 | What the household sees of a reinstated payment *(v1.1)* | integration | UI | reinstate-screens.spec.js::TC-14-N12 | Planned · NG-4 part held |
+| TC-14-N13 | A treasurer who is a member of the household can't approve the reinstated payment *(v1.1)* | security | API | reinstate-payment.spec.js::TC-14-N13 | Planned |
+| TC-14-P1 | The dashboard balance tile shows the new balance after a void | integration | UI | void-effects.spec.js::TC-14-P1 | Planned · same test as F8 |
+| TC-14-P2 | The dashboard's recent payments show the voided payment as "Void: {reason}" | integration | Unit | web/src/features/dues/payment-row.test.js::TC-14-P2 | Planned · shared: also reports TC-15-D5 and TC-09-E2 (row text) |
+| TC-14-P3 | The statement doesn't count the voided payment | integration | API | void-ledger.spec.js::TC-14-P3 | Planned · same test as F11 |
+| TC-14-P4 | The member's void notification opens Dues & Payments | navigation | UI | void-effects.spec.js::TC-14-P4 | Planned |
+| TC-14-P5 | Nightly reconciliation finds no drift after voids | data integrity | API | void-ledger.spec.js::TC-14-P5 | Planned · *provisional* |
+| TC-14-P6 | The review route (the treasurer payment detail) of a voided payment shows the void line *(v1.1)* | integration | UI | (shared) TC-12 spec::TC-12-I8, reports TC-14-P6 | Planned · shared: TC-12 hosts |
+| TC-14-X1 | 20 minutes trying to make the books disagree | exploratory | Manual | Manual: exploratory charter::TC-14-X1 | Planned |
+| TC-14-X2 | 15 minutes on the void dialog with keyboard, screen reader and phone | exploratory | Manual | Manual: exploratory charter::TC-14-X2 | Planned |
+| TC-14-X3 | 15 minutes on voids around midnight, closed months and a reinstatement *(v1.1)* | exploratory | Manual | Manual: exploratory charter (emulator clock)::TC-14-X3 | Planned · TZ-2 |
+
+## TC-15 Homeowner dashboard (REQ-015): planned for the real app
+
+Triaged by QE from [TC-15](TC-15-homeowner-dashboard-v1.md) v1.1 (owner-approved 2026-12-07; REQ-015 r5, REQ-016 r6, REQ-017 r7, SA-001 r3 Final) on 2026-12-07. Like TC-01's and TC-04's rows, these target the **real app** (Firebase Auth, Firestore and Functions on the Emulator Suite), which doesn't exist yet, so nothing is automated. Each row is:
+
+- **Planned**;
+- or **Blocked** on an open decision (the owner's question on notices, C10; BA gap NG-4, G5).
+
+**NG-n part held** marks a row where one named part waits on a new BA gap (NG-1, NG-2, NG-3, NG-5, NG-7); the rest of the row is automated now. *provisional* marks a row that asserts a field or rule SA-001 r3 Final doesn't carry yet (`openBills`, `pendingCentavos`, `config/features`, `memberOf`). Every date case runs on a fixed test clock, never today's real date, in two time zones (Asia/Manila and America/Los_Angeles; C5 adds Pacific/Kiritimati): Unit through an injected instant, UI through Playwright's clock, API through the test-only injectable server clock.
+
+Reasons, the Unit list for Dev (with the 85% mutation-check expectation), the locator contract and the automation order are in TC-15's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `web/src/features/dashboard/` and `web/src/features/dues/` (the shared payment row); paths are anticipated from SA-001 §9, and the dashboard folder and `shared/domain/names.js` are proposed. API specs live in `tests/specs/api/`, UI specs in `tests/specs/ui/`.
+
+| Layer | Cases | P1 | Share of automated | Blocked | NG-n part held | Provisional |
+|---|---|---|---|---|---|---|
+| Unit | 43 | 18 | 36% | 1 | 3 | 2 |
+| API | 18 | 8 | 15% | 1 | 2 | 11 |
+| UI | 59 (6 `mobile`, 9 `exclusive`, 3 in TC-02/TC-04 tests) | 17 | 49% | 0 | 3 | 2 |
+| Journey | 0 | 0 | — | 0 | 0 | 0 |
+| Manual | 2 | 0 | — | 0 | 0 | 0 |
+| **Total** | **122** | **43** | | **2** | **8** | **15** |
+
+118 automated rows are runnable once the app exists, plus 2 charters. C7 was retired in v1.1, and its row is omitted. **UI is 49% of the automated rows**, well above the 10% aim; most are browser-only (layout, accessibility, navigation, per-card errors, live refresh, privacy in the DOM). TC-15 finding 9 lists the cases that could move down, for Sol Arch.
+
+**Gaps:** none. Every live case has a layer and a named test or manual run. C10 and G5 have a layer and a test name but are blocked.
+
+**Overlaps:**
+
+- **With TC-09:** TC-15-B10 and C14 with TC-09-S1, as one Unit test reporting all three. TC-09-N2's dashboard half is K6's. The `aging.js` / `dates.js` midnight boundaries are tested once, under TC-09-D1–D3; TC-15-C4, C5 and C20 assert only the dashboard's outputs at those instants. TC-09-E13 can report from D21's test.
+- **With TC-12:** TC-15-L2 with TC-12-D9 (one API test reports both). TC-12-C24 is reported by L9's approval step. TC-12-C22 becomes a cross-reference to TC-15-B3 / C8. TC-12-D22 becomes a cross-reference to TC-15-D16 (dashboard) and TC-09-E17 (statement).
+- **With TC-13:** TC-13-K4 is reported by TC-15-D13's and D14's tests. TC-13-K4 also cites "TC-15-C-block" where the D-block is meant (TC-15 finding 7).
+- **With TC-14:** TC-14-P1 and P2 become cross-references to TC-15-L3 and D5 / D13. TC-14-F8 should be triaged as the API half of L3 (stored `openBills` after a void), or be reported by L3's test.
+- **With TC-16:** TC-15-E8 with TC-16-N4 (one UI test reports both). TC-16-H3's dashboard half becomes a cross-reference to E4. TC-16-P1 can be reported by E1's test, or proved by TC-16 at API.
+- **With TC-17:** TC-15-J5 with TC-17-J8 (one UI test reports both); TC-17-J1 owns the order of blocking screens. TC-17-A2 is a wiring check on the first-name rule tested in TC-15-A1, A2, A7, and its expected "Hi ZZ Juan" conflicts with r5's first-word rule (TC-15 finding 8).
+- **With TC-01, TC-02, TC-04 (already triaged):** TC-15-A5 ≡ TC-02-A1, J2 ≡ TC-04-C5 and H8 ≡ TC-04-K18. These are covered by the existing tests, with no new test. TC-15-J1 adds only the single `aria-current` to TC-01-A1 / B1's landing.
+- **Inside TC-15, at the same layer:** A3, D9 and K1's "no sideways scroll at 375 px" is asserted once, in K1's test. L2, L4, L5, L7, L8, L10 and L11 share L9's writer sequence, with one test per id.
+
+These pairs are QE's proposal; the sibling triages running now (TC-12, TC-13, TC-14, TC-16, TC-17) may host some of the shared tests instead.
+
+**Smoke additions** (rows to change, not TC-15 cases). Both are read-only; "Pay with QR" is never pressed.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-owner-dashboard | (rewrite) A homeowner lands on the dashboard and sees "Welcome back", the balance tile with a figure and "Pay with QR", "Recent payments" and "Announcements", with no page error | happy | UI | smoke.spec.js::SMK-owner-dashboard | Planned |
+| SMK-owner-dashboard-no-tiles | The dashboard shows no "Next booking", "Open requests" or "Vehicles" tile (drops the mock-up's tile assumptions) | negative | UI | smoke.spec.js::SMK-owner-dashboard-no-tiles | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-15-A1 | The greeting shows the first word of the account name and the lot | happy | Unit | web/src/features/dashboard/dashboard-heading.test.js::TC-15-A1 | Planned |
+| TC-15-A2 | An account with no name gets "Welcome back" with no name | negative | Unit | shared/domain/names.test.js::TC-15-A2 | Planned |
+| TC-15-A3 | At 375 px the dashboard is one column in the order warning, balance, recent payments, announcements | usability | UI *(mobile)* | ui/dashboard-phone.spec.js::TC-15-A3 | Planned |
+| TC-15-A4 | "Pay with QR" is visible without scrolling on a phone | usability | UI *(mobile)* | ui/dashboard-phone.spec.js::TC-15-A4 | Planned |
+| TC-15-A5 | The dashboard is the first item in the homeowner menu | navigation | UI | ui/role-menus.spec.js::TC-02-A1 | Planned · covered by TC-02-A1: no new test |
+| TC-15-A6 | A live banner sits above the dashboard content and covers none of it *(v1.1)* | usability | UI *(mobile)* *(exclusive)* | ui/dashboard-announcements.exclusive.spec.js::TC-15-A6 | Planned |
+| TC-15-A7 | A name with extra spaces still greets by its first word *(v1.1)* | boundary | Unit | shared/domain/names.test.js::TC-15-A7 | Planned |
+| TC-15-B1 | An amount due shows the figure, the due date and "Pay with QR" | happy | UI | ui/dashboard-balance.spec.js::TC-15-B1 | Planned |
+| TC-15-B2 | A fully paid account reads "₱0.00" and "You are fully paid", still offers "Pay with QR", and shows no warning | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B2 | Planned |
+| TC-15-B3 | A credit reads "₱0.00" and "₱200.00 credit", with "Pay with QR" | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B3 | Planned |
+| TC-15-B4 | A household with no bills reads "No dues billed yet", not "You are fully paid", with "Pay with QR" | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B4 | Planned |
+| TC-15-B5 | A pending payment shows "awaiting approval" without changing the balance | happy | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B5 | Planned |
+| TC-15-B6 | Pending larger than the balance is shown as submitted | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B6 | Planned |
+| TC-15-B7 | A fully paid household with a pending payment shows both "You are fully paid" and the amount awaiting approval | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B7 | Planned |
+| TC-15-B8 | A credit and a pending payment show together | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B8 | Planned |
+| TC-15-B9 | With an overdue bill and a bill not yet due, the tile shows the not-yet-due date | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B9 | Planned |
+| TC-15-B10 | The dashboard balance equals the statement balance for every fixture household | integration | Unit | web/src/features/dashboard/statement-agreement.test.js::TC-15-B10 | Planned · one test, also reports TC-15-C14 and TC-09-S1 |
+| TC-15-B11 | When bills and the stored balance disagree, the dashboard shows the stored balance, as the statement does | data integrity | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B11 | Planned |
+| TC-15-B12 | A new owner after a sale sees the lot's full balance | integration | API | api/dashboard-rules.spec.js::TC-15-B12 | Planned |
+| TC-15-B13 | "Pay with QR" opens the payment screen | navigation | UI | ui/dashboard-balance.spec.js::TC-15-B13 | Planned |
+| TC-15-B14 | The balance is labelled text, not only a large number | usability | UI | ui/dashboard-balance.spec.js::TC-15-B14 | Planned |
+| TC-15-B15 | An imported opening credit with no bills reads "₱1,200.00 credit", not "No dues billed yet" | back-compat | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B15 | Planned |
+| TC-15-B16 | With two open bills not yet due, the tile shows the earlier date *(v1.1)* | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B16 | Planned |
+| TC-15-B17 | Nothing billed yet with a payment waiting shows both lines *(v1.1)* | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B17 | Planned |
+| TC-15-B18 | A payment waiting doesn't lower the overdue warning *(v1.1)* | usability | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B18 | Planned |
+| TC-15-B19 | When the QR isn't set up, the tile offers no "Pay with QR" *(v1.1)* | negative | UI *(exclusive)* | ui/dashboard-config.exclusive.spec.js::TC-15-B19 | Planned · NG-3 part held |
+| TC-15-B20 | An imported opening balance owed, with no bills yet, reads "Was due {date}", never "No dues billed yet" *(v1.1)* | back-compat | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-B20 | Planned · *provisional* |
+| TC-15-C1 | Two overdue months show "2 months overdue · ₱3,600.00" with "Pay now" above the tiles | happy | UI | ui/dashboard-balance.spec.js::TC-15-C1 | Planned |
+| TC-15-C2 | One overdue month uses the singular | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C2 | Planned |
+| TC-15-C3 | A bill falls due overnight with no save or billing run | boundary | UI | ui/dashboard-balance.spec.js::TC-15-C3 | Planned |
+| TC-15-C4 | On the due date itself, until 23:59:59 Manila, there is no warning and the tile reads "Due {date}" | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C4 | Planned |
+| TC-15-C5 | Overdue follows Manila's date, not UTC's or any other zone's | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C5 | Planned |
+| TC-15-C6 | A partly paid overdue month counts as one month with its outstanding amount | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C6 | Planned |
+| TC-15-C8 | Paying more than everything owed removes the warning and leaves a credit, never an outstanding bill | integration | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C8 | Planned |
+| TC-15-C9 | The warning disappears when the overdue bills are paid, without reloading | integration | UI | ui/dashboard-live.spec.js::TC-15-C9 | Planned |
+| TC-15-C10 | The warning's second line follows the owner's answer on notices | usability | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C10 | Blocked: owner question (notices before R2) |
+| TC-15-C11 | "Pay now" opens the payment screen | navigation | UI | ui/dashboard-balance.spec.js::TC-15-C11 | Planned |
+| TC-15-C12 | The warning is a labelled alert with words, not colour alone | usability | UI | ui/dashboard-balance.spec.js::TC-15-C12 | Planned |
+| TC-15-C13 | The warning doesn't push the page down after it has rendered | usability | UI | ui/dashboard-layout.spec.js::TC-15-C13 | Planned |
+| TC-15-C14 | The dashboard and the statement agree on overdue months and amount | integration | Unit | web/src/features/dashboard/statement-agreement.test.js::TC-15-C14 | Planned · NG-2 part held · in B10's test |
+| TC-15-C15 | No penalty or interest is added to the overdue amount in R1 | negative | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C15 | Planned |
+| TC-15-C16 | An imported opening balance produces the right overdue warning before any billing run | back-compat | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C16 | Planned · NG-2 part held · *provisional* |
+| TC-15-C17 | A December bill becomes overdue on Jan 1 Manila | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C17 | Planned |
+| TC-15-C18 | Two overdue months plus a current bill: the alert counts the two, the tile shows the full balance and the current due date *(v1.1)* | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C18 | Planned |
+| TC-15-C19 | When every open bill is overdue, the tile reads "Was due {earliest unpaid due date}" *(v1.1)* | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C19 | Planned |
+| TC-15-C20 | At Manila midnight after the only bill's due date, the tile's "Due" becomes "Was due" *(v1.1)* | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C20 | Planned |
+| TC-15-C21 | A partly paid month that is the earliest unpaid one sets the "Was due" date *(v1.1)* | boundary | Unit | web/src/features/dashboard/dashboard-summary.test.js::TC-15-C21 | Planned |
+| TC-15-D1 | With 5 payments, the 3 newest show, newest first | happy | UI | ui/dashboard-recent-payments.spec.js::TC-15-D1 | Planned |
+| TC-15-D2 | An approved payment's card reads "Approved · {OR no.}" with "Receipt PDF" | happy | Unit | web/src/features/dues/payment-row.test.js::TC-15-D2 | Planned |
+| TC-15-D3 | A pending payment's card reads "Pending approval" with no receipt | happy | Unit | web/src/features/dues/payment-row.test.js::TC-15-D3 | Planned |
+| TC-15-D4 | A rejected payment's card reads "Rejected: {reason}" with no receipt | negative | Unit | web/src/features/dues/payment-row.test.js::TC-15-D4 | Planned |
+| TC-15-D5 | A voided payment's card reads "Void: {reason}" and its receipt is the void copy | negative | Unit | web/src/features/dues/payment-row.test.js::TC-15-D5 | Planned |
+| TC-15-D6 | A payment whose receipt is still being made shows "Preparing receipt…" | integration | UI | ui/dashboard-recent-payments.spec.js::TC-15-D6 | Planned |
+| TC-15-D7 | "See all payments" opens Dues & Payments | navigation | UI | ui/dashboard-recent-payments.spec.js::TC-15-D7 | Planned |
+| TC-15-D8 | No payments reads "No payments yet." | boundary | Unit | web/src/features/dashboard/card-state.test.js::TC-15-D8 | Planned |
+| TC-15-D9 | Payments are cards on a phone, with no sideways scroll | usability | UI *(mobile)* | ui/dashboard-phone.spec.js::TC-15-D9 | Planned |
+| TC-15-D10 | A new owner's pre-link approved payment reads "Approved · Made before you joined", with no OR number or receipt | security | Unit | web/src/features/dues/payment-row.test.js::TC-15-D10 | Planned |
+| TC-15-D11 | With 1 or 2 payments, only those show | boundary | UI | ui/dashboard-recent-payments.spec.js::TC-15-D11 | Planned |
+| TC-15-D12 | A new submission appears at the top | integration | UI | ui/dashboard-recent-payments.spec.js::TC-15-D12 | Planned |
+| TC-15-D13 | Status words and reasons match Dues & Payments exactly | usability | UI | ui/dashboard-recent-payments.spec.js::TC-15-D13 | Planned · also reports TC-13-K4 (with D14) |
+| TC-15-D14 | A receipt that failed to generate shows the same failure state as on Dues & Payments *(v1.1)* | integration | Unit | web/src/features/dues/payment-row.test.js::TC-15-D14 | Planned |
+| TC-15-D15 | A pre-link pending payment reads "Pending approval · Made before you joined" *(v1.1)* | security | Unit | web/src/features/dues/payment-row.test.js::TC-15-D15 | Planned |
+| TC-15-D16 | A pre-link rejected payment shows no rejection reason *(v1.1)* | security | UI | ui/dashboard-recent-payments.spec.js::TC-15-D16 | Planned |
+| TC-15-D17 | A pre-link voided payment shows no void reason and no receipt *(v1.1)* | security | UI | ui/dashboard-recent-payments.spec.js::TC-15-D17 | Planned |
+| TC-15-D18 | A reason is shown as text, not HTML *(v1.1)* | security | UI | ui/dashboard-recent-payments.spec.js::TC-15-D18 | Planned |
+| TC-15-D19 | A 200-character void reason wraps on a phone *(v1.1)* | usability | UI *(mobile)* | ui/dashboard-phone.spec.js::TC-15-D19 | Planned |
+| TC-15-D20 | A new owner's direct read of a pre-link payment returns only the accepted fields *(v1.1)* | security | API | api/dashboard-rules.spec.js::TC-15-D20 | Planned |
+| TC-15-D21 | A member's own payment is never "Made before you joined", even after being removed and linked again *(v1.1)* | security | Unit | web/src/features/dues/payment-row.test.js::TC-15-D21 | Planned |
+| TC-15-E1 | The 3 newest live announcements show, newest first | happy | UI *(exclusive)* | ui/dashboard-announcements.exclusive.spec.js::TC-15-E1 | Planned |
+| TC-15-E2 | No announcements reads "No announcements yet." | boundary | Unit | web/src/features/dashboard/card-state.test.js::TC-15-E2 | Planned |
+| TC-15-E3 | "See all" opens the Announcements page | navigation | UI | ui/dashboard-layout.spec.js::TC-15-E3 | Planned |
+| TC-15-E4 | A deleted announcement isn't on the card | negative | API | api/dashboard-announcement-query.spec.js::TC-15-E4 | Planned · NG-1 part held |
+| TC-15-E5 | An announcement whose banner ended still shows on the card | boundary | API | api/dashboard-announcement-query.spec.js::TC-15-E5 | Planned |
+| TC-15-E6 | Dismissing the banner doesn't remove the announcement from the card | integration | UI *(exclusive)* | ui/dashboard-announcements.exclusive.spec.js::TC-15-E6 | Planned |
+| TC-15-E7 | Announcement text on the card is shown as text, not HTML | security | UI *(exclusive)* | ui/dashboard-announcements.exclusive.spec.js::TC-15-E7 | Planned |
+| TC-15-E8 | Every announcement on the card carries the payment-account footer *(v1.1)* | security | UI *(exclusive)* | ui/dashboard-announcements.exclusive.spec.js::TC-15-E8 | Planned · one test, also reports TC-16-N4 |
+| TC-15-E9 | An important announcement appears on the card after "Got it" *(v1.1)* | integration | API | api/dashboard-announcement-query.spec.js::TC-15-E9 | Planned · NG-5 part held |
+| TC-15-F1 | While loading, placeholders show where the balance and payments will be | usability | UI | ui/dashboard-loading-errors.spec.js::TC-15-F1 | Planned |
+| TC-15-F2 | When the balance can't load, the tile says so and shows no figure | negative | UI | ui/dashboard-loading-errors.spec.js::TC-15-F2 | Planned |
+| TC-15-F3 | "Try again" loads the balance once the connection is back | happy | UI | ui/dashboard-loading-errors.spec.js::TC-15-F3 | Planned |
+| TC-15-F4 | If announcements fail, the card says so and the balance and payments still show | negative | UI | ui/dashboard-loading-errors.spec.js::TC-15-F4 | Planned · NG-7 part held |
+| TC-15-F5 | If payments fail, the card says so and doesn't claim "No payments yet." | negative | UI | ui/dashboard-loading-errors.spec.js::TC-15-F5 | Planned |
+| TC-15-F6 | Tiles keep their size while loading | usability | UI | ui/dashboard-loading-errors.spec.js::TC-15-F6 | Planned |
+| TC-15-F7 | The payments card's "Try again" reloads the payments only *(v1.1)* | happy | UI | ui/dashboard-loading-errors.spec.js::TC-15-F7 | Planned |
+| TC-15-F8 | The announcements card's "Try again" reloads the announcements only *(v1.1)* | happy | UI | ui/dashboard-loading-errors.spec.js::TC-15-F8 | Planned |
+| TC-15-G1 | With bookings, requests and vehicles unreleased, their tiles don't appear | negative | UI *(exclusive)* | ui/dashboard-config.exclusive.spec.js::TC-15-G1 | Planned · *provisional* |
+| TC-15-G2 | No client can change `config/features` | security | API | api/config-features-rules.spec.js::TC-15-G2 | Planned · *provisional* |
+| TC-15-G3 | Members and staff can read `config/features`; a person with no household is refused | security | API | api/config-features-rules.spec.js::TC-15-G3 | Planned · *provisional* |
+| TC-15-G4 | The not-linked screen doesn't ask for `config/features` and shows no feature tiles *(v1.1)* | negative | UI | ui/dashboard-access.spec.js::TC-15-G4 | Planned · *provisional* |
+| TC-15-G5 | A guard's read of `config/features` *(v1.1)* | security | API | api/config-features-rules.spec.js::TC-15-G5 | Blocked: NG-4 (guard read of `config/features`) · *provisional* |
+| TC-15-H1 | A homeowner sees only their own household's figures | security | UI | ui/dashboard-access.spec.js::TC-15-H1 | Planned |
+| TC-15-H2 | A homeowner's direct read of another household's document and payments is refused | security | API | api/dashboard-rules.spec.js::TC-15-H2 | Planned |
+| TC-15-H3 | A treasurer who is also a homeowner sees the dashboard under "My household" | security | UI | ui/dashboard-access.spec.js::TC-15-H3 | Planned |
+| TC-15-H4 | A staff member with no household has no homeowner dashboard | security | UI | ui/dashboard-access.spec.js::TC-15-H4 | Planned |
+| TC-15-H5 | A guard can't open the homeowner dashboard | security | UI | ui/dashboard-access.spec.js::TC-15-H5 | Planned |
+| TC-15-H6 | A signed-in person with no household lands on the not-linked screen | security | UI | ui/dashboard-access.spec.js::TC-15-H6 | Planned |
+| TC-15-H7 | The household document holds nothing about a previous owner except the owner name on file | security | API | api/dashboard-rules.spec.js::TC-15-H7 | Planned |
+| TC-15-H8 | A removed member loses the dashboard | security | UI | ui/join-access.spec.js::TC-04-K18 | Planned · covered by TC-04-K18: no new test |
+| TC-15-J1 | After sign-in a homeowner lands on the dashboard | navigation | UI | ui/dashboard-layout.spec.js::TC-15-J1 | Planned |
+| TC-15-J2 | After redeeming an invite the new member lands on the dashboard | navigation | UI | ui/join-code-entry.spec.js::TC-04-C5 | Planned · covered by TC-04-C5: no new test |
+| TC-15-J3 | Refreshing the dashboard keeps the person on it | navigation | UI | ui/dashboard-layout.spec.js::TC-15-J3 | Planned |
+| TC-15-J4 | Back from Announcements returns to the dashboard with the menu highlight on "Dashboard" | navigation | UI | ui/dashboard-layout.spec.js::TC-15-J4 | Planned |
+| TC-15-J5 | The important-announcement pop-up opens before the dashboard, after any privacy notice, and the dashboard works after "Got it" | integration | UI *(exclusive)* | ui/dashboard-announcements.exclusive.spec.js::TC-15-J5 | Planned · one test, also reports TC-17-J8 |
+| TC-15-K1 | The dashboard has no sideways scroll at 375 px and 320 px | usability | UI *(mobile)* | ui/dashboard-phone.spec.js::TC-15-K1 | Planned |
+| TC-15-K2 | Text on the balance tile meets 4.5:1 contrast | usability | UI | ui/dashboard-layout.spec.js::TC-15-K2 | Planned |
+| TC-15-K3 | Every button on the dashboard is at least 44 px | usability | UI | ui/dashboard-layout.spec.js::TC-15-K3 | Planned |
+| TC-15-K4 | A screen reader reads the dashboard in a sensible order with headings | usability | UI | ui/dashboard-layout.spec.js::TC-15-K4 | Planned |
+| TC-15-K5 | At 200% zoom nothing is cut off | usability | UI | ui/dashboard-layout.spec.js::TC-15-K5 | Planned |
+| TC-15-K6 | Glossary words are used exactly | usability | Unit | web/src/features/dashboard/dashboard-copy.test.js::TC-15-K6 | Planned · NG-2 part held |
+| TC-15-L1 | An approval while the dashboard is open updates the tile, pending amount and recent payments | integration | UI | ui/dashboard-live.spec.js::TC-15-L1 | Planned |
+| TC-15-L2 | A rejection removes the pending amount and leaves the balance | integration | API | api/dashboard-figures.spec.js::TC-15-L2 | Planned · *provisional* · one test, also reports TC-12-D9 |
+| TC-15-L3 | A void raises the balance and may bring back the overdue warning | integration | UI | void-effects.spec.js::TC-14-F8 | Cross-reference: proven by TC-14-F8's test, with TC-14-P1 (the void's plan owns it; reconciled) |
+| TC-15-L4 | A bill correction updates the balance | integration | API | api/dashboard-figures.spec.js::TC-15-L4 | Planned · *provisional* |
+| TC-15-L5 | A new billing run adds the new month and due date | integration | API | api/dashboard-figures.spec.js::TC-15-L5 | Planned · *provisional* |
+| TC-15-L6 | Opening the dashboard costs a bounded number of reads | data integrity | UI *(exclusive)* | ui/dashboard-reads.exclusive.spec.js::TC-15-L6 | Planned · NG-1 part held |
+| TC-15-L7 | A partial approval is applied to the oldest overdue month first *(v1.1)* | integration | API | api/dashboard-figures.spec.js::TC-15-L7 | Planned · *provisional* |
+| TC-15-L8 | An approval that clears the oldest month drops it from the count *(v1.1)* | integration | API | api/dashboard-figures.spec.js::TC-15-L8 | Planned · *provisional* |
+| TC-15-L9 | After every writer, `openBills` equals a full recalculation from the bills and the paid total *(v1.1)* | data integrity | API | api/dashboard-figures.spec.js::TC-15-L9 | Planned · *provisional* · approval step proven by TC-12-C24, void step by TC-14-F13; L9 runs the other writers (reconciled) |
+| TC-15-L10 | Voiding an older payment re-allocates from the total, not by undoing its own lines *(v1.1)* | integration | API | api/dashboard-figures.spec.js::TC-15-L10 | Planned · *provisional* |
+| TC-15-L11 | Approvals and voids write no per-bill paid amount and don't change bill documents *(v1.1)* | data integrity | API | decide-payment-approve.spec.js::TC-12-C23 + void-ledger.spec.js::TC-14-F12 | Cross-reference: approval half TC-12-C23, void half TC-14-F12 (each writer's plan owns its step; reconciled) · *provisional* |
+| TC-15-X1 | 20 minutes trying to make the dashboard and statement disagree | exploratory | Manual | Manual: exploratory charter::TC-15-X1 | Planned |
+| TC-15-X2 | 15 minutes on a cheap Android phone on 3G | exploratory | Manual | Manual: exploratory charter::TC-15-X2 | Planned |
+
+## TC-16 Post an announcement (REQ-016): planned for the real app
+
+QE triaged [TC-16](TC-16-post-an-announcement-v1.md) v1.1 afresh on 2026-12-07, at the owner's request ("Redo TC-16"). The plan was owner-approved 2026-12-07 ("Approve all six") and is checked against REQ-016 r6 and REQ-017 r7. Like the TC-12 to TC-15 and TC-17 rows, these target the **real app** (Firestore rules, the audit and staff-alert triggers, and Functions on the Emulator Suite), which doesn't exist yet, so nothing is automated. Each row is:
+
+- **Planned**;
+- **NG-n part held**: automated now, without the part an open BA gap names;
+- or *provisional*: it rests on a detail SA-001 doesn't carry yet (`memberOf`, the actor fields, the retry guard, the live listener, the staff-alert trigger).
+
+Nothing is blocked. The reasons, the Unit list for Dev, the locator contract, the spec list and the automation order are in TC-16's **QE triage** section. Unit files are Dev's, under `shared/domain/` and `web/src/features/announcements/`. API specs go in `tests/specs/api/`, UI specs in `tests/specs/ui/`. Date cases run with a seeded date in Asia/Manila and UTC.
+
+| Layer | Cases | P1 | Share of automated | Blocked | NG-n part held | Provisional |
+|---|---|---|---|---|---|---|
+| Unit | 54 | 13 | 29% | 0 | 6 | 3 |
+| API | 65 (1 `exclusive`) | 34 | 35% | 0 | 4 | 19 |
+| UI | 65 (4 `mobile`, 30 `exclusive`) | 13 | 35% | 0 | 4 | 5 |
+| Journey | 1 (A3) | 1 | <1% | 0 | 0 | 0 |
+| Manual | 3 (X1–X3) | 0 | — | 0 | 0 | 0 |
+| **Total** | **188** | **61** | | **0** | **14** | **27** |
+
+A11 is retired and has no row. 185 rows are automated; 8 of them run in a sibling plan's test, so TC-16 adds 177 tests.
+
+**Gaps:** none. Every live case has a layer and a named test or manual run. QA is asked to add one missing case: the nightly missing-entry check that TC-06-M7 says TC-16 owns (TC-16 finding 1).
+
+**Overlaps** (each scenario runs once and reports every id):
+
+- **With TC-17:** TC-17-D7 and D10 run in F16's Unit test; TC-17-L8 runs in G20's API test (`api/announcement-edit-lock.spec.js`, the "TC-16 edit-lock spec" that TC-17 names). TC-17-C5's banner sentence is F9 with F15. TC-17 NG-1 is the same question as TC-16 NG-8.
+- **With TC-15:** N4 runs in TC-15-E8's test. H3's dashboard half is TC-15-E4's. P1 is proved here at API, as TC-15 offered, so TC-15-E1 doesn't report it.
+- **With TC-11:** TC-16 owns the writer and TC-11 the bell. N2, N9, N10, N11, N12 and N15 also report TC-11-C24 (write half), C25, B11, C26, H7 and C29. N13 runs in TC-11-E12's test and N14 in TC-11-C28's.
+- **With TC-06:** A15, G22 and H14 run in TC-06-M2, M3 and M4's tests, and A16 in TC-06-M5's. P3 also reports TC-06-M7.
+- **With TC-04:** J9 and J10 assert only the read side; the `memberOf` writes are TC-04-Z3 and Z1.
+- **With TC-02:** J8 runs in TC-02-B50's test.
+- **Inside TC-16, at the same layer:** "× at least 44 px" is asserted once, in F8's test.
+
+**Smoke additions** (read-only: nothing is posted, dismissed or deleted). The mock-up rows inside `SMK-owner-*` and `SMK-admin-*` stay until these run in CI against the real app.
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-admin-announcements-form | The admin office's Announcements page shows the form ("Post to all homeowners" not pressed) and each item's "Banner until" or "Banner ended" line | happy | UI | smoke.spec.js::SMK-admin-announcements-form | Planned |
+| SMK-treasurer-announcements-form | The same for the treasurer | happy | UI | smoke.spec.js::SMK-treasurer-announcements-form | Planned |
+| SMK-owner-announcement-banner | A fixture homeowner sees the banner with "Dismiss announcement" (not pressed) and the footer; the Announcements page lists the fixture | happy | UI | smoke.spec.js::SMK-owner-announcement-banner | Planned |
+| SMK-board-announcements-readonly | The board's list shows no form, Edit or Delete (menu half: TC-02-A7) | happy | UI | smoke.spec.js::SMK-board-announcements-readonly | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-16-A1 | Posting shows the toast that says when homeowners will see it | happy path | UI | ui/announcement-post-form.spec.js::TC-16-A1 | Planned |
+| TC-16-A2 | While saving, the button reads "Posting…" and is disabled | usability | UI | ui/announcement-post-form.spec.js::TC-16-A2 | Planned |
+| TC-16-A3 | Every homeowner sees it as the banner the next time they open the portal | integration | Journey | ui/announcement-post.journey.spec.js::TC-16-A3 | Planned |
+| TC-16-A4 | The new announcement is first on the Announcements page | happy path | API | api/announcement-queries.spec.js::TC-16-A4 | Planned |
+| TC-16-A5 | The activity log records who posted it and when | integration | API | api/announcement-audit-trigger.spec.js::TC-16-A5 | Planned · *provisional* |
+| TC-16-A6 | "Show banner until" defaults to 14 days after today | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-A6 | Planned |
+| TC-16-A7 | The server records the poster and the server time | data integrity | API | api/announcement-post.spec.js::TC-16-A7 | Planned |
+| TC-16-A8 | The treasurer can post | security (role) | API | api/announcement-post.spec.js::TC-16-A8 | Planned |
+| TC-16-A9 | The form carries the privacy hint | ui/ux | UI | ui/announcement-post-form.spec.js::TC-16-A9 | Planned |
+| TC-16-A10 | The form offers the Important tick with its hint | happy path | UI | ui/announcement-post-form.spec.js::TC-16-A10 | Planned |
+| TC-16-A12 | The staff list shows the banner end date on the new announcement *(v1.1)* | happy path (round trip) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-A12 | Planned |
+| TC-16-A13 | Only important announcements carry the "Pop-up on sign-in" pill in the staff list *(v1.1)* | ui/ux | UI | ui/announcement-staff-list.spec.js::TC-16-A13 | Planned |
+| TC-16-A14 | After a post, the form is cleared and the date returns to 14 days ahead *(v1.1)* | usability | Unit | web/src/features/announcements/announcement-form.test.js::TC-16-A14 | Planned |
+| TC-16-A15 | The activity log shows "{name} posted an announcement" under the type "Announcements" *(v1.1)* | integration | Unit | (shared) web/src/features/activity-log/sentence.test.js::TC-06-M2, reports TC-16-A15 | Planned · cross-reference: runs in TC-06-M2's test · NG-2 part held |
+| TC-16-A16 | Filtering the activity log by "Announcements" shows only announcement entries *(v1.1)* | integration | API | (shared) shared/domain/auditCatalogue.test.js::TC-06-M5, reports TC-16-A16 | Planned · cross-reference: runs in TC-06-M5's test |
+| TC-16-B1 | An empty title shows "Add a title" and keeps the message | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B1 | Planned |
+| TC-16-B2 | An empty message shows "Add a message" and keeps the title | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B2 | Planned |
+| TC-16-B3 | A 100-character title posts | boundary | API | api/announcement-post.spec.js::TC-16-B3 | Planned |
+| TC-16-B4 | A 101-character title is refused with the limit | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-B4 | Planned |
+| TC-16-B5 | A 2,000-character message posts | boundary | API | api/announcement-post.spec.js::TC-16-B5 | Planned |
+| TC-16-B6 | A 2,001-character message is refused with the limit | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-B6 | Planned |
+| TC-16-B7 | A title of only spaces shows "Add a title" when the field is left | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B7 | Planned |
+| TC-16-B8 | Character counters show 100 and 2,000 | usability | UI | ui/announcement-post-form.spec.js::TC-16-B8 | Planned |
+| TC-16-B9 | Errors appear on leaving a field and are announced | usability | UI | ui/announcement-post-form.spec.js::TC-16-B9 | Planned |
+| TC-16-B10 | The server refuses a title or message outside the lengths | security | API | api/rules-announcements.spec.js::TC-16-B10 | Planned |
+| TC-16-B11 | The server refuses extra or rules-only keys on create | security | API | api/rules-announcements.spec.js::TC-16-B11 | Planned |
+| TC-16-B12 | The server refuses a wrong poster, a client-chosen time or a non-live status | security | API | api/rules-announcements.spec.js::TC-16-B12 | Planned |
+| TC-16-B13 | The server refuses a title or message of only spaces *(v1.1)* | security | API | api/rules-announcements.spec.js::TC-16-B13 | Planned · *provisional* |
+| TC-16-B14 | A title typed with spaces around it is saved without them *(v1.1)* | data integrity | Unit | shared/domain/announcementRules.test.js::TC-16-B14 | Planned |
+| TC-16-B15 | A message of only spaces and line breaks shows "Add a message" *(v1.1)* | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B15 | Planned |
+| TC-16-B16 | A 100-character title with spaces around it posts *(v1.1)* | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-B16 | Planned |
+| TC-16-B17 | Editing a title to only spaces shows "Add a title" and saves nothing *(v1.1)* | negative | Unit | shared/domain/announcementRules.test.js::TC-16-B17 | Planned · NG-12 part held |
+| TC-16-C1 | A banner end date before today is refused | negative | Unit | shared/domain/announcementRules.test.js::TC-16-C1 | Planned |
+| TC-16-C2 | Today is accepted as the banner end date | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-C2 | Planned |
+| TC-16-C3 | Today + 90 days is accepted | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-C3 | Planned |
+| TC-16-C4 | Today + 91 days is refused | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-C4 | Planned |
+| TC-16-C5 | The REQ's example (Mar 1, 2027 from Nov 28, 2026) is refused | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-C5 | Planned |
+| TC-16-C6 | The banner shows through its end date and is gone the next day, Manila time | boundary | Unit | shared/domain/announcementSelection.test.js::TC-16-C6 | Planned |
+| TC-16-C7 | The end of the banner follows Manila midnight, not UTC | boundary | Unit | shared/domain/announcementSelection.test.js::TC-16-C7 | Planned |
+| TC-16-C8 | A banner ending Dec 31 is gone on Jan 1 | boundary | Unit | shared/domain/announcementSelection.test.js::TC-16-C8 | Planned |
+| TC-16-C9 | The date field is a labelled native date input limited to today through today + 90 | usability | UI | ui/announcement-post-form.spec.js::TC-16-C9 | Planned |
+| TC-16-C10 | The staff list shows "Banner ended" once the end date has passed *(v1.1)* | integration (round trip) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-C10 | Planned |
+| TC-16-C11 | The staff list switches to "Banner ended" at Manila midnight, not UTC *(v1.1)* | boundary | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-C11 | Planned |
+| TC-16-C12 | A homeowner with the portal open across Manila midnight *(v1.1)* | boundary | UI | ui/announcement-banner.exclusive.spec.js::TC-16-C12 | Planned · NG-11 part held |
+| TC-16-D1 | Pressing "Post to all homeowners" twice posts once | concurrency | API | api/announcement-post.spec.js::TC-16-D1 | Planned |
+| TC-16-D2 | A retry after the post had saved shows "Posted" and makes no second announcement | concurrency | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D2 | Planned · *provisional* |
+| TC-16-D3 | The id check doesn't claim success for someone else's announcement | negative | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D3 | Planned · *provisional* |
+| TC-16-D4 | Offline, after 10 seconds the form says it isn't posted yet and keeps the text | negative | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D4 | Planned |
+| TC-16-D5 | When the connection returns, the form says "Posted" | happy path | UI | ui/announcement-post-form.spec.js::TC-16-D5 | Planned |
+| TC-16-D6 | Closing the tab while the post is waiting loses it | negative | UI | ui/announcement-post-form.spec.js::TC-16-D6 | Planned |
+| TC-16-D7 | If the server refuses the post, the text stays | negative | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D7 | Planned |
+| TC-16-D8 | Posting two announcements in a row creates two | happy path | Unit | web/src/features/announcements/post-controller.test.js::TC-16-D8 | Planned |
+| TC-16-E1 | Two paragraphs show as two paragraphs | happy path | UI | ui/announcement-rendering.exclusive.spec.js::TC-16-E1 | Planned |
+| TC-16-E2 | Markup is shown as literal text | security | UI | ui/announcement-rendering.exclusive.spec.js::TC-16-E2 | Planned |
+| TC-16-E3 | A script or event-handler payload does nothing | security | UI | ui/announcement-rendering.exclusive.spec.js::TC-16-E3 | Planned |
+| TC-16-E4 | Links are shown as text and aren't clickable | security | UI | ui/announcement-rendering.exclusive.spec.js::TC-16-E4 | Planned |
+| TC-16-E5 | A long unbroken string wraps at 375 px | responsive | UI | ui/announcement-phone.exclusive.spec.js::TC-16-E5 | Planned |
+| TC-16-E6 | "ñ", "₱" and emoji display correctly | data integrity | API | api/announcement-post.spec.js::TC-16-E6 | Planned |
+| TC-16-F1 | With two live announcements, the newer one is the banner | happy path | Unit | shared/domain/announcementSelection.test.js::TC-16-F1 | Planned |
+| TC-16-F2 | Dismissing the banner shows the next newest live one | happy path | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F2 | Planned |
+| TC-16-F3 | A dismissal holds on the person's other devices | integration | API | api/announcement-queries.spec.js::TC-16-F3 | Planned |
+| TC-16-F4 | Other people, including others in the same household, still see it | integration | API | api/announcement-queries.spec.js::TC-16-F4 | Planned |
+| TC-16-F5 | A dismissed announcement is still listed | integration | API | api/announcement-queries.spec.js::TC-16-F5 | Planned |
+| TC-16-F6 | The banner shows at the top of every homeowner page, including Pay with QR, never over a form | navigation | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F6 | Planned |
+| TC-16-F7 | "All announcements" on the banner opens the Announcements page | navigation | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F7 | Planned |
+| TC-16-F8 | The dismiss control is labelled and at least 44 px | usability | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F8 | Planned |
+| TC-16-F9 | With 11 live banners, the newest is the banner even when its end date is the latest | boundary | API | api/announcement-queries.spec.js::TC-16-F9 | Planned |
+| TC-16-F10 | A person can only write their own dismissal | security | API | api/rules-announcements.spec.js::TC-16-F10 | Planned |
+| TC-16-F11 | A dismissal made offline is kept once the connection returns | negative | UI | ui/announcement-network.exclusive.spec.js::TC-16-F11 | Planned |
+| TC-16-F12 | An announcement posted while a homeowner is signed in shows on their next open at the latest | ui/ux (copy honesty) | UI | ui/announcement-live.exclusive.spec.js::TC-16-F12 | Planned |
+| TC-16-F13 | The treasurer view shows no banner | security (role) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-F13 | Planned |
+| TC-16-F14 | With 12 live banners, the newest is the banner even when its end date is the earliest *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-F14 | Planned |
+| TC-16-F15 | When the newest is important, it shows as the pop-up and the banner shows the newest normal one *(v1.1)* | integration | Unit | shared/domain/announcementSelection.test.js::TC-16-F15 | Planned |
+| TC-16-F16 | An important announcement never becomes the banner, even after "Got it" *(v1.1)* | negative | Unit | shared/domain/announcementSelection.test.js::TC-16-F16 | Planned · also reports TC-17-D7, D10 |
+| TC-16-F17 | An announcement posted exactly 90 days ago with its banner ending today is still the banner *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-F17 | Planned |
+| TC-16-F18 | A staff member who switches to "My household" sees the banner *(v1.1)* | navigation | UI | ui/announcement-banner.exclusive.spec.js::TC-16-F18 | Planned |
+| TC-16-F19 | The admin office and board views show no banner *(v1.1)* | security (role) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-F19 | Planned |
+| TC-16-F20 | With 11 live, after dismissing the 10 newest, the 11th is the banner *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-F20 | Planned |
+| TC-16-F21 | With exactly 10 live banners, the newest is the banner *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-F21 | Planned |
+| TC-16-G1 | Editing the title shows the new title with "Edited {date}" in the homeowner list | happy path | UI | ui/announcement-staff-list.spec.js::TC-16-G1 | Planned |
+| TC-16-G2 | People who dismissed the banner don't see it again after an edit | integration | API | api/announcement-queries.spec.js::TC-16-G2 | Planned |
+| TC-16-G3 | Editing the message keeps line breaks and the rendering rule | happy path | Unit | shared/domain/announcementRules.test.js::TC-16-G3 | Planned |
+| TC-16-G4 | Extending the banner end date brings the banner back for people who hadn't dismissed it | integration | API | api/announcement-queries.spec.js::TC-16-G4 | Planned |
+| TC-16-G5 | On edit, the banner end date runs from today to 90 days after posting | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-G5 | Planned |
+| TC-16-G6 | Editing an announcement another staff member just deleted shows that nothing was saved | stale reference | Unit | web/src/features/announcements/edit-controller.test.js::TC-16-G6 | Planned |
+| TC-16-G7 | The treasurer can edit an announcement the admin office posted | security (role) | API | api/announcement-edit.spec.js::TC-16-G7 | Planned |
+| TC-16-G8 | An important announcement that a household has pressed "Got it" on can't have its title or message edited | negative | Unit | web/src/features/announcements/announcement-form.test.js::TC-16-G8 | Planned |
+| TC-16-G9 | An edit can't change `important`, `postedAt`, `postedBy`, `seenHouseholdCount` or `status` | security | API | api/rules-announcements.spec.js::TC-16-G9 | Planned |
+| TC-16-G10 | The activity log records each edit with its actor | integration | API | api/announcement-audit-trigger.spec.js::TC-16-G10 | Planned · *provisional* |
+| TC-16-G11 | When two staff edit at once, the last save wins and both edits are logged | concurrency | API | api/announcement-edit.spec.js::TC-16-G11 | Planned |
+| TC-16-G12 | After an edit, the banner shows the new title with the posting date and no "Edited" *(v1.1)* | ui/ux | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-G12 | Planned |
+| TC-16-G13 | On edit, a date more than 90 days after posting is refused *(v1.1)* | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-G13 | Planned |
+| TC-16-G14 | On edit, a date before today is refused *(v1.1)* | negative | Unit | shared/domain/announcementRules.test.js::TC-16-G14 | Planned |
+| TC-16-G15 | Editing the date to today ends the banner after today *(v1.1)* | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-G15 | Planned |
+| TC-16-G16 | The server refuses a title or message edit on an important announcement a household has pressed "Got it" on *(v1.1)* | security | API | api/announcement-edit-lock.spec.js::TC-16-G16 | Planned |
+| TC-16-G17 | The banner end date of a locked important announcement can still be changed *(v1.1)* | happy path | API | api/announcement-edit-lock.spec.js::TC-16-G17 | Planned |
+| TC-16-G18 | An important announcement that no household has pressed "Got it" on can still be edited *(v1.1)* | boundary | API | api/announcement-edit-lock.spec.js::TC-16-G18 | Planned |
+| TC-16-G19 | A household pressing "Got it" while staff have the edit open makes the text save fail *(v1.1)* | stale reference | API | api/announcement-edit-lock.spec.js::TC-16-G19 | Planned · NG-7, NG-8 part held |
+| TC-16-G20 | "Got it" pressed only by staff with no household doesn't lock the text *(v1.1)* | boundary | API | api/announcement-edit-lock.spec.js::TC-16-G20 | Planned · also reports TC-17-L8 |
+| TC-16-G21 | An edit reaches a signed-in homeowner's banner within seconds, without a reload *(v1.1)* | integration | UI | ui/announcement-live.exclusive.spec.js::TC-16-G21 | Planned · *provisional* |
+| TC-16-G22 | The activity log shows "{name} edited an announcement" *(v1.1)* | integration | Unit | (shared) web/src/features/activity-log/sentence.test.js::TC-06-M3, reports TC-16-G22 | Planned · cross-reference: runs in TC-06-M3's test · NG-2 part held |
+| TC-16-G23 | The staff list shows "Edited {date}" after an edit *(v1.1)* | integration (round trip) | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-G23 | Planned |
+| TC-16-G24 | Editing the title of an announcement posted more than 90 days ago *(v1.1)* | boundary | Unit | shared/domain/announcementRules.test.js::TC-16-G24 | Planned · NG-3 part held |
+| TC-16-G25 | The server re-checks lengths, blank text and the date format on an edit *(v1.1)* | security | API | api/rules-announcements.spec.js::TC-16-G25 | Planned · NG-12 part held |
+| TC-16-H1 | "Delete" asks first | usability | UI | ui/announcement-staff-list.spec.js::TC-16-H1 | Planned |
+| TC-16-H2 | Cancel deletes nothing | negative | UI | ui/announcement-staff-list.spec.js::TC-16-H2 | Planned |
+| TC-16-H3 | After the delete, homeowners no longer see it as a banner, in the list or on the dashboard | happy path | API | api/announcement-queries.spec.js::TC-16-H3 | Planned |
+| TC-16-H4 | The activity log records who deleted it and when | integration | API | api/announcement-audit-trigger.spec.js::TC-16-H4 | Planned · *provisional* |
+| TC-16-H5 | A deleted announcement stays on record | data integrity | API | api/announcement-edit.spec.js::TC-16-H5 | Planned |
+| TC-16-H6 | No client can hard-delete an announcement | security | API | api/rules-announcements.spec.js::TC-16-H6 | Planned |
+| TC-16-H7 | Deleted announcements aren't listed for any staff role | ui/ux | API | api/announcement-queries.spec.js::TC-16-H7 | Planned |
+| TC-16-H8 | Editing a deleted announcement directly is refused | security | API | api/rules-announcements.spec.js::TC-16-H8 | Planned |
+| TC-16-H9 | Deleting twice changes nothing the second time | negative | API | api/announcement-edit.spec.js::TC-16-H9 | Planned |
+| TC-16-H10 | A homeowner already signed in loses the deleted banner within seconds, without a reload | integration (copy honesty) | UI | ui/announcement-live.exclusive.spec.js::TC-16-H10 | Planned · *provisional* |
+| TC-16-H11 | Clicking outside the delete confirm doesn't delete | usability | UI | ui/announcement-staff-list.spec.js::TC-16-H11 | Planned |
+| TC-16-H12 | Deleting the banner a signed-in homeowner sees brings in the next newest one *(v1.1)* | integration | UI | ui/announcement-live.exclusive.spec.js::TC-16-H12 | Planned · *provisional* |
+| TC-16-H13 | A homeowner with the Announcements page open when an announcement is deleted *(v1.1)* | ui/ux (copy honesty) | UI | ui/announcement-live.exclusive.spec.js::TC-16-H13 | Planned · NG-10 part held |
+| TC-16-H14 | The activity log shows "{name} deleted an announcement" *(v1.1)* | integration | Unit | (shared) web/src/features/activity-log/sentence.test.js::TC-06-M4, reports TC-16-H14 | Planned · cross-reference: runs in TC-06-M4's test · NG-2 part held |
+| TC-16-H15 | An open session drops a banner deleted while it was offline, once it reconnects *(v1.1)* | negative | UI | ui/announcement-network.exclusive.spec.js::TC-16-H15 | Planned |
+| TC-16-H16 | The server refuses a delete that names the wrong actor, sets its own time or edits at the same time *(v1.1)* | security | API | api/rules-announcements.spec.js::TC-16-H16 | Planned · *provisional* |
+| TC-16-J1 | Homeowners see no form and their direct write is refused | security (role) | UI | ui/announcement-roles.spec.js::TC-16-J1 | Planned |
+| TC-16-J2 | Board members see every live announcement with no post, edit or delete controls | security (role) | UI | ui/announcement-roles.spec.js::TC-16-J2 | Planned |
+| TC-16-J3 | A board member's direct create, edit or delete is refused | security (role) | API | api/rules-announcements.spec.js::TC-16-J3 | Planned |
+| TC-16-J4 | Guards can't read announcements | security | API | api/rules-announcements.spec.js::TC-16-J4 | Planned |
+| TC-16-J5 | A signed-in person with no household can't read announcements | security | API | api/rules-announcements.spec.js::TC-16-J5 | Planned · *provisional* |
+| TC-16-J6 | A member's query that doesn't ask for live only is refused | security | API | api/rules-announcements.spec.js::TC-16-J6 | Planned |
+| TC-16-J7 | A member can't read a deleted announcement by id | security | API | api/rules-announcements.spec.js::TC-16-J7 | Planned |
+| TC-16-J8 | A signed-out visitor can't read announcements | security | API | (shared) rules-roles.spec.js::TC-02-B50, reports TC-16-J8 | Planned · cross-reference: runs in TC-02-B50's test |
+| TC-16-J9 | A member removed from their household loses access | security | API | api/announcement-membership.spec.js::TC-16-J9 | Planned · *provisional* |
+| TC-16-J10 | A newly linked member gains access at once | integration | API | api/announcement-membership.spec.js::TC-16-J10 | Planned · *provisional* |
+| TC-16-J11 | Staff with no household read every announcement | security (role) | API | api/rules-announcements.spec.js::TC-16-J11 | Planned |
+| TC-16-J12 | No client can write `memberOf` | security | API | api/announcement-membership.spec.js::TC-16-J12 | Planned · *provisional* |
+| TC-16-J13 | Members linked before `memberOf` existed can read announcements after the release | back-compat | API | api/memberof-backfill.spec.js::TC-16-J13 | Planned · *provisional* |
+| TC-16-J14 | The release check finds one `memberOf` document per distinct linked person *(v1.1)* | data integrity | API | api/memberof-backfill.spec.js::TC-16-J14 | Planned · *provisional* |
+| TC-16-J15 | A person linked to two households before the release gets one `memberOf` listing both *(v1.1)* | data integrity | API | api/memberof-backfill.spec.js::TC-16-J15 | Planned · *provisional* |
+| TC-16-J16 | A member removed while the portal is open gets no raw error from the live banner *(v1.1)* | security | UI | ui/announcement-live.exclusive.spec.js::TC-16-J16 | Planned · *provisional* |
+| TC-16-J17 | Signing out stops the live banner *(v1.1)* | security | UI | ui/announcement-live.exclusive.spec.js::TC-16-J17 | Planned · *provisional* |
+| TC-16-K1 | Nothing posted yet | boundary (not set) | Unit | web/src/features/announcements/list-state.test.js::TC-16-K1 | Planned |
+| TC-16-K2 | The list shows placeholders while loading | usability | Unit | web/src/features/announcements/list-state.test.js::TC-16-K2 | Planned |
+| TC-16-K3 | With 25 announcements, "Show more announcements" adds the other 5 below | boundary | UI | ui/announcement-list.exclusive.spec.js::TC-16-K3 | Planned · NG-4 part held |
+| TC-16-K4 | A failed list load shows the error with "Try again", never "No announcements yet." | negative | Unit | web/src/features/announcements/list-state.test.js::TC-16-K4 | Planned |
+| TC-16-K5 | Exactly 20 announcements *(v1.1)* | boundary | API | api/announcement-queries.spec.js::TC-16-K5 | Planned · NG-4 part held |
+| TC-16-K6 | "Try again" loads the list once the connection is back *(v1.1)* | happy path | UI | ui/announcement-network.exclusive.spec.js::TC-16-K6 | Planned |
+| TC-16-K7 | After "Show more announcements", keyboard focus isn't thrown to the top *(v1.1)* | usability | UI | ui/announcement-list.exclusive.spec.js::TC-16-K7 | Planned |
+| TC-16-K8 | "Show more announcements" failing keeps the first 20 *(v1.1)* | negative | Unit | web/src/features/announcements/list-state.test.js::TC-16-K8 | Planned · NG-4 part held |
+| TC-16-L1 | Staff reach the form from the Announcements menu item, on a page, not a modal | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L1 | Planned |
+| TC-16-L2 | Homeowners reach the page from the menu | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L2 | Planned |
+| TC-16-L3 | A draft survives moving around within the page | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L3 | Planned |
+| TC-16-L4 | Leaving for another page with a draft asks first, and "Stay" keeps the text | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L4 | Planned |
+| TC-16-L5 | A homeowner can't reach the staff form by address | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L5 | Planned |
+| TC-16-L6 | Refreshing the staff page keeps the person there | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L6 | Planned |
+| TC-16-L7 | The board opens Announcements from its menu *(v1.1)* | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L7 | Planned |
+| TC-16-L8 | "Leave" discards the draft and opens the other page *(v1.1)* | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L8 | Planned |
+| TC-16-L9 | Closing the tab with a draft brings the browser's own leave prompt *(v1.1)* | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L9 | Planned |
+| TC-16-L10 | No leave warning with an empty form or right after a post *(v1.1)* | navigation | Unit | web/src/features/announcements/announcement-form.test.js::TC-16-L10 | Planned |
+| TC-16-L11 | Leaving with an unsaved edit open *(v1.1)* | navigation | UI | ui/announcement-navigation.spec.js::TC-16-L11 | Planned · NG-6 part held |
+| TC-16-L12 | Escape on the leave confirm keeps the draft *(v1.1)* | usability | UI | ui/announcement-navigation.spec.js::TC-16-L12 | Planned |
+| TC-16-M1 | Title and message have visible labels | usability | UI | ui/announcement-post-form.spec.js::TC-16-M1 | Planned |
+| TC-16-M2 | After a refused post, focus goes to the first field in error | usability | UI | ui/announcement-post-form.spec.js::TC-16-M2 | Planned |
+| TC-16-M3 | The banner wraps at 375 px with × reachable | responsive | UI | ui/announcement-phone.exclusive.spec.js::TC-16-M3 | Planned |
+| TC-16-M4 | The post form works on a phone | responsive | UI | ui/announcement-phone.exclusive.spec.js::TC-16-M4 | Planned |
+| TC-16-M5 | The banner and list meet contrast | usability | UI | ui/announcement-a11y.spec.js::TC-16-M5 | Planned |
+| TC-16-M6 | Screens say "Announcement", never "post" or "news" as a noun | ui/ux (consistency) | Unit | web/src/features/announcements/announcement-copy.test.js::TC-16-M6 | Planned |
+| TC-16-M7 | When a banner with keyboard focus is removed live, focus isn't lost *(v1.1)* | usability | UI | ui/announcement-live.exclusive.spec.js::TC-16-M7 | Planned |
+| TC-16-M8 | The leave confirm is a labelled dialog with focus on "Stay" *(v1.1)* | usability | UI | ui/announcement-navigation.spec.js::TC-16-M8 | Planned |
+| TC-16-M9 | The locked title and message say why they are locked *(v1.1)* | usability | UI | ui/announcement-a11y.spec.js::TC-16-M9 | Planned |
+| TC-16-N1 | The banner ends with the fixed payment-account footer | security | UI | ui/announcement-banner.exclusive.spec.js::TC-16-N1 | Planned |
+| TC-16-N2 | Each post alerts every other admin and treasurer in the bell | integration | API | api/announcement-staff-alert.spec.js::TC-16-N2 | Planned · also reports TC-11-C24 (write half) · *provisional* |
+| TC-16-N3 | Every item on the Announcements page ends with the footer *(v1.1)* | security | Unit | web/src/features/announcements/announcement-view.test.js::TC-16-N3 | Planned |
+| TC-16-N4 | The dashboard card shows the footer *(v1.1)* | security | UI | (shared) ui/dashboard-announcements.exclusive.spec.js::TC-15-E8, reports TC-16-N4 | Planned · cross-reference: runs in TC-15-E8's test |
+| TC-16-N5 | The important pop-up shows the footer *(v1.1)* | security | UI | ui/announcement-banner.exclusive.spec.js::TC-16-N5 | Planned |
+| TC-16-N6 | The footer isn't stored, so no post can remove or bury it *(v1.1)* | security | UI | ui/announcement-banner.exclusive.spec.js::TC-16-N6 | Planned |
+| TC-16-N7 | The footer wraps at 375 px and keeps × reachable *(v1.1)* | responsive | UI | ui/announcement-phone.exclusive.spec.js::TC-16-N7 | Planned |
+| TC-16-N8 | The footer names the payment screen exactly as the dues screen labels it *(v1.1)* | ui/ux (consistency) | Unit | web/src/features/announcements/announcement-copy.test.js::TC-16-N8 | Planned |
+| TC-16-N9 | The poster's own bell shows nothing for their post *(v1.1)* | negative | API | api/announcement-staff-alert.spec.js::TC-16-N9 | Planned · also reports TC-11-C25 · *provisional* |
+| TC-16-N10 | No homeowner, board member or guard gets a notification for a post *(v1.1)* | security | API | api/announcement-staff-alert.exclusive.spec.js::TC-16-N10 | Planned · also reports TC-11-B11, C26 · `exclusive` · *provisional* |
+| TC-16-N11 | When the treasurer posts, the admins and the other treasurers are alerted *(v1.1)* | integration | API | api/announcement-staff-alert.spec.js::TC-16-N11 | Planned · also reports TC-11-C25 · *provisional* |
+| TC-16-N12 | A replayed trigger doesn't send the alert twice *(v1.1)* | data integrity | API | api/announcement-staff-alert.spec.js::TC-16-N12 | Planned · also reports TC-11-H7 · *provisional* |
+| TC-16-N13 | Tapping the staff alert opens Announcements *(v1.1)* | navigation | UI | (shared) shared/domain/notificationRoutes.test.js::TC-11-E12, reports TC-16-N13 | Planned · cross-reference: runs in TC-11-E12's test |
+| TC-16-N14 | A title with markup appears as literal text in the staff alert *(v1.1)* | security | UI | (shared) bell-panel.spec.js::TC-11-C28, reports TC-16-N14 | Planned · cross-reference: runs in TC-11-C28's test |
+| TC-16-N15 | An edit sends no staff alert *(v1.1)* | security | API | api/announcement-staff-alert.spec.js::TC-16-N15 | Planned · also reports TC-11-C29 · NG-9 part held |
+| TC-16-P1 | The dashboard card shows the new announcement | integration | API | api/announcement-queries.spec.js::TC-16-P1 | Planned |
+| TC-16-P2 | The banner and pop-up share one live listener per session | data integrity (cost) | Unit | web/src/features/announcements/announcement-feed.test.js::TC-16-P2 | Planned · *provisional* |
+| TC-16-P3 | A retried audit trigger writes one entry | data integrity | API | api/announcement-audit-trigger.spec.js::TC-16-P3 | Planned · also reports TC-06-M7 · *provisional* |
+| TC-16-P4 | The live listener adds reads only when an announcement changes *(v1.1)* | data integrity (cost) | API | api/announcement-listener-cost.spec.js::TC-16-P4 | Planned · *provisional* |
+| TC-16-X1 | 20 minutes trying to read announcements you shouldn't | exploratory | Manual | Manual: exploratory charter::TC-16-X1 | Planned |
+| TC-16-X2 | 15 minutes breaking the post form | exploratory | Manual | Manual: exploratory charter::TC-16-X2 | Planned |
+| TC-16-X3 | 15 minutes trying to slip a payment-account change past the controls *(v1.1)* | exploratory | Manual | Manual: exploratory charter::TC-16-X3 | Planned |
+
+## TC-17 Important announcement on sign-in (REQ-017): planned for the real app
+
+Triaged by QE on 2026-12-07 from [TC-17 v1.1](TC-17-important-announcement-on-sign-in-v1.md) (owner-approved 2026-12-07), against REQ-017 r7, REQ-016 r6 and SA-001 r3 (Final). Like the TC-01 to TC-04 rows, these target the **real app** (Firebase Auth, Firestore and Functions on the Emulator Suite), which doesn't exist yet. Nothing is automated. Each row is:
+
+- **Planned**;
+- **Planned · NG-n part held**: one named part waits on a new BA gap, and the rest of the row is automated now;
+- or **Planned · one test with TC-xx**: a sibling plan's test proves the same scenario and reports both ids, so no second test is written.
+
+No row is Blocked. *provisional* marks a row that rests on a REQ-017 design detail SA-001 Final doesn't carry yet (`householdReads`, the counting trigger, `memberOf`, the `count()` queries, the `reads` membership check). Date rows run with a seeded Manila date in Asia/Manila and UTC, never today's real date.
+
+Reasons, the Unit list for Dev, the locator contract, the spec list, the automation order and the findings are in TC-17's **QE triage** section. Unit files are Dev's, under `shared/domain/`, `web/src/app/` and `web/src/features/announcements/` (paths anticipated from SA-001 §9). API specs live in `tests/specs/api/` and UI specs in `tests/specs/ui/`.
+
+| Layer | Cases | P1 | Share of automated | Blocked | NG part held | *provisional* |
+|---|---|---|---|---|---|---|
+| Unit | 26 | 12 | 25% | 0 | 1 | 0 |
+| API | 35 (6 `exclusive`) | 22 | 33% | 0 | 1 | 11 |
+| UI | 43 (6 `mobile`) | 14 | 41% | 0 | 3 | 0 |
+| Journey | 1 | 1 | 1% | 0 | 0 | 0 |
+| Manual | 4 | 0 | — | 0 | 0 | 0 |
+| **Total** | **109** | **49** | | **0** | **5** | **11** |
+
+All 109 rows are runnable once the app exists. Four of them run in a sibling's test (D7, D10, L8, J7), so TC-17 adds 101 new tests. The 7 retired cases (D11, K9, L2, L3, L4, L5, L7) have no rows. **The UI share is high** because the feature is a modal on entry. TC-17 finding 9 names the three cases that could move down.
+
+**Gaps:** none. Every live case has one layer and a named test or manual run.
+
+**Overlaps:**
+
+- **With TC-16:**
+  - TC-17-D7 and TC-17-D10 ≡ TC-16-F16: one test, TC-16-F16's, reports all three (proposed at Unit; D7 and D10 follow TC-16's layer).
+  - TC-17-L8 ≡ TC-16-G20: one API test, TC-16's, reports both.
+  - C5's banner sentence is TC-16-F9 and F15's, so C5 asserts the pop-up side only.
+  - TC-17 NG-1 = TC-16 NG-8 (L9 and G19 are different cases).
+- **With TC-04:** TC-17-J7 runs in TC-04-P15's test (`join-deep-link.spec.js`), which reports both. TC-17 cites "TC-04-P16" for this; the right id is P15 (TC-17 finding 1).
+- **With TC-05 (not yet triaged):** TC-17-J10's test also reports TC-05-P10, whose "notice first" is J10's first step.
+- **With TC-15:** TC-17-J8's test also reports TC-15-J5's "first tap works after 'Got it'" half. The order half of TC-15-J5 is TC-17's (J1, J9).
+- **With the mock-up row NAV-05:** NAV-05 is the mock-up's version of A1, A4, B1 and B3. Its `seenBy` array is not the design (F11). It stays Automated on the mock-up and is retired only when `SMK-owner-important-popup`, A1, A4 and B3 run in CI against the real app. NAV-06's "Escape closes a modal" has this dialog as its exception (A5).
+- **Inside TC-17:** C4 (several items) and K5 (long message) each run only their own input (TC-17 finding 7).
+
+**Smoke additions** (new rows, not TC-17 cases). They replace the plan's item 1, which pressed "Got it" (a write that uses up the fixture; TC-17 finding 2).
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| SMK-owner-important-popup | A never-acknowledging fixture homeowner sees "Important announcement" with "Got it" visible and enabled ("Got it" deliberately not pressed) | happy | UI | smoke.spec.js::SMK-owner-important-popup | Planned |
+| SMK-admin-seen-by | Staff open the fixture announcement: pill "Pop-up on sign-in" and a "Seen by {n} of {n} linked households ({n} in total)" line | happy | UI | smoke.spec.js::SMK-admin-seen-by | Planned |
+| SMK-board-seen-by | The board sees the same pill and line, read-only | happy | UI | smoke.spec.js::SMK-board-seen-by | Planned |
+
+**Cases**
+
+| Scenario id | Scenario | Type | Layer | Test file::test name | Status |
+|---|---|---|---|---|---|
+| TC-17-A1 | An unread important announcement pops up before the dashboard | happy | UI | important-popup.spec.js::TC-17-A1 | Planned |
+| TC-17-A2 | The pop-up greets the person by first name | usability | Unit | web/src/features/announcements/important-popup.test.js::TC-17-A2 | Planned |
+| TC-17-A3 | Each item shows its Manila posted date, title and full message | happy | Unit | web/src/features/announcements/important-popup.test.js::TC-17-A3 | Planned |
+| TC-17-A4 | Only "Got it" closes it | negative | UI | important-popup.spec.js::TC-17-A4 | Planned |
+| TC-17-A5 | Escape doesn't close it | negative | UI | important-popup.spec.js::TC-17-A5 | Planned |
+| TC-17-A6 | Clicking or tapping outside doesn't close it | negative | UI | important-popup.spec.js::TC-17-A6 | Planned (desktop and `mobile`) |
+| TC-17-A7 | After "Got it", focus goes to the dashboard's main heading | usability | UI | important-popup.spec.js::TC-17-A7 | Planned |
+| TC-17-A8 | The important announcement is listed with the "Important" label | integration | UI | important-popup.spec.js::TC-17-A8 | Planned |
+| TC-17-A9 | After "Got it" on another page, focus goes to that page's main heading | usability | UI | important-popup.spec.js::TC-17-A9 | Planned |
+| TC-17-A10 | Each item in a several-item pop-up ends with the payment-account footer | integration | Unit | web/src/features/announcements/important-popup.test.js::TC-17-A10 | Planned · NG-5 part held |
+| TC-17-B1 | After "Got it" on one device, another device doesn't show it | happy | API | announcement-ack.spec.js::TC-17-B1 | Planned |
+| TC-17-B2 | Another member of the same household still sees it | happy | API | announcement-selection.spec.js::TC-17-B2 | Planned |
+| TC-17-B3 | Reload, new tab or sign out and in on the same device shows no pop-up | happy | UI | important-popup.spec.js::TC-17-B3 | Planned |
+| TC-17-B4 | Leaving without "Got it" writes nothing, so it shows again | negative | Unit | web/src/features/announcements/important-popup-controller.test.js::TC-17-B4 | Planned |
+| TC-17-B5 | A person linked after the announcement was posted sees it | integration | API | announcement-selection.spec.js::TC-17-B5 | Planned |
+| TC-17-C1 | Two unread important announcements show in one pop-up, newest first | happy | Unit | web/src/features/announcements/important-popup.test.js::TC-17-C1 | Planned |
+| TC-17-C2 | One "Got it" acknowledges both, and both counts rise by one | happy | API | announcement-ack.spec.js::TC-17-C2 | Planned |
+| TC-17-C3 | With one acknowledged, only the other shows, under the singular title | boundary | Unit | web/src/features/announcements/important-popup.test.js::TC-17-C3 | Planned |
+| TC-17-C4 | Three or more scroll inside one pop-up with "Got it" reachable at 375 px | boundary | UI | important-popup-phone.spec.js::TC-17-C4 | Planned (`mobile`) |
+| TC-17-C5 | With 11 live and the newest important, the important one pops up | boundary | API | announcement-selection.spec.js::TC-17-C5 | Planned |
+| TC-17-C6 | If one of two acknowledgements fails, the pop-up still closes and that one shows next time | negative | Unit | web/src/features/announcements/important-popup-controller.test.js::TC-17-C6 | Planned |
+| TC-17-C7 | With exactly 10 live, an important one at the far end still pops up | boundary | API | announcement-selection.spec.js::TC-17-C7 | Planned |
+| TC-17-C8 | Eleven unread important announcements all appear, and one "Got it" acknowledges all 11 | boundary | API | announcement-selection.spec.js::TC-17-C8 | Planned |
+| TC-17-C9 | Posted 90 days ago with the banner ending today, it still pops up | boundary | API | announcement-selection.spec.js::TC-17-C9 | Planned |
+| TC-17-D1 | No pop-up after the banner end date | boundary | Unit | shared/domain/announcementSelection.test.js::TC-17-D1 | Planned |
+| TC-17-D2 | On the end date it pops up until 23:59:59 Manila | boundary | Unit | shared/domain/announcementSelection.test.js::TC-17-D2 | Planned |
+| TC-17-D3 | The end follows Manila midnight, not UTC | boundary | Unit | shared/domain/announcementSelection.test.js::TC-17-D3 | Planned |
+| TC-17-D4 | A deleted important announcement doesn't pop up | negative | API | announcement-selection.spec.js::TC-17-D4 | Planned |
+| TC-17-D5 | The edit form doesn't offer the Important tick | negative | Unit | web/src/features/announcements/announcement-form.test.js::TC-17-D5 | Planned |
+| TC-17-D6 | A non-important announcement never pops up | negative | Unit | shared/domain/announcementSelection.test.js::TC-17-D6 | Planned |
+| TC-17-D7 | An unacknowledged important announcement is the pop-up, never the banner | negative | Unit | shared/domain/announcementSelection.test.js::TC-16-F16 | Planned · one test with TC-16-F16 |
+| TC-17-D8 | One posted mid-session pops up no later than the next open | usability | UI | important-popup-live.spec.js::TC-17-D8 | Planned · NG-3 part held |
+| TC-17-D9 | Deleted while the pop-up is open, the item leaves within seconds | stale reference | UI | important-popup-live.spec.js::TC-17-D9 | Planned |
+| TC-17-D10 | After "Got it", it doesn't appear as the banner either | negative | Unit | shared/domain/announcementSelection.test.js::TC-16-F16 | Planned · one test with TC-16-F16 |
+| TC-17-D12 | Deleted while it is the only item, the pop-up closes and the page is usable | stale reference | UI | important-popup-live.spec.js::TC-17-D12 | Planned · NG-4 part held |
+| TC-17-D13 | Switching to "My household" after a deletion doesn't pop it up | stale reference | UI | important-popup-live.spec.js::TC-17-D13 | Planned |
+| TC-17-D14 | An edit made at count 0 shows in an open pop-up within seconds | integration | UI | important-popup-live.spec.js::TC-17-D14 | Planned |
+| TC-17-E1 | Staff see "Seen by 120 of 340 linked households (623 in total)" | happy | API | announcement-seen-totals.exclusive.spec.js::TC-17-E1 | Planned · *provisional* |
+| TC-17-E2 | Two members pressing "Got it" at the same moment count once | concurrency | API | announcement-seen-count.spec.js::TC-17-E2 | Planned · *provisional* |
+| TC-17-E3 | Pressing "Got it" twice gives one `ackAt` and one count | concurrency | API | announcement-ack.spec.js::TC-17-E3 | Planned |
+| TC-17-E4 | A household that saw it and then unlinked stays counted | integration | API | announcement-seen-totals.exclusive.spec.js::TC-17-E4 | Planned |
+| TC-17-E5 | A staff member with no household isn't counted | negative | API | announcement-seen-count.spec.js::TC-17-E5 | Planned · *provisional* |
+| TC-17-E6 | A trigger delivered twice counts once | data integrity | API | announcement-seen-count.spec.js::TC-17-E6 | Planned · *provisional* |
+| TC-17-E7 | A linked but deactivated household is in neither figure | boundary | API | announcement-seen-totals.exclusive.spec.js::TC-17-E7 | Planned |
+| TC-17-E8 | Before anyone presses "Got it", the line reads "Seen by 0 of …" | boundary | Unit | web/src/features/announcements/seen-by.test.js::TC-17-E8 | Planned |
+| TC-17-E9 | The count may exceed the linked figure and is shown as is | boundary | Unit | web/src/features/announcements/seen-by.test.js::TC-17-E9 | Planned |
+| TC-17-E10 | The board sees the "Pop-up on sign-in" pill, as text | usability | UI | announcement-seen-by.spec.js::TC-17-E10 | Planned |
+| TC-17-E11 | Staff copy says "Seen by", never "notified" | usability | Unit | web/src/features/announcements/seen-by.test.js::TC-17-E11 | Planned |
+| TC-17-E12 | The count is current when staff open the announcement again | integration | UI | announcement-seen-by.spec.js::TC-17-E12 | Planned |
+| TC-17-E13 | When the linked total can't load, staff see the count with "Couldn't load the linked total" | negative | Unit | web/src/features/announcements/seen-by.test.js::TC-17-E13 | Planned |
+| TC-17-E14 | The treasurer and board see the count line | security | UI | announcement-seen-by.spec.js::TC-17-E14 | Planned |
+| TC-17-E15 | The linked total costs two `count()` reads, with no stored counter | data integrity | API | announcement-seen-totals.exclusive.spec.js::TC-17-E15 | Planned · *provisional* |
+| TC-17-E16 | An unlinked deactivated household isn't in the total | boundary | API | announcement-seen-totals.exclusive.spec.js::TC-17-E16 | Planned |
+| TC-17-E17 | A reactivated household returns to the total on the next open | integration | API | announcement-seen-totals.exclusive.spec.js::TC-17-E17 | Planned |
+| TC-17-E18 | "Try again" loads the totals, or keeps the failure line with no false zero | negative | Unit | web/src/features/announcements/seen-by.test.js::TC-17-E18 | Planned |
+| TC-17-F1 | Homeowners see no count on any screen | security | UI | important-popup.spec.js::TC-17-F1 | Planned |
+| TC-17-F2 | A homeowner can't read other people's read records | security | API | rules-announcement-reads.spec.js::TC-17-F2 | Planned |
+| TC-17-F3 | Staff can't get or list individual read records | security | API | rules-announcement-reads.spec.js::TC-17-F3 | Planned |
+| TC-17-F4 | No client can read `householdReads` | security | API | rules-announcement-reads.spec.js::TC-17-F4 | Planned · *provisional* |
+| TC-17-F5 | No client can write `householdReads` or `seenHouseholdCount` | security | API | rules-announcement-reads.spec.js::TC-17-F5 | Planned · *provisional* |
+| TC-17-F6 | An acknowledgement can't be changed or deleted once set | security | API | rules-announcement-reads.spec.js::TC-17-F6 | Planned |
+| TC-17-F7 | "Got it" writes only `ackAt`, and `ackAt` and `dismissedAt` stay independent | integration | API | announcement-ack.spec.js::TC-17-F7 | Planned |
+| TC-17-F8 | `ackAt` must be the server time, and no other key is accepted | security | API | rules-announcement-reads.spec.js::TC-17-F8 | Planned |
+| TC-17-F9 | A person can't create a read record for someone else | security | API | rules-announcement-reads.spec.js::TC-17-F9 | Planned |
+| TC-17-F10 | A signed-in person with no household can't create a read record | security | API | rules-announcement-reads.spec.js::TC-17-F10 | Planned · *provisional* |
+| TC-17-F11 | The member-readable announcement carries only the aggregate count | security | API | rules-announcement-reads.spec.js::TC-17-F11 | Planned |
+| TC-17-F12 | A guard can't create a read record | security | API | rules-announcement-reads.spec.js::TC-17-F12 | Planned · *provisional* |
+| TC-17-F13 | Staff with no household may create their own read record | security | API | rules-announcement-reads.spec.js::TC-17-F13 | Planned · *provisional* |
+| TC-17-F14 | A person just removed from their household can't create a read record | security | API | rules-announcement-reads.spec.js::TC-17-F14 | Planned · *provisional* |
+| TC-17-G1 | On a slow connection the pop-up closes at once | usability | Unit | web/src/features/announcements/important-popup-controller.test.js::TC-17-G1 | Planned |
+| TC-17-G2 | A "Got it" still queued when the tab closes shows the pop-up again | negative | UI | important-popup-network.spec.js::TC-17-G2 | Planned |
+| TC-17-G3 | A queued "Got it" saves when the connection returns with the tab open | integration | UI | important-popup-network.spec.js::TC-17-G3 | Planned |
+| TC-17-G4 | A refused "Got it" doesn't trap the homeowner | negative | Unit | web/src/features/announcements/important-popup-controller.test.js::TC-17-G4 | Planned |
+| TC-17-H1 | A treasurer in the treasurer view gets no pop-up | negative | Unit | web/src/app/blocking-screens.test.js::TC-17-H1 | Planned |
+| TC-17-H2 | Switching to "My household" shows the pop-up if not yet acknowledged | happy | UI | important-popup-roles.spec.js::TC-17-H2 | Planned |
+| TC-17-H3 | Staff with no household never see it | negative | Unit | web/src/app/blocking-screens.test.js::TC-17-H3 | Planned |
+| TC-17-H4 | Guards never see it in the guard app | negative | UI | important-popup-roles.spec.js::TC-17-H4 | Planned |
+| TC-17-J1 | With a privacy re-acknowledgement pending, the notice comes first, then the pop-up | navigation | UI | important-popup-flow.spec.js::TC-17-J1 | Planned |
+| TC-17-J2 | Opened from a link to Dues & Payments, the pop-up shows there and he stays there | navigation | UI | important-popup-flow.spec.js::TC-17-J2 | Planned |
+| TC-17-J3 | Refreshing with the pop-up open shows it again | navigation | UI | important-popup.spec.js::TC-17-J3 | Planned |
+| TC-17-J4 | Back with the pop-up open doesn't get past it | navigation | UI | important-popup-phone.spec.js::TC-17-J4 | Planned (`mobile`) |
+| TC-17-J5 | Opening any homeowner page by address doesn't bypass the pop-up | navigation | UI | important-popup-flow.spec.js::TC-17-J5 | Planned |
+| TC-17-J6 | A signed-in person with no household never gets the pop-up | negative | Unit | web/src/app/blocking-screens.test.js::TC-17-J6 | Planned |
+| TC-17-J7 | After redeeming an invite, the pop-up shows after the confirmation and before the dashboard | navigation | UI | join-deep-link.spec.js::TC-04-P15 | Planned · one test with TC-04-P15 |
+| TC-17-J8 | After "Got it", the dashboard's first tap works | integration | UI | important-popup.spec.js::TC-17-J8 | Planned (also reports TC-15-J5's first-tap half) |
+| TC-17-J9 | First sign-in with an invite code: notice, "You're joining", pop-up, dashboard | navigation | UI | important-popup-flow.spec.js::TC-17-J9 | Planned |
+| TC-17-J10 | The pop-up never shows while the privacy notice is pending | negative | UI | important-popup-flow.spec.js::TC-17-J10 | Planned (also reports TC-05-P10) |
+| TC-17-J11 | "I don't agree" signs the person out without showing the pop-up | negative | UI | important-popup-flow.spec.js::TC-17-J11 | Planned |
+| TC-17-J12 | The name page comes before the notice and the pop-up | navigation | Unit | web/src/app/blocking-screens.test.js::TC-17-J12 | Planned |
+| TC-17-J13 | A deep link opened while signed out is kept through the notice, and the pop-up shows there | navigation | UI | important-popup-flow.spec.js::TC-17-J13 | Planned |
+| TC-17-J14 | After "Got it", moving between homeowner pages shows no pop-up | navigation | UI | important-popup.spec.js::TC-17-J14 | Planned |
+| TC-17-K1 | The pop-up is a real modal dialog labelled by its heading | usability | UI | important-popup-a11y.spec.js::TC-17-K1 | Planned |
+| TC-17-K2 | Focus moves to the heading and Tab stays inside | usability | UI | important-popup-a11y.spec.js::TC-17-K2 | Planned |
+| TC-17-K3 | The message is read out by NVDA and VoiceOver | usability | Manual | Manual: screen-reader pass on staging::TC-17-K3 | Planned |
+| TC-17-K4 | At 375 px, "Got it" is visible without scrolling for a 599-character message with the footer | usability | UI | important-popup-phone.spec.js::TC-17-K4 | Planned (`mobile`) · NG-5 part held |
+| TC-17-K5 | A long message scrolls inside the dialog with "Got it" fixed | usability | UI | important-popup-phone.spec.js::TC-17-K5 | Planned (`mobile`) |
+| TC-17-K6 | Text is at least 16 px on phones and "Got it" at least 44 px | usability | UI | important-popup-phone.spec.js::TC-17-K6 | Planned (`mobile`) |
+| TC-17-K7 | Contrast meets 4.5:1 in both brands | usability | UI | important-popup-a11y.spec.js::TC-17-K7 | Planned |
+| TC-17-K8 | Nothing shifts under the pop-up when it closes | usability | UI | important-popup-a11y.spec.js::TC-17-K8 | Planned |
+| TC-17-K10 | The same words everywhere | usability | Unit | web/src/features/announcements/announcement-copy.test.js::TC-17-K10 | Planned |
+| TC-17-K11 | "Try again" on the count-failure line is a usable button | usability | UI | announcement-seen-by.spec.js::TC-17-K11 | Planned |
+| TC-17-K12 | The "Important" list label is text, not colour alone | usability | UI | important-popup-a11y.spec.js::TC-17-K12 | Planned |
+| TC-17-L1 | After a real "Got it" from the pop-up, staff find the title and message locked | negative | Journey | important-ack-lock.journey.spec.js::TC-17-L1 | Planned |
+| TC-17-L6 | Extending the banner date doesn't pop it up again for people who pressed "Got it" | integration | API | announcement-selection.spec.js::TC-17-L6 | Planned |
+| TC-17-L8 | "Got it" pressed only by staff with no household doesn't lock the text | boundary | API | TC-16's edit-lock spec::TC-16-G20 | Planned · one test with TC-16-G20 |
+| TC-17-L9 | An edit between "Got it" and the count update leaves the stored text and the reported outcome in agreement | concurrency | API | announcement-seen-count.spec.js::TC-17-L9 | Planned · NG-1 part held |
+| TC-17-X1 | 20 minutes trying to get past the pop-up without "Got it" | exploratory | Manual | Manual: exploratory charter::TC-17-X1 | Planned |
+| TC-17-X2 | 15 minutes trying to skew the seen-by count | exploratory | Manual | Manual: exploratory charter::TC-17-X2 | Planned |
+| TC-17-X3 | 15 minutes on the order of blocking screens | exploratory | Manual | Manual: exploratory charter::TC-17-X3 | Planned |
