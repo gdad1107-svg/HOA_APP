@@ -1,10 +1,10 @@
-# TC-07: Dues rate and QR payment settings (v1.1)
+# TC-07: Dues rate and QR payment settings (v1.2)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: Settings → "Dues and payment" card (monthly dues, payee name, account label, payment instructions) and "Payment QR code" card, written by two callables; typed confirmation and officer alerts on a QR replacement; advisory QR read-back; homeowner Pay card reads the result. **v1.1 adds** (REQ-007 r5): first-upload alerts and "set up" wording, the first-run toast, the homeowner sub-heading with the billed and the next rate, one log entry per field, "No changes to save.", the 25% rule both ways and on the first save, the shared peso parser, field limits and copy, the exact 2 MB limit, the forgiving typed confirmation, the whole-image hint, putting back an earlier upload, the server's file-signature check, the `config/settings` closed key list, the unsaved-changes prompt, alert targets by role and the Escape rule |
-| Version | **v1.1** (file name unchanged) |
-| Source | [REQ-007 Dues rate and QR payment settings](../requirements/REQ-007-dues-and-payment-settings.md), **Approved** 2026-11-28 (r4, "Approve all as shown"), Option A; decisions 2 (all three QR protections), 3 (read-back, advisory), 4 (treasurer only); Sol Arch's changes applied in r3. **v1.1: r5** (gap answers G-1 to G-20, no new owner decision; [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md) § TC-07). Follow-ups read: REQ-006 r5 (G-4, G-5 sentences), REQ-009 r5 (sub-heading), REQ-011 r5 (QR alert routes) |
+| Version | **v1.2** (file name unchanged) |
+| Source | [REQ-007 Dues rate and QR payment settings](../requirements/REQ-007-dues-and-payment-settings.md), **Approved** 2026-11-28 (r4, "Approve all as shown"), Option A; decisions 2 (all three QR protections), 3 (read-back, advisory), 4 (treasurer only); Sol Arch's changes applied in r3. **v1.1: r5** (gap answers G-1 to G-20, no new owner decision; [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md) § TC-07). Follow-ups read: REQ-006 r5 (G-4, G-5 sentences), REQ-009 r5 (sub-heading), REQ-011 r5 (QR alert routes). **v1.2 plans against r6** (approved 2026-12-13): R1-BLOCKED-CASES-PROPOSALS Q3 (`config/settings` holds only the two invitation expiry fields in R1), Q16 (tag 59 working default), Q17 (P6 Planned for S3), Q25's effect (receipt settings live in `config/receipt`, never `config/settings`); REQ-046 r3.1 SR3-4 (shared core `parsePesoToCentavos()`: "1,80", "1 800" and "-1800" refused; 20-character cap). Also read: REQ-011 r7 (board notices to `activityLog`), REQ-013 r8. See "Re-alignment (2026-12-13)" |
 | Depends on / precedent | [REQ-002 Roles](../requirements/REQ-002-roles-and-permissions.md) (treasurer only, `staff/{uid}` check, L-004; admin "non-financial Settings"), [REQ-006 Activity log](../requirements/REQ-006-activity-log.md) (`settings.changed`, `settings.qrReplaced`), [REQ-011 Notifications](../requirements/REQ-011-in-app-notifications.md) (QR alerts). Readers: [REQ-008 Billing](../requirements/REQ-008-monthly-billing-run.md) (rate snapshot, stale-preview refusal: TC-08), [REQ-009 Statement](../requirements/REQ-009-statement-of-account.md) (Dues & Payments), [REQ-010 Submit payment](../requirements/REQ-010-submit-qr-payment.md) (QR shown, `qrUploadId` recorded, `maxPaymentCentavos`), [REQ-004](../requirements/REQ-004-invite-and-link.md) (invitation expiry lives on `config/settings`, not here) |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (**Open**: no viewport meta; the homeowner Pay card and the treasurer's card must work at 375 px, see TC-07-Q1, Q2). No defect is open in this area |
 | App version | **Anticipated.** No application code exists; `main` at `9ace525` holds the mock-up, whose settings form (`index.html` lines 870–877, handler line 1469) writes `S.settings` in the browser, offers "Use sample QR" (`clearQr`, line 1409) and shows "SAMPLE QR" (line 607). This REQ replaces all of that. Approved UX: screens 7A–7E of [req-005-011-mockup.html](../mockups/req-005-011-mockup.html) |
@@ -12,7 +12,7 @@
 | Architecture | SA-001 r3 **Final** §3, §4.2 (`config/settings`, Storage `config/payment-qr.png`), §8.3. **REQ-007 departs from SA-001**: settings move to `config/payment`, written by callables; the QR path gains an upload id. These come from **Sol Arch's REQ-007 review**, not yet folded into SA-001; cases that assert them are tagged **Provisional — design**. **(v1.1 review)** SA-001 §4.2 still lists `config/payment-qr.png` as written by the admin office; folding REQ-007's shape into SA-001 is Sol Arch's own follow-up. Until then every *Provisional — design* tag stays |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Every QR image is a test image; staging's sample QR is marked "TEST, DO NOT PAY". No real HOA, bank or e-wallet QR code is used in any case. Both brands |
 | Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
-| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-007 r5: every v1 gap G-1 to G-20 is answered and resolved in its cases (tag "(v1.1: G-n)"); 67 cases added, 47 changed, 3 retired (209 ids, 206 active, 84 P1), including the fixes from the v1.1 QA peer review ("Pass with fixes") and Sol Arch's review ("Supports with fixes"), 2026-12-07; new BA gaps NG-1 to NG-7 are listed at the end and hold only the part of a case they name. History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
+| Status | **v1.2 draft, for the owner's approval (R1 re-alignment)**, QA 2026-12-13. Not to be re-triaged by QE until approved. Earlier: **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-007 r5: every v1 gap G-1 to G-20 is answered and resolved in its cases (tag "(v1.1: G-n)"); 67 cases added, 47 changed, 3 retired (209 ids, 206 active, 84 P1), including the fixes from the v1.1 QA peer review ("Pass with fixes") and Sol Arch's review ("Supports with fixes"), 2026-12-07; new BA gaps NG-1 to NG-7 are listed at the end and hold only the part of a case they name. History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
 
 **Tags used on cases**
 
@@ -118,7 +118,7 @@ Rule under test (Storage, v1.1 review): create only, signed in, by an active tre
 | **Upload made but never confirmed** (orphan, ≤ 168 h, exactly 168 h included) | n/a | n/a | n/a | n/a | n/a | n/a | Kept (K3, v1.1: G-17) | Not shown |
 | **Orphan, > 168 h** | n/a | n/a | n/a | n/a | n/a | n/a | Deleted (K1, K5) | Not shown |
 
-**Dues amount enumeration** (B-block; v1.1, G-7 shared `parsePesos()`): empty · 0 · 0.01 · 1,800.00 · "1,800.00" · " 1800 " · "₱1,800" · "₱₱1800" · "1,80,0" · 1,850.50 · 1,850.555 · 100,000.00 · 100,000.01 · "1,800,000.00" · 150,000 · −1 · "1e3" · "18OO". **25% check (v1.1, G-6, strictly more than 25%, both ways):** 1,800 → 2,250.00 (exactly +25%, no ask), 2,250.01 and 2,251 (ask), 1,350.00 (exactly −25%, no ask), 1,349.99 and 180 (ask), first-ever save (always asks).
+**Dues amount enumeration** (B-block; v1.1, G-7 shared `parsePesos()`): empty · 0 · 0.01 · 1,800.00 · "1,800.00" · " 1800 " · "₱1,800" · "₱₱1800" · "1,80,0" · 1,850.50 · 1,850.555 · 100,000.00 · 100,000.01 · "1,800,000.00" · 150,000 · −1 · "1e3" · "18OO" · **(v1.2, r6 core)** "1,80" · "1 800" · "-1800" · "−1800" (U+2212) · "+1800" · ".5" · 20 and 21 characters. **25% check (v1.1, G-6, strictly more than 25%, both ways):** 1,800 → 2,250.00 (exactly +25%, no ask), 2,250.01 and 2,251 (ask), 1,350.00 (exactly −25%, no ask), 1,349.99 and 180 (ask), first-ever save (always asks).
 
 ---
 
@@ -160,6 +160,9 @@ No new menu item: the cards live in Settings, which smoke already opens for the 
 | (v1.1) Saving with nothing changed (G-5) | A12, A17, A18, A19 |
 | (v1.1) When a dues change is confirmed first (outline, 5 rows) | B13 (2250, 2251), B17 (1350), B18 (180), B14 (never set); B19 |
 | (v1.1) How a typed amount is read (outline, 5 rows) | B20 ("1,800.00"), B21 (" 1800"), B22 ("₱1,800"), B23 ("1,80,0"), B15 ("1e3"); B24, B25; shared table PP-1 to PP-12 |
+| **(v1.2) `@r6-changed` outline rows "1,80", "1 800", "-1800"; shared core `parsePesoToCentavos()`** | B27 ("1,80"), B28 ("1 800"), B16 ("-1800"); length cap B29; shared table PP-11 to PP-19 |
+| **(v1.2) r6 Data changes: `config/settings` in R1 is the two invitation expiry fields; receipt settings never there (Q3, Q25)** | M12 (allowed, both fields), M7 (receipt keys refused), M13 |
+| **(v1.2) r6 Open questions: tag 59 working default (Q16)** | D5 (runs now), D6; X2 stays Blocked on test codes |
 | (v1.1) Payee name, account label and instructions limits (G-8) | C1, C2, C3, C4, C6, C10, C11, S3, S6; server halves C1s, C2s, C3s, C4s, C6s, C10s, S3s, S6s |
 | (v1.1) The 2 MB limit is exact (G-9) | D14, H12, H13 |
 | (v1.1) The typed confirmation forgives case and spaces (G-10) | D3, D23 |
@@ -181,7 +184,8 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Notifications (REQ-011)**: officer alerts are the first staff-to-staff notifications; REQ-011's "Staff get notifications for their role" and "A removed staff member gets no new notifications" apply.
 - **Activity log (TC-06)**: A13–A16 depend on this TC's writes.
 - **Shared money formatting** (`shared/domain/money.js`): centavos ↔ pesos conversion is new here (1850.50 → 185050). Every peso figure in the app uses the same module.
-- **(v1.1) Shared peso parser `parsePesos()` (G-7)** is used by this card, REQ-008's opening balances (minus allowed) and REQ-010's payment amount. A change to commas, "₱" or spaces here changes what homeowners can type as a payment and what an opening balance stores. TC-08 and TC-10 reference the shared PP table (B block) instead of repeating its rows; re-run their opening-balance and amount cases alongside B20–B25.
+- **(v1.1) Shared peso parser `parsePesos()` (G-7)** is used by this card, REQ-008's opening balances (minus allowed) and REQ-010's payment amount. A change to commas, "₱" or spaces here changes what homeowners can type as a payment and what an opening balance stores. TC-08 and TC-10 reference the shared PP table (B block) instead of repeating its rows; re-run their opening-balance and amount cases alongside B20–B25. **(v1.2, r6)** The parser is now one core, `parsePesoToCentavos()`, with four wrappers (dues, payment amount, opening balance, REQ-046 correction). A change to the core moves all four: re-run PP-1 to PP-19 with TC-08-J19, TC-10's D-block amount cases and TC-46's correction-amount outline. Behaviour that changed from r5: inner spaces ("1 800") were removed and are now refused; "1,80" is refused.
+- **(v1.2, Q25) Receipt settings moved to `config/receipt`** (REQ-013 r8, treasurer-only `saveReceiptSettings`). The admin office's `config/settings` rule must keep refusing them (M7); TC-13 owns the receipt card.
 - **(v1.1) Homeowner sub-heading (REQ-009 r5, G-3)** now reads both the household's latest bill and `config/payment`; re-run TC-09's header / sub-heading cases with A7, A15, A16, A20.
 - **(v1.1) Notification route codes (REQ-011 r5, G-19)**: the QR alerts route by role (treasurer Settings, board Activity log). Re-run TC-11's "open a notification" cases for staff; TC-06's Settings type filter is the board's landing page.
 - **(v1.1) NAV-06 Escape rule** now has a stated exception for dialogs holding input (G-20, same as REQ-012's reject dialog); re-run NAV-06 so the general rule still holds for empty modals.
@@ -491,28 +495,39 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 #### TC-07-B16: A negative rate is refused
 **Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
 **Role:** Treasurer. **Tags:** (v1.1: G-7: the minus sign is allowed only in REQ-008's opening balances)
-**Parser row:** PP-11 (shared table).
-- **Expected:** −1800 shows the dues error; nothing saved.
+**Parser row:** PP-11 (shared table); **(v1.2)** also PP-16, PP-17.
+- **Expected:** −1800 shows the dues error; nothing saved. **(v1.2, r6 outline row "-1800")** The same for "-1800" (hyphen), "−1800" (U+2212) and "+1800": "Enter the monthly dues in pesos, more than ₱0". Layer kept.
 - **Don't assert:** —
 
 ### B (v1.1: r5, G-6, G-7): decreases, first-save Go back, the shared peso parser
 
-**Shared `parsePesos()` scenarios (v1.1 review).** One table for the parser in `shared/domain/money.js`. TC-07 owns it; TC-08 (opening balances) and TC-10 (payment amount) reference these rows by id and add only their own screen check. Each row is one parser behaviour; the B cases are this card's screen checks for them.
+**Shared peso parser scenarios (v1.1 review; v1.2: REQ-007 r6 core `parsePesoToCentavos()`).** One table for the parser in `shared/domain/money.js`. TC-07 owns it; TC-08 (opening balances), TC-10 (payment amount) and TC-46 (corrections) reference these rows by id and add only their own screen check. **(v1.2, r6, REQ-046 SR3-4)** The core replaces `parsePesos()`: it caps the length at 20 characters before any pattern, trims surrounding spaces, maps U+2212 "−" to "-", and accepts an optional sign, an optional "₱", digits with either no commas or commas exactly every three digits, and up to 2 decimals. Each caller has a thin **wrapper** with its own rules: dues (no sign, more than ₱0, at most ₱100,000.00), payment amount (the same, REQ-010 r10), opening balance (minus means credit, 0.00 allowed, ₱1,000,000.00 limit, REQ-008 r7.1), correction (REQ-046). The "Parser result" column is the core's; "Dues wrapper" is this card. Each row is one parser behaviour; the B cases are this card's screen checks for them.
 
-| Row | Typed | Parser result | This card | Note |
-|---|---|---|---|---|
-| PP-1 | `1800` | 180000 centavos | A1 | — |
-| PP-2 | `1,800.00` | 180000 | B20 | thousands comma |
-| PP-3 | ` 1800 ` | 180000 | B21 | surrounding spaces |
-| PP-4 | `₱1,800` | 180000 | B22 | one leading ₱ |
-| PP-5 | `1,80,0` | refused | B23 | groups of three only |
-| PP-6 | `₱₱1800` | refused | B24 | one ₱ only |
-| PP-7 | `1e3` | refused | B15 | exponent |
-| PP-8 | `18OO` | refused | B15 | letters |
-| PP-9 | `1,800,000.00` | 180000000 | B25 (then the cap) | — |
-| PP-10 | `1850.555` | refused | B6 | at most 2 decimals |
-| PP-11 | `-1800` | refused here and in TC-10; allowed only in TC-08's opening balance | B16 | minus sign |
-| PP-12 | `1 800`, `1800.`, `.50` | NG-3 (Sol Arch recommends refused) | B21 | inner space, trailing or bare point |
+| Row | Typed | Parser result (core) | Dues wrapper | This card | Note |
+|---|---|---|---|---|---|
+| PP-1 | `1800` | 180000 centavos | accepted | A1 | — |
+| PP-2 | `1,800.00` | 180000 | accepted | B20 | thousands comma |
+| PP-3 | ` 1800 ` | 180000 | accepted | B21 | surrounding spaces trimmed |
+| PP-4 | `₱1,800` | 180000 | accepted | B22 | one leading ₱ |
+| PP-5 | `1,80,0` | refused | refused | B23 | groups of three only |
+| PP-6 | `₱₱1800` | refused | refused | B24 | one ₱ only |
+| PP-7 | `1e3` | refused | refused | B15 | exponent |
+| PP-8 | `18OO` | refused | refused | B15 | letters |
+| PP-9 | `1,800,000.00` | 180000000 | refused by the cap | B25 | — |
+| PP-10 | `1850.555` | refused | refused | B6 | at most 2 decimals |
+| PP-11 | `-1800` | −180000 (v1.2: the core accepts a sign) | refused (no sign) | B16 | refused here and in TC-10; TC-08's opening wrapper keeps it as credit (PP-11b) |
+| PP-11b | `-1800` with the opening-balance wrapper | −180000 (credit) | n/a | — | v1.2 (QE finding 3): TC-08-J19 keeps its screen line only |
+| ~~PP-12~~ | ~~`1 800`, `1800.`, `.50`~~ | **v1.2: split** (NG-3 answered by r6) into PP-12a, PP-12b, PP-12c | | | |
+| PP-12a | `1 800` | refused (space inside the number) | refused | B28 | r6 outline row |
+| PP-12b | `.50` / `.5` | refused (no digit before the point) | refused | B15 | r6 core text |
+| PP-12c | `1800.` | not stated by r6 | — | — | NG-8 (trailing point) |
+| PP-13 | `1800,50` | refused (comma not in a group of three) | refused | B23 | v1.2 (QE finding 3, TC-10-D14) |
+| PP-14 | `₱ 1,800.00` | not stated by r6 (space between ₱ and the digits) | — | — | v1.2 (QE finding 3, TC-10-D8); NG-8 |
+| PP-15 | `1,80` | refused (malformed comma) | refused | B27 | v1.2: r6 outline row; REQ-046 SR3-4 |
+| PP-16 | `−1800` (U+2212 minus) | −180000 (mapped to "-") | refused (no sign) | B16 | v1.2: r6 core |
+| PP-17 | `+1800` | 180000 (optional sign) | refused (no sign) | B16 | v1.2: r6 dues wrapper "accepts no sign" |
+| PP-18 | 20 characters, e.g. 8 spaces + `1,800.00` + 4 spaces | 180000 (length checked before trimming) | accepted | B29 | v1.2: Sol Arch nit, length cap 20 |
+| PP-19 | 21 characters, e.g. 9 spaces + `1,800.00` + 4 spaces | refused (over 20 before the pattern) | refused | B29 | v1.2: TC-07 tests 20 accepted, 21 refused |
 
 #### TC-07-B17: A decrease of exactly 25% saves without asking; just over 25% asks
 **Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
@@ -551,8 +566,8 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 **Role:** Treasurer. **Tags:** (v1.1: r5, G-7)
 **Parser row:** PP-3; PP-12 (shared table).
 - **Action:** Type " 1800 " (leading and trailing spaces); leave the field; save.
-- **Expected:** Read as ₱1,800.00; no error. Spaces inside the number ("1 800"): NG-3.
-- **Don't assert:** internal spaces (NG-3).
+- **Expected:** Read as ₱1,800.00; no error. Spaces inside the number ("1 800"): **(v1.2)** refused, NG-3 answered by r6; that is B28.
+- **Don't assert:** —
 
 #### TC-07-B22: A typed "₱" is accepted: "₱1,800" is read as ₱1,800.00
 **Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** Yes
@@ -587,6 +602,31 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 #### ~~TC-07-B26: The same typed text gives the same amount in REQ-008 and REQ-010 inputs~~ — Retired in v1.1
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** No
 **Retired in v1.1 (review):** repeated the parser rows on two other screens. Replaced by the shared `parsePesos()` table (PP-1 to PP-12, B block), which TC-08 (opening balance) and TC-10 (payment amount) reference instead of repeating.
+
+#### TC-07-B27: A malformed comma, "1,80", is refused with the dues error
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** v1.2 new · REQ-007 r6 outline row "1,80" (`@r6-changed`), REQ-046 SR3-4
+**Parser row:** PP-15 (shared table).
+- **Setup:** Rate ₱1,800.00.
+- **Action:** Type "1,80"; save.
+- **Expected:** "Enter the monthly dues in pesos, more than ₱0"; nothing saved; the rate stays ₱1,800.00; never read as ₱180.00 or ₱1.80 (and so never reaches the 25% dialog).
+- **Don't assert:** —
+
+#### TC-07-B28: A space inside the number, "1 800", is refused with the dues error
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** v1.2 new · REQ-007 r6 outline row "1 800" (r5 said spaces were removed; r6 refuses them)
+**Parser row:** PP-12a (shared table).
+- **Action:** Type "1 800"; save.
+- **Expected:** "Enter the monthly dues in pesos, more than ₱0"; nothing saved.
+- **Don't assert:** —
+
+#### TC-07-B29: The parser takes 20 characters and refuses 21, before trimming
+**Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** none (shared parser), with this card's message. **Tags:** v1.2 new · REQ-007 r6 Data changes (length cap 20, Sol Arch nit)
+**Parser row:** PP-18, PP-19 (shared table).
+- **Action:** Parse the 20-character text (8 spaces, "1,800.00", 4 spaces), then the 21-character text (one more leading space).
+- **Expected:** 20 → 180000; 21 → refused, and the dues card shows "Enter the monthly dues in pesos, more than ₱0".
+- **Don't assert:** the refusal code's name.
 
 ## C. Payee name, account label, instructions
 
@@ -743,7 +783,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 
 #### TC-07-D5: A code with a merchant name shows "This QR code says it pays: {name}" next to the entered payee
 **Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
-**Role:** Treasurer. **Tags:** Blocked — spike (whether real QR Ph codes carry tag 59; test payloads do)
+**Role:** Treasurer. **Tags:** ~~Blocked — spike~~ **v1.2: unblocked (Q16; REQ-007 r6 Open questions, working default).** Runs now at Unit on QR-HOA, a made-up payload that includes tag 59. The spike (waits with the development hold) only tells which line the HOA's real code will show; it never blocks this case
 - **Action:** Choose QR-HOA.
 - **Expected:** "This QR code says it pays: ZZ GREENFIELD HOA" shown beside "Payee name shown to homeowners: ZZ Greenfield Homes HOA".
 - **Don't assert:** layout.
@@ -1292,9 +1332,9 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 #### TC-07-M7: An admin write of dues or QR keys to `config/settings` is refused by the closed key list
 **Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** Admin office (S-ADMIN); also Treasurer. **Tags:** (v1.1: G-15) · Provisional — design
-- **Action:** Write `monthlyDuesCentavos: 1`; then `qrPath: "x"`; then a key not on the list (`zzExtra: 1`) into `config/settings`.
-- **Expected:** Each refused explicitly; `config/settings` unchanged. (Reads from `config/settings` are M11.)
-- **Don't assert:** the full list of allowed keys (it grows with the booking pause).
+- **Action:** Write `monthlyDuesCentavos: 1`; then `qrPath: "x"`; then a key not on the list (`zzExtra: 1`) into `config/settings`. **(v1.2, r6 Q25)** Then each receipt key: `title` (or `receiptTitle`), `printNotBirNotice`, `hoaTin`, `hoaAddress`.
+- **Expected:** Each refused explicitly; `config/settings` unchanged. (Reads from `config/settings` are M11.) **(v1.2)** The receipt keys are refused for the treasurer too: they live only in `config/receipt`, written by `saveReceiptSettings` (REQ-013, TC-13 owns that callable). Layer kept.
+- **Don't assert:** the full list of allowed keys (it grows with the booking pause in R3).
 
 #### TC-07-M8: A signed-out visitor cannot read `config/payment`
 **Priority** P1 · **Type** Security · **Layer** API · **Writes** No
@@ -1324,7 +1364,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 
 #### TC-07-M12: The admin office can still change the allowed invitation-expiry key in `config/settings`
 **Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
-**Role:** Admin office (S-ADMIN); Treasurer (S-TREAS). **Tags:** (v1.1 review, Sol Arch A5: positive control for M7) · Provisional — design
+**Role:** Admin office (S-ADMIN); Treasurer (S-TREAS). **Tags:** (v1.1 review, Sol Arch A5: positive control for M7) · Provisional — design · **v1.2 (Q3, REQ-007 r6):** in R1 the closed list is exactly the two invitation expiry fields (REQ-004 decision 6); this case writes each of the two. TC-02-B19 cross-refers here (Q3) rather than repeating it
 - **Action:** Change the invitation expiry by the route REQ-004 defines (TC-04 V-block).
 - **Expected:** Allowed and stored for the admin office. **Also allowed for the treasurer:** REQ-004 decision 6 (approved) lets both the admin office and the treasurer change it (TC-04-M18). The review asked for the treasurer to be refused; that would contradict decision 6, so it isn't asserted.
 - **Don't assert:** —
@@ -1475,13 +1515,13 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 
 #### TC-07-P6: An announcement pop-up appearing while the QR dialog is open doesn't lose the upload
 **Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** Yes
-**Role:** Treasurer. **Tags:** Depends on REQ-017 (S3)
+**Role:** Treasurer. **Tags:** Depends on REQ-017 (S3) · **v1.2: Planned (needs REQ-017, S3)** (Q17; was Blocked), matching TC-08-P8
 - **Expected:** After the pop-up, the dialog still holds the chosen image and typed REPLACE; confirm works.
 - **Don't assert:** stacking.
 
 #### TC-07-P7: A board member's QR alert opens the Activity log filtered to Settings
 **Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** Yes
-**Role:** Board (S-BOARD-1). **Tags:** (v1.1: G-19; REQ-011 r5) · NG-5 (REQ-011 catalogue row)
+**Role:** Board (S-BOARD-1). **Tags:** (v1.1: G-19; REQ-011 r5) · NG-5 (REQ-011 catalogue row) · **v1.2:** REQ-011 r7's "Board notices" paragraph and decision 9 say every board notice opens the Activity log with its type, handed over in memory (route `activityLog`, MF-5); NG-5 is now wording housekeeping only and holds nothing here
 - **Action:** After E1 (and separately after E6), press the QR alert.
 - **Expected:** The notification's stored route code is `activityLog` with type Settings; marked read; the Activity log opens with the type filter on Settings and the QR entry visible; Activity log highlighted in the menu; never the no-access page.
 - **Don't assert:** whether other filters are preset.
@@ -1712,7 +1752,7 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 
 #### TC-07-X2: 15 minutes with real-looking QR images from phones
 **Priority** P2 · **Type** Exploratory · **Layer** Manual · **Writes** No
-**Role:** Treasurer on a phone and a laptop. **Tags:** Blocked — spike (needs sample test codes from GCash, Maya and a bank, generated for testing, never a live account)
+**Role:** Treasurer on a phone and a laptop. **Tags:** Blocked — spike (needs sample test codes from GCash, Maya and a bank, generated for testing, never a live account) · **v1.2: still Blocked (Q16):** waits for codes made for testing; the spike waits with the development hold (developer, with the treasurer's QR, before build)
 - **Charter:** Screenshots with borders, rotated, low light, compressed by chat apps, cropped. Note which read, which give a name, which are refused. Time-box 15 min.
 
 ---
@@ -1721,7 +1761,9 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 
 | Open item | Who decides | Cases |
 |---|---|---|
-| Do QR Ph person-to-person codes carry tag 59? (15-minute spike) | Developer, with the treasurer's QR | D5, X2 (test payloads exercise the parser either way) |
+| Do QR Ph person-to-person codes carry tag 59? (15-minute spike) | Developer, with the treasurer's QR | D5, X2 (test payloads exercise the parser either way). **v1.2 (Q16):** D5 runs now on a made-up payload; X2 stays Blocked on sample test codes |
+| **(v1.2)** Announcement pop-up (REQ-017) not built until S3 | Build order (Q17) | P6: Planned (needs REQ-017, S3) |
+| **(v1.2)** New gap NG-8 (trailing point; space after "₱") | BA | PP-12c, PP-14 (no case asserts them) |
 | Staff two-step verification before the real QR is uploaded | Owner | None here (TC-01/TC-02 scope); X1 notes the risk |
 | More than one collection account | Treasurer | None (one QR in R1) |
 | Rate change needs a board resolution reference | HOA board | None until decided |
@@ -1754,6 +1796,8 @@ Counts are active cases; retired ids are kept struck through and not counted.
 | T | Dates in Manila | 3 | 1 |
 | X | Exploratory charters | 2 | 1 |
 | **Total** | | **206** active, 209 ids (v1: 142; +67, 3 retired) | **84** (v1: 68) |
+
+**v1.2 (2026-12-13):** 3 new cases in B (B27 P1, B28, B29), so **209 active, 85 P1**, 212 ids (3 retired). Blocked: **1** (X2), was 3. See "Re-alignment (2026-12-13)".
 
 By stated type: boundary 45 · security / role 39 · negative 29 · usability, UI/UX and responsive 20 · integration 19 · happy path 14 · data integrity 14 · concurrency / stale reference 11 · navigation 11 · back-compat 2 · exploratory 2.
 
@@ -1832,6 +1876,33 @@ Source moved from REQ-007 **r4** to **r5** (gap answers G-1 to G-20; no new owne
 
 **Also updated:** header (SA-001 §4.2 note), tags (lane, clock, server-half convention), fixtures (NO-RUN, FIRST-DEC, FILE-SIGSPOOF; exact byte sizes), round-trip register (rows 1–14 updated; rows 15, 16 added; review: rows 8, 9, 11), QR state enumeration (Storage rule line; signature, size and "already current" in the callable rule; new column for the current upload id; 168-hour rows), dues enumeration, shared `parsePesos()` table, acceptance table (15 r5 rows; review: G8–G12, B2s, server halves, H17, H19; M5 → M4), regression lens (shared parser, sub-heading, route codes, NAV-06, closed key list), failure-pattern table, scenario lists.
 
+## Re-alignment (2026-12-13)
+
+**Sources:** REQ-007 r6 (approved 2026-12-13); R1-BLOCKED-CASES-PROPOSALS Q3, Q16, Q17, Q25 (owner: "Accept all (Recommended)"); REQ-046 r3.1 SR3-4 and GAP-ANSWERS-TC-46 NG-5 (one peso parser); R1-REQ-REVISIONS-SOL-ARCH-REVIEW (REQ-007 nit: 20-character cap; MF-5 route `activityLog`); REQ-011 r7 (board notices), REQ-013 r8 (`config/receipt`). No case rests on Q14, Q21 or Q24. D5 rests on REQ-007's own Q16 working default (both outcomes specified; the spike only says which line the real code shows).
+
+**Counts:** before 206 active · 84 P1 · 3 Blocked (D5, X2, P6) · 3 retired. After **209 active · 85 P1 · 1 Blocked (X2) · 3 retired · 3 new**.
+
+| Case | What happened |
+|---|---|
+| D5 | **Unblocked** (Q16): Unit on a made-up payload with tag 59; Layer kept |
+| P6 | **Unblocked** (Q17): Planned (needs REQ-017, S3), as TC-08-P8; Layer kept |
+| X2 | **Still Blocked** (Q16): waits for sample codes made for testing; the spike waits with the development hold |
+| PP table | Rewritten for the shared core and wrappers: PP-11 core accepts a sign (dues refuses); PP-11b, PP-13, PP-14 added (QE finding 3); PP-12 split into PP-12a/b/c (NG-3 answered except "1800."); PP-15 to PP-19 added ("1,80", "−1800", "+1800", 20 / 21 characters) |
+| B16 | Changed: also "-1800", "−1800", "+1800" (r6 outline row); Layer kept |
+| B21 | Changed: inner space no longer held (refused, B28); Layer kept |
+| M7 | Changed: receipt keys written to `config/settings` refused for every role (Q25); Layer kept |
+| M12 | Changed tag: R1's list is exactly the two invitation expiry fields (Q3); TC-02-B19 cross-refers here; Layer kept |
+| P7 | Tag only: NG-5 holds nothing now (REQ-011 r7 "Board notices") |
+| B27 | **New** (P1): "1,80" refused with the dues error |
+| B28 | **New**: "1 800" refused with the dues error |
+| B29 | **New**: parser length cap, 20 accepted and 21 refused |
+
+**Not added here (belongs elsewhere):** the receipt settings card and `saveReceiptSettings` (TC-13); the `settings.changed` receipt sentences (TC-06-A41 to A43); the payment-amount and opening-balance screen lines for the new PP rows (TC-10 D-block, TC-08-J19 and the "1,80" opening row, which TC-08 v1.2 adds); the correction field's rows (TC-46).
+
+**New gap for the BA:** NG-8 ("1800." and "₱ 1,800.00"). NG-3 answered; NG-5 now wording housekeeping.
+
+QE: the new cases carry `TBD — QE`; triaged cases keep their Layer. The QE triage section below is v1.1's and is not edited by QA.
+
 ## Requirement gaps for the BA
 
 ### G-1 to G-20 (raised in v1): all answered by REQ-007 r5
@@ -1865,11 +1936,12 @@ Source moved from REQ-007 **r4** to **r5** (gap answers G-1 to G-20; no new owne
 |---|---|---|---|
 | NG-1 | **Contradiction.** Scenario G-14 says a PDF renamed "qr.png" is uploaded **and confirmed**, then shows "Upload a PNG or JPG image under 2 MB." But the read-back rule refuses an image with no QR code found **before** confirm, with "We couldn't find a QR code in this image…", and the browser can't decode a PDF. Which message does the treasurer see, and at which step? **Also (review):** a real image whose declared type and first bytes disagree (a JPEG stored as `image/png`): accepted or refused? | The screen should check the first bytes before decoding, so the file error wins; the G-14 scenario wording needs a BA rewrite. The type-mismatch outcome is a BA question | H10 (message only), H19; H15 is runnable |
 | NG-2 | **Untestable state.** The homeowner sub-heading with **no bills and no saved rate** (SET-NONE): REQ-009 r5 says "with no bills, the saved rate", but there is no saved rate. Is the "Monthly dues …" part left out, or something else shown? | None; BA question | S2, A20 |
-| NG-3 | **Untestable rule.** `parsePesos()` "remove one leading ₱ and spaces": are spaces **inside** the number removed ("1 800" → 1800) or refused? Is a trailing or bare decimal point accepted ("1800." / ".50")? | Refuse inner spaces, "1800." and ".50" | PP-12, B21 (and TC-08 / TC-10 through the PP table) |
+| NG-3 | **Untestable rule.** `parsePesos()` "remove one leading ₱ and spaces": are spaces **inside** the number removed ("1 800" → 1800) or refused? Is a trailing or bare decimal point accepted ("1800." / ".50")? **v1.2: answered by REQ-007 r6** (shared core): inner spaces and ".5" refused (PP-12a, PP-12b; B28). "1800." is not stated: moved to NG-8 | Refuse inner spaces, "1800." and ".50" | PP-12a, PP-12b, B21, B28 (and TC-08 / TC-10 through the PP table) |
 | NG-4 | **Recorded as intended (no hold).** Re-uploading the byte-identical current image gets a new upload id, so it is a full replacement with alerts and an entry; "This is already the payment QR code." appears only on a direct call with the current id. BA to confirm the copy is wanted for that case only | Intended: every confirm alerts; no content comparison | D10, H14 (both runnable) |
-| NG-5 | **Contradiction in REQ-011.** Its catalogue rows "QR code replaced" and the self-alert still give the route as **Settings** for every recipient, while REQ-007 r5 (G-19) and REQ-011's own r5 note send **board members to the Activity log**. The row should say "Settings (treasurers); Activity log, type Settings (board)" as the r5 "set up" row does. Cases follow the r5 note | None; BA question | P7, E1 |
+| NG-5 | **Contradiction in REQ-011.** Its catalogue rows "QR code replaced" and the self-alert still give the route as **Settings** for every recipient, while REQ-007 r5 (G-19) and REQ-011's own r5 note send **board members to the Activity log**. The row should say "Settings (treasurers); Activity log, type Settings (board)" as the r5 "set up" row does. Cases follow the r5 note | None; BA question. **v1.2:** REQ-011 r7's "Board notices" paragraph (every board notice opens the Activity log, type handed over in memory) settles the behaviour; the catalogue rows at REQ-011 lines 85–86 still read "Settings" for every recipient, so the row wording is housekeeping for the BA | P7, E1 (both runnable in full) |
 | NG-6 | **Unstated rule (review Q3).** A backdrop click on the large-change dialog ("You're changing monthly dues from … Is that right?"): close and save nothing like Escape, or stay open? REQ-007 states the backdrop rule only for the QR dialog | None | B12 (backdrop only) |
 | NG-7 | **Unstated outcome (review).** A save whose response is lost after the server committed: the retry is refused as stale, so the treasurer may see "Someone else changed these settings…" although the change was her own and it landed. What should she see? (For example, the callable could treat a retry carrying the same change as success.) | None recorded | G12 (screen message only) |
+| NG-8 | **(v1.2, new) Two inputs the r6 core doesn't settle.** REQ-007 r6 describes `parsePesoToCentavos()` as "an optional sign, an optional "₱", digits … and up to 2 decimals", and lists "1,80", "1,80,0", ".5" and "1 800" as refused. It doesn't say whether (a) a trailing point, "1800.", is accepted, or (b) a space between "₱" and the digits, "₱ 1,800.00" (TC-10-D8), is refused like an inner space. Both reach the dues field, the payment amount and the opening-balance file | — | PP-12c, PP-14; TC-10-D8 |
 
 **No new failure pattern** beyond the owner's table was found. (The lost-response case, G12, is a variant of "Double-tap / two devices create duplicates"; the table covers it.)
 
