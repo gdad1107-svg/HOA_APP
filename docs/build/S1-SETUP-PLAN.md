@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **DRAFT r3.** Owner decisions recorded 2026-12-13: the owner accepted the recommendations for D1 to D23, verbatim "Accept all (Recommended)" (question: "S1 setup plan: accept the recommendations for D1 to D23 (D22 already decided by your Q1 answer)?"). D22 is decided: the admin office reads household audit records (REQ-006 decision 2). r2 also folds in the owner-accepted BA answers from `docs/requirements/R1-BLOCKED-CASES-PROPOSALS.md` (branch `claude/ba-r1-blocked-4ec418`). Sol Arch reviewed r0 (approve with fixes; 29 findings and rulings R1–R7 applied in r1) and r2 (approve with fixes; 15 findings applied in r3). The plan as a whole is not approved until the owner writes "APPROVED — FINAL". Still plan only: no code, rules, functions, CI, Firebase config or `package.json` change has been made. Not merged to `main`. |
+| **Status** | **APPROVED — FINAL (r4).** The owner approved r3 as final on 2026-12-13, verbatim: "APPROVED — FINAL, merge (Recommended)" (question: "S1 setup plan r3: approve it as final (recorded as "APPROVED — FINAL") and merge it into main and push?"). N1 decided the same day: "(a) Accept (Recommended)" (question: "S1 saves board notices for role changes before S2's notifications screen exists. Accept that?"). Owner decisions D1 to D23 were recorded earlier on 2026-12-13, verbatim "Accept all (Recommended)"; D22: the admin office reads household audit records (REQ-006 decision 2). Sol Arch reviewed r0 (approve with fixes; 29 findings and rulings R1–R7 applied in r1) and r2 (approve with fixes; 15 findings applied in r3). r4 records the approvals and the lesson numbers only. Plan only: no code, rules, functions, CI, Firebase config or `package.json` change has been made. |
 | **Owner** | Dev |
 | **Reviewer** | Sol Arch (design and standards), then the owner |
 | **Date** | 2026-12-13 (r0, r1 and r2) |
@@ -194,7 +194,7 @@ Unit tests sit next to the code (`*.test.js`) under `shared/domain/`, `web/src/`
 - `functions/lib/**` is excluded from Sonar sources, coverage and Stryker.
 - `engines.node` in `functions/package.json` and `.nvmrc` name the same major version, taken from the Cloud Functions supported-runtimes page at setup, with the URL cited in the commit.
 
-The root `package.json` may use npm workspaces for `web/` and `shared/` only. Sol Arch records the lesson as L-014.
+The root `package.json` may use npm workspaces for `web/` and `shared/` only. Sol Arch recorded the lesson as L-021 in `LEARNINGS.md` (r4; L-014 to L-020 are already claimed by other branches).
 
 ---
 
@@ -416,7 +416,7 @@ Code is either logic (unit-tested, counted for coverage and mutation) or wiring 
 - A wiring file over ~40 lines, or with a branch on business data, is a design finding.
 - The list is an owner decision (D19).
 
-Sol Arch records the lesson as L-015.
+Sol Arch recorded the lesson as L-022 in `LEARNINGS.md` (r4).
 
 ---
 
@@ -778,7 +778,7 @@ The release plan's S1 row (16 to 22.25) counts only the REQs. SA-001 §12 phase 
 
 | Proposed id | Title | Owner | Costs today | Fix | Done when |
 |---|---|---|---|---|---|
-| ~~TD-008~~ | *Dropped in r1:* the functions packaging is decided (R2, section 1.4). It becomes an SA-001 r7 design item and learning L-014, not debt. | — | — | — | — |
+| ~~TD-008~~ | *Dropped in r1:* the functions packaging is decided (R2, section 1.4). It becomes an SA-001 r7 design item and learning L-021, not debt. | — | — | — | — |
 | TD-009 | SA-001 doesn't describe REQ-004 r5/r6, REQ-001 r5 and REQ-002 r4 additions | Sol Arch | 28 TC-04 cases provisional; Dev blocked on Change of owner, `memberOf` and the expiry settings | SA-001 r7 | The r7 sections are on `main`, the provisional tags are dropped, and the Z, U and V blocks are Planned |
 | TD-010 | Test folder layout and API runner differ between SA-001 and the QE triages | Sol Arch | Confusion over where API specs live | Record ruling R1 in SA-001 r7 (section 3.4), and normalise every API row to `tests/specs/api/<file>` | SA-001, `tests/README.md` and the coverage map agree |
 | TD-011 | Coverage-map rows still blocked on answered questions: TC-01-F20, TC-03-H8, TC-03-J14 | QE | Three runnable cases not counted | Re-triage | The rows read Planned or Covered |
@@ -833,7 +833,7 @@ The release plan's S1 row (16 to 22.25) counts only the REQs. SA-001 §12 phase 
 | D21 | **Approvals scope:** does D6 cover the full section 2.6 list, each item approved in the session that changes it? | Yes |
 | D22 | **REQ-003 vs REQ-006 (does the admin office read the audit log?):** the BA proposes, you decide, before S2 builds REQ-006. It doesn't block S1. | **Decided 2026-12-13** (BA's Q1, owner-accepted): yes, the admin office reads household audit records; the rule names admin office, treasurer and board |
 | D23 | **`setRole` on staging and Demo:** may Dev run `setRole` against staging for fixture accounts without asking each time? | Yes for staging; per-run approval for Demo |
-| N1 | **Board notices before REQ-011 has a screen (r3):** S1 builds REQ-011's `notify()` write path so `setRole` can write board notices (Q11). Nobody can see them until REQ-011 ships in S2, and role changes made in S1 then show in the board's bell. Accept (A), or defer the notices to S2 and keep only the owner alert in S1 (B, H17's notice half waits)? | A: accept. It is small, counted once, and the notices exist from the first role change. |
+| N1 | **Board notices before REQ-011 has a screen (r3):** S1 builds REQ-011's `notify()` write path so `setRole` can write board notices (Q11). Nobody can see them until REQ-011 ships in S2, and role changes made in S1 then show in the board's bell. Accept (A), or defer the notices to S2 and keep only the owner alert in S1 (B, H17's notice half waits)? | **Decided 2026-12-13: (a) accept** (owner, verbatim "(a) Accept (Recommended)"). |
 
 ### 7.6 SA-001 r7 must cover (before the r7-gated parts of step 5)
 
@@ -870,6 +870,7 @@ From Sol Arch's review (ruling R3). Until r7 is on `main`, `changeOwner`, `membe
 | r1 | 2026-12-13 | Sol Arch review (approve with fixes) applied: 29 findings, rulings R1–R7, owner decisions D18–D23, D2 restated, section 7.6 added. Change log below. |
 | r2 | 2026-12-13 | Owner decisions recorded (D1–D23, "Accept all (Recommended)"). D22 decided: `canReadAuditLog()` allows admin office, treasurer and board (§6.6, §7.4, D22). Owner-accepted BA answers folded in: Q9, Q10, Q11, Q12, Q27 in §6.3; Q13, Q14 in §6.4; blocked-case table, TD-013, §7.4 item 4, §7.6 item 7, §7.2 r2 note, §0 lot-key line. |
 | r3 | 2026-12-13 | Sol Arch review of the r1→r2 changes (approve with fixes) applied, all 15 findings: Status reworded (decisions recorded, plan not yet "APPROVED — FINAL"); D22 tests move to TC-06-D3 early plus an L-004 stale-token check, `auditActors` under the same helper; Q11 no-op re-runs, recipient read order, REQ-011 `notify()` location, alert rate-limit and staging scope; Q10 `onRefusal` outcomes (never sign out offline, one shared refresh); Q12 `sessionStorage` `{uid, view}` limits; Q27 moved to S3; Q14 `lots.phase`, BA count question, go-live control; Q3, Q7, Q8 rows (B19, A11, E1); §2.6 alert policies; I9 and H17 split by layer; size ≈ 21.25 – 30.25; §0 wording; §7.6 item 7 moved after item 6 and extended; Q9 re-run edge case. New owner decision N1. |
+| r4 | 2026-12-13 | Owner approval recorded: "APPROVED — FINAL, merge (Recommended)"; N1 = (a). Lessons recorded in `LEARNINGS.md` as L-021 (functions packaging), L-022 (one wiring list) and L-023 (deterministic ids and re-runs; a decision accepted is not a document approved). No other content change. |
 
 ### r1 change log (Sol Arch finding → where applied)
 
