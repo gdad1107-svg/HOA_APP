@@ -1,10 +1,10 @@
-# TC-16: Post an announcement (v1.1)
+# TC-16: Post an announcement (v1.2)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: new feature (staff post, edit and soft-delete announcements; homeowners see the newest live one as a dismissible banner and all live ones on an Announcements page). **v1.1 adds** (REQ-016 r5, r6): the staff list's banner end date, "Edited" in lists only, trimmed text checked by rules, the form clearing after a post and warning before a draft is lost, where the banner shows, deleted ones hidden from staff, activity-log sentences, the board menu, the banner and pop-up selection rule, the edit range for the banner date, edit-after-delete copy and last save wins, the `memberOf` backfill, "Show more" and load-failure copy, important announcements as the pop-up only, and owner decisions 6 (a) (edit lock after "Got it"), 7 (payment-account footer, staff alert) and 8 (b) (live banner) |
-| Source | [REQ-016 Post an announcement](../requirements/REQ-016-post-an-announcement.md), **r6**. r4 was **approved** 2026-11-28 ("Approve all as shown"), Option A. r5 answers TC-16 G-1 to G-14 and TC-17 G-1, G-2 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md)). r6 records owner decisions **6 (a), 7 (footer plus in-app alert to the other staff) and 8 (b)**, approved 2026-11-28 ("Approve all"). The **90-day** limit on "Show banner until" is written into the approved scenarios, the edit range and the selection rule, so it is approved; the open-question row only says the owner *may* change it (note to the BA at the end) |
-| Version | **v1.1** (file name unchanged) |
+| Source | [REQ-016 Post an announcement](../requirements/REQ-016-post-an-announcement.md), **r7** (v1.2; approved by the owner 2026-12-13, "Approve all (Recommended)": R1-BLOCKED-CASES-PROPOSALS Q15 with Sol Arch's change, decision 9; Sol Arch review MF-9, should-fix 4). **v1.2 changes:** activity-log entries are plain sentences "{name} ({role}) posted / edited / deleted an announcement" that open nothing; the audit trigger runs its own transaction keyed by the event id, upserts `auditActors` (Person filter), falls back to `auditActors` or "Former staff member" when the actor's `staff` record is gone, never retries on missing data, and dates the entry by the announcement's own time. Before v1.2: **r6**. r4 was **approved** 2026-11-28 ("Approve all as shown"), Option A. r5 answers TC-16 G-1 to G-14 and TC-17 G-1, G-2 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md)). r6 records owner decisions **6 (a), 7 (footer plus in-app alert to the other staff) and 8 (b)**, approved 2026-11-28 ("Approve all"). The **90-day** limit on "Show banner until" is written into the approved scenarios, the edit range and the selection rule, so it is approved; the open-question row only says the owner *may* change it (note to the BA at the end) |
+| Version | **v1.2** (file name unchanged) |
 | Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) **r4** (admin and treasurer post; board read-only, R1 board menu now has "Announcements (read-only)"), [REQ-006](../requirements/REQ-006-activity-log.md) **r5** (type "Announcements" and its three sentences; trigger rule), [REQ-004](../requirements/REQ-004-invite-and-link.md) **r4** (`redeemInvite`, `removeMember` keep `memberOf`) and **r5** (`changeOwner` also writes `memberOf`), [REQ-011](../requirements/REQ-011-in-app-notifications.md) **r6** (catalogue row for the staff alert; decision 5: announcements aren't in homeowners' bells), [REQ-017](../requirements/REQ-017-important-announcement-on-sign-in.md) **r7** (Important tick, `reads`, `seenHouseholdCount`, live pop-up), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) r5 (dashboard card, shared fetch) |
 | Sibling test documents | [TC-04](TC-04-invite-and-link-v1.md) v1.1 (Z-block writes `memberOf`; J9, J10 here read it), [TC-06](TC-06-activity-log-v1.md) (log page), [TC-11](TC-11-in-app-notifications-v1.md) (bell), [TC-15](TC-15-homeowner-dashboard-v1.md) (card), [TC-17](TC-17-important-announcement-on-sign-in-v1.md) (pop-up). Where a sibling owns a behaviour, this document points to it |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open: the banner, its footer and the form must work at 375 px, TC-16-M3, TC-16-N7). No other defect in the area |
@@ -12,8 +12,8 @@
 | Source files / functions touched (anticipated) | Staff Announcements page, form and edit; homeowner Announcements page ("Show more announcements", load failure); banner component on every homeowner page (with footer); shared announcement fetch, now a **live listener** for banner and pop-up (REQ-015 card, REQ-017 pop-up); audit trigger `onDocumentWritten(announcements/{id})`, which also writes the staff alert `notifications/annpost_{id}_{uid}`; Firestore rules for `announcements` (trimmed length, edit lock on `important` and `seenHouseholdCount`), `announcements/{id}/reads/{uid}`, `memberOf/{uid}`; the one-off `memberOf` backfill script and its release check; indexes; shared confirm dialog (delete, leave with a draft) |
 | Architecture | [SA-001](../architecture/SA-001-hoa-portal-firebase-architecture.md) r3 **Final** (§3 client write, no fan-out; §4.2; §4.4 items 8, 11, 12; §8.2). Re-checked for v1.1: SA-001 still carries **none** of `memberOf/{uid}` (its member check is `members/{hh}_{uid}`), the actor fields `editedBy` / `deletedBy`, the "read by id after an error" guard, the live banner listener (decision 8), or the staff-alert trigger. Cases asserting them say **Provisional — not yet in SA-001: {item}**. REQ-016's open questions leave two items to Sol Arch: the selection query's shape and the rules' `trim()`; cases that depend on them say **Provisional — Sol Arch to confirm: {item}**. Cases asserting the selection **rule** are not provisional (the rule holds whatever the query shape) |
 | Environment | **Firebase Emulator Suite or `hoa-portal-staging` only. Never production.** Staging posts never reach production (separate projects). Offline cases need network control in the browser; banner-end cases need the browser clock; live-banner cases need two sessions at once; the backfill cases need data in the pre-S3 shape and admin SDK access (Staging note). Both brands |
-| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
-| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-016 r4) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1); QA, 2026-12-13 (v1.2, R1 re-alignment) |
+| Status | **v1.2 draft, for the owner's approval (R1 re-alignment).** See "Re-alignment (2026-12-13)" near the end. Before: **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-016 r4) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
 
@@ -74,7 +74,8 @@ Announcement texts are invented, prefixed "ZZ" (for example "ZZ Christmas party 
 | 8 | `seenHouseholdCount` | Trigger only (REQ-017) | Staff count (TC-17). **(v1.1)** Decision 6 (a): above 0 locks title and message | G8, G16, G18, G20 |
 | 9 | `reads/{uid}.dismissedAt` | Homeowner pressing × (their own document) | Their own banner selection, on every device | F2, F3, F10, F20 |
 | 10 | `memberOf/{uid}.householdIds` | `redeemInvite`, `removeMember`, `changeOwner` (REQ-004); **(v1.1)** one-off backfill script before the rules deploy | Rules: who may read announcements; release check (count) | J5, J9, J10, J12, J13, J14, J15 |
-| 11 | `auditLog` `announcement.posted` / `edited` / `deleted` | Trigger | **(v1.1)** Board, treasurer, admin office: Activity log type "Announcements", "{name} posted / edited / deleted an announcement" (G-7 answered; REQ-006 r5) | A5, A15, A16, G10, G22, H4, H14 |
+| 11 | `auditLog` `announcement.posted` / `edited` / `deleted` (**v1.2:** id = the trigger's event id; `at` = the announcement's `postedAt` / `editedAt` / `deletedAt`; actor from `staff/{uid}`, else `auditActors/{uid}`, else "Former staff member") | Trigger, in its own transaction (REQ-006 r6 exception) | **(v1.1)** Board, treasurer, admin office: Activity log type "Announcements", **(v1.2)** "{name} ({role}) posted / edited / deleted an announcement", a plain sentence that opens nothing (Q15 (b)) | A5, A15, A16, G10, G22, H4, H14, P3, P5, P6, P7, P9 |
+| 11a | **`auditActors/{uid}`** (v1.2, Q15 (d)): upserted by the same trigger; `lastAt` only moves forward | Trigger | Board, treasurer, admin office: the Activity log's Person filter lists the poster | A17, P9 |
 | 12 | **(v1.1)** Payment-account footer | Not stored: drawn by the portal (decision 7) | Every homeowner: banner, list, dashboard card, pop-up | N1, N3, N4, N5, N6 |
 | 13 | **(v1.1)** Staff alert `notifications/annpost_{announcementId}_{uid}` | Audit trigger on `announcement.posted` | Each **other** admin and treasurer: bell, opens Announcements. Not the poster, board, guards or homeowners | N2, N9–N14 |
 | 14 | **(v1.1)** Live banner and pop-up results (decision 8 (b)) | Staff edit or delete | Signed-in homeowners' open banner, within seconds, without a reload | G21, H10, H12 |
@@ -115,7 +116,11 @@ The mock-up smoke pass opens an admin "Announcements" screen and the homeowner o
 
 | REQ-016 scenario | Cases |
 |---|---|
-| Post an announcement | A1–A5, A12, A14, A15 |
+| Post an announcement (**r7 changed**: the log reads "{name} (Admin office) posted an announcement") | A1–A5, A12, A14, A15 |
+| **(v1.2, r7)** Announcement log entries are plain sentences (Q15 (b)) | A15, G22, H14 (each asserts "not a link"); cross-reference TC-06-M8 |
+| **(v1.2, r7)** Someone who only posted announcements can be picked in the Person filter (Q15 (d)) | A17 (cross-reference TC-06-T8) |
+| **(v1.2, r7)** A repeated trigger delivery writes one entry | P3, N12 |
+| **(v1.2, r7)** The poster's role was removed before the trigger ran (MF-9) | P5, P6, P7 |
 | Title and message are required | B1, B2 |
 | Spaces alone are not a title (G-3) | B7, B13, B14 |
 | Leaving with an unposted draft (G-4) | L4, L8, L12 |
@@ -149,7 +154,7 @@ The mock-up smoke pass opens an admin "Announcements" screen and the homeowner o
 | Posting while offline | D4, D5 |
 | The server refuses the post | D7 |
 
-Every r6 scenario has at least one case. No acceptance case carries an NG tag.
+Every r6 and r7 scenario has at least one case. No acceptance case carries an NG tag (v1.2: NG-2 closed). **(v1.2)** Not Gherkin but in r7 Data changes: a transient error is retried and still writes one entry (P8); a late delivery is dated by the announcement's time and never moves `auditActors.lastAt` back (P9).
 
 ### 3. Regression
 
@@ -157,7 +162,8 @@ Every r6 scenario has at least one case. No acceptance case carries an NG tag.
 - **Live banner and pop-up listener (decision 8).** New: one listener per session shared by the banner, the REQ-017 pop-up and, through the shared fetch, possibly the REQ-015 card. Risks: a listener left running after sign-out or removal (permission errors, cost), a deleted banner staying, the next banner not appearing. TC-17's live-pop-up cases, TC-15 E-block, P2 and P4 here.
 - **Selection rule (none dropped past 10).** Replaces v1's query; any change to its shape moves the banner and the pop-up together. Re-run F-block and C-block here and TC-17's "more than 10 live" cases.
 - **Staff alert (REQ-011 r6).** A new writer of `notifications` from the audit trigger. Re-run TC-11's bell count and list for staff, and check no homeowner ever gets an announcement notification (REQ-011 decision 5).
-- **Activity log (REQ-006 r5).** New type "Announcements" in the filter. Re-run TC-06's type filter and sentence cases; the nightly missing-entry check now covers announcements.
+- **Activity log (REQ-006 r5).** New type "Announcements" in the filter. Re-run TC-06's type filter and sentence cases; the nightly missing-entry check now covers announcements. **(v1.2, REQ-006 r6)** Trigger-written entries are the one exception to "same transaction as the change"; the shared audit helper now also upserts `auditActors` and has an actor fallback. Re-run TC-06-M2 to M4, M8, T8 and the nightly-check cases; a helper change for this trigger must not change how callables write their entries.
+- **(v1.2) Role removal (REQ-002 r5).** A staff member removed right after posting is the MF-9 path: P5 to P7 here and TC-02's removal cases.
 - **Board menu (REQ-002 r4).** Re-run TC-02's R1 board menu with "Announcements (read-only)".
 - **Shared confirm dialog**, now also the leave-with-draft confirm ("Stay" first): TC-04 remove, TC-14 void and the delete confirm here. Backdrop and Escape stay per dialog.
 - **Rendering rule (CS-10)** applies to the footer and to the bell (the title is a free-text parameter): TC-11 rendering.
@@ -175,12 +181,12 @@ Every r6 scenario has at least one case. No acceptance case carries an NG tag.
 | A value written for one role, never shown back | Yes: (v1.1) `bannerUntil` now shown to staff; edits; deleted ones via the log; the staff alert | Register rows 2, 4, 6, 11, 13 |
 | Status-gated rule checked for one transition only | Yes: edit and delete on every state; (v1.1) edit lock at count 0 vs 1; trim and length on edit as well as create | Status enumeration; G18, G19, B17, G25 |
 | Same concept, different word on another screen | Yes: "Announcement" never "post" or "news" as a noun; (v1.1) load-failure copy on the card vs the page (NG-5); "Pay with QR" in the footer | M6, N8, K4 |
-| Dates computed in UTC where the user means local | **Yes**: banner end at Manila midnight; "today" for both ranges; staff list "Banner ended"; "Edited {date}"; (v1.1) a session left open across midnight | C2, C6, C7, C8, C11, C12, G15 |
+| Dates computed in UTC where the user means local | **Yes**: **(v1.2)** a log entry dated by the trigger's run time instead of the announcement's (P9); banner end at Manila midnight; "today" for both ranges; staff list "Banner ended"; "Edited {date}"; (v1.1) a session left open across midnight | C2, C6, C7, C8, C11, C12, G15 |
 | A derived figure doesn't refresh after a related write | Yes: banner after dismiss, edit, delete (now live); the next banner after a delete; staff list after an edit | F2, G21, H10, H12, G23, P1 |
 | Zero and "not set" look the same | Yes: no announcements vs list failed to load; no banner vs banner dismissed; (v1.1) `seenHouseholdCount` 0 vs 1 | K1, K4, G18 |
 | A write silently refused by security rules | **Yes**: homeowner, board, guard writes; rules-only fields; dismissals of others; (v1.1) blank-after-trim text; locked text | J-block, B10–B13, G9, G16, G25 |
-| Double-tap / two devices create duplicates | Yes: double press, retry after error, two staff editing; (v1.1) a replayed trigger and the staff alert | D1, D2, G11, N12, P3 |
-| Stale reference | Yes: edit of a deleted announcement; role removed mid-form; (v1.1) a household pressing "Got it" while the edit is open | G6, D7, H8, G19 |
+| Double-tap / two devices create duplicates | Yes: double press, retry after error, two staff editing; (v1.1) a replayed trigger and the staff alert; **(v1.2)** a transient error retried | D1, D2, G11, N12, P3, P8 |
+| Stale reference | Yes: edit of a deleted announcement; role removed mid-form; (v1.1) a household pressing "Got it" while the edit is open; **(v1.2)** the poster's `staff` record gone before the trigger runs | G6, D7, H8, G19, P5, P6, P7 |
 | Backdrop click loses work or leaves stale state | The form is a page; delete confirm; (v1.1) leave-with-draft confirm | H11, L5, L12 |
 | A modal appearing mid-flow blocks the next action | REQ-017 pop-up covers important ones (TC-17); (v1.1) a banner removed live while focused | F6, M7 |
 | Assumed SDK/network behaviour baked into a case | **Yes**: offline queueing; tab closed while queued; listener after reconnecting | D4–D6, F11, H15 (Assumption — offline SDK) |
@@ -188,10 +194,10 @@ Every r6 scenario has at least one case. No acceptance case carries an NG tag.
 
 ### Scenario list by mandatory type
 
-- **Negative**: empty, blank-after-trim (v1.1) or over-length title and message on create and edit; past banner end on create and edit; homeowner, board, guard and no-household writes and reads; extra keys, wrong `postedBy`, client-set `postedAt`, `seenHouseholdCount` change; locked text edit (v1.1); edit or delete of a deleted one; hard delete; server refusal mid-form. B-block, C1, G14, G16, G25, J-block, G6, G9, H6–H9, D7.
-- **Boundary**: title 100/101 (and 100 with surrounding spaces, v1.1), message 2,000/2,001; banner end today, today + 90, today + 91; on edit, posting + 90 and posting + 91 (v1.1); banner end 23:59:59 vs 00:00:00 Manila; Dec 31; posted exactly 90 days ago (v1.1); 10, 11 and 12 live announcements; list 20 vs 21 and 25; default today + 14 across month and year end; `seenHouseholdCount` 0 vs 1 (v1.1). B3–B6, B16, C2–C8, F9, F14, F17, F20, G13, G18, K3, K5, A6.
-- **Usability**: labels, inline errors on blur and announced, counters, native date input, banner and footer wrap at 375 px with a 44 px ×, form works on a phone, success toast says when homeowners see it, privacy hint, plain text, (v1.1) form clears after posting, leave confirm with focus on "Stay", locked fields explained, focus kept when a banner leaves live, "Show more" doesn't move the page. M-block, A9, A14, E-block, K7.
-- **Navigation**: staff, homeowner and (v1.1) board menu entries; banner "All announcements"; draft kept within the page; (v1.1) leaving with a draft, Leave and Stay, closing the tab; after post, after delete; refresh; Back; staff alert opens Announcements; homeowner can't reach the staff form; board sees no controls. L-block, J2, N13.
+- **Negative** (v1.2 adds: trigger with the actor's `staff` record missing, and with no `auditActors` either, P5, P6, P7): empty, blank-after-trim (v1.1) or over-length title and message on create and edit; past banner end on create and edit; homeowner, board, guard and no-household writes and reads; extra keys, wrong `postedBy`, client-set `postedAt`, `seenHouseholdCount` change; locked text edit (v1.1); edit or delete of a deleted one; hard delete; server refusal mid-form. B-block, C1, G14, G16, G25, J-block, G6, G9, H6–H9, D7.
+- **Boundary** (v1.2 adds: a delivery arriving after a newer one for the same person, P9): title 100/101 (and 100 with surrounding spaces, v1.1), message 2,000/2,001; banner end today, today + 90, today + 91; on edit, posting + 90 and posting + 91 (v1.1); banner end 23:59:59 vs 00:00:00 Manila; Dec 31; posted exactly 90 days ago (v1.1); 10, 11 and 12 live announcements; list 20 vs 21 and 25; default today + 14 across month and year end; `seenHouseholdCount` 0 vs 1 (v1.1). B3–B6, B16, C2–C8, F9, F14, F17, F20, G13, G18, K3, K5, A6.
+- **Usability** (v1.2: log entries read as plain sentences with the role in brackets, A15, G22, H14): labels, inline errors on blur and announced, counters, native date input, banner and footer wrap at 375 px with a 44 px ×, form works on a phone, success toast says when homeowners see it, privacy hint, plain text, (v1.1) form clears after posting, leave confirm with focus on "Stay", locked fields explained, focus kept when a banner leaves live, "Show more" doesn't move the page. M-block, A9, A14, E-block, K7.
+- **Navigation** (v1.2: an announcement log entry opens nothing, so there is no route from the log to an announcement, A15): staff, homeowner and (v1.1) board menu entries; banner "All announcements"; draft kept within the page; (v1.1) leaving with a draft, Leave and Stay, closing the tab; after post, after delete; refresh; Back; staff alert opens Announcements; homeowner can't reach the staff form; board sees no controls. L-block, J2, N13.
 
 ---
 
@@ -298,11 +304,18 @@ QE filled in each live case's **Layer** at triage on 2026-12-07, against TC-16 v
 - **Expected:** Title and message empty; "Show banner until" = today + 14; Important unticked.
 - **Don't assert:** where focus lands.
 
-#### TC-16-A15: The activity log shows "{name} posted an announcement" under the type "Announcements"
-**Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
-**Role:** S-ADMIN posts; S-BOARD and S-TREAS read the Activity log. **Tags:** New in v1.1 (r5, G-7; REQ-006 r5) · Cross-reference TC-06 · NG-2 (what the entry opens)
-- **Expected:** "ZZ Paolo Admin posted an announcement" with the time, type "Announcements"; no title or message.
-- **Don't assert:** what tapping the entry opens (NG-2).
+#### TC-16-A15: The activity log shows "{name} (Admin office) posted an announcement" as a plain sentence under "Announcements"
+**Priority** P2 · **Type** Integration · **Layer** TBD · **Writes** Yes
+**Role:** S-ADMIN posts; S-BOARD and S-TREAS read the Activity log. **Tags:** New in v1.1 (r5, G-7; REQ-006 r5) · **v1.2 rewritten:** REQ-016 r7 `@r7-changed` and `@r7-new` (Q15 (b), should-fix 4); NG-2 closed, held part released · Cross-reference TC-06-M2 and TC-06-M8 (run once, report all three)
+- **Expected:** "ZZ Paolo Admin (Admin office) posted an announcement" with the time, type "Announcements"; no title or message; the entry is plain text, not a link, button or focusable element, and pressing it does nothing.
+- **Don't assert:** —
+
+#### TC-16-A17: Someone whose only actions are announcement posts can be picked in the Person filter
+**Priority** P2 · **Type** Integration · **Layer** TBD · **Writes** Yes
+**Role:** S-ADMIN-2 (ZZ Second Admin, no earlier log entries) posts; S-BOARD reads. **Tags:** (v1.2: REQ-016 r7 `@r7-new`, Q15 (d), decision 9) · Cross-reference TC-06-T8 (run once, report both) · Provisional — not yet in SA-001: trigger-written `auditActors` (SA-001 r7 follow-up 4)
+- **Action:** S-ADMIN-2 posts an announcement; S-BOARD opens the Activity log's Person filter.
+- **Expected:** "ZZ Second Admin" is listed; picking him shows his announcement entry and nothing else.
+- **Don't assert:** the Person list's order.
 
 #### TC-16-A16: Filtering the activity log by "Announcements" shows only announcement entries
 **Priority** P3 · **Type** Integration · **Layer** API · **Writes** No
@@ -883,11 +896,11 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 - **Expected:** U-ELENA's banner shows the new title within a few seconds; no reload; no "Edited" on the banner.
 - **Don't assert:** an exact number of seconds.
 
-#### TC-16-G22: The activity log shows "{name} edited an announcement"
-**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
-**Role:** S-TREAS edits; S-BOARD reads. **Tags:** New in v1.1 (r5, G-7) · Cross-reference TC-06 · NG-2 (what the entry opens)
-- **Expected:** "ZZ Liza Santos edited an announcement", type "Announcements"; no title or message.
-- **Don't assert:** what the entry opens (NG-2).
+#### TC-16-G22: The activity log shows "{name} (Treasurer) edited an announcement" as a plain sentence
+**Priority** P3 · **Type** Integration · **Layer** TBD · **Writes** Yes
+**Role:** S-TREAS edits; S-BOARD reads. **Tags:** New in v1.1 (r5, G-7) · **v1.2 rewritten:** REQ-016 r7 (Q15 (b), should-fix 4); NG-2 closed · Cross-reference TC-06-M3, M8
+- **Expected:** "ZZ Liza Santos (Treasurer) edited an announcement", type "Announcements"; no title or message; not a link.
+- **Don't assert:** —
 
 #### TC-16-G23: The staff list shows "Edited {date}" after an edit
 **Priority** P3 · **Type** Integration (round trip) · **Layer** Unit · **Writes** Yes
@@ -991,11 +1004,11 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 - **Expected:** The banner leaves as H10; after a reload the list doesn't show it.
 - **Don't assert:** that the open list drops it without a reload (decision 8 (b) doesn't make the list live); whether the delete confirm's copy changes (NG-10).
 
-#### TC-16-H14: The activity log shows "{name} deleted an announcement"
-**Priority** P3 · **Type** Integration · **Layer** Unit · **Writes** Yes
-**Role:** S-ADMIN deletes; S-BOARD reads. **Tags:** New in v1.1 (r5, G-6, G-7) · Cross-reference TC-06 · NG-2 (what the entry opens)
-- **Expected:** "ZZ Paolo Admin deleted an announcement", type "Announcements"; no title or message.
-- **Don't assert:** what tapping it opens (NG-2).
+#### TC-16-H14: The activity log shows "{name} (Admin office) deleted an announcement" as a plain sentence
+**Priority** P3 · **Type** Integration · **Layer** TBD · **Writes** Yes
+**Role:** S-ADMIN deletes; S-BOARD reads. **Tags:** New in v1.1 (r5, G-6, G-7) · **v1.2 rewritten:** REQ-016 r7 (Q15 (b), should-fix 4); NG-2 closed (a deleted announcement can't be opened, and the entry opens nothing) · Cross-reference TC-06-M4, M8
+- **Expected:** "ZZ Paolo Admin (Admin office) deleted an announcement", type "Announcements"; no title or message; not a link, and it still shows after the delete.
+- **Don't assert:** —
 
 #### TC-16-H15: An open session drops a banner deleted while it was offline, once it reconnects
 **Priority** P3 · **Type** Negative · **Layer** UI · **Writes** Yes
@@ -1425,6 +1438,38 @@ All J cases assert the refusal explicitly.
 - **Expected:** No announcement reads while nothing changes; a small number after the edit; none for unrelated writes (e.g. another person's dismissal).
 - **Don't assert:** exact read count.
 
+#### TC-16-P5: When the poster's role is removed before the trigger runs, the entry still names them and is dated at the post
+**Priority** P1 · **Type** Integration (stale reference) · **Layer** TBD · **Writes** Yes
+**Role:** S-ADMIN posts at Dec 3, 2026 9:00 AM Manila; his role is removed (`staff/{uid}` deleted) before the trigger runs; S-BOARD reads. **Tags:** (v1.2: REQ-016 r7 `@r7-new`, Sol Arch MF-9) · Staging note: trigger held, role removed, trigger released; emulator · Two time zones (functions emulator in Asia/Manila and UTC)
+- **Setup:** `auditActors/{S-ADMIN}` exists from an earlier action ("ZZ Paolo Admin", Admin office).
+- **Expected:** Exactly one entry "ZZ Paolo Admin (Admin office) posted an announcement", dated 9:00 AM on Dec 3, 2026 (the announcement's `postedAt`, not the time the trigger ran).
+- **Don't assert:** —
+
+#### TC-16-P6: With no earlier record of the poster either, the entry reads "Former staff member posted an announcement"
+**Priority** P2 · **Type** Boundary · **Layer** TBD · **Writes** Yes
+**Role:** As P5, but S-ADMIN-2 (no `auditActors` record) posts and is removed before the trigger runs. **Tags:** (v1.2: REQ-016 r7 `@r7-new`, MF-9; copy of record "Former staff member")
+- **Expected:** Exactly one entry "Former staff member posted an announcement"; `actorRole` null; no role in brackets.
+- **Don't assert:** whether the Person filter lists it (NG-13).
+
+#### TC-16-P7: A trigger that finds the actor's records missing finishes without retrying
+**Priority** P2 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
+**Role:** none (trigger). **Tags:** (v1.2: REQ-016 r7 `@r7-new` "the trigger does not retry", MF-9) · Staging note: emulator function log
+- **Setup:** As P6.
+- **Expected:** The trigger runs once and completes; no error is thrown and no retry is logged; one entry exists.
+- **Don't assert:** log line wording.
+
+#### TC-16-P8: A transient error on the first delivery is retried and still writes one entry
+**Priority** P2 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
+**Role:** none (trigger). **Tags:** (v1.2: REQ-016 r7 Data changes, MF-9 "only a transient error is rethrown for a retry") · Staging note: fault injected on the first attempt (emulator only)
+- **Expected:** The first attempt fails and is retried; afterwards exactly one `announcement.posted` entry, one `auditActors` update and one staff alert per other admin and treasurer exist.
+- **Don't assert:** the number of attempts.
+
+#### TC-16-P9: A delivery that arrives late is dated by the announcement and never moves the person's "last seen" back
+**Priority** P3 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
+**Role:** none (trigger); S-ADMIN posts at 9:00 AM and edits at 9:05 AM on Dec 3, 2026. **Tags:** (v1.2: REQ-016 r7, MF-9; Q15 (d) "`lastAt` only moves forward") · Staging note: the 9:00 delivery held until after the 9:05 one (emulator) · Two time zones (functions emulator in Asia/Manila and UTC)
+- **Expected:** The posted entry is dated 9:00 AM and the edited entry 9:05 AM, listed in that order; `auditActors/{S-ADMIN}.lastAt` ends at 9:05 AM.
+- **Don't assert:** —
+
 ## X. Exploratory charters
 
 #### TC-16-X1: 20 minutes trying to read announcements you shouldn't
@@ -1456,7 +1501,7 @@ Owner decisions 6, 7 and 8 are approved; no case is blocked on them now.
 | `memberOf`, actor fields, retry guard, live listener, staff-alert trigger not in SA-001 | Sol Arch | Provisional cases |
 | Guards and announcements (D9 gate add-on) | Admin office | J4 runs as R1 ("guards denied") |
 | Announcements as "notice to members" under the by-laws | HOA board | No case: process, not software |
-| NG-2 to NG-12 | BA | NG-tagged parts only (Coverage summary) |
+| NG-3 to NG-13 (**NG-2 closed in v1.2** by Q15 (b)) | BA | NG-tagged parts only (Coverage summary) |
 
 ## v1.1 change log (for QE)
 
@@ -1505,6 +1550,28 @@ Source moved from REQ-016 **r4** to **r6** (r5: gap answers G-1 to G-14 and TC-1
 
 Counts after the review: +2 new (F21, H16), 188 live cases (189 ids), 61 P1, 14 NG-tagged.
 
+## Re-alignment (2026-12-13)
+
+**v1.2, R1 re-alignment.** Sources: [R1-BLOCKED-CASES-PROPOSALS](../requirements/R1-BLOCKED-CASES-PROPOSALS.md) (owner: "Accept all (Recommended)", 2026-12-13): Q15 (b) and (d) with Sol Arch's change, Q17 (checked), "Cases with one part held (S3)"; [R1-REQ-REVISIONS-SOL-ARCH-REVIEW](../requirements/R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md) (MF-9, should-fix 4); REQ-016 **r7**; REQ-006 r6 (trigger exception, plain sentences, `auditActors`). Layers on triaged cases are kept; new and rewritten cases read **Layer TBD** for QE. TC-16 had **no Blocked case** before this pass.
+
+| Case | What happened | Why |
+|---|---|---|
+| A15 | **Rewritten** (Layer TBD): "ZZ Paolo Admin (Admin office) posted an announcement", not a link; NG-2 part released | Q15 (b), r7 `@r7-changed`, should-fix 4 |
+| G22 | **Rewritten** (Layer TBD): "(Treasurer)", not a link; NG-2 released | Q15 (b) |
+| H14 | **Rewritten** (Layer TBD): "(Admin office)", not a link; NG-2 released | Q15 (b) |
+| A17 | **New**: Person filter lists a poster with only announcement entries (cross-reference TC-06-T8) | Q15 (d), r7 `@r7-new` |
+| P5, P6, P7 | **New**: role removed before the trigger: name from `auditActors`, dated by the post; "Former staff member"; no retry | r7 `@r7-new`, MF-9 |
+| P8 | **New**: transient error retried, one entry | MF-9 |
+| P9 | **New**: late delivery dated by the announcement; `lastAt` only forward | MF-9, Q15 (d) |
+
+**Counts.** Before (v1.1): 188 live, 61 P1, 0 Blocked, 1 retired, 14 NG-tagged. After (v1.2): **194 live, 62 P1, 0 Blocked, 1 retired, 11 NG-tagged** (NG-2 released from A15, G22, H14); 6 new (1 P1: P5); 3 rewritten. No working-default case.
+
+**Q17 in this plan:** no change. Q17 moves TC-07-P6 to "Planned (needs REQ-017, S3)"; this plan and TC-17 are S3 themselves, so nothing here waits on another sprint.
+
+**Cases with one part held (S3), unchanged:** G24 (NG-3); K3, K5, K8 (NG-4); L11 (NG-6); G19 (NG-7 and NG-8, same as TC-17 NG-1); N15 (NG-9); H13 (NG-10); C12 (NG-11); B17, G25 (NG-12). No Q answered them. (The proposals list K4 under NG-5; in this plan K4 carries no NG tag and asserts the page's own copy.)
+
+**Owned elsewhere, not added here:** the sentence wording and the "not a link" rule for every log type (TC-06-M2 to M4, M8, run once with A15, G22, H14); the Person filter mechanics (TC-06-T8, run once with A17).
+
 ## Coverage summary
 
 "NG" = cases where one named part waits on a new gap; the rest of the case is runnable. No case is blocked.
@@ -1527,6 +1594,7 @@ Counts after the review: +2 new (F21, H16), 188 live cases (189 ids), 61 P1, 14 
 | P | Integration, cost | 4 | 0 | 1 | 0 | 0 |
 | X | Exploratory | 3 | 0 | 1 | 0 | 0 |
 | **Total** | | **188** | **61** | **72** | **1** | **14** |
+| **v1.2** (R1 re-alignment) | A +1, P +5; A15, G22, H14 rewritten | **194** | **62** | 6 new | 1 | **11** |
 
 Every Gherkin scenario in REQ-016 r6 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (B, C1, G14, G16, G25, J, H6–H9, D7), boundary (B3–B6, B16, C, F9, F14, F17, F20, F21, G13, G18, K3, K5), usability (M, A14, K7, E), navigation (L, J2, N13).
 
@@ -1558,7 +1626,7 @@ Cases citing these assert only what holds under every reading.
 | # | Gap | Where it bites |
 |---|---|---|
 | ~~NG-1~~ | **Withdrawn after peer review (MF-2): not a gap.** The 90-day limit is approved (scenarios, edit range, copy); the open-question row only says the owner *may* change it. See the note to the BA below. The id is not reused | — |
-| NG-2 | **What an activity-log entry opens.** REQ-016 says each entry "opens the announcement for staff", but REQ-006 r5 doesn't define entries as links, and a deleted announcement isn't in any staff list. What does "{name} deleted an announcement" open? | A15, G22, H14 |
+| NG-2 | ~~**What an activity-log entry opens.**~~ **Closed in v1.2** by R1-BLOCKED Q15 (b) and REQ-016 r7 decision 9: nothing; a plain sentence like every other entry | A15, G22, H14 (released) |
 | NG-3 | **Editing an announcement posted more than 90 days ago, or whose banner has ended.** The date range "today to posting + 90" is empty, and the stored past date would fail "a date before today". Can staff still fix a typo in the title, and what does the date field do? | G24; status enumeration |
 | NG-4 | **"Show more announcements" at the end of the list**: with exactly 20 (or 40) live, is it shown, and what happens if pressing it finds none? And what copy shows if loading more fails? | K3, K5, K8 |
 | NG-5 | **Two wordings for one failure**: the dashboard card says "Couldn't load announcements. Try again." (REQ-015 r5), the page says "Couldn't load announcements. Check your connection and try again." Intended, or align? | K4; TC-15 |
@@ -1569,6 +1637,13 @@ Cases citing these assert only what holds under every reading.
 | NG-10 | **Copy only** (reframed after peer review). Decision 8 (b) deliberately keeps only the banner and pop-up live, so the list and dashboard card drop a deleted announcement on the next load. Does the delete confirm's "Homeowners will no longer see it." need qualifying (for example "…as a banner at once, and in the list the next time they open it")? | H13; status enumeration copy cross-check |
 | NG-11 | **The live banner across Manila midnight.** The query's "today" is fixed when the session starts, so a portal left open overnight may keep an ended banner, or an important pop-up past its end date (REQ-017 decision 4). Does the banner end at midnight in an open session? | C12 |
 | NG-12 | **Edit rules don't restate the checks.** Data changes gives lengths, the blank-after-trim refusal and the 10-character date format for **create**; for **edit** it lists only which keys may change. Do rules re-check all three on an edit? | B17, G25 |
+
+### New gaps found in REQ-016 r7 (v1.2)
+
+| # | Gap | Where it bites |
+|---|---|---|
+| NG-13 | **"Former staff member" and the Person filter.** When neither `staff/{uid}` nor `auditActors/{uid}` exists, the entry reads "Former staff member" (MF-9). Does the trigger then create an `auditActors/{uid}` record, and with what name? If it does, the Person filter offers "Former staff member", possibly more than once for different people; if not, those entries can't be found by person | P6 |
+| NG-14 | **Edits and deletes as the only actions.** Q15 (d) and r7's scenario cover a person whose only actions are posts. The trigger upserts `auditActors` for edits and deletes too (one helper), but no scenario says so; please confirm that an edit or delete alone also lists the person | A17 |
 
 ### Note to the BA (not a gap)
 
