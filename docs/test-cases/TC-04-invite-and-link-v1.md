@@ -1,10 +1,10 @@
-# TC-04: Invite a homeowner and link them to a lot (v1.1)
+# TC-04: Invite a homeowner and link them to a lot (v1.2)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: new feature (invite codes, code entry and confirm, redeem, printed slips, emailed invitations, bulk invite, remove after a sale). **v1.1 adds** (REQ-004 r4 to r6): withdrawing an invitation, "Change of owner", invitation expiry settings, a second person by printed slip in step 1, refusing to deactivate a household while anyone is linked, the `memberOf` index, the person-record check at linking and the 15-second limit on code calls |
-| Source | [REQ-004 Invite a homeowner and link them to a lot](../requirements/REQ-004-invite-and-link.md), **r6**. r5 was **approved** by the owner on 2026-11-28 ("Approve r4 and merge"), with owner **decisions 6 to 9 approved as recommended** on 2026-11-28 ("approve decisions 6 to 9 as recommended"; row 9 = **option (c)**, refuse deactivation while anyone is linked; the option-a scenario and the "inactive household" notice are marked not adopted and are **not tested** as behaviour). r6 (the REQ-001 r4 follow-up: person record and 15-second limit, "Linking…") was added at the owner's request and merged to `main` as approved; it changes no r5 behaviour. r4 added `memberOf/{uid}`. Option A in two steps |
-| Version | **v1.1** (file name unchanged) |
+| Source | [REQ-004 Invite a homeowner and link them to a lot](../requirements/REQ-004-invite-and-link.md), **r7** (v1.2). **r7** (approved 2026-12-13, "Approve all (Recommended)") records r6's approval (R1-BLOCKED Q4) and adds a note on members of an inactive lot (Q22): legacy data only, reads check membership, a go-live check. Sale privacy (decision 5) is now answered by REQ-010 decision 3 option (b) and REQ-012 decision 6 (working default until the DPO confirms, Q24). r5 was **approved** by the owner on 2026-11-28 ("Approve r4 and merge"), with owner **decisions 6 to 9 approved as recommended** on 2026-11-28 ("approve decisions 6 to 9 as recommended"; row 9 = **option (c)**, refuse deactivation while anyone is linked; the option-a scenario and the "inactive household" notice are marked not adopted and are **not tested** as behaviour). r6 (the REQ-001 r4 follow-up: person record and 15-second limit, "Linking…") was added at the owner's request and merged to `main` as approved; it changes no r5 behaviour. r4 added `memberOf/{uid}`. Option A in two steps |
+| Version | **v1.2** (file name unchanged). v1.2 is the R1 re-alignment of 2026-12-13 (see Re-alignment) |
 | Depends on / precedent | [REQ-001 Sign in](../requirements/REQ-001-sign-in.md) **r4** (the not-linked page *is* "Enter your invite code"; Google popup; missing person record; 15-second save limit), [REQ-002 Roles](../requirements/REQ-002-roles-and-permissions.md) (who may invite and remove, "at once" removal, no-access page, admin office has non-financial Settings), [REQ-003 Household directory](../requirements/REQ-003-household-directory.md) **r4** (link-status pills; deactivation stops unused invitations; `createInvites` refuses an inactive household; owner name, contacts, search tokens), [REQ-006 Activity log](../requirements/REQ-006-activity-log.md) (sentences for `invite.*` and `member.removed`), [REQ-016](../requirements/REQ-016-post-an-announcement.md) (reads `memberOf`) |
 | Sibling test documents | [TC-01](TC-01-sign-in-v1.md) v1.2 (TC-01-F11, TC-01-F20, TC-01-F21: person record and the 15-second save; TC-01-Q11: removed member's next read), [TC-03](TC-03-household-directory-v1.md) (block H: deactivate and reactivate), [TC-06](TC-06-activity-log-v1.md) (TC-06-A8 to TC-06-A10: invitation log sentences), [TC-16](TC-16-post-an-announcement-v1.md) (TC-16-J9, TC-16-J10, TC-16-J12, TC-16-J13: `memberOf` read side, no client writes, back-fill). Where a sibling already owns a behaviour, this document points to it instead of repeating it |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open: no viewport meta, so the phone layout never applies; the join screens and the new staff forms must work at 375 px, see TC-04-Q6, Q16). No defect is open in the invite area (it has no code yet) |
@@ -12,8 +12,8 @@
 | Source files / functions touched (anticipated) | Callable functions `createInvites`, `checkInvite`, `redeemInvite` (now also reads `users/{uid}` and writes `memberOf`), `removeMember` (also `memberOf`), `cancelInvite` (screen caller: Withdraw), **`changeOwner`** (new), **`setInviteExpiry`** (new); REQ-003's `setHouseholdActive` (deactivate cancels invitations, and is refused while anyone is linked); the mail function (ADR-002; `skipped`); Firestore rules for `invites`, `inviteAttempts`, `mail`, `members`, `memberOf`, `households`, `householdContacts`, `auditLog`, `config/features`; the expiry settings (REQ-004: "SA to name"); the "Enter your invite code" page and `/join` route, confirm screen, Homeowners directory and household detail (4E), Invite another person, Withdraw confirm, Change of owner form, bulk invite (4F), print confirm and slip PDF (4G), Settings → Invitations card |
 | Architecture | **[SA-001](../architecture/SA-001-hoa-portal-firebase-architecture.md) r3 and ADR-001 to ADR-005 are Final**, approved by the owner 2026-11-28 ("APPROVED — FINAL: SA-001 r3 and ADR-001 to ADR-005"). Final SA-001 carries the five invite functions (§3), the keyed-hash code and the `invites` fields and statuses (§4.2, §8.1), `members` (ADR-004), the `mail` queue with queued / sent / failed and the code cleared after hand-off (ADR-002), the staging allow-list (ADR-005) and "ids and action codes only" in `auditLog`; the v1 tag *Provisional — SA-001 Draft* is dropped wherever these carry the detail. **Still provisional, with a narrower tag:** (1) items SA-001 itself still lists as open: the lot key (§4.2), R-16 sale privacy, the §11.3 open questions (only block L rests on these); (2) REQ-004 r5/r6 Sol Arch additions **not yet in SA-001**: the invitation `slot` (SA-001 §8.1 still says "household and recipient"), `cancelReason`, `households.inviteExpiresAt`, the mail status `skipped`, `changeOwner`, `setInviteExpiry`, `config/features.emailInvites`, `members.name` / `members.email`, `memberOf/{uid}`, the removal listener, the person-record read in `redeemInvite` and the 15-second client limit. Those cases say **Provisional — not yet in SA-001: {item}** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions) or `hoa-portal-staging` only. Never production.** Emulator runs use a test HMAC key, never the production Secret Manager key. Email is never delivered: the provider is a stub in the emulator, and staging mail goes only to the allow-list (ADR-005, SA-001 §10). Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
-| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-28 (v1.1) |
-| Status | **v1.1 approved** by the owner, 2026-11-28 ("Approve TC-04 v1.1" in this session; "approve TC-04 v1.1 and merge it" in the orchestrator session). Ready for QE triage of the 145 new `TBD — QE` cases; new BA gaps NG-1 to NG-15 are not decided by this approval. History: v1 (against REQ-004 r3) was **approved** by the owner, 2026-11-28 ("Approve and merge"), and QE triaged it the same day. v1.1 aligns to REQ-004 r6: every G-n gap is answered (see Requirement gaps), new cases carry Layer `TBD — QE`, changed cases keep QE's layer unless the v1.1 change log says otherwise, and retired cases stay in place, struck through. QE re-triages only the delta |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-28 (v1.1); QA, 2026-12-13 (v1.2, R1 re-alignment) |
+| Status | **v1.2 approved by the owner, 2026-12-13 ("Approve, send gaps"), R1 re-alignment.** Ready for QE triage of the new and rewritten cases (Layer `TBD — QE`); the new BA gaps are sent to the BA and are not decided by this approval QE re-triages only the v1.2 delta (J34 new; J33, L1–L6 retired). v1.1 history: **v1.1 approved** by the owner, 2026-11-28 ("Approve TC-04 v1.1" in this session; "approve TC-04 v1.1 and merge it" in the orchestrator session). Ready for QE triage of the 145 new `TBD — QE` cases; new BA gaps NG-1 to NG-15 are not decided by this approval. History: v1 (against REQ-004 r3) was **approved** by the owner, 2026-11-28 ("Approve and merge"), and QE triaged it the same day. v1.1 aligns to REQ-004 r6: every G-n gap is answered (see Requirement gaps), new cases carry Layer `TBD — QE`, changed cases keep QE's layer unless the v1.1 change log says otherwise, and retired cases stay in place, struck through. QE re-triages only the delta |
 
 **Tags used on cases**
 
@@ -190,7 +190,7 @@ The standing smoke pass (`smoke.spec.js`) covers the mock-up's role menus only. 
 
 ### 2. Acceptance
 
-Every Gherkin scenario in REQ-004 r6 maps to at least one case. **(v1.1)** rows are new or changed in r4–r6.
+Every Gherkin scenario in REQ-004 r6 maps to at least one case. **(v1.1)** rows are new or changed in r4–r6. **(v1.2)** r7 adds no Gherkin scenario: its one change is a note under decision 9 (members of an inactive lot, Q22), mapped in the last row.
 
 | REQ-004 scenario | Cases |
 |---|---|
@@ -260,6 +260,7 @@ Every Gherkin scenario in REQ-004 r6 maps to at least one case. **(v1.1)** rows 
 | (v1.1) People linked to a household that is deactivated (option a) | **Not adopted: no case** (the REQ says "don't build or test it") |
 | (v1.1) Deactivating stops codes for good (C-3) | J16, J17 |
 | (v1.1, r4) `memberOf` kept by `redeemInvite` and `removeMember` (and `changeOwner`, r5) | Z1–Z6 |
+| **(v1.2)** r7 decision 9 note (Q22): an inactive lot with people linked is legacy data only; their reads check membership; a go-live check lists any such lot | TC-10-K22 (go-live check; J33 retired, PA-5), J34 (household read), J25 (Remove still works); TC-10-K19 (payment reads) and TC-10-I1 (submit refused) own the payment side |
 
 ### 3. Regression
 
@@ -276,7 +277,7 @@ What else could break, and why:
 - **15-second limit**: the same pattern as REQ-001's "Continue" and REQ-005's privacy notice (TC-05). A shared call wrapper with a timeout could change their behaviour.
 - **Open defect DEF-001** (no viewport meta): the join screens and the new staff forms are 375 px single cards; Q6 and Q16 must pass on the `mobile` project.
 
-**Not affected:** billing runs (REQ-008), statements, payments and receipts (REQ-009 to REQ-014: no payment data exists in R1; decision 5 stays open, block L), amenities, vehicles, guest passes and the guard gate. No change to their data or screens.
+**Not affected:** billing runs (REQ-008), statements, payments and receipts (REQ-009 to REQ-014: no payment data exists in R1; decision 5 stays open, block L. **v1.2:** decision 5 is answered by REQ-010 decision 3 (b) and REQ-012 decision 6; the payment plans own what a new or removed owner sees, see block L), amenities, vehicles, guest passes and the guard gate. No change to their data or screens.
 
 **Existing specs and screens QE should re-run:** `tests/specs/ui/smoke.spec.js` (SMK-admin-nav, SMK-admin-homeowners, SMK-owner-*), `tests/specs/ui/navigation.spec.js` NAV-03 (one `aria-current`), NAV-05 (important announcement pop-up), NAV-06 (Escape closes a modal), NAV-07 / NAV-08 (375 px, DEF-001), `tests/specs/ui/vehicle-registration.spec.js` VEH-J1 (homeowner data scoped to the household); TC-01-F11, TC-01-F20, TC-01-F21, TC-01-J11 to TC-01-J18, TC-01-Q11; TC-02 rules matrix; TC-03 blocks G, H, J and TC-03-K30 to TC-03-K32; TC-06-A8 to TC-06-A10; TC-07 settings save and roles; TC-16-J9, TC-16-J10, TC-16-J12, TC-16-J13; guest pass and guard Scan Pass screens.
 
@@ -1665,6 +1666,18 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Action:** Open HH-LEGACY-INACTIVE from "Inactive"; press "Remove" next to U-LEGACY and confirm.
 - **Expected:** U-LEGACY is removed and can no longer read the household; one `member.removed` entry ("Remove works from the Inactive list under every option").
 - **Don't assert:** the inactive household's pill.
+- *(v1.2, REQ-004 r7, Q22: no change to the case.)* r7 confirms the shape is legacy or seeded data only. What U-LEGACY may do **before** removal is J34 (household read) and TC-10-K19 (payment reads); that the shape is caught before launch is TC-10-K22 (J33 retired, PA-5).
+
+#### ~~TC-04-J33: The go-live check lists an inactive household that still has people linked, and lists nothing when there is none~~ — Retired in v1.2 (review fix PA-5)
+**Retired (PA-5; the fix plan names TC-10-K22 as the keeper).** The same script check is **TC-10-K22** (REQ-010 r10 states the rule). TC-04 has no angle K22 lacks, because the J25 removal (case b) is K22's "the same set without the seeded shape". Sol Arch's stale-count row (SA-13, answer 6: count `members` documents, list a household whose `memberCount` is 0 with one `members` document, and report every mismatch) goes with the keeper, so it is a **TC-10-K22** item, and NG-16 travels with it. *v1.2 draft text, kept for the record:* (a) HH-LEGACY-INACTIVE (Blk 9 Lot 2) listed and nothing else; (b) after J25, none listed; nothing written.
+
+#### TC-04-J34: A person linked to an inactive household from older data can still read that household *(new in v1.2, REQ-004 r7, Q22)*
+**Priority** P3 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
+**Role:** U-LEGACY (Homeowner), scripted reads. **Tags:** Staging note: HH-LEGACY-INACTIVE seeded inactive with U-LEGACY linked
+- **Setup:** as J25, before any removal.
+- **Action:** U-LEGACY reads `households/{HH-LEGACY-INACTIVE}` and her own `members` record.
+- **Expected:** both reads allowed (r7: "read rules check membership, never `active`").
+- **Don't assert:** any screen or notice (r7: "No notice is shown"; what the home page shows an inactive lot's member is not specified). Payment reads: TC-10-K19. Submitting refused: TC-10-I1. Not repeated here.
 
 #### TC-04-J26: "Invite another person" by slip prints a one-slip PDF for the household
 **Priority** P1 · **Type** Happy path · **Layer** UI · **Writes** Yes
@@ -1894,43 +1907,51 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Expected:** Two lines: Ana's "Used {date}" and Carlo's current one; no line for the replaced or withdrawn invitations.
 - **Don't assert:** line order.
 
-## L. Privacy after a sale (Blocked — decision 5)
+## L. Privacy after a sale (v1.2: all six retired, owned by the payment plans)
 
-Owner decision 5 is open: decide before the payments REQ (EPIC-003). Sol Arch's options: **Option 1**, members see records from their `linkedAt` date only; **Option 2**, payment screenshots are visible only to the uploader and staff. Bills and payments don't exist in R1, so these cases also wait for the payments REQ. Keep them in the plan so the decision has test cases waiting. **(v1.1)** These cases also rest on **SA-001 R-16** (sale privacy), which Final SA-001 still lists as open; REQ-004 r5 confirms decision 5 is not affected by Change of owner (decision 7). No change to the cases.
+**(v1.2) Decision 5 is answered** by REQ-010 decision 3 **option (b)** and REQ-012 decision 6 (approved; a working default until the DPO confirms, R1-BLOCKED Q24): bills and balance stay with the lot; payments from before a person linked show date, amount and status only ("Made before you joined"); a screenshot is seen only by its uploader while still a member, and by treasurer-role holders. Option 1 (records from the link date only) was **not chosen**. Every case below asserts a payment read, and TC-09 and TC-10 already own each one (COVERAGE-MAP: "TC-09 owns those claims; the TC-04 L rows can become cross-references"; TC-10 "owns the payment and screenshot reads after" a removal). TC-04 keeps the removal itself (block K, U-block). The six cases are retired, ids kept; the v1.1 text below is kept for the record.
 
-#### TC-04-L1: [Option 1] The new owner sees no receipts or bills dated before they linked
+*v1.1 text:* Owner decision 5 is open: decide before the payments REQ (EPIC-003). Sol Arch's options: **Option 1**, members see records from their `linkedAt` date only; **Option 2**, payment screenshots are visible only to the uploader and staff. Bills and payments don't exist in R1, so these cases also wait for the payments REQ. Keep them in the plan so the decision has test cases waiting. **(v1.1)** These cases also rest on **SA-001 R-16** (sale privacy), which Final SA-001 still lists as open; REQ-004 r5 confirms decision 5 is not affected by Change of owner (decision 7). No change to the cases.
+
+#### ~~TC-04-L1: [Option 1] The new owner sees no receipts or bills dated before they linked~~ — Retired in v1.2
+**Retired in v1.2:** Option 1 was not chosen (REQ-010 decision 3 is option (b)). Bills and balance stay with the lot; earlier payments show as date, amount and status. Owned by TC-09-E5 (pre-join row), TC-09-E6 (still counts in the balance), TC-09-E9 (a later member).
 **Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
 **Role:** U-NEW (HH-A after the sale). **Tags:** Blocked — decision 5 · Blocked — payments REQ
 - **Setup:** Seeded HH-A receipts and bills before U-NEW's `linkedAt`, and one after.
 - **Expected:** Only the later record is visible and readable.
 - **Don't assert:** until decided.
 
-#### TC-04-L2: [Option 1] A record on the link date itself
+#### ~~TC-04-L2: [Option 1] A record on the link date itself~~ — Retired in v1.2
+**Retired in v1.2:** Option 1 was not chosen. The link-moment boundary that option (b) still needs is owned by TC-09-E7 (submitted at the exact moment of linking) and TC-09-E8 (submission time, not the typed date paid).
 **Priority** P2 · **Type** Boundary · **Layer** API · **Writes** No
 **Role:** U-NEW. **Tags:** Blocked — decision 5
 - **Setup:** A record the same Manila day as `linkedAt`, minutes before and after.
 - **Expected:** Pending decision 5 (timestamp vs Manila date).
 - **Don't assert:** until decided.
 
-#### TC-04-L3: [Option 2] The new owner can't open the previous owner's payment screenshots
+#### ~~TC-04-L3: [Option 2] The new owner can't open the previous owner's payment screenshots~~ — Retired in v1.2
+**Retired in v1.2:** answered by REQ-010 decision 3 (b) and REQ-012 decision 6 (working default until the DPO confirms, Q24). Owned by TC-10-K7 (Storage refuses the new owner) and TC-10-K3 (another member).
 **Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
 **Role:** U-NEW. **Tags:** Blocked — decision 5 · Blocked — payments REQ
 - **Expected:** Storage read of `proofs/HH-A/…` uploaded by U-ANA refused.
 - **Don't assert:** until decided.
 
-#### TC-04-L4: [Option 2] What the new owner sees of earlier receipts
+#### ~~TC-04-L4: [Option 2] What the new owner sees of earlier receipts~~ — Retired in v1.2
+**Retired in v1.2:** answered by REQ-010 decision 3 (b): "Made before you joined", no receipt, reference or screenshot, and no person behind `submittedBy`. Owned by TC-09-E5, E9, E16, E17 and TC-10-K13, K14.
 **Priority** P2 · **Type** Security (privacy) · **Layer** UI · **Writes** No
 **Role:** U-NEW. **Tags:** Blocked — decision 5
 - **Expected:** Pending decision 5 (receipts visible but the previous owner's name?).
 - **Don't assert:** until decided.
 
-#### TC-04-L5: [Either] The removed owner can't open any of the lot's records, including her own uploads
+#### ~~TC-04-L5: [Either] The removed owner can't open any of the lot's records, including her own uploads~~ — Retired in v1.2
+**Retired in v1.2:** answered by REQ-010 r8 (G-14): a removed person loses every read, her own uploads included. Owned by TC-10-K9 (Storage), TC-10-K10 (payment details), TC-09-J8 (statement) and TC-01-Q11 (next read after removal); TC-10 runs K9 and K10 per removal path (Remove and Change of owner). TC-04 keeps the removal itself (block K, U-block).
 **Priority** P2 · **Type** Security · **Layer** API · **Writes** No
 **Role:** U-ANA after removal. **Tags:** Blocked — payments REQ
 - **Expected:** Every read refused, including a previously opened screenshot URL.
 - **Don't assert:** signed-URL lifetime.
 
-#### TC-04-L6: [Either] Staff still see the lot's full history after a sale
+#### ~~TC-04-L6: [Either] Staff still see the lot's full history after a sale~~ — Retired in v1.2
+**Retired in v1.2:** as written it is now wrong for the admin office: decision 6 gives screenshots to treasurer-role holders only (TC-10-K4 refuses the admin office). The full history for staff is owned by TC-09-I5 (treasurer), TC-09-I7 (admin office, payments in full) and TC-10-K12 (treasurer still reads a removed uploader's screenshot).
 **Priority** P2 · **Type** Integration · **Layer** API · **Writes** No
 **Role:** Admin office staff, treasurer. **Tags:** Blocked — decision 5
 - **Expected:** All HH-A bills, payments and screenshots visible to staff.
@@ -2915,6 +2936,7 @@ REQ-001's side ("Continue" creates the missing record, the 15-second save) is TC
 - **Action:** Call `redeemInvite` with HH-A's valid code.
 - **Expected:** Refused as a failed precondition; no `members` doc; no `memberOf/{uid}`; HH-A's `linkStatus`, `memberCount` and `inviteExpiresAt` unchanged; no `invite.redeemed` entry. (Same refusal as TC-01-F20; QE runs it once and reports both ids.)
 - **Don't assert:** the error text.
+- *(v1.2, Q4: no change to the case.)* REQ-004 r7 records r6's approval, so TC-01-F20 (Blocked in TC-01 v1.3) is unblocked and runs as this test; Y3 is the second half of the same run.
 
 #### TC-04-Y3: After that refusal the code is not used up
 **Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
@@ -3094,7 +3116,7 @@ The readers (announcement rules, no client writes, the back-fill for people link
 |---|---|---|
 | Decision 3 (approved for step 2: bounces), needs the provider's bounce events; provider not chosen (SA-001 Q7) | Owner (provider) | G12, G13, G14 (Blocked — provider) |
 | Decision 4 (approved: refuse a second lot in R1; revisit with D3) | Owner, D3 later | J7, J8, J9, J10, C19, C20, D9 (already-linked part) |
-| Decision 5 (open: privacy after a sale), and SA-001 R-16 (still open in Final SA-001) | Owner with the HOA's DPO, before the payments REQ | L1–L6 (Blocked — decision 5) |
+| ~~Decision 5 (open: privacy after a sale)~~ **Answered (v1.2):** REQ-010 decision 3 (b) and REQ-012 decision 6; DPO confirmation pending, not blocking (Q24). SA-001 R-16 to be closed by Sol Arch | Owner with the HOA's DPO | L1–L6 retired in v1.2; owned by TC-09 and TC-10 (block L) |
 | People per household limit | HOA board | J18 (Blocked — board) |
 | How the office learns of sales; whether it uses Change of owner on every sale; the lost-slip procedure; splitting printing by block | Admin office | No case can prove a process. U-block proves the tool; K16 proves that nothing removes the old owner automatically; N9 proves the warning to a second printer |
 | Whether the portal may keep no copy of the seller's name or contacts (C-2) | Admin office with the DPO | U5 (tagged provisional) |
@@ -3133,6 +3155,37 @@ Source moved from REQ-004 **r3** to **r6** (r4 `memberOf`; r5 gap answers G-1 to
 
 **Fixtures added:** HH-G, HH-LEGACY-INACTIVE; U-LIZA, U-ROSA, U-DORA, U-LEGACY, U-NOREC; U-ANA's account name is now "ZZ Ana R."; staff display names "ZZ Admin One", "ZZ Admin Two", "ZZ Treasurer"; HH-D is stated to have no one linked. `COVERAGE-MAP.md` is QE's to update.
 
+## Re-alignment (2026-12-13)
+
+**Sources.** [R1-BLOCKED-CASES-PROPOSALS](../requirements/R1-BLOCKED-CASES-PROPOSALS.md) (owner, 2026-12-13: "Accept all (Recommended)"): Q4, Q22, Q24; **REQ-004 r7** (approved 2026-12-13, "Approve all (Recommended)"); REQ-010 decision 3 (b) and REQ-012 decision 6 (sale privacy, decision 5); COVERAGE-MAP's TC-09 and TC-10 overlap notes. Layers: unchanged cases keep QE's layer; new cases are `TBD — QE`.
+
+| Case | What happened | Source |
+|---|---|---|
+| L1, L2 | **Retired**: Option 1 not chosen. Owned by TC-09-E5, E6, E7, E8, E9 | REQ-010 decision 3 (b) |
+| L3 | **Retired** (was P1): owned by TC-10-K7, K3 | REQ-012 decision 6, Q24 |
+| L4 | **Retired**: owned by TC-09-E5, E9, E16, E17, TC-10-K13, K14 | REQ-010 decision 3 (b) |
+| L5 | **Retired**: owned by TC-10-K9, K10, TC-09-J8, TC-01-Q11; TC-04 keeps the removal itself | REQ-010 r8 (G-14) |
+| L6 | **Retired**: as written it gave the admin office screenshots, which decision 6 refuses; owned by TC-09-I5, I7, TC-10-K12, K4 | REQ-012 decision 6 |
+| J33 | **New**, P2, then **retired in the review fixes** (PA-5): the go-live check is TC-10-K22 | r7 (Q22, Sol Arch); fix plan |
+| J34 | **New**, P3: a person linked to a legacy inactive lot still reads it | r7 (Q22) |
+| J25 | Note only: legacy shape confirmed; pointers to J34, TC-10-K19, TC-10-K22 | Q22 |
+| Y2, Y3 | Note only: r6's approval recorded in r7, so TC-01-F20 runs as this test (one test, three ids) | Q4 |
+| Acceptance, regression "not affected", hinge table | Updated: r7 row; decision 5 answered | r7, Q24 |
+
+**Counts.** Before (v1.1): 382 live, 160 P1, 10 blocked, 2 retired. After (v1.2, with the review fixes): **377 live, 158 P1, 4 blocked, 9 retired, 2 new (J33 since retired, so 1 new live).** Unblocked: none kept (the six L cases are retired, since another plan owns each check). Still blocked: G12, G13, G14 (email provider, step 2) and J18 (the board's people-per-household limit); neither is an R1 Q. Working-default cases: none in TC-04 (the Q24 working default sits in the TC-10 cases L3 now points to).
+
+**Gap for the BA (new):** NG-16 (the go-live check trusts `memberCount`).
+
+**For other plans:** TC-10 and TC-09 now own every sale-privacy read, as COVERAGE-MAP proposed; QE can turn the L rows into cross-references. TC-03's lot-key working default (Q14) changes no TC-04 case: no TC-04 case asserts the phase. **TC-10-K22** now owns the go-live check (J33 retired) and should add Sol Arch's stale-count row (SA-13).
+
+### Review fixes (2026-12-13)
+
+| Finding | What was done |
+|---|---|
+| PA-5, SA-13 | **J33 retired** to TC-10-K22. The two reviews disagree on which plan keeps the check (PA-5 says TC-10, SA-13 says TC-04), and the fix plan's table decides it: TC-10-K22. Sol Arch's stale-count row (a household with `memberCount` 0 and one `members` document must be listed, plus a mismatch report) goes with the keeper, so TC-10-K22 should add it. NG-16 points there |
+| SA answer 6 | "Sol Arch answers" added to NG-16 (count `members` documents and don't trust `memberCount`). Open for the BA |
+| PA (checked and fine) | L1 to L6 retirements, G12 to G14 and J18 still blocked: confirmed by the reviewer |
+
 ## Coverage summary
 
 "Blocked" = waits on an open decision or the provider. "NG" = cases where one named part waits on a new gap; the rest of the case is runnable.
@@ -3148,9 +3201,9 @@ Source moved from REQ-004 **r3** to **r6** (r4 `memberOf`; r5 gap answers G-1 to
 | G | Emailed invitations; step 1 controls | 25 | 10 | 6 | 0 | 3 | 0 |
 | H | Bulk invite (Step 2) | 17 | 5 | 5 | 0 | 0 | 1 |
 | I | Printed slips | 16 | 8 | 2 | 0 | 0 | 2 |
-| J | Second person, already linked, deactivation, limits | 31 | 14 | 14 | 1 | 1 | 5 |
+| J | Second person, already linked, deactivation, limits (v1.2: J34 new; J33 new then retired) | 32 | 14 | 14 (+2 in v1.2) | 2 | 1 | 5 |
 | K | Remove after a sale, people list | 24 | 14 | 7 | 0 | 0 | 5 |
-| L | Privacy after a sale (decision 5) | 6 | 2 | 0 | 0 | 6 | 0 |
+| L | Privacy after a sale (v1.2: all retired, owned by TC-09 and TC-10) | 0 | 0 | 0 | 6 (v1.2) | 0 | 0 |
 | M | Roles, rules, data leaks | 18 | 13 | 1 | 0 | 0 | 0 |
 | N | Staff concurrency, stale screens, double presses | 15 | 5 | 7 | 0 | 0 | 3 |
 | P | Navigation, deep links | 17 | 6 | 1 | 0 | 0 | 0 |
@@ -3164,7 +3217,9 @@ Source moved from REQ-004 **r3** to **r6** (r4 `memberOf`; r5 gap answers G-1 to
 | Y | Person record, 15-second limit (new, r6) | 17 | 8 | 17 | 0 | 0 | 5 |
 | Z | `memberOf` (new, r4) | 6 | 5 | 6 | 0 | 0 | 0 |
 | X | Exploratory charters | 4 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **382** | **160** | **145** | **2** | **10** | **33** |
+| **Total** | | **377** | **158** | **145 (+2 in v1.2)** | **9** | **4** | **33** |
+
+**v1.2 (after the review fixes):** 382 − 7 retired (L1–L6, J33) + 2 new (J33, J34) = **377 live cases** (386 ids), **158 P1** (L1 and L3 were P1). Blocked 10 → **4**: G12, G13, G14 (Blocked — provider: bounce events need the email provider, step 2, SA-001 Q7) and J18 (Blocked — board: is there a people-per-household limit?). None of the four is in the R1 blocked-case inventory; they wait on step 2 and on the board, not on a REQ.
 
 v1 had 239 cases (106 P1). v1.1: 239 − 2 retired + 145 new = **382 live cases** (384 ids), **160 P1** (107 kept or raised from v1, 53 new). Every Gherkin scenario in REQ-004 r6 maps to at least one case (Acceptance table), except the option-a scenario, which the REQ marks "don't build or test it". Every mandatory type is covered: negative (C, D, J19–J21, K11, U11, V3, Y1, M), boundary (D, E, V3–V6, H8, H13, H14, N10, U13, Y8–Y13), usability (Q, C18, R7), navigation (P, K18, U15, U22, V14).
 
@@ -3231,6 +3286,7 @@ Cases citing these assert only what holds under every reading.
 | NG-13 | **Bulk confirm "Expire on {date}" line:** mock-up 4F shows it; r5's copy of record doesn't list it. Kept or dropped? | E10, H1 |
 | NG-14 | **Does step 1 ship the `/join` route?** Only the email link uses it (QE finding 5). Decides smoke item 2 | Smoke item 2 |
 | NG-15 | **Escape on the new forms** (Invite another person, Change of owner, Settings → Invitations). REQ-004 says only "don't close on a backdrop click"; REQ-003's household form asks "Discard your changes…?" on Escape. Same here? | J5, U14 |
+| NG-16 | **(v1.2, from r7 Q22)** The go-live check finds an inactive lot with people linked by `memberCount > 0`. A household whose `memberCount` is stale (0 while a `members` record exists, the shape TC-03 seeds as ZZ Test Household M for TC-03-H32) would not be listed. Should the script count `members` records for each inactive household instead of trusting `memberCount`? (A question for Sol Arch through the BA.) **Sol Arch answers (re-alignment review, answer 6):** "Count the `members` documents (query by `householdId` for each household where `active == false`). Don't trust `memberCount` … Also report every household where `memberCount` differs from the real count." Open for the BA, since REQ-004 r7 still says `memberCount > 0`. **The case is now TC-10-K22** (J33 retired, PA-5); the stale-count row belongs there | TC-10-K22 (J33 retired) |
 
 ---
 

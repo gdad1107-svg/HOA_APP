@@ -1,23 +1,24 @@
-# TC-08: Monthly billing run and opening balances (v1.1)
+# TC-08: Monthly billing run and opening balances (v1.2)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: Collections → "Monthly billing" card (treasurer runs the period with a preview; progress, stopped and done states; resume), per-household bills with deterministic ids, late additions (bill or don't bill), a reminder on the 1st, "statement ready" notifications, the production go-live guard; one-time opening balances (check a file, commit, or start everyone at ₱0.00) |
-| Source | [REQ-008 Monthly billing run and opening balances](../requirements/REQ-008-monthly-billing-run.md), **Approved** 2026-11-28 (r4, "Approve all as shown"): D8 = manual run in R1 (decision 1), from the 1st Manila (2), opening balances loaded (3), treasurer decides late additions (4), corrections as REQ-046 (5), no penalties in R1 (6). Sol Arch's changes applied in r3. **v1.1 source: r6**: r5 answers G-1 to G-18 ("r5 gap answers (TC-08)", r5 rules under Data changes, scenarios tagged `@r5-new` / `@r5-changed`); r6 records the owner's approval of **decision 7** (a bill generated after its period ended keeps the period's due date, and the preview warns that it will show as overdue at once). Log: [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md), section TC-08 |
-| Depends on / precedent | [REQ-003 Household directory](../requirements/REQ-003-household-directory.md) (active / deactivated, `createHousehold`, import pattern, balance "—" until the first run; **r5: `createHousehold`, `commitHouseholdImport` set `billedThrough: ""` and `activeSince`; reactivation sets `activeSince`**; **r6: deactivation is refused while anyone is linked**, so a deactivated household has nobody linked except in old-shape data), [REQ-002 r4](../requirements/REQ-002-roles-and-permissions.md) (board R1 menu gains Collections, read-only), [REQ-007 Dues and payment settings](../requirements/REQ-007-dues-and-payment-settings.md) (rate in `config/payment`; stale-preview refusal, TC-07), [REQ-006 Activity log](../requirements/REQ-006-activity-log.md) (`billing.*`), [REQ-011 Notifications](../requirements/REQ-011-in-app-notifications.md), [REQ-009 Statement](../requirements/REQ-009-statement-of-account.md) (reads bills, opening line, credit), [REQ-004](../requirements/REQ-004-invite-and-link.md) (who is linked, for notifications), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (treasurer only; board read-only). **[REQ-046 Adjust or cancel a bill](../requirements/REQ-046-adjust-or-cancel-a-bill.md) is a draft and is not planned here**; see "REQ-046 plug-in points" |
+| Source | [REQ-008 Monthly billing run and opening balances](../requirements/REQ-008-monthly-billing-run.md), **Approved** 2026-11-28 (r4, "Approve all as shown"): D8 = manual run in R1 (decision 1), from the 1st Manila (2), opening balances loaded (3), treasurer decides late additions (4), corrections as REQ-046 (5), no penalties in R1 (6). Sol Arch's changes applied in r3. **v1.1 source: r6**: r5 answers G-1 to G-18 ("r5 gap answers (TC-08)", r5 rules under Data changes, scenarios tagged `@r5-new` / `@r5-changed`); r6 records the owner's approval of **decision 7** (a bill generated after its period ended keeps the period's due date, and the preview warns that it will show as overdue at once). Log: [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md), section TC-08. **v1.2 source: r8** (approved 2026-12-13), which carries **r7.1** (approved 2026-12-13, "Approve, D13 = (a) (Recommended)"): REQ-046 follow-ups (finish writes `monthlyTotals` as a field merge; late bills apply completed bulk corrections, are refused while one runs, check `seenLastRunNo`; a late bill into a closed month is refused; `adjustmentCount`; `oldestUnpaidDue` written by the worker, `billHousehold` and `commitOpeningBalances`; one peso parser, "1,80" refused in the opening file) and **decision 8** (R1-BLOCKED-CASES-PROPOSALS Q18: the treasurer enters "Balances as of" and "First month to bill", stored as `config/billing.openingAsOf` and `firstPeriod`, checked on the server; Sol Arch MF-6 claim transaction and resumable load). Also Q5 (R3). See "Re-alignment (2026-12-13)" |
+| Depends on / precedent | [REQ-003 Household directory](../requirements/REQ-003-household-directory.md) (active / deactivated, `createHousehold`, import pattern, balance "—" until the first run; **r5: `createHousehold`, `commitHouseholdImport` set `billedThrough: ""` and `activeSince`; reactivation sets `activeSince`**; **r6: deactivation is refused while anyone is linked**, so a deactivated household has nobody linked except in old-shape data), [REQ-002 r4](../requirements/REQ-002-roles-and-permissions.md) (board R1 menu gains Collections, read-only), [REQ-007 Dues and payment settings](../requirements/REQ-007-dues-and-payment-settings.md) (rate in `config/payment`; stale-preview refusal, TC-07), [REQ-006 Activity log](../requirements/REQ-006-activity-log.md) (`billing.*`), [REQ-011 Notifications](../requirements/REQ-011-in-app-notifications.md), [REQ-009 Statement](../requirements/REQ-009-statement-of-account.md) (reads bills, opening line, credit), [REQ-004](../requirements/REQ-004-invite-and-link.md) (who is linked, for notifications), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (treasurer only; board read-only). **[REQ-046 Adjust or cancel a bill](../requirements/REQ-046-adjust-or-cancel-a-bill.md) is approved (r3.1) and planned in TC-46** (v1.2; v1.1 said draft, not planned); see "REQ-046 plug-in points" |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (**Open**: no viewport meta; the treasurer may run billing from a phone, see TC-08-Q1). No defect is open in this area. The mock-up's own billing (`genBilling`, `index.html` line 1387) bills every homeowner including inactive ones, can be pressed twice and toasts "billing created for {n} households"; none of that may survive (L-002) |
 | App version | **Anticipated.** No application code exists; `main` at `9ace525`. Approved UX: screens 8A–8C of [req-005-011-mockup.html](../mockups/req-005-011-mockup.html). Screen 8D is Option B (automatic billing), not approved, not planned |
 | Source files / functions touched (anticipated) | **v1.1 additions:** `startBillingRun` also takes `expectedHouseholdCount` and stores `startedAt`; the worker filters `activeSince <= startedAt`; reminder id `billstop_{period}_{uid}`; `billHousehold` increments `monthlyTotals/{period}`; `commitOpeningBalances` updates household totals; developer scripts for go-live (`config/billing.goLive`, audit `billing.goLive`) and the `billedThrough` back-fill. v1: Callables `startBillingRun({period, expectedRateCentavos})`, `continueBillingRun({period})`, `billHousehold`, `skipLateBill`, `previewOpeningBalances`, `commitOpeningBalances`, `startAtZero`; the task-queue billing worker (pages of 100, one transaction per household); the reminder `onSchedule` at `0 9 1 * *` `Asia/Manila`; collections `bills/{period}_{householdId}`, `bills/opening_{householdId}`, `billingRuns/{period}`, `households/{id}` totals and `billedThrough`, `monthlyTotals/{period}`, `config/billing {firstPeriod, openingClosed, goLive}`, `importRuns/{id}`, `notifications` (ids `stmt_{period}_{householdId}_{uid}`, `billrem_{period}_{uid}`), `auditLog`; index `households (active, billedThrough)`; `shared/domain/dates.js` (Asia/Manila periods and due dates), `money.js`; REQ-003's `createHousehold` and `commitHouseholdImport` (new default field) |
 | Architecture | SA-001 r3 **Final** Flow 4 (`billingRun`, deterministic `bills/{period}_{hh}`), §3, §4.4 item 1 (totals kept by functions), §7 (700-household seed), §8.3 (observability), R-8, R-15 (time zone). The callables, lease and heartbeat, `billedThrough`, `config/billing`, opening-credit kind and notification ids come from **Sol Arch's REQ-008 review**, not yet folded into SA-001; cases that assert them are tagged **Provisional — design**. v1.1 review: Sol Arch owes SA-001 r4 (Flow 4, §8.3) and LEARNINGS L-008; this changes no case |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions with task queues and scheduler) or `hoa-portal-staging` only. Never production.** The production guard cases (L-block) use an emulator project id ending in `-prod`; they never touch a real project. All households are invented fixtures. Both brands |
 | Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
-| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-008 r6: every v1 gap G-1 to G-18 is answered (see Requirement gaps) and owner decision 7 is approved; cases that waited on a gap now carry the answered rule, marked "(v1.1: G-n)"; new cases are marked "(v1.1: r5, G-n)" or "(v1.1: decision 7)"; retired cases stay in place, struck through, with the reason; new gaps NG-1 to NG-7 are for the BA (NG-3, NG-4, NG-5, NG-7 carry Sol Arch's answers). Review fixes applied (QA peer review "Pass with fixes"; Sol Arch "Supports with fixes"; see the change log). Cases tagged Blocked wait only on a decision that is still open (treasurer: first period and "as of" date; REQ-046). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
+| Status | **v1.2 approved by the owner, 2026-12-13 ("Approve, send gaps"), R1 re-alignment.** Ready for QE triage of the new and rewritten cases (Layer `TBD — QE`); the new BA gaps are sent to the BA and are not decided by this approval, QA 2026-12-13. Earlier: **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-008 r6: every v1 gap G-1 to G-18 is answered (see Requirement gaps) and owner decision 7 is approved; cases that waited on a gap now carry the answered rule, marked "(v1.1: G-n)"; new cases are marked "(v1.1: r5, G-n)" or "(v1.1: decision 7)"; retired cases stay in place, struck through, with the reason; new gaps NG-1 to NG-7 are for the BA (NG-3, NG-4, NG-5, NG-7 carry Sol Arch's answers). Review fixes applied (QA peer review "Pass with fixes"; Sol Arch "Supports with fixes"; see the change log). Cases tagged Blocked wait only on a decision that is still open (treasurer: first period and "as of" date; REQ-046). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
 
 **Tags used on cases**
 
 - **Provisional — design**: asserts a callable, field, id shape or lease rule from Sol Arch's REQ-008 review, not yet in SA-001 Final.
 - **(v1.1: G-n)**: expected result rewritten to REQ-008 r5's answer to v1 gap G-n; no longer waits for the BA. **(v1.1: r5, G-n)** / **(v1.1: decision 7)**: case new in v1.1 for that answer. **NG-n**: one named part waits on a new v1.1 gap (see Requirement gaps); the rest of the case is runnable.
-- **Blocked — treasurer**: depends on an open treasurer question (opening "as of" date, first period). **Blocked — REQ-046**: depends on the correction story, which has no plan yet.
+- ~~**Blocked — treasurer**: depends on an open treasurer question (opening "as of" date, first period). **Blocked — REQ-046**: depends on the correction story, which has no plan yet.~~ **v1.2:** both tags retired. REQ-008 r8 decision 8 lets the treasurer enter both dates (tests use fixed values; the real ones are the treasurer's at go-live), and REQ-046 is approved with its own plan (TC-46).
+- **(v1.2) Cross-ref TC-46**: REQ-008 r7 scenarios that are correction behaviour (late bill after a bulk correction, refused while one runs, stale confirm, double press after a correction, finish keeps corrections) are owned by TC-46 (M1, M5, M13, M16, M17, M18 (which runs are left out), M19–M21, G15, G20; the `billing.lateBill` log line is TC-06-H11, review PB-3, PB-17); TC-08 runs them in its regression and does not repeat them.
 - **Sol Arch to confirm**: the REQ marks the rule (G-2 `activeSince` filter, G-18 month-total increment) for Sol Arch's next pass; the case asserts the stated rule.
 - **Staging note**: controllable server clock (server in UTC), task-queue control (pause or kill the worker), two sessions at once, admin SDK access, a 700-household seed, data in an old shape (households without `billedThrough` or `activeSince`; people linked to a deactivated household, which REQ-003 r6 no longer allows through the app).
 
@@ -52,6 +53,7 @@
 | **HH-LEG** | "ZZ Bill Legacy Inactive": deactivated, with U-ANA still linked, seeded by admin SDK in the old shape (REQ-003 r6 no longer allows it through the app) (v1.1, G-15) |
 | **HH-NOMARK** | 3 households seeded by admin SDK without `billedThrough`, one of them also without `activeSince`; one with `billedThrough` "2026-11" already (v1.1, G-17, NG-5) |
 | **HH-6-4** | Blk 6 Lot 4: opening credit ₱1,200.00 |
+| **HH-CR** (v1.2 review, SA-7) | Blk 6 Lot 5, inside HH-623: holds a ₱2,000.00 credit and no open bill before December 2026 |
 | **HH-3-9** | Blk 3 Lot 9: opening balance ₱9,000.00, months owed 5 |
 | **HH-C** | Blk 2 Lot 10, linked S-TREAS-HO (treasurer who is a homeowner) |
 | **BILL-1 / BILL-100 / BILL-101 / BILL-0** | Separate emulator projects with 1, 100, 101 and 0 active households (page-edge cases) |
@@ -94,8 +96,12 @@ Treasurer runs → worker writes → homeowners, staff and reports read. One row
 | 10 | `households.billedCentavos`, `balanceCentavos` | Worker, `billHousehold`; `commitOpeningBalances` in the same transaction as each line (v1.1, G-8: an amount raises both; a credit lowers the balance only) | Directory balance (REQ-003, "—" before the first run; ₱9,000.00 / "₱0.00 with ₱1,200.00 credit" after an opening load, NG-1); statement summary (REQ-009) | D3, N1, N6, J21, J29, J32 |
 | 11 | `households.billedThrough` | Worker, `billHousehold`, `skipLateBill`; `""` from `createHousehold`, import and the back-fill script (G-17); **unchanged by opening balances** (G-8) | Late-additions list on the card and in the next preview (treasurer). **Deliberately not shown** as a value | D4, I8, J31, S1, S2 |
 | 11a | `households.activeSince` (v1.1, G-2) | REQ-003 `createHousehold`, `commitHouseholdImport`, `setHouseholdActive` on reactivation; the back-fill script where missing (`createdAt` or run time; NG-5, Sol Arch) | Billing worker, in code inside each household's transaction (bills only `activeSince <= startedAt`); `startBillingRun` refuses while any active household lacks it (S7); a skipped household reappears in late additions (treasurer). **Deliberately not shown** as a value | D15, D16, D17, S7, S10 |
-| 12 | `monthlyTotals/{period}.billedCentavos` | Worker at finish (set from `sum()`); `billHousehold` **increments** it by the late bill (G-18); opening lines never added (G-8) | Board and treasurer may read it (G-16); reports (R2, story 23/24). In R1 **not shown** on a screen; data check reconciles it | D5, I22, J30, S6 |
+| 12 | `monthlyTotals/{period}.billedCentavos` | Worker at finish (set from `sum()`; **v1.2, r7: a field merge touching `billedCentavos` only**, so `adjustedCentavos` already written by REQ-046 corrections survives, TC-46-G15); `billHousehold` **increments** it by the late bill (G-18); opening lines never added (G-8) | Board and treasurer may read it (G-16); reports (R2, story 23/24). In R1 **not shown** on a screen; data check reconciles it | D5, I22, J30, S6 |
 | 13 | `config/billing.firstPeriod`, `openingClosed` | `commitOpeningBalances`, `startAtZero` | Card: "Load opening balances" hidden; until set, generate disabled with "Load opening balances, or start everyone at ₱0.00, first." (G-11); first "Generate {firstPeriod} billing" offered; opening lines named "before {first period}"; admin office may read it (G-16) | A1, A11, J13, J16, C11 |
+| 13a | **(v1.2, r8 decision 8)** "First month to bill" → `config/billing.firstPeriod` (`YYYY-MM`); "Balances as of" → `config/billing.openingAsOf` (`YYYY-MM-DD`, Manila; load only, absent after start at zero) | Treasurer's two fields; written by `commitOpeningBalances`' claim transaction (with `openingClosed`, `openingRunId`) or by `startAtZero` (`firstPeriod` only) | Load confirm "… as of {date}? Billing starts with {first period}. …"; card after the load "Balances as of {date} · First month billed: {first period}" (treasurer, board read-only); first "Generate {first period} billing"; opening line's `dueDate` = `openingAsOf`, so "Overdue" on the statement (homeowner, REQ-009) | J8, J9, J15, J16, C11, J42–J51, J55 |
+| 13b | **(v1.2, MF-6)** `config/billing.openingRunId`; `importRuns/{id}.committedCount`; **(v1.2 review, SA-2, pending gap NG-11)** `config/billing.openingComplete` | `commitOpeningBalances` | **Deliberately not shown** as values. Read back by the retry (continues only for the same run id) and by `startBillingRun` (refused until `committedCount` equals the check's ready-row count), shown as "Generate {first period} billing" not offered yet (SA-2: read from `openingComplete`, not the import run) | J41, J52, J53, J54, J58, J59, J60 |
+| 13c | **(v1.2, r7)** `households.oldestUnpaidDue` (`YYYY-MM-DD` Manila string or null) and `openBills` | Worker, `billHousehold`, `commitOpeningBalances`, from one `summariseOpenBills()` call, same transaction as each bill or line | **Deliberately not shown in R1** (REQ-018 reads it in R2; `openBills` feeds the REQ-015 dashboard, TC-15). Data check here | D18, I32, J57 |
+| 4a | **(v1.2, r7)** Bill `adjustmentCount` | **Not written** on create (missing reads as 0); raised only by REQ-046 corrections | REQ-046's stale check (TC-46). **Deliberately not shown**; data check that it is absent on new bills | B8 |
 | 14 | `config/billing.goLive` | Developer go-live script on the owner's written approval, typed confirmation (v1.1, G-13) | Refusal "Billing isn't switched on for this portal yet. Ask the developer." on start, continue, late bill and skip (treasurer); activity log "Developer {name} switched billing on for this portal" | L1, L2, L5–L7, L9, L10 |
 | 15 | `importRuns/{id}` check results | `previewOpeningBalances` | Check result "623 rows: 610 ready, 13 with problems" and the problem rows (treasurer) | J1, J4 |
 | 16 | `notifications` `stmt_{period}_{hh}_{uid}` | Worker, per linked person; `billHousehold` for a late bill, same id (v1.1, G-6) | Bell of each linked person (homeowner), opens Dues & Payments | H1, H5, H15, H23, P5 |
@@ -152,9 +158,20 @@ No read-back cell is empty.
 |---|---|---|---|---|
 | Nothing loaded, no run | Allowed (J1) | Allowed (J8) | Allowed (J15) | **Disabled** with "Load opening balances, or start everyone at ₱0.00, first." (A1); server **refuses** (A11) (v1.1, G-11) |
 | Nothing loaded, no run, `-prod` without `goLive` | Allowed | **Allowed** (L8) | **Allowed** (L8) | **Refused** (L1) |
+| **(v1.2, MF-6) Load claimed, lines part-way** (`openingClosed` true, `committedCount` < ready rows) | Not shown | Same `openingRunId`: **continues** (J41); any other run: **refused** "Opening balances are already loaded." (J54) | **Refused** (claim set; J28) | **Not offered** (J53); server **refuses** (J52) |
 | Opening loaded | Not shown (J13) | **Refused** (J13) | Not shown / **Refused** (J27) | Allowed (J16) |
 | Started at ₱0.00 | Not shown | **Refused** (J17) | **Refused** second time (J27) | Allowed (J16) |
 | Any run exists | Not shown | **Refused** (J17) | **Refused** | n/a |
+| **(v1.2, decision 8) Dates entered, any state before the load** | — | Refused if `openingAsOf` is after today, `firstPeriod` isn't after the as-of month, is later than the month after today, or earlier than the month before today's month (J47, J49) | Same `firstPeriod` checks (J49) | — |
+
+**(v1.2) Table 3a: what the dates make the confirm say** (r8 copy "Months never billed"; the months between the as-of month and the first month to bill)
+
+| "Balances as of" | "First month to bill" | Months never billed | Line in the confirm | Case |
+|---|---|---|---|---|
+| Nov 30, 2026 | December 2026 | none | (left out) | J46 |
+| Oct 31, 2026 | December 2026 | November 2026 | "November 2026 won't be billed by the portal. If households owe for it, include it in the opening balances." | J46 |
+| Oct 31, 2026 | January 2027 | November and December 2026 | "November 2026 and December 2026 won't be billed by the portal. If households owe for them, include them in the opening balances." | J46 |
+| Sep 30, 2026 (today Dec 2, 2026; allowed by every date check) | January 2027 | October, November and December 2026 | "October 2026, November 2026 and December 2026 won't be billed by the portal. If households owe for them, include them in the opening balances." | J46 |
 
 ---
 
@@ -214,6 +231,25 @@ The mock-up's Collections screen exists in smoke (SMK-admin-collections) but its
 | People linked to a deactivated household get no billing notice (G-15) | H6 |
 | Homeowners and guards can't read billing records (G-16) | K10, K12 |
 | Households created before the marker existed are back-filled (G-17) | S2, S8, S9; `activeSince` too (Sol Arch, NG-5): S10, S7 |
+| **r7 (`@r7-new`, REQ-046 follow-ups)** | |
+| Finishing a run keeps corrections already counted in its month (NG-19) | TC-46-G15 (owner), run with D5 |
+| A late bill picks up a completed bulk correction | TC-46-M17, M1, M16, M18, G20 (owner); log line TC-06-H11; TC-08 I-block regression |
+| A late bill can't be added while a bulk correction runs | TC-46-M5, M21 (owner) |
+| The late-bill confirm is out of date (SR3-2) | TC-46-M19, M20 (owner) |
+| Malformed commas in the opening balance file (SR3-4) | J56 |
+| Pressing "Bill for December 2026" twice after a bulk correction | TC-46-M13 (owner); I5 for the no-correction case |
+| The open-bill summary is kept up to date by billing (decision 12) | D18 (worker), I32 (late bill), J57 (opening load) |
+| r7 rule text: late bill into a closed month refused; `adjustmentCount` not written on create | I33, B8 |
+| **r8 (`@r8-new` / `@r8-changed`, decision 8, Q18)** | |
+| Commit the opening balances (`@r8-changed`: dates in the confirm) | J55, J8, J44 |
+| First billing without opening balances (`@r8-changed`: first month in the confirm) | J15, J16 |
+| The dates start with sensible defaults | J42, J43 |
+| The dates are stored with the load | J44, J45, J8, J9 |
+| The confirm says which months will never be billed | J46 |
+| Dates the server refuses (4 outline rows) | J47 (rule), J48 (form), J49 (server) |
+| Start at zero with a later first month | J50 |
+| Two devices load the opening balances at the same moment | J51 |
+| A load that stops part-way continues on retry and never loads a line twice (MF-6) | J41, J52, J53, J54 |
 
 No acceptance criterion is without a case.
 
@@ -226,11 +262,15 @@ No acceptance criterion is without a case.
 - **Late additions now gate the next run (v1.1, G-3).** A household added in the days before a run (even in the new month) blocks the run until the treasurer decides; the admin office's adds now change what the treasurer must do on the 1st. This is the top regression risk.
 - **Settings (REQ-007 / TC-07)**: the card reads the rate from `config/payment`; a stale preview is refused (B9). TC-07-A3 and A6 depend on this card.
 - **Statement (REQ-009)**: the first consumer of bills, opening lines and credit; "No bills yet" disappears after the first run.
+- **(v1.2, r7) REQ-046 changes approved billing code.** The worker's lease and page loop become one helper shared with REQ-046's bulk worker: every change to it runs both features' tests (TC-08 D, E, F blocks and TC-46 K block). `billHousehold` now applies completed bulk corrections through `applyCorrectionInTx()`, refuses while a correction runs and checks `seenLastRunNo`: re-run the whole I-block with TC-46's M-block. The finish writes `monthlyTotals` as a field merge: run D5 with TC-46-G15. **Top new risk:** a whole-document write at the finish silently wipes January's corrections.
+- **(v1.2, r7) One peso parser core** (`parsePesoToCentavos()`, TC-07's PP table owns it): the opening file now refuses "1,80" (J56) and keeps "₱5,400.00" and minus-as-credit (J19, PP-11b). Re-run J5, J19, J22, J56 when the core changes.
+- **(v1.2, r7) `oldestUnpaidDue`** is written by three billing writers (D18, I32, J57) and read first by REQ-018 (R2); TC-15 reads `openBills` from the same `summariseOpenBills()` call.
+- **(v1.2, r8) Opening dates.** `openingAsOf` sets the opening line's due date, so it moves "Overdue" on the statement (TC-09) and, in R2, aging. The claim transaction (MF-6) changes when `openingClosed` is set: J13, J27, J28 and J41 changed meaning; re-run them together. Date checks are a plain function with today passed in (J47), run in Asia/Manila and UTC.
 - **Notifications (REQ-011)**: the run is the largest fan-out in R1 (up to about 1,250 per run). REQ-011's unread count, "only the newest 30" and "never duplicated by a retry" are hit here first.
 - **Activity log (TC-06-A17–A19)** reads this TC's entries.
 - **Invitations and members (REQ-004)**: who gets a notification depends on `members`; a person removed after a sale must get none for later periods.
 - **Shared date module** (`shared/domain/dates.js`): periods, due dates and "Available from" are the first heavy users of Manila dates on the server; a bug shifts every due date by a day.
-- **REQ-046 (draft)** will reuse the worker, the run-record pattern and the bill fields; see plug-in points.
+- **REQ-046 (approved, TC-46)** reuses the worker, the run-record pattern and the bill fields; see plug-in points.
 - **Open defect DEF-001**: the card at 375 px.
 
 **Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-admin-collections, SMK-admin-homeowners, SMK-owner-dues; `navigation.spec.js` NAV-03, NAV-06, NAV-07 / NAV-08 and the board's menu cases; TC-03 add, import, deactivate (r6 refusal while linked), reactivate (`activeSince`) and K3 (balance) cases; TC-04 removal cases (no notification after removal) and decision 9 deactivation cases; TC-06 activity-log sentences for `billing.goLive` and the Billing type; TC-07 A3, A6.
@@ -407,7 +447,7 @@ No acceptance criterion is without a case.
 #### TC-08-B8: New bills carry `adjustedCentavos` 0
 **Priority** P3 · **Type** Data integrity · **Layer** API · **Writes** Yes
 **Role:** Data check. **Tags:** Provisional — design · (v1.1 review: not blocked; Data changes fix `adjustedCentavos` at 0 on create, whatever REQ-046 later does)
-- **Expected:** Every new bill has `adjustedCentavos: 0`.
+- **Expected:** Every new bill has `adjustedCentavos: 0`. **(v1.2, r7)** and no `adjustmentCount` field at all (it is not written on create; a missing count reads as 0, so no back-fill). Applies to run bills, late bills with no completed correction, and opening lines. Layer kept.
 - **Don't assert:** —
 
 #### TC-08-B9: If the dues changed since the preview opened, "Generate billing" is refused and nothing is created
@@ -543,10 +583,10 @@ No acceptance criterion is without a case.
 
 #### TC-08-C11: The first period is the one set by the opening-balance step
 **Priority** P2 · **Type** Happy path · **Layer** API · **Writes** Yes
-**Role:** Treasurer. **Tags:** Blocked — treasurer (which period is billed first) · Provisional — design
-- **Setup:** `config/billing.firstPeriod` = "2026-12".
+**Role:** Treasurer. **Tags:** ~~Blocked — treasurer (which period is billed first)~~ **v1.2: unblocked (Q18, REQ-008 r8 decision 8)** · Provisional — design
+- **Setup:** `config/billing.firstPeriod` = "2026-12", set by "First month to bill" (December 2026) when the opening balances were loaded (J44 shows how it is entered and stored).
 - **Expected:** The first offer is "Generate December 2026 billing"; starting any other first period is refused.
-- **Don't assert:** how `firstPeriod` is chosen (open question).
+- **Don't assert:** the real go-live value (the treasurer's, at go-live).
 
 #### TC-08-C12: The done time shows in Manila on a laptop in another zone
 **Priority** P3 · **Type** Boundary · **Layer** Unit · **Writes** No
@@ -630,7 +670,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-D5: `monthlyTotals/2026-12.billedCentavos` equals the sum of the period's bills
 **Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
-**Role:** Data check. **Tags:** Provisional — design
+**Role:** Data check. **Tags:** Provisional — design · **v1.2:** runs with TC-46-G15, which owns "the finish writes `billedCentavos` only, never the whole document" (REQ-008 r7, NG-19)
 - **Expected:** 112140000 centavos; equal to the run's total and to the sum over `bills` where `period == "2026-12"`.
 - **Don't assert:** —
 
@@ -710,6 +750,13 @@ No acceptance criterion is without a case.
 **Role:** Treasurer; Admin office deactivates HH-9-3 (nobody linked). **Tags:** (v1.1 review, Sol Arch: the transaction re-reads `active` and `activeSince`) · Provisional — design · Staging note: emulator hook that pauses the worker between the page read and HH-9-3's transaction
 - **Expected:** HH-9-3 has no December bill, its totals and `billedThrough` are unchanged, and nobody is notified; the run completes with 622 bills.
 - **Don't assert:** —
+
+#### TC-08-D18: The run writes each household's oldest unpaid due date in the same transaction as its bill
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer runs December 2026; data check. **Tags:** v1.2 new · REQ-008 r7 scenario "The open-bill summary is kept up to date by billing" (REQ-046 decision 12) · Provisional — design · Staging note: kill the worker between two households · **Dates (review PB-10): today passed in; run in Asia/Manila and UTC**
+- **Setup:** HH-5-1 owes nothing and has `oldestUnpaidDue` null; HH-4-12 has November 2026 unpaid (`oldestUnpaidDue` "2026-11-30"). **(SA-7)** HH-CR holds a ₱2,000.00 credit and no open bill.
+- **Expected:** After the run: HH-5-1's `oldestUnpaidDue` is the string "2026-12-31" (never a timestamp); HH-4-12's stays "2026-11-30"; `openBills` moved in the same write as each bill. A household whose transaction was killed has neither its bill nor the new value. **(SA-7)** HH-CR: the ₱1,800.00 bill is covered by the credit, so `openBills` is empty and `oldestUnpaidDue` stays null. Control: a worker that writes the new bill's `dueDate` unconditionally must fail this case.
+- **Don't assert:** any screen (no R1 screen shows it; REQ-018 reads it in R2). The `summariseOpenBills()` rules themselves (TC-15, TC-46 N-block).
 
 ## E. Never billed twice
 
@@ -1057,7 +1104,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-I3: "Bill for December 2026" asks "Bill Blk 8 Lot 2 ₱1,800.00 for December 2026, due Dec 31, 2026?"
 **Priority** P2 · **Type** UI/UX · **Layer** Unit · **Writes** No
-**Role:** Treasurer. **Tags:** —
+**Role:** Treasurer. **Tags:** **v1.2:** December 2026 never corrected (REQ-008 r7: "otherwise as before"); the longer confirm for a corrected period, with "{period} was corrected by {signed total} per bill…" and the left-out line, is TC-46-M17 and M10
 - **Expected:** That confirm; Cancel creates nothing.
 - **Don't assert:** —
 
@@ -1075,7 +1122,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-I6: The late bill is logged
 **Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
-**Role:** Board reads the log. **Tags:** —
+**Role:** Board reads the log. **Tags:** **v1.2:** never-corrected period, so the entry has empty `appliedRunIds` / `skippedRunIds` and no suffix (REQ-006 r6); the suffix " · 1 correction left out (would go below ₱0.00)" and its plural are TC-06-A39 / TC-46-M10
 - **Expected:** "Carmela Cruz (Treasurer) billed Blk 8 Lot 2 for December 2026".
 - **Don't assert:** —
 
@@ -1174,9 +1221,9 @@ No acceptance criterion is without a case.
 
 #### TC-08-I22: A late bill raises December's month total by ₱1,800.00 exactly once
 **Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
-**Role:** Treasurer (one press, then a double tap and a direct second call); data check. **Tags:** (v1.1: r5, G-18) · Sol Arch to confirm
-- **Setup:** December completed; `monthlyTotals/2026-12.billedCentavos` = 112140000.
-- **Expected:** After "Bill for December 2026" for HH-8-2: 112320000; unchanged by the repeat presses; equal to the sum of December `dues` bills (S6).
+**Role:** Treasurer (one press, then a double tap and a direct second call); data check. **Tags:** (v1.1: r5, G-18) · ~~Sol Arch to confirm~~ **v1.2 review (SA-18):** confirmed, a field increment in `billHousehold`'s own transaction (REQ-008 G-18, r7); Layer kept
+- **Setup:** December completed, never corrected; `monthlyTotals/2026-12.billedCentavos` = 112140000.
+- **Expected:** After "Bill for December 2026" for HH-8-2: 112320000; unchanged by the repeat presses; equal to the sum of December `dues` bills (S6). **(SA-18)** `adjustedCentavos` on that document is unchanged (the case with corrections is TC-46-G20).
 - **Don't assert:** —
 
 #### TC-08-I23: On Jan 1 the January preview lists an undecided late addition: "Decide on 1 household added since December 2026 was billed before generating January 2027 billing: Blk 8 Lot 2"
@@ -1240,6 +1287,20 @@ No acceptance criterion is without a case.
 - **Expected:** All refused; no bill, no `billedThrough` change, no `billing.skip` or `billing.lateBill`. Once December is completed, exactly one of the two succeeds (I21). Without this rule, a skip made mid-run could still be followed by a bill.
 - **Don't assert:** the error wording.
 
+#### TC-08-I32: A late bill writes the household's oldest unpaid due date in its own transaction
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer bills HH-8-2 late; data check. **Tags:** v1.2 new · REQ-008 r7 "`oldestUnpaidDue`" rule and scenario (decision 12) · Provisional — design · **Dates (review PB-10): today passed in; run in Asia/Manila and UTC**
+- **Setup:** December 2026 completed, never corrected; HH-8-2 added after the run, owing nothing, `oldestUnpaidDue` null. **(SA-7)** Variant: HH-8-2 holds a ₱2,000.00 credit (opening credit, seeded).
+- **Expected:** After "Bill for December 2026": `oldestUnpaidDue` "2026-12-31" and `openBills` updated in the same transaction as the bill; a refused late bill (I19) leaves both unchanged. **(SA-7)** Credit variant: `openBills` empty and `oldestUnpaidDue` still null. Control: writing the new bill's `dueDate` unconditionally must fail.
+- **Don't assert:** any screen.
+
+#### TC-08-I33: A late bill into a closed month is refused and writes nothing
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer, direct call. **Tags:** v1.2 new · REQ-008 r7 rule "A late bill into a closed month is refused" (no Gherkin) · Staging note: `monthlyTotals/{month}.closed` seeded with the admin SDK (nothing closes a month in R1; REQ-024 is R2) · **Keeper** of both halves (review PB-2, fix plan; TC-46-M22 retires to I33(b)) · **Dates (review PB-10): today passed in (Jan 5, 2027 for (b)); run in Asia/Manila and UTC**
+- **Setup:** December 2026 completed; HH-8-2 a late addition. Case (a): `monthlyTotals/2026-12.closed` true. Case (b): December open, the late bill made on Jan 5, 2027 after a bulk correction of December, with `monthlyTotals/2027-01.closed` true (the month the correction lines would be dated in).
+- **Expected:** Both refused; no bill, no correction line, no `billedThrough` change, no `monthlyTotals` change, no notification, no `billing.lateBill` entry.
+- **Don't assert:** the refusal copy (it comes with REQ-024, R2); what the treasurer does next (REQ-024 review open question).
+
 ## J. Opening balances
 
 #### TC-08-J1: Checking the file reports "623 rows: 610 ready, 13 with problems" with each problem row
@@ -1288,15 +1349,17 @@ No acceptance criterion is without a case.
 
 #### TC-08-J8: Loading creates one "Balance before December 2026" line per positive amount
 **Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
-**Role:** Treasurer; Homeowner linked to HH-3-9 reads. **Tags:** Provisional — design · Blocked — treasurer (first period)
+**Role:** Treasurer; Homeowner linked to HH-3-9 reads. **Tags:** Provisional — design · ~~Blocked — treasurer (first period)~~ **v1.2: unblocked (Q18, r8 decision 8)**
+- **Setup (v1.2):** "Balances as of" Nov 30, 2026; "First month to bill" December 2026.
 - **Action:** "Load 610 opening balances"; confirm.
-- **Expected:** `bills/opening_{HH-3-9}` with `kind` opening, 900000 centavos, `period` "2026-11" (the month before the first billed period), `dueDate` the "as of" date; the statement shows "Balance before December 2026 · ₱9,000.00".
-- **Don't assert:** the "as of" date (Blocked — treasurer).
+- **Expected:** `bills/opening_{HH-3-9}` with `kind` opening, 900000 centavos, `period` "2026-11" (the month before the first billed period), `dueDate` "2026-11-30" (the "as of" date); the statement shows "Balance before December 2026 · ₱9,000.00".
+- **Don't assert:** —
 
 #### TC-08-J9: An opening balance counts as overdue from the "as of" date
 **Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** Yes
-**Role:** Homeowner linked to HH-3-9. **Tags:** Blocked — treasurer (as-of date)
-- **Expected:** The opening line reads "Overdue" (REQ-009 "The opening balance is the first line").
+**Role:** Homeowner linked to HH-3-9. **Tags:** ~~Blocked — treasurer (as-of date)~~ **v1.2: unblocked (Q18)** · Clock
+- **Setup (v1.2):** Loaded with "Balances as of" Oct 31, 2026 and first month November 2026 (r8 scenario "The dates are stored with the load"); today Dec 2, 2026.
+- **Expected:** The opening line "Balance before November 2026", due Oct 31, 2026, reads "Overdue" (REQ-009 "The opening balance is the first line").
 - **Don't assert:** —
 
 #### TC-08-J10: A negative amount is stored as credit, not as a bill
@@ -1321,26 +1384,28 @@ No acceptance criterion is without a case.
 **Priority** P1 · **Type** Negative · **Layer** API · **Writes** Yes
 **Role:** Treasurer; direct call. **Tags:** (v1.1 review: an interrupted load's retry with the same check result is allowed, J41)
 - **Setup:** OB-623 loaded completely (`openingClosed` true).
-- **Expected:** Card hidden; `commitOpeningBalances` with a new file (a new check result) refused, and a repeat of the completed check result changes nothing; existing opening records and totals unchanged.
+- **Expected:** Card hidden; `commitOpeningBalances` with a new file (a new check result) refused **(v1.2, r8)** with "Opening balances are already loaded.", and a repeat of the completed check result changes nothing; existing opening records, totals, `openingAsOf` and `firstPeriod` unchanged. Layer kept.
 - **Don't assert:** —
 
-#### TC-08-J14: Pressing "Load 610 opening balances" twice loads once
-**Priority** P1 · **Type** Concurrency · **Layer** API · **Writes** Yes
-**Role:** Treasurer. **Tags:** —
-- **Expected:** Button reads "Loading…" and is disabled in flight; one opening record per household; one `billing.opening` entry.
+#### TC-08-J14: Pressing "Load 610 opening balances" twice loads once; the second press continues the same load
+**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** **v1.2 review: rewritten** to Sol Arch's ruling (SA-1, must-fix), **pending gap NG-8** (must-fix before build). v1.1 Layer was API
+- **Expected:** Button reads "Loading…" and is disabled in flight; one opening record per household; one `billing.opening` entry. A second press that reaches the server (same `openingRunId`, same dates) **continues** the load: it is not refused, writes no line twice, and leaves `openingAsOf` and `firstPeriod` unchanged.
 - **Don't assert:** —
 
-#### TC-08-J15: "Start with everyone at ₱0.00" asks "Start every household at ₱0.00? You won't be able to load opening balances afterwards."
-**Priority** P1 · **Type** Happy path · **Layer** Unit · **Writes** No
-**Role:** Treasurer. **Tags:** —
-- **Expected:** That confirm; Cancel changes nothing.
+#### TC-08-J15: "Start with everyone at ₱0.00" asks "Start every household at ₱0.00? Billing starts with December 2026. You won't be able to load opening balances afterwards."
+**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** **v1.2: rewritten** to r8 `@r8-changed` scenario "First billing without opening balances" and copy "Start at zero confirm" (replaces the r1 text) · Clock
+- **Setup:** Today Dec 2, 2026 (Manila).
+- **Expected:** That confirm, with a "First month to bill" field set to December 2026 which she can change; changing it to January 2027 changes the sentence to "Billing starts with January 2027."; Cancel changes nothing.
 - **Don't assert:** —
 
 #### TC-08-J16: Confirming start-at-zero hides the load and makes the first billing available
 **Priority** P1 · **Type** Happy path · **Layer** API · **Writes** Yes
-**Role:** Treasurer. **Tags:** Provisional — design · Blocked — treasurer (first period)
-- **Expected:** `config/billing.openingClosed` true and `firstPeriod` set; "Load opening balances" gone; "Generate December 2026 billing" available (on/after Dec 1).
-- **Don't assert:** how `firstPeriod` is chosen (Blocked — treasurer).
+**Role:** Treasurer. **Tags:** Provisional — design · ~~Blocked — treasurer (first period)~~ **v1.2: unblocked (Q18, r8 decision 8)**
+- **Setup (v1.2):** The confirm's "First month to bill" left at its default, December 2026.
+- **Expected:** `config/billing.openingClosed` true and `firstPeriod` "2026-12"; `openingAsOf` absent; "Load opening balances" gone; "Generate December 2026 billing" available (on/after Dec 1).
+- **Don't assert:** —
 
 #### TC-08-J17: Opening balances can't be loaded once any period is billed
 **Priority** P1 · **Type** Negative · **Layer** API · **Writes** Yes
@@ -1357,7 +1422,7 @@ No acceptance criterion is without a case.
 
 #### TC-08-J19: The shared peso parser accepts a peso sign, thousands commas and spaces, and refuses three decimals
 **Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
-**Role:** Treasurer. **Tags:** (v1.1: G-10, shared `parsePesos()` as TC-07 G-7)
+**Role:** Treasurer. **Tags:** (v1.1: G-10, shared `parsePesos()` as TC-07 G-7) · **v1.2:** the core is now `parsePesoToCentavos()` (REQ-007 r6, REQ-008 r7); its own rows are TC-07's PP table, this case keeps only the opening-file wrapper's reading. "1,80" is J56. Layer kept
 - **Action:** "₱5,400.00" with months 3; " 5400" (leading space); "5,400.00"; "5400.555".
 - **Expected:** The first reads "ready, ₱5,400.00, 3 months owed"; " 5400" and "5,400.00" read "ready, ₱5,400.00"; "5400.555" is a problem row "Amount must be a number, like 5400.00" (never rounded silently).
 - **Don't assert:** —
@@ -1415,7 +1480,7 @@ No acceptance criterion is without a case.
 #### TC-08-J28: Loading and starting at zero at the same time from two sessions
 **Priority** P3 · **Type** Concurrency · **Layer** API · **Writes** Yes
 **Role:** Treasurer and second treasurer. **Tags:** Staging note: two sessions
-- **Expected:** Exactly one succeeds; never both opening records **and** a start-at-zero entry.
+- **Expected:** Exactly one succeeds; never both opening records **and** a start-at-zero entry. **(v1.2, MF-6)** The loser is refused by the claim on `config/billing` before writing anything ("Opening balances are already loaded." when the load won). Layer kept.
 - **Don't assert:** which.
 
 #### TC-08-J29: An opening credit lowers the household's balance only
@@ -1496,15 +1561,163 @@ No acceptance criterion is without a case.
 - **Don't assert:** —
 
 #### TC-08-J41: An opening load interrupted after some households is finished by retrying the same check result, once per household
-**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
-**Role:** Treasurer; data check. **Tags:** (v1.1 review, Sol Arch) · Provisional — design · Staging note: kill `commitOpeningBalances` after 250 of 610 households
-- **Action:** Retry "Load 610 opening balances" with the same check result (same `importRuns/{id}`).
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; data check. **Tags:** (v1.1 review, Sol Arch) · Provisional — design · Staging note: kill `commitOpeningBalances` after 300 of 610 households · **v1.2: rewritten** to REQ-008 r8 (Sol Arch MF-6) and scenario "A load that stops part-way continues on retry and never loads a line twice". v1.1 expected `openingClosed` to be set only after the last line; r8 sets it **first**, in a claim transaction
+- **Setup:** "Balances as of" Nov 30, 2026; "First month to bill" December 2026; OB-623 checked (610 ready).
+- **Action:** Retry "Load 610 opening balances" with the same check result (same `importRuns/{id}`, so the same `openingRunId`).
 - **Expected:**
-  - Before the retry: `openingClosed` and `firstPeriod` are **not** set; "Load opening balances" is still offered.
-  - After the retry: each of the 610 households has exactly one opening line, and its totals rose once (the first 250 not raised again).
-  - `openingClosed` and `firstPeriod` are set only after the last line.
+  - Before the retry: `config/billing` already holds `openingClosed` true, `openingAsOf` "2026-11-30", `firstPeriod` "2026-12" and `openingRunId` = that check result's id; `committedCount` is 300.
+  - After the retry: it continues from where it stopped; each of the 610 households has exactly one `bills/opening_{householdId}` (or credit record), and its totals rose once (the first 300 not raised again); `committedCount` is 610.
   - Exactly one `billing.opening` entry.
-- **Don't assert:** how far the first attempt got.
+- **Don't assert:** how far the first attempt got beyond the staged 300. The card and the start refusal are J53 and J52; a different file is J54.
+
+### J (v1.2): opening dates, the claim and resume, and r7 follow-ups (REQ-008 r7.1, r8 decision 8)
+
+Dates rule applies: every case passes "today" in (controllable clock) and runs with the server in UTC and Asia/Manila, the browser in Asia/Manila and America/Los_Angeles. "Today" is Dec 2, 2026 in Manila unless a case says otherwise. The dates are test values; the real ones are the treasurer's at go-live.
+
+#### TC-08-J42: The opening-balances card pre-fills "Balances as of" Nov 30, 2026 and "First month to bill" December 2026
+**Priority** P1 · **Type** Happy path · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer (S-TREAS). **Tags:** v1.2 new · r8 scenario "The dates start with sensible defaults" (TC-08 C11, J16)
+- **Setup:** Nothing billed; opening load open; today Dec 2, 2026 (Manila).
+- **Action:** Open Collections → opening-balances card.
+- **Expected:** "Balances as of" reads Nov 30, 2026 (last day of the previous Manila month); "First month to bill" reads December 2026 (the month after the as-of month); both can be changed before the file is loaded.
+- **Don't assert:** the date picker's own format.
+
+#### TC-08-J43: Just after Manila midnight on the 1st, the defaults follow the Manila date, not the UTC one
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** v1.2 new · Dates rule · Clock
+- **Setup:** Today Dec 1, 2026 00:30 Manila (Nov 30, 2026 16:30 UTC); then Nov 30, 2026 23:59 Manila.
+- **Expected:** At Dec 1 00:30: Nov 30, 2026 and December 2026. At Nov 30 23:59: Oct 31, 2026 and November 2026. The same in every zone pair.
+- **Don't assert:** —
+
+#### TC-08-J44: Loading stores the two dates once, and the first offer follows "First month to bill"
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; data check. **Tags:** v1.2 new · r8 scenario "The dates are stored with the load" (TC-08 J8, J9) · Provisional — design
+- **Setup:** "Balances as of" Oct 31, 2026; "First month to bill" November 2026; OB-623 checked.
+- **Action:** Load and confirm.
+- **Expected:** `config/billing.openingAsOf` "2026-10-31" and `firstPeriod` "2026-11", written with `openingClosed` true; the billing card offers "Generate November 2026 billing"; HH-3-9's opening line is "Balance before November 2026", `period` "2026-10", `dueDate` "2026-10-31".
+- **Don't assert:** the card text (J45).
+
+#### TC-08-J45: After the load the card reads "Balances as of Oct 31, 2026 · First month billed: November 2026"
+**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer; Board reads. **Tags:** v1.2 new · r8 copy "Card, after the load"
+- **Setup:** As J44. Variant: started at ₱0.00 with first month December 2026.
+- **Expected:** Load: "Balances as of Oct 31, 2026 · First month billed: November 2026" as text, with no date fields left. Start at zero: "First month billed: December 2026" with no "Balances as of". The board sees the same line read-only.
+- **Don't assert:** —
+
+#### TC-08-J46: The confirm names the months the portal will never bill, in the singular, the plural, or not at all
+**Priority** P1 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** v1.2 new · r8 scenario "The confirm says which months will never be billed"; copy "Months never billed" · Table 3a
+- **Action:** Open the load confirm for each row of Table 3a.
+- **Expected:** Each row's line exactly as Table 3a; with no gap the line is left out; the confirm's buttons don't move when the line appears (the space is reserved).
+- **Don't assert:** —
+
+#### TC-08-J47: The date check refuses the four outline rows and allows each edge
+**Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
+**Role:** none (plain function `checkOpeningDates(asOf, first, todayManila)` in `shared/domain`, today passed in). **Tags:** v1.2 new · r8 scenario outline "Dates the server refuses"; should-fix 1 · Dates rule (two time zones)
+- **Expected (today Dec 2, 2026):**
+  - as of Dec 3, 2026 / January 2027 → "Pick a date up to today."
+  - as of Nov 30, 2026 / November 2026 → "Pick a month after November 2026."
+  - as of Nov 30, 2026 / February 2027 → "Pick a month up to January 2027."
+  - as of Sep 30, 2026 / October 2026 → "Pick a month from November 2026."
+  - Edges allowed: as of Dec 2, 2026 (today) / January 2027; as of Oct 31, 2026 / November 2026 (the month before today's month); as of Nov 30, 2026 / January 2027 (the month after today).
+  - Start at zero (no as-of date): first October 2026 → "Pick a month from November 2026."; first February 2027 → "Pick a month up to January 2027."
+- **Don't assert:** —
+
+#### TC-08-J48: On the card, a refused date shows its message under the field and nothing is saved
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** v1.2 new · r8 outline "she sees "<message>" under the field"; UX "validated on blur"
+- **Action:** Set as of Dec 3, 2026; leave the field. Then set first month February 2027; leave the field.
+- **Expected:** "Pick a date up to today." under "Balances as of"; "Pick a month up to January 2027." under "First month to bill"; each announced; "Load {r} opening balances" can't complete while either shows; `config/billing` unchanged.
+- **Don't assert:** whether the button is disabled or refuses on press.
+
+#### TC-08-J49: A request sent straight to the server with refused dates is refused with the same message
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer, direct calls. **Tags:** v1.2 new · r8 outline "a request sent straight to the server is refused with the same message"; MF-6 (checks inside the claim) · Provisional — design
+- **Action:** `commitOpeningBalances` with each refused row of J47; `startAtZero` with first month October 2026 and February 2027.
+- **Expected:** Each refused with the row's message; `config/billing` has no `openingClosed`, `openingAsOf`, `firstPeriod` or `openingRunId`; no opening line, no totals change, no audit entry. A later valid load still succeeds.
+- **Don't assert:** the error code.
+
+#### TC-08-J50: Starting at ₱0.00 with first month January 2027 offers January from Jan 1, 2027 and stores no "as of" date
+**Priority** P2 · **Type** Happy path · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer. **Tags:** v1.2 new · r8 scenario "Start at zero with a later first month" · Clock
+- **Setup:** Today Dec 2, 2026.
+- **Action:** "Start with everyone at ₱0.00"; set "First month to bill" January 2027; confirm.
+- **Expected:** `firstPeriod` "2027-01"; `openingAsOf` absent; on Dec 31, 2026 generate is disabled with "Available from Jan 1, 2027"; on Jan 1, 2027 "Generate January 2027 billing" is offered; December 2026 is never offered.
+- **Don't assert:** —
+
+#### TC-08-J51: Two treasurers loading at the same moment with different dates: one load, its own dates, the other refused
+**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** S-TREAS and S-TREAS-2. **Tags:** v1.2 new · r8 scenario "Two devices load the opening balances at the same moment" · Staging note: two sessions · **v1.2 review (SA-1, must-fix): two variants, pending gap NG-8**
+- **Setup:** S-TREAS: Nov 30, 2026 / December 2026. S-TREAS-2: Oct 31, 2026 / November 2026. Variant (a): each checked the file separately (two `importRuns` ids). Variant (b): both load **one shared check result** (same `importRuns` id), with their different dates.
+- **Action:** Both press "Load 610 opening balances" at the same moment.
+- **Expected:** In both variants exactly one load is saved, and `openingAsOf`, `firstPeriod` and every opening line's due date match that one treasurer's dates (never a mix); the other sees "Opening balances are already loaded." and writes nothing. In (b) the loser is refused even though its run id matches, because its dates differ (Sol Arch ruling). Control: a worker that takes `dueDate` from the request, not from the stored `openingAsOf`, must fail (b).
+- **Don't assert:** which treasurer wins.
+
+#### TC-08-J52: The first run is refused while an opening load is only part-way
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer, direct call. **Tags:** v1.2 new · r8 Run record row (MF-6: `startBillingRun` refuses until `committedCount` equals the check's row count) · Provisional — design · Staging note: as J41, load stopped after 300 · **v1.2 review (SA-2): pending gap NG-11**: Sol Arch rules the refusal reads `config/billing` (`openingClosed && openingRunId && !openingComplete`), not the import run
+- **Action:** `startBillingRun` for December 2026 on Dec 2, 2026.
+- **Expected:** Refused; no `billingRuns/2026-12`, no bill; `config/billing.openingComplete` is not true. After the retry completes (J41), `openingComplete` is true and the same call succeeds.
+- **Don't assert:** the error wording (REQ-008 gives none for this refusal; NG-9).
+
+#### TC-08-J53: While the load is part-way, the card doesn't offer "Generate December 2026 billing"
+**Priority** P2 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** v1.2 new · r8 scenario "A load that stops part-way…" ("is not offered yet") · **v1.2 review (SA-2): pending gap NG-11**: the card state reads `config/billing` (`openingClosed && !openingComplete`), not `importRuns`
+- **Expected:** No enabled "Generate December 2026 billing" until all 610 are loaded; afterwards it is offered. The same holds with `importRuns/{openingRunId}` unreadable or deleted (the card doesn't read it).
+- **Don't assert:** what the card shows instead (not stated; NG-9).
+
+#### TC-08-J54: During a part-way load, a different opening-balance file can't be loaded instead
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer, direct call. **Tags:** v1.2 new · r8 scenario (last line); MF-6 "any other run id is refused"
+- **Setup:** As J41 (stopped after 300). A second file checked, giving a new `importRuns/{id}`.
+- **Action:** `commitOpeningBalances` with the new check result.
+- **Expected:** Refused with "Opening balances are already loaded."; `openingRunId`, `openingAsOf`, `firstPeriod` and the 300 lines unchanged; retrying the original check result still continues (J41).
+- **Don't assert:** —
+
+#### TC-08-J55: The load confirm reads "Load 610 opening balances as of Nov 30, 2026? Billing starts with December 2026. You can't change these dates afterwards."
+**Priority** P1 · **Type** UI/UX · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** v1.2 new · r8 `@r8-changed` scenario "Commit the opening balances"; copy "Load confirm"
+- **Setup:** OB-623 checked (610 ready); Nov 30, 2026 / December 2026.
+- **Expected:** That text, with "Load 610 opening balances" (in flight "Loading…") and "Cancel"; Cancel saves nothing.
+- **Don't assert:** —
+
+#### TC-08-J56: A malformed comma, "1,80", is a problem row; "₱5,400.00" is still ready
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** No
+**Role:** Treasurer. **Tags:** v1.2 new · REQ-008 r7.1 scenario "Malformed commas in the opening balance file" (SR3-4) · shared parser row PP-15 (TC-07)
+- **Action:** Check a file whose Blk 3 Lot 9 row has Amount "1,80", and a file whose row has "₱5,400.00".
+- **Expected:** "1,80": problem row "Amount must be a number, like 5400.00" (never read as ₱180.00 or ₱1.80). "₱5,400.00": ready, ₱5,400.00.
+- **Don't assert:** —
+
+#### TC-08-J57: Loading writes each owing household's oldest unpaid due date as the "as of" date
+**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; data check. **Tags:** v1.2 new · REQ-008 r7 scenario "The open-bill summary is kept up to date by billing" ("or its opening balance is loaded (its "as of" date)") · Provisional — design
+- **Setup:** "Balances as of" Nov 30, 2026.
+- **Expected:** HH-3-9 (₱9,000.00): `oldestUnpaidDue` "2026-11-30", written in the same transaction as its opening line. HH-6-4 (credit ₱1,200.00): `oldestUnpaidDue` stays null. A household not in the file: unchanged.
+- **Don't assert:** any screen.
+
+#### TC-08-J58: A retry with the same run id but different dates is refused, and the stored dates and lines don't change
+**Priority** P1 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer, direct call. **Tags:** v1.2 review new (SA-1, must-fix) · **pending gap NG-8** (Sol Arch ruling) · Provisional — design · Staging note: as J41, load stopped after 300
+- **Setup:** Load claimed with Nov 30, 2026 / December 2026 and stopped after 300 households.
+- **Action:** `commitOpeningBalances` with the same check result (same `openingRunId`) but Oct 31, 2026 / November 2026.
+- **Expected:** Refused with "Opening balances are already loaded."; `openingAsOf` "2026-11-30", `firstPeriod` "2026-12" and the 300 lines (each `dueDate` "2026-11-30") unchanged; no further line written. A retry with the original dates still continues (J41). Control: a worker that takes `dueDate` from the request must fail.
+- **Don't assert:** —
+
+#### TC-08-J59: A complete load whose import run is later deleted by the 30-day clean-up still lets the first run start
+**Priority** P1 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; System (30-day `importRuns` clean-up). **Tags:** v1.2 review new (SA-2, must-fix) · **pending gap NG-11** (Sol Arch ruling) · Provisional — design · Staging note: controllable clock; run the clean-up job · **Dates: today passed in; run in Asia/Manila and UTC**
+- **Setup:** Opening balances fully loaded on Dec 1, 2026 with first month January 2027 (`openingComplete` true).
+- **Action:** On Jan 1, 2027 (31 days later) the clean-up runs and deletes `importRuns/{openingRunId}`; then `startBillingRun` for January 2027.
+- **Expected:** The run starts; no refusal for a missing import run; `config/billing` unchanged.
+- **Don't assert:** —
+
+#### TC-08-J60: The clean-up keeps the import run of a part-way load, and the retry still continues afterwards
+**Priority** P1 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
+**Role:** Treasurer; System (30-day clean-up). **Tags:** v1.2 review new (SA-2, must-fix) · **pending gap NG-11** (Sol Arch ruling) · Provisional — design · Staging note: as J41, load stopped after 300; controllable clock · **Dates: today passed in; run in Asia/Manila and UTC**
+- **Action:** Advance 31 days; run the clean-up; then retry the load with the same check result and dates.
+- **Expected:** `importRuns/{openingRunId}` is not deleted (`openingComplete` not yet true); the retry continues as in J41 (610 households, each once); other import runs older than 30 days are still deleted.
+- **Don't assert:** —
 
 ## K. Roles and rules
 
@@ -1588,6 +1801,29 @@ No acceptance criterion is without a case.
 **Role:** Board (S-BOARD), Treasurer (S-TREAS). **Tags:** (v1.1: r5, G-16)
 - **Expected:** `monthlyTotals/2026-12` and `config/billing` readable by both; neither can write them (K5).
 - **Don't assert:** —
+
+#### TC-08-K14: `startBillingRun` refuses a caller whose token says treasurer but whose staff record says board
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** Seeded staff account: claim `treasurer`, `staff/{uid}` role `board` (MF-1 mismatched pair, L-004). **Tags:** v1.2 review new (SA-9 (b)) · Staging note: token minted and record seeded by the Admin SDK
+- **Action:** `startBillingRun` for December 2026 on Dec 2, 2026. Control: S-TREAS (claim and record agree).
+- **Expected:** Refused; no `billingRuns/2026-12`, no bill. The control starts the run.
+- **Don't assert:** the error code.
+
+#### TC-08-K15: `billHousehold` refuses the mismatched treasurer/board pair
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** As K14. **Tags:** v1.2 review new (SA-9 (b)) · Staging note: as K14
+- **Setup:** December 2026 completed; HH-8-2 a late addition.
+- **Action:** `billHousehold` for HH-8-2 and "2026-12". Control: S-TREAS.
+- **Expected:** Refused; no bill, no `billedThrough` change, no `monthlyTotals` change, no notification, no `billing.lateBill`. The control bills it.
+- **Don't assert:** the error code.
+
+#### TC-08-K16: `commitOpeningBalances` refuses the mismatched treasurer/board pair
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
+**Role:** As K14. **Tags:** v1.2 review new (SA-9 (b)) · Staging note: as K14
+- **Setup:** OB-623 checked; nothing loaded; Nov 30, 2026 / December 2026.
+- **Action:** `commitOpeningBalances` with that check result. Control: S-TREAS.
+- **Expected:** Refused before the claim: `config/billing` has no `openingClosed`, `openingAsOf`, `firstPeriod` or `openingRunId`; no opening line; no `billing.opening`. The control loads.
+- **Don't assert:** the error code.
 
 ## L. Production guard
 
@@ -1900,9 +2136,9 @@ No acceptance criterion is without a case.
 
 #### TC-08-R3: The preview promises corrections that REQ-046 provides
 **Priority** P2 · **Type** UI/UX · **Layer** Manual · **Writes** No
-**Role:** Treasurer. **Tags:** Blocked — REQ-046
-- **Expected:** The preview says "a wrong bill can only be corrected afterwards, with a reason, one household or one period at a time." This is true only if REQ-046 (one bill and bulk by period) ships with or before REQ-008. If REQ-008 ships first, the copy promises something not built.
-- **Don't assert:** the correction itself (REQ-046's own test plan).
+**Role:** Treasurer. **Tags:** ~~Blocked — REQ-046~~ **v1.2: unblocked (Q5)**: REQ-046 is approved and planned (TC-46) for S2 with REQ-008 · Layer kept (Manual: a release check, not a screen behaviour)
+- **Expected:** The preview says "a wrong bill can only be corrected afterwards, with a reason, one household or one period at a time." Check at release: REQ-046's one-bill and bulk-by-period corrections are in the same build as REQ-008 (or earlier). If REQ-008 ships without them, this case fails: the copy promises something not built.
+- **Don't assert:** the correction itself (TC-46).
 
 #### TC-08-R4: "Upload CSV file" is the only upload wording; "Upload spreadsheet" is gone
 **Priority** P3 · **Type** UI/UX · **Layer** Unit · **Writes** No
@@ -1999,30 +2235,31 @@ No acceptance criterion is without a case.
 
 ---
 
-## REQ-046 plug-in points (not planned in this version)
+## REQ-046 plug-in points (v1.2: REQ-046 approved and planned in TC-46)
 
-REQ-046 (Adjust or cancel a bill) is a **draft** and is not planned here. When it is approved, its test plan plugs into this document at these points; this table is for QE's regression lens and for the next revision of TC-08.
+REQ-046 (Adjust or cancel a bill) is approved (r3) and planned in [TC-46](TC-46-adjust-or-cancel-a-bill-v1.md). Where each v1.1 plug-in point landed:
 
-| Where in TC-08 | What REQ-046 adds |
-|---|---|
-| B8, S3 (`adjustedCentavos` 0; bills never edited) | Adjustments add to `adjustedCentavos`; `amountCentavos` stays; S3 must then exclude `adjustedCentavos` |
-| R3 (preview copy promises corrections) | Unblocks: one-bill and bulk-by-period corrections |
-| D-block worker, E-block idempotency, F-block resume | The bulk correction reuses the worker, a run record and deterministic ids `adj_{period}_{runNo}_{hh}`; its own E/F-style cases |
-| D3, N4, S6 (totals reconcile) | Household totals and the ledger use `amount + adjusted`; corrections dated in the month they're made (RELEASE-PLAN C1) |
-| J-block (opening balances) | "Correcting an opening balance" scenario |
-| M-block | `bill.adjusted` entries (TC-06-A24) |
-| H-block | The homeowner is notified of a correction |
+| Where in TC-08 | What REQ-046 adds | Planned in |
+|---|---|---|
+| B8, S3 (`adjustedCentavos` 0; bills never edited) | Corrections add to `adjustedCentavos`; `amountCentavos` stays; `adjustmentCount` not written on create | B8 (v1.2: `adjustmentCount` absent); TC-46-A6 and the E-block |
+| R3 (preview copy promises corrections) | One-bill and bulk-by-period corrections | R3 unblocked (Q5): release check |
+| D-block worker, E-block idempotency, F-block resume | The bulk correction reuses the lease and page loop helper and deterministic ids `adj_{period}_{runNo}_{hh}` | TC-46 K-block; TC-08 D, E, F re-run when the helper changes |
+| D3, D5, N4, S6 (totals reconcile) | Totals use amount + adjusted; corrections dated in the month made; the finish is a field merge (NG-19) | TC-46-G15, G18–G20; D5 runs with G15 |
+| I-block (late bills) | Completed bulk corrections applied, refused while one runs, stale `seenLastRunNo`, double press after a correction | TC-46 M-block (M1, M5, M10, M13, M16, M17, M18, M19–M21); log line TC-06-H11; I3, I6 keep the never-corrected case; I32, I33 here |
+| J-block (opening balances) | "Correcting an opening balance" | TC-46 (opening-line cases) |
+| M-block | `bill.adjusted`, `billing.bulkAdjusted`, `billing.lateBill` `appliedRunIds` / `skippedRunIds` | TC-06-A24, A33, A39 |
+| H-block | The homeowner is notified of a correction; none for a late bill's correction (decision 13 (a)) | TC-46-H-block, M9 |
 
 ## Cases that hinge on open decisions
 
 | Open item | Who decides | Cases |
 |---|---|---|
-| Which period is billed first; the "as of" date of opening balances | Treasurer | C11, J8, J9, J16 |
+| Which period is billed first; the "as of" date of opening balances | Treasurer | **v1.2: decided (Q18, REQ-008 r8 decision 8)**: the treasurer enters both in the app at go-live; tests use fixed values. C11, J8, J9, J16 unblocked; J42–J55 new |
 | Whether the office fills "Months owed" | Treasurer | J11 (stored either way) |
 | Full month or nothing for a mid-month addition (recommended; no pro-rating) | HOA board | I-block assumes full month or nothing |
 | Where current balances come from | Admin office and treasurer | X2 (the format itself is decided: CSV, G-9) |
 | REQ-009 decision 2 (keep credit) | Owner (approved in S2) | J10, N6, J29 |
-| REQ-046 plan | QA (REQ-046 has no plan yet) | R3, plug-in points (B8 is not blocked: `adjustedCentavos` is 0 on create) |
+| REQ-046 plan | QA | **v1.2: done** (TC-46; Q5). R3 unblocked as a release check: it fails if REQ-008 ships without REQ-046 |
 | D2 late penalty (none in R1) | Board | None: no case asserts a penalty; R1 bills are dues only (C18) |
 | Decision 7 (catch-up due date) | Owner | **Decided** 2026-11-28 (keep the period's due date, warn): C5, C13–C18 runnable |
 | Sol Arch confirmations (G-2 `activeSince` filter, G-18 month-total increment) | Sol Arch | D11, D15, D16, I22, S6 assert the REQ's rule; a different confirmation is a REQ change. Sol Arch owes SA-001 r4 (Flow 4, §8.3) and L-008; no case changes for that |
@@ -2077,9 +2314,49 @@ Source moved from REQ-008 **r4** to **r6** (r5: answers to G-1 to G-18 and new `
 
 **Plan-level:** dates rule added to the header (today passed in; two zones on server and browser). Register rows 8, 11a, 17 updated; Table 1 gains the `-prod` reminder, missing-field refusal and "late bill / skip during a run" rows; Table 2 gains D17's row and resolves the missing-`activeSince` row; the backdrop pattern row now cites B5, P12–P14 (v1.1 wrongly cited J28). Sol Arch owes SA-001 r4 (Flow 4, §8.3) and L-008; no case changes.
 
+## Re-alignment (2026-12-13)
+
+**Sources:** REQ-008 r8 (with r7.1), approved 2026-12-13; R1-BLOCKED-CASES-PROPOSALS Q5 and Q18; Sol Arch review MF-6 and should-fix 1; REQ-007 r6 (shared peso core); REQ-006 r6 (`billing.lateBill` payload); TC-46 v1.2 (owns the correction scenarios of REQ-008 r7).
+
+| What happened | Cases |
+|---|---|
+| Unblocked (5) | C11, J8, J9, J16 (Q18: the treasurer's two dates, test values used); R3 (Q5: REQ-046 approved, a release check) |
+| Rewritten (2, Layer TBD — QE) | J15 (r8 start-at-zero confirm with the first month); J41 (MF-6: claim first, resume by `openingRunId`, `committedCount`) |
+| Updated, Layer kept (8) | B8 (`adjustmentCount` absent), D5 (runs with TC-46-G15), I3 and I6 (never-corrected case; corrected forms are TC-46's), J13 and J28 ("Opening balances are already loaded."), J14 (NG-8), J19 (shared core) |
+| New (19, Layer TBD — QE) | D18, I32, J57 (`oldestUnpaidDue`); I33 (late bill into a closed month); J42–J55 (r8 dates, claim and resume); J56 ("1,80") |
+| Retired | none |
+| Working default | none (Q14, Q21, Q24 don't touch this plan) |
+| Still blocked | none |
+| Belongs elsewhere | Late bill after a bulk correction, refused while one runs, stale confirm, double press after a correction, the finish keeping corrections: TC-46 (M1, M5, M10, M13, M16, M17, M19–M21, G15, G20). The `billing.lateBill` suffix: TC-06-A39. Peso core rows: TC-07 PP table |
+
+**Counts:** before 265 live, 124 P1, 5 blocked, 3 retired. After **284 live, 133 P1** (9 new P1: J42, J44, J46, J47, J49, J51, J52, J54, J55), **0 blocked**, 3 retired; 19 new. Register rows 4a, 13a, 13b, 13c added and row 12 updated; Table 3 gains the part-way and dates rows, Table 3a the never-billed lines. New gaps NG-8 to NG-10. After the review fixes: **290 live, 139 P1, 0 blocked, 3 retired** (see "Review fixes").
+
+### Review fixes (2026-12-13)
+
+Reviews: QA peer review B (PB-n), Sol Arch (SA-n, "Answers to architecture gaps"), under the coordinator's fix plan (its keeper table wins).
+
+| Finding | What was done |
+|---|---|
+| SA-1 (must-fix) | Recorded in **NG-8** (must-fix before build) with "Sol Arch rules". J14 rewritten (second press continues, Layer TBD — QE); J51 gains variant (b), one shared check result with different dates, and the `dueDate`-from-request control; **new J58** (same run id, different dates refused). All marked "pending gap NG-8" |
+| SA-2 (must-fix) | New **NG-11** (must-fix before build) with "Sol Arch rules". J52, J53 read `openingComplete` on `config/billing`; **new J59** (complete load, import run deleted, first run still starts) and **J60** (clean-up keeps a part-way load's import run; retry continues). Register row 13b. Marked "pending gap NG-11" |
+| SA-7 | D18 and I32 gain a household in credit (new fixture HH-CR) and the unconditional-`dueDate` control |
+| SA-9 (b) | **New K14, K15, K16**: the mismatched treasurer/board pair refused on `startBillingRun`, `billHousehold`, `commitOpeningBalances` |
+| SA-16 | Sol Arch's layer suggestions noted for QE (J47 Unit; J49, J51, J52, J54, I32, I33, D18 API; J48, J53 UI); QA leaves Layer TBD — QE |
+| SA-18 | I22: "Sol Arch to confirm" dropped; asserts `adjustedCentavos` unchanged |
+| SA answers 3, 4, 5 | Added to NG-8, NG-9, NG-10 |
+| PB-2 | I33 tagged Keeper of both halves; TC-46-M22 retires to I33(b) |
+| PB-10 (must-fix) | D18, I32, I33 tagged "today passed in; run in Asia/Manila and UTC" (J59, J60 too) |
+| PB-12 | NG-10 closed (REQ-008 SR3-6: the copy comes with REQ-024) |
+| PB-13 | NG-8 widened: the claim also refuses the retry as written; J41, J54 listed |
+| PB-14 | New housekeeping NG-12 (strike REQ-008's r1 start-at-zero line) |
+| PB-16 | Header "Depends on", regression line and coverage preface no longer call REQ-046 a draft |
+| PB-17 | TC-46-M18 and TC-06-H11 added to the tags line, acceptance r7 row and plug-in table |
+
+**Counts after the review fixes:** 290 live · 139 P1 · 0 blocked · 3 retired · 25 new in v1.2 (19 + 6).
+
 ## Coverage summary
 
-"Cases" = live cases (retired ids excluded). "NG-tagged" = one named part waits on a new gap; the rest is runnable. "Blocked" = waits on an open decision (treasurer; REQ-046).
+"Cases" = live cases (retired ids excluded). "NG-tagged" = one named part waits on a new gap; the rest is runnable. "Blocked" = waits on an open decision (v1.1: treasurer; REQ-046. v1.2: none left).
 
 | Block | Scope | Cases | P1 | New in v1.1 | Changed | Retired | Blocked | NG-tagged |
 |---|---|---|---|---|---|---|---|---|
@@ -2105,6 +2382,9 @@ Source moved from REQ-008 **r4** to **r6** (r5: answers to G-1 to G-18 and new `
 | **Total** | | **265** | **124** | **78** | **45** | **3** | **5** | **11** |
 
 v1 had 190 cases (93 P1). v1.1 after review: 190 − 3 retired + 78 new = **265 live cases** (268 ids), **124 P1** (92 kept from v1 after retiring H3, 5 raised from P2: B12, C5, D11, I15, K10; 27 new, 6 of them from the review: A13, E11, F9, F10, I31, J41). Blocked (5): R3 (REQ-046); C11, J8, J9, J16 (treasurer: first period and "as of" date). NG-tagged (11): H10, H25, H26, I31, J7, J18, J32, J38, N1, S7, S10. Every Gherkin scenario in REQ-008 r6, including each `@r5-new` / `@r5-changed` scenario and every row of the two r5 outlines, maps to at least one case (Acceptance table). Every mandatory type is covered: negative (A11–A13, B12–B14, E11, I24, I25, I31, J33, J36, L5–L7, P12–P14, K-block), boundary (C13–C14, D16, F11, H21, J22, J37, J38, B16, B17, I29), usability (Q-block, J39), navigation (P-block, P9–P14).
+
+
+**v1.2 (R1 re-alignment):** the table above is v1.1's. v1.2 adds 19 live cases (D +1, I +2, J +16) and 9 P1 (all J): **284 live cases, 133 P1, 0 blocked, 3 retired**. Blocks after: D 18, I 32, J 57. See "Re-alignment (2026-12-13)". **After the review fixes: 290 live, 139 P1, 0 blocked, 3 retired** (J58–J60, K14–K16 new, all P1; J +3, K +3).
 
 By stated type (live cases): boundary 46 · negative 44 · data integrity 37 · security / role 23 · integration 23 · happy path 20 · concurrency / stale reference 24 · usability, UI/UX and responsive 30 · navigation 12 · back-compat 3 · exploratory 3.
 
@@ -2148,6 +2428,16 @@ Only contradictions or rules QA can't test as written.
 | NG-5 | **Households without `activeSince`.** G-2's filter reads a field that REQ-003 r5 adds, but G-17's back-fill only covers `billedThrough`. **Sol Arch's answer:** the G-17 script also sets `activeSince` (`createdAt` if present, else the script's run time); `startBillingRun` refuses while any active household lacks `activeSince` or `billedThrough`; the worker applies `activeSince <= startedAt` in code, inside each household's transaction, not as a query filter. The BA records this in r7 | S7, S10, D15, Tables 1 and 2 |
 | NG-6 | **"Nothing owed" rows in the ready count.** A 0.00 row reads "{lot}: nothing owed, no line added" and is not a problem row; is it counted in "{n} rows: {r} ready, …" and in "Load {r} opening balances"? **Sol Arch's view:** leave 0.00 rows out of "Load {r}". Still a BA question (copy) | J18, J26 |
 | NG-7 | **Late bill or skip during a run** (QA peer review; Sol Arch). The rules don't stop `billHousehold` or `skipLateBill` for period P while `billingRuns/P` is running or stopped, so a skip made mid-run can still be followed by a bill for the same household. **Sol Arch's answer:** both are refused while the period's run is running or stopped. For the BA to confirm in REQ-008 | I31, Table 1 |
+
+**(v1.2) NG-1 to NG-7 status:** REQ-008 r7 and r8 don't record any of them; Sol Arch's answers still wait for the BA. New in v1.2:
+
+| # | Gap | Where it bites |
+|---|---|---|
+| NG-8 | **Must-fix before build (Sol Arch SA-1; widened by review PB-13). A double press, a retry and a second device on "Load opening balances".** r8's `config/billing` row says the claim transaction "refuses if `openingClosed` is set", and `openingClosed` is written first; read literally, that also refuses the **retry** that the same row says continues "with the same `openingRunId`". It then says "a double press or a second device is refused ("Opening balances are already loaded.")", though a double press carries the same run id. Nothing says which dates a continuation uses. **Sol Arch rules (SA-1, answer 3):** "a call with the same run id **and** the same dates continues; a call with the same run id but different dates, or any other run id, is refused with "Opening balances are already loaded."; every line's `dueDate` comes from the stored `config/billing.openingAsOf`, never from the request." BA: replace "So a double press or a second device is refused" in REQ-008's `config/billing` row and say where the retry enters the claim. Cases written to the ruling, marked "pending gap NG-8" | J14, J41, J51, J54, J58 |
+| NG-9 | **A part-way opening load has no words.** `startBillingRun` refuses until the load is complete, and the card doesn't offer "Generate {first period} billing", but REQ-008 gives no refusal message and no card text for this state, so the treasurer can't tell that she should retry the load. **Sol Arch answers (answer 4):** "The copy is the BA's. The state is derivable with no new read: `openingClosed && !openingComplete` on `config/billing` (SA-2) … The card should show the count loaded and a button that resumes the **same** run id." Open for the BA | J52, J53 |
+| ~~NG-10~~ | **Closed (review PB-12).** Not a gap: REQ-008 r8 already says the closed-month refusal copy "comes with REQ-024" (SR3-6 row; Open questions r7 row). I33 leaves the copy unasserted. **Sol Arch answers (answer 5)**, for the BA to record with REQ-024: "the function refuses with a distinct reason (`failed-precondition`, reason `monthClosed`), not the generic error … "Try again" must not be the copy, because retrying never succeeds." I33 doesn't assert the reason until the BA records it | I33 |
+| NG-11 | **Must-fix before build (Sol Arch SA-2). The 30-day import-run clean-up deletes what the opening load still points at.** `importRuns/{id}` is "deleted after 30 days" (REQ-008, REQ-003), but `startBillingRun` reads its `committedCount` and the resume reads its rows; valid dates allow about 30 days between the load and the first run. **Sol Arch rules (SA-2):** "(a) store `config/billing.openingComplete: true`, written in the same household transaction that brings `committedCount` up to the row count; `startBillingRun` refuses only when `openingClosed && openingRunId && !openingComplete`. (b) The 30-day clean-up skips the run named by `openingRunId` until `openingComplete` is true." Cases written to the ruling, marked "pending gap NG-11" | J52, J53, J59, J60 |
+| NG-12 | **Housekeeping (review PB-14).** REQ-008's copy table still carries the r1 start-at-zero confirm "Start every household at ₱0.00? You won't be able to load opening balances afterwards." beside the r8 replacement. Strike the r1 line. J15 follows r8 | J15 |
 
 **New failure-pattern candidate for Sol Arch (LEARNINGS):** *"A queue that skips documents missing a field"*: a Firestore range or inequality filter silently leaves out any document that lacks the field, so a new field used in a query needs a default on every writer and a back-fill (here `billedThrough`, S1, S2). Proposed table row: **Field added for a query** · every writer sets a default, old documents are back-filled, and a data check proves none is missing. **v1.1:** the BA passed this to Sol Arch (G-17), and it has already recurred: r5's `activeSince` filter has no back-fill (NG-5). QA now checks it in this plan's failure-pattern table.
 

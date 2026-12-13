@@ -1,23 +1,25 @@
-# TC-12: Approve or reject a payment (v1.1)
+# TC-12: Approve or reject a payment (v1.2)
 
 | | |
 |---|---|
-| Enhancement / fix | Enhancement: new feature (Approvals → Payments queue for treasurers, oldest first; one-at-a-time review with the screenshot; "Approve" issues a gap-free receipt number and updates the household's totals in one `decidePayment` transaction; "Reject" with a reason frees the reference number; self-approval, stale-screen and concurrency guards). **v1.1 adds** (REQ-012 r7, r8): the answers to G-1 to G-18 (no per-bill paid amounts, reason on the payment summary, REQ-011's notification texts with the "made before you joined" variant, "Submitted by mistake", conflict / closed-month / load-failure / reject-failure / changed-since-opened / role-removed / submitter / voided copy, badge, reference as typed with "Copy", "Balance now" and "Also awaiting approval", the next-payment rule, working days Monday to Friday Asia/Manila, the read-only review and "This payment can't be found."), decision 7 approved (a), the own-household waiting scenario, and "Received from on the receipt" on the review (REQ-013 decision 8 (a)) |
-| Source | [REQ-012 Approve or reject a payment](../requirements/REQ-012-approve-or-reject-a-payment.md), **r8**. Approved by the owner 2026-11-28 (r4, "Approve all as shown"); r5 and r6 applied after approval; r7 answers TC-12 G-1 to G-18 and TC-14 G-9 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md)); r8 records **decision 7 approved as (a)** (owner, 2026-11-28, "Approve all": the payment waits for a second treasurer), adds the own-household waiting scenario and the review's "Received from on the receipt". **Option A** (review screen, one payment at a time) |
-| Version | **v1.1** (file name unchanged) |
-| Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (treasurer only, decision 3; removal "at once"; no-access page within a minute), [REQ-006](../requirements/REQ-006-activity-log.md) (activity log, ids only), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) **r9** (submitted payments, `kind`, `paymentRefs` deleted on reject, `receivedFromName`, `qrUploadId`, screenshot rule; r8 moved `reason` to `payments/{id}` and added `updatedAt`), [REQ-011](../requirements/REQ-011-in-app-notifications.md) **r5** (catalogue is the copy of record; one per linked member; "made before you joined" approval row; no rejection notice to later members; "Receipt ready" only to members who may see the details), [REQ-009](../requirements/REQ-009-statement-of-account.md) **r3/r5** (no per-bill paid amounts: all bills plus one stored paid total; "Made before you joined" rows hide the reason; credit wording "₱x credit"), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt record and series `counters/or`, decisions 3, 4, 6; **decision 8 (a)**: the review shows "Received from on the receipt"), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) (a void never frees the reference; voids queue on the household; "Void" on the approved read-only review), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) (reads `pendingCentavos`, `openBills`; credit tile "₱0.00" plus "₱x credit"), [REQ-003](../requirements/REQ-003-household-directory.md) / [REQ-004](../requirements/REQ-004-invite-and-link.md) decision 9 (c) (a household is deactivated only once nobody is linked), [REQ-023](../requirements/REQ-023-collections-by-month.md) (monthly totals by approval date, Manila) |
+| Enhancement / fix | Enhancement: new feature (Approvals → Payments queue for treasurers, oldest first; one-at-a-time review with the screenshot; "Approve" issues a gap-free receipt number and updates the household's totals in one `decidePayment` transaction; "Reject" with a reason frees the reference number; self-approval, stale-screen and concurrency guards). **v1.1 adds** (REQ-012 r7, r8): the answers to G-1 to G-18 (no per-bill paid amounts, reason on the payment summary, REQ-011's notification texts with the "made before you joined" variant, "Submitted by mistake", conflict / closed-month / load-failure / reject-failure / changed-since-opened / role-removed / submitter / voided copy, badge, reference as typed with "Copy", "Balance now" and "Also awaiting approval", the next-payment rule, working days Monday to Friday Asia/Manila, the read-only review and "This payment can't be found."), decision 7 approved (a), the own-household waiting scenario, and "Received from on the receipt" on the review (REQ-013 decision 8 (a)). **v1.2 adds** (REQ-012 r9, R1 re-alignment): approval refused while the receipt title in `config/receipt` is blank (Q25) with rejecting unaffected; the Approvals-page notice (Sol Arch ruling (e)); `oldestUnpaidDue` written by approval (REQ-046 decision 12); the role-removed page is now the sign-in page (REQ-002 r5, ruling (c)); the reservation found through `refKey()`; screenshot cases become working defaults (Q24) and reference-key cases working defaults (Q21) |
+| Source | [REQ-012 Approve or reject a payment](../requirements/REQ-012-approve-or-reject-a-payment.md), **r9** (v1.2; approved by the owner 2026-12-13, "Approve all (Recommended)": R1-BLOCKED-CASES-PROPOSALS Q24 and Q25, REQ-046 r3.1 follow-up `oldestUnpaidDue`, Sol Arch ruling (c) and (e), should-fix 2 and 8). Before v1.2: **r8**. Approved by the owner 2026-11-28 (r4, "Approve all as shown"); r5 and r6 applied after approval; r7 answers TC-12 G-1 to G-18 and TC-14 G-9 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md)); r8 records **decision 7 approved as (a)** (owner, 2026-11-28, "Approve all": the payment waits for a second treasurer), adds the own-household waiting scenario and the review's "Received from on the receipt". **Option A** (review screen, one payment at a time) |
+| Version | **v1.2** (file name unchanged) |
+| Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (treasurer only, decision 3; removal "at once"; **r5 (v1.2):** after a removal the portal shows the sign-in page with "Your access has changed. Sign in again." within a minute, Sol Arch ruling (c); the no-access page stays for addresses opened without the role), [REQ-006](../requirements/REQ-006-activity-log.md) (activity log, ids only), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) **r9** (submitted payments, `kind`, `paymentRefs` deleted on reject, `receivedFromName`, `qrUploadId`, screenshot rule; r8 moved `reason` to `payments/{id}` and added `updatedAt`), [REQ-011](../requirements/REQ-011-in-app-notifications.md) **r5** (catalogue is the copy of record; one per linked member; "made before you joined" approval row; no rejection notice to later members; "Receipt ready" only to members who may see the details), [REQ-009](../requirements/REQ-009-statement-of-account.md) **r3/r5** (no per-bill paid amounts: all bills plus one stored paid total; "Made before you joined" rows hide the reason; credit wording "₱x credit"), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt record and series `counters/or`, decisions 3, 4, 6; **decision 8 (a)**: the review shows "Received from on the receipt"), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) (a void never frees the reference; voids queue on the household; "Void" on the approved read-only review), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) (reads `pendingCentavos`, `openBills`; credit tile "₱0.00" plus "₱x credit"), [REQ-003](../requirements/REQ-003-household-directory.md) / [REQ-004](../requirements/REQ-004-invite-and-link.md) decision 9 (c) (a household is deactivated only once nobody is linked), [REQ-023](../requirements/REQ-023-collections-by-month.md) (monthly totals by approval date, Manila) |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (**Open**: no viewport meta; the treasurer's phone cards and thumb-reach buttons depend on it, see TC-12-K1). No other defect exists in this area |
 | App version | **Anticipated.** No application code exists. Approved UX: screens 12A–12H of [req-012-017-mockup.html](../mockups/req-012-017-mockup.html), with REQ-012 r7/r8's copy of record where the mock-up differs (this plan follows the copy of record). The mock-up's `approvePay` (`index.html` line 1369) never checks the current status, so a second click issues a second receipt number (SA-001 R-2, L-002); not ported |
-| Source files / functions touched (anticipated) | Callable `decidePayment` (steps `assertCanDecide`, `resolveRepeat`, `allocate`, `buildReceipt`, `applyTotals`); `shared/domain/ledger.js` `allocate()` (run twice: paid total before and after); `counters/or`; `receipts/{orNo}`; `monthlyTotals/{period}` (read for `closed`; written on approve only); `households` (`paidCentavos`, `balanceCentavos`, `pendingCentavos`, `openBills`); bills **read only**; `paymentRefs` delete on reject; `notify()`; `auditLog`; Firestore rules for `payments`, `paymentPrivate`, `receipts`, `counters`, `paymentRefs`, `monthlyTotals`; Storage read of `proofs/…` for treasurers; the Approvals list and badge count query, review route `#/approvals/payments/{id}` (pending and read-only), reject dialog (`sessionStorage` for a typed reason), the "Needs another treasurer" working-day helper |
+| Source files / functions touched (anticipated) | Callable `decidePayment` (steps `assertCanDecide`, `resolveRepeat`, `allocate`, `buildReceipt`, `applyTotals`); `shared/domain/ledger.js` `allocate()` (run twice: paid total before and after); `counters/or`; `receipts/{orNo}`; `monthlyTotals/{period}` (read for `closed`; written on approve only); `households` (`paidCentavos`, `balanceCentavos`, `pendingCentavos`, `openBills`); bills **read only**; `paymentRefs` delete on reject; `notify()`; `auditLog`; Firestore rules for `payments`, `paymentPrivate`, `receipts`, `counters`, `paymentRefs`, `monthlyTotals`; Storage read of `proofs/…` for treasurers; **(v1.2)** `config/receipt` read in the transaction (check 4a: blank title refuses approval) and once by the Approvals page (notice), written only by REQ-013's `saveReceiptSettings`; `summariseOpenBills()` in `shared/domain/ledger.js`, returning `openBills` and `oldestUnpaidDue`; the shared `refKey()` (REQ-010 r10) for the reservation; the Approvals list and badge count query, review route `#/approvals/payments/{id}` (pending and read-only), reject dialog (`sessionStorage` for a typed reason), the "Needs another treasurer" working-day helper |
 | Architecture | SA-001 **Final** (r6; content unchanged since r3 for this area) §3, §4.2, Flow 1, §4.4 item 2, §8.1, R-2, R-11, R-12, R-16; CODING-STANDARDS CS-5, CS-8, CS-9, CS-12; LEARNINGS L-002, L-004. **SA-001 already carries:** `payments` `status` / `orNo` / `decidedBy` / `decidedAt` / `reason`, `decidePayment(…, seenUpdatedAt)`, `receipts` (number, payment, household, amount), `paymentRefs`, `households.paidCentavos` / `balanceCentavos`, `monthlyTotals.duesCentavos` / `closed`. **Not yet in SA-001** (cases say **Provisional — SA-001 follow-up: {item}**): `decidedByName` / `voidedByName`; REQ-012's check order (SA-001 Flow 1 refuses anything not pending before any repeat check); `paymentRefs` deleted on reject; the receipt snapshot fields (lines, balance after, received-from, approved by, issue date); `pendingCentavos`; `openBills`. SA-001's Storage row still lists "that household, admin, treasurer" for `proofs/…`, against decision 6 (B8, B17) |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Each project keeps its own `counters/or` (separate counters per project); receipt numbers below (OR-00092 …) are fixture values set by the developer script in the test project only. Screenshots are invented images |
-| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1); QA, 2026-12-07 (v1.1 review fixes: peer review and Sol Arch review, see Reviews (v1.1)) |
-| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-012 r4–r6) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1); QA, 2026-12-07 (v1.1 review fixes: peer review and Sol Arch review, see Reviews (v1.1)); QA, 2026-12-13 (v1.2, R1 re-alignment) |
+| Status | **v1.2 approved by the owner, 2026-12-13 ("Approve, send gaps"), R1 re-alignment.** Ready for QE triage of the new and rewritten cases (Layer `TBD — QE`); the new BA gaps are sent to the BA and are not decided by this approval See "Re-alignment (2026-12-13)" near the end. Before: **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-012 r4–r6) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
 
 - **Provisional — SA-001 follow-up: {item}** (narrowed in v1.1): asserts a field, order of checks or document named in REQ-012 / REQ-010 Data changes that SA-001 Final does not yet describe. Only the named item is provisional. Re-check when SA-001 takes the follow-up.
-- **Blocked — DPO**: decision 6 (screenshots to the uploader and treasurer-role holders only) awaits the DPO. The case stays in the plan; QE must not automate its expected result until confirmed.
+- ~~**Blocked — DPO**~~ (retired in v1.2, Q24): replaced by the working-default tag below.
+- **Working default (Q24): confirm with DPO** (v1.2): decision 6 (screenshots to the uploader while still a member, and treasurer-role holders only) is built and tested now as the stricter rule. The DPO's confirmation is pending, **not blocking**. If the DPO widens access, the rule is loosened later and the case changes.
+- **Working default (Q21): confirm with treasurer** (v1.2): the reference reservation key is the single normalised reference, built by the shared `refKey()` (`paymentRefs/{refKey(ref)}`, no provider). The treasurer confirms from the collection account's statements, before go-live, that references never repeat across providers. If they do, the key becomes `{provider}_{ref}` before any real data exists, and the case changes.
 - **NG-n** (v1.1): one named part of the expected result depends on a new gap for the BA (listed at the end). Everything else in the case is runnable.
 - **(v1.1: …)**: the case is new or changed in v1.1, with the REQ revision and gap or decision behind it. See the v1.1 change log.
 - **Staging note**: special set-up (two treasurer sessions, parallel callers, dropped replies, a controllable **browser** clock, Admin SDK reads and seeds).
@@ -57,6 +59,8 @@ Same fixture set as TC-09 to TC-12 ([TC-09 fixtures](TC-09-statement-of-account-
 | **HH-D** | Blk 7 Lot 1 | ZZ Dora Deactivated | (none at approval) | **(v1.1)** U-DORA submitted a pending payment (**PAY-D**), was then removed, and HH-D was deactivated (REQ-004 decision 9 (c): deactivation is refused while anyone is linked) |
 | **HH-MT** (v1.1) | Blk 4 Lot 3 | ZZ Mark Tan | (none at approval) | S-TREAS-2 submitted ₱1,800.00 (**PAY-M**) while a member, then was removed from HH-MT |
 
+**Receipt settings (v1.2, REQ-012 r9, ruling (e)):** every fixture seeds `config/receipt` with `title` "Official Receipt" (the emulator and staging seed; there is no built-in default, so without it every approval is refused). Variants: **CFG-BLANK** (`title` "   ", only spaces) and **CFG-NONE** (no `config/receipt` document), seeded with the Admin SDK, because `saveReceiptSettings` refuses a blank title (TC-13).
+
 Staff: **S-TREAS** ZZ Liza Santos, **S-TREAS-2** ZZ Mark Tan, **S-TREAS-HO** ZZ Carmela Cruz (member of HH-F), **S-TREAS-REMOVED** (role removed mid-case), **S-ADMIN** ZZ Paolo Aquino, **S-BOARD**, **S-GUARD**. `counters/or`: prefix "OR-", width 5, next 93 (last issued **OR-00092**). REF-1 `4012883219554` (last 4: 9554). **No case uses today's real date** (owner standard, 2026-11-30): browser-dated cases use a controllable browser clock, server-dated cases an injected emulator clock (Emulator only), and date-dependent cases run in two time zones; dates show the arithmetic. **The REQ's Liza-as-homeowner scenario is played by S-TREAS-HO** (Carmela), so the two treasurer names in conflict messages stay distinct. Calendar used: Nov 27, 2026 and Dec 4, 2026 are Fridays; Dec 29, 2026 is a Tuesday; Jan 1, 2027 is a Friday.
 
 ### Round-trip register
@@ -88,6 +92,8 @@ Treasurer decides → household and treasurer read it back. One row per field or
 | 21 | **Bills** (v1.1, G-2) | **Deliberately never written** by `decidePayment` | n/a: proven by a data check that no bill changes | C23 |
 | 22 | **`paymentRefs/{ref}` kept on approve** (v1.1 review) | `decidePayment` leaves it unchanged | `submitPayment` refuses the same reference again (REQ-010, TC-10-C1) | E4 |
 | 23 | **`paymentRefs/{ref}` kept on void** (v1.1 review) | `voidReceipt` (REQ-014) never deletes it | `submitPayment` refuses the same reference again (TC-10-C5) | E5 |
+| 24 | **`households.oldestUnpaidDue`** (v1.2, REQ-046 decision 12) | `decidePayment` (approve), from the same `summariseOpenBills()` call as `openBills`, same transaction | **Deliberately not shown in R1:** first read by REQ-018's delinquent list (R2), accepted in REQ-046 decision 12 and Sol Arch's risk checklist ("written in R1, read first in R2"). In R1 checked at data level | C32, C33 |
+| 25 | **`config/receipt.title`** (v1.2, Q25) | `saveReceiptSettings`, treasurer in Settings (REQ-013, TC-13) | `decidePayment` check 4a (approval refused when blank) and the receipt snapshot (TC-13); treasurer: Approvals-page notice when blank or missing | C29, C30, C31, A12, A13, D24 |
 
 No read-back cell is empty.
 
@@ -103,6 +109,8 @@ Rule under test: a payment can be decided only while `pending` and `kind == dues
 | **pending, household deactivated** (nobody linked, v1.1) | Approve: approved as usual, OR issued, no notification (H1) · Reject: rejected as usual (H1 variant; toast NG-4) | n/a | Refused | Refused |
 | **pending, month of approval closed** (`monthlyTotals.closed`) (v1.1) | Approve: **refused** "Couldn't approve. The month has just closed. Try again." (F13); retry in the new month approved (F14) · Reject: **rejected as usual**, no monthly total read or written (D23) | n/a | Refused | Refused |
 | **pending, `next == rangeEnd`** (last number in the range) (v1.1 review) | Approve: approved with the last number (F22) · Reject: as usual | n/a | Refused | Refused |
+| **pending, receipt title blank or `config/receipt` missing** (v1.2, Q25; check 4a, after checks 1 to 4) | Approve: **refused** "Couldn't approve. Add a receipt title in Settings before approving.", nothing written, no number used (C29, C30); after a title is saved, approved with the next number (C31) · Reject: **rejected as usual** (D24) | Approve repeat of a completed approval: the original OR returned, not the title refusal (F23) | Refused at check 1 | Refused at check 1 |
+| **approved by another treasurer, receipt title now blank** (v1.2) | Approve: the conflict "already approved by {name}", not the title refusal (F24) | — | — | — |
 | **pending, receipt range exhausted** (`next > rangeEnd`, REQ-013) | Approve: **refused**, nothing written (F11) · Reject: rejected as usual (F11 variant) | n/a | Refused | Refused |
 | **pending, approve and reject arrive at once** (v1.1 review) | Exactly one outcome (F20) | n/a | — | — |
 | **approved** | Approve or reject: conflict "This payment was already approved by {name}. Nothing was changed." (F3, F3 variant) | Same (approve): **same OR returned, nothing written** (F2, F5) \| Other (reject): "You already approved this payment as OR-00093. Nothing was changed." (F1) | **Refused** at step 1, before the repeat check (G18; F19 variant: approver since linked to the lot) | **Refused** at step 1 (F19: the approver's role removed, retry gets no success toast; G19) |
@@ -171,7 +179,11 @@ Every Gherkin scenario in REQ-012 r8 maps to at least one case. **(v1.1)** marks
 | The treasurer's own household's payment waits for another treasurer (v1.1, decision 7 (a)) | G10, G5 |
 | The treasurer's own household's payment waits too long (decision 7) | G4, G16 |
 | Working days are Monday to Friday, Manila time (v1.1, G-16) | G4, G12, G13, G14 |
-| The treasurer role is removed while a payment is open | G6, G15, F19, G17 |
+| The treasurer role is removed while a payment is open (**r9 changed**: sign-in page with "Your access has changed. Sign in again.") | G6, G15, F19, G17 |
+| **(v1.2, r9)** Approval is refused while the receipt title is blank (Q25) | C29, C30, C31, F23, F24 |
+| **(v1.2, r9)** Rejecting works while the receipt title is blank (Q25) | D24 |
+| **(v1.2, r9)** The Approvals page says when the receipt title is missing (ruling (e)) | A12, A13 |
+| **(v1.2, r9)** Approval keeps the oldest unpaid due date in step (REQ-046 decision 12) | C32, C33 |
 | Opening a payment that is no longer pending (v1.1, G-18) | I3, I7, I8, I11, I12 |
 | A payment from a deactivated household | H1 |
 | Only dues payments in R1 (v1.1: reject refused too, G-7) | H2, H5 |
@@ -181,7 +193,7 @@ Every Gherkin scenario in REQ-012 r8 maps to at least one case. **(v1.1)** marks
 | The screenshot won't load | B6, B7 |
 | The save fails | L1 |
 
-Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or non-dues id (I9, I10); "Balance now" in credit (B18, NG-3); decided payments refused at check 1 for non-deciders (G18, G19); "Received from on the receipt" (B15); bills never written and `openBills` recalculated (C23, C24); credit shown in each screen's own copy (C21, C22); reason on the payment summary (D20).
+Not a Gherkin scenario but in r9 Data changes (v1.2): a refused blank-title approval is logged as a warning (C34); the reservation is found through `refKey()` (E8). Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or non-dues id (I9, I10); "Balance now" in credit (B18, NG-3); decided payments refused at check 1 for non-deciders (G18, G19); "Received from on the receipt" (B15); bills never written and `openBills` recalculated (C23, C24); credit shown in each screen's own copy (C21, C22); reason on the payment summary (D20).
 
 ### 3. Regression
 
@@ -191,11 +203,15 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 - **`paymentRefs`** delete on reject is the other half of REQ-010's reservation; re-run TC-10 block C, especially C4 (reuse after reject) and C5 (void stays used).
 - **Notifications** (TC-11 C4, C5, D1, G3 and REQ-011 r5's pre-join rows): approval and rejection go to current members only; members linked after submission get the variant or nothing. TC-13's "Receipt ready" recipient rule is the same split (H6).
 - **"Made before you joined"** (REQ-009 r5, REQ-010 decision 3 (b), REQ-015 r5): the reason now lives on `payments/{id}`, readable by every member, and the screen hides it on pre-join rows. Re-run TC-09's pre-join row cases and TC-15's shared payment row.
-- **Roles (TC-02)**: Approvals hidden for admin and board; `decidePayment` and rules refuse them; stale-token removal (L-004: G6, F19, G17); the no-access page within a minute (G15, cross-reference TC-02-I3).
+- **Roles (TC-02)**: Approvals hidden for admin and board; `decidePayment` and rules refuse them; stale-token removal (L-004: G6, F19, G17); the sign-in page with "Your access has changed. Sign in again." within a minute (G15, one test with TC-02-I17; v1.2).
 - **Activity log (TC-06)**: new actions `payment.approved` / `payment.rejected`, ids only, no reason.
 - **Household deactivation (TC-03 block H, TC-04 J19–J20)**: decision 9 (c) means a deactivated household has nobody linked, so a decision on its pending payment notifies nobody (H1, NG-4).
 - **Shared reject dialog**: "the same reject dialog shape later serves bookings and vehicles", and REQ-014's void dialog reuses it. The mock-up's vehicle rejection (VEH-02) uses the existing modal; if Dev builds a shared component, re-run VEH-02, NAV-06 and TC-14's void dialog cases.
 - **Open defect DEF-001**.
+- **(v1.2) `config/receipt` (REQ-013 r8)** is a new document shared by three readers: `decidePayment` (check 4a and the snapshot), the Approvals-page notice, and the Settings receipt card that writes it through `saveReceiptSettings`. Re-run TC-13's receipt-settings cases (save, refusal, read rule) and TC-13-A17/A18 (title in force at issue). The emulator and staging seed must hold a title, or every approval case fails for the wrong reason (ruling (e)).
+- **(v1.2) `summariseOpenBills()`** now returns `openBills` and `oldestUnpaidDue` for six writers (billing run, `billHousehold`, opening load, `decidePayment`, `voidReceipt`, REQ-046 corrections). Re-run C24, TC-14's void recalculation, TC-15's tile and alert cases and TC-46's household-totals cases. TC-15 owns the helper's own unit cases (cancelled bills excluded, null when nothing is open); this plan owns only `decidePayment`'s wiring (C32, C33).
+- **(v1.2) Role removal (REQ-002 r5)**: the forced token refresh now ends on the sign-in page. Re-run G15 with TC-02-I3.
+- **(v1.2) `refKey()` (REQ-010 r10)** is shared by `submitPayment`, `decidePayment` and `reinstatePayment`; re-run TC-10 block C with E-block.
 
 **Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-admin-nav and SMK-admin-* (menu changes for treasurer vs admin), `navigation.spec.js` NAV-03, NAV-04 (reload keeps the screen; here the review route), NAV-05, NAV-06 (Escape: the reject dialog must **not** close once a reason is typed), NAV-07/08; `vehicle-registration.spec.js` VEH-02 if the reject dialog is shared; TC-09 A–C, F and pre-join rows; TC-10 C; TC-11 C–D and pre-join rows; TC-13 numbering, range warning and "Receipt ready" recipients; TC-14 void; TC-15 balance and payment rows.
 
@@ -211,8 +227,8 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 | Same concept, different word on another screen | Yes: "Rejected: {reason}" on history, dashboard and read-only review; notification "wasn't approved" (REQ-011 catalogue); credit in each screen's copy of record | M1, M3, C21, C22 |
 | Dates computed in UTC where the user means local | Yes: approval month for monthly totals, the third working day from 12:00 AM Manila, date submitted. Every such case runs in two time zones (owner standard) | C13, F13, F14, F15, D23, G4, G12, G13, G14 |
 | A derived figure doesn't refresh after a related write | Yes: menu badge (count query, not live), queue, household balance, `openBills`, pending note, "Also awaiting approval" | A6, A9, C5, C12, C24, B12 |
-| Zero and "not set" look the same | Yes: empty queue vs failed load; credit vs ₱0.00; "Also awaiting approval" hidden at ₱0.00 | A4, A7, C17, C21, C22, B1 |
-| A write silently refused by security rules | Yes: assert every refusal | G-block, H2, N2, G17 |
+| Zero and "not set" look the same | Yes: empty queue vs failed load; credit vs ₱0.00; "Also awaiting approval" hidden at ₱0.00; **(v1.2)** a title of only spaces vs no `config/receipt` at all (both refuse); `oldestUnpaidDue` null vs a date | A4, A7, C17, C21, C22, B1, C29, C33 |
+| A write silently refused by security rules | Yes: assert every refusal; **(v1.2)** a blank-title approval is refused with its own copy and nothing written | G-block, H2, N2, G17, C29 |
 | Double-tap / two devices create duplicates | Yes, the core risk (R-2); F6 and F7 carry the CS-8 negative control | F2, F3, F5, F6, F7, F20 |
 | Stale reference | Yes: decided or voided by another while open; changed since opened; role removed (incl. a still-valid token); household deactivated; sold while pending | F1, F4, F8, F9, F16, F17, F18, F19, F21, G6, G17, H1, H3 |
 | Backdrop click loses work or leaves stale state | Yes: reject dialog; failed reject keeps the reason | D13, D14, L2 |
@@ -222,10 +238,10 @@ Not a Gherkin scenario but in r7 Clarifications / Data changes: unknown id or no
 
 ### Scenario list by mandatory type
 
-- **Negative**: own household, own submission, admin, board, guard, homeowner, removed role, signed out; not pending (approved, rejected, voided); changed since opened (approve and reject); non-dues kind (approve and reject, not listed); closed month; exhausted range; reject without a reason; "Other" empty; direct client writes (households, notifications, audit log, `paymentPrivate`, decision fields, screenshots); unknown id; load failure; reject failure; a decider reversing her own decision; a removed treasurer with a valid token. G-block, F-block (incl. F9, F13, F18, F19, F21), H2, H5, D1, D3, N2, I9, I10, A7, L2, G17–G19.
-- **Boundary**: first and last receipt in a range (`next == rangeEnd` succeeds, F22; past it refused, F11); approve and reject at the same instant (F20); 200 approvals gap-free; reason 200 vs 201 characters; the marker at 11:59:59 PM Tuesday vs 12:00 AM Wednesday Manila, a weekend submission, a holiday and the year end; approval at 23:59:59 vs 00:00:00 Manila on the last day of the month; partial, exact, over-payment and a second partial allocation; last pending payment approved; only undecidable payments left; "Also awaiting approval" at ₱0.00. F7, F11, D5, G4, G12, G13, G14, F15, C14–C17, C28, A8, C27, B1, B12.
-- **Usability**: cards at 375 px with one Review button; screenshot above details on phone, side by side on desktop; Approve and Reject within thumb reach and ≥ 44 px; alt text; full-size screenshot by keyboard; "Copy" as a real button; reject dialog focus in and back; live-region toast; in-flight labels announced; stable layout; error messages that say what to do. K-block, A7, L1, L2.
-- **Navigation**: Approvals from the menu with the badge; review route with the payment id and reload; Back to the list; after approve the next decidable payment opens; after the last, the list or the empty state; read-only review of decided payments with "Back to payments to approve"; unknown id; admin and board can't reach Approvals by URL; role removed → no-access page; treasurer-who-is-homeowner switch; notification "payment submitted" lands here. I-block, C3, C25–C27, G15.
+- **Negative** (v1.2 adds: approval with a blank or missing receipt title, C29; the title refusal never hides a repeat or a conflict, F23, F24): own household, own submission, admin, board, guard, homeowner, removed role, signed out; not pending (approved, rejected, voided); changed since opened (approve and reject); non-dues kind (approve and reject, not listed); closed month; exhausted range; reject without a reason; "Other" empty; direct client writes (households, notifications, audit log, `paymentPrivate`, decision fields, screenshots); unknown id; load failure; reject failure; a decider reversing her own decision; a removed treasurer with a valid token. G-block, F-block (incl. F9, F13, F18, F19, F21), H2, H5, D1, D3, N2, I9, I10, A7, L2, G17–G19.
+- **Boundary** (v1.2 adds: a title of only spaces, C29; the approval that clears the last open bill sets `oldestUnpaidDue` to null, C33): first and last receipt in a range (`next == rangeEnd` succeeds, F22; past it refused, F11); approve and reject at the same instant (F20); 200 approvals gap-free; reason 200 vs 201 characters; the marker at 11:59:59 PM Tuesday vs 12:00 AM Wednesday Manila, a weekend submission, a holiday and the year end; approval at 23:59:59 vs 00:00:00 Manila on the last day of the month; partial, exact, over-payment and a second partial allocation; last pending payment approved; only undecidable payments left; "Also awaiting approval" at ₱0.00. F7, F11, D5, G4, G12, G13, G14, F15, C14–C17, C28, A8, C27, B1, B12.
+- **Usability** (v1.2 adds: the Approvals-page notice tells the treasurer what to fix before pressing Approve, A12; the refusal says where to go, C30): cards at 375 px with one Review button; screenshot above details on phone, side by side on desktop; Approve and Reject within thumb reach and ≥ 44 px; alt text; full-size screenshot by keyboard; "Copy" as a real button; reject dialog focus in and back; live-region toast; in-flight labels announced; stable layout; error messages that say what to do. K-block, A7, L1, L2.
+- **Navigation** (v1.2 changes: role removed → sign-in page, G15): Approvals from the menu with the badge; review route with the payment id and reload; Back to the list; after approve the next decidable payment opens; after the last, the list or the empty state; read-only review of decided payments with "Back to payments to approve"; unknown id; admin and board can't reach Approvals by URL; treasurer-who-is-homeowner switch; notification "payment submitted" lands here. I-block, C3, C25–C27, G15.
 
 ---
 
@@ -330,6 +346,24 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 - **Expected:** The pending list (or the empty message, if none) replaces the error; no reload of the whole page needed.
 - **Don't assert:** —
 
+#### TC-12-A12: With no receipt title saved, the Approvals page says so above the list
+**Priority** P1 · **Type** Usability · **Layer** TBD · **Writes** No
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: REQ-012 r9, Sol Arch ruling (e), should-fix 2) · Two runs: CFG-BLANK and CFG-NONE
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** PAY-1 pending; `config/receipt` per variant.
+- **Action:** Open Approvals.
+- **Expected:** "Add a receipt title in Settings before approving payments." shows above the list of payments; the list shows PAY-1; opening PAY-1 and pressing "Reject" still works (the dialog opens).
+- **Don't assert:** the notice's styling or whether it links to Settings (not in the copy of record). Approval's own refusal: C29, C30.
+
+#### TC-12-A13: Once a receipt title is saved, the Approvals notice is gone the next time the page opens
+**Priority** P2 · **Type** Navigation · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: REQ-012 r9, ruling (e))
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** As A12 (CFG-NONE); notice showing.
+- **Action:** Go to Settings, save the receipt title "Official Receipt" on the receipt card (TC-13 owns the save), then open Approvals again.
+- **Expected:** No "Add a receipt title…" notice; the list is unchanged.
+- **Don't assert:** that the notice disappears without reopening the page (REQ-012 reads `config/receipt` once when the page opens).
+
 ## B. Review screen
 
 #### TC-12-B1: The review shows lot, submitter, amount, reference, date paid and "Balance now"
@@ -381,7 +415,7 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 
 #### TC-12-B8: The admin office can't open a payment screenshot
 **Priority** P1 · **Type** Security (role) · **Layer** API · **Writes** No
-**Role:** S-ADMIN. **Tags:** Blocked — DPO · (v1.1: SA-001's Storage row still lists admin for `proofs/…`; REQ-010 r6 and decision 6 say treasurer-role holders only)
+**Role:** S-ADMIN. **Tags:** Working default (Q24): confirm with DPO (v1.2: was Blocked — DPO; pending, not blocking) · (v1.1: SA-001's Storage row still lists admin for `proofs/…`; REQ-010 r6 and decision 6 say treasurer-role holders only; v1.2: SA-001 r7 follow-up corrects both the Storage row and §8.2)
 - **Expected:** Storage refuses S-ADMIN's read of `proofs/HH-P/{PAY-1}.jpg`; no screen offers it.
 - **Don't assert:** —
 
@@ -444,7 +478,7 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 
 #### TC-12-B17: A household member who didn't upload the screenshot can't open it
 **Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
-**Role:** U-CARLO-2 (member of HH-P; U-CARLO uploaded). **Tags:** (v1.1: decision 6, a v1 omission) · Blocked — DPO · Cross-reference TC-10-K3 (REQ-010 owns the Storage rule; run once, report both)
+**Role:** U-CARLO-2 (member of HH-P; U-CARLO uploaded). **Tags:** (v1.1: decision 6, a v1 omission) · Working default (Q24): confirm with DPO (v1.2: was Blocked — DPO; pending, not blocking) · Cross-reference TC-10-K3 (REQ-010 owns the Storage rule; run once, report both)
 - **Expected:** Storage refuses U-CARLO-2's read of `proofs/HH-P/{PAY-1}.jpg`; U-CARLO's own read is allowed.
 - **Don't assert:** the household screen (TC-09, TC-10).
 
@@ -533,11 +567,11 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 - **Expected:** After approving PAY-1, "₱500.00 awaiting approval"; `pendingCentavos` = 50000.
 - **Don't assert:** —
 
-#### TC-12-C13: The month's dues collected rise in the approval month, Manila
+#### TC-12-C13: The month's dues collected rise in the approval month, Manila, and no other field of that month changes
 **Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
-**Role:** none (data). **Tags:** (v1.1: Provisional tag dropped; SA-001 carries `monthlyTotals.duesCentavos` and Flow 1's update) · Emulator only (v1.1 review: needs the server date) · Two time zones (emulator process in Asia/Manila and in UTC)
-- **Setup:** PAY-1 dated paid Nov 27; injected server clock Dec 3, 2026, 10:00 AM Manila.
-- **Expected:** `monthlyTotals/2026-12.duesCentavos` rises by 180000; November's does not.
+**Role:** none (data). **Tags:** (v1.1: Provisional tag dropped; SA-001 carries `monthlyTotals.duesCentavos` and Flow 1's update) · Emulator only (v1.1 review: needs the server date) · Two time zones (emulator process in Asia/Manila and in UTC) · **v1.2 review fix (SA-3, L-008):** extended to prove a field-only write, as TC-46-G18 does for REQ-046's writers (Layer kept)
+- **Setup:** PAY-1 dated paid Nov 27; injected server clock Dec 3, 2026, 10:00 AM Manila. `monthlyTotals/2026-12` seeded with `duesCentavos` 360000, `billedCentavos` 612000, `adjustedCentavos` −20000 and `zzMarker` "keep".
+- **Expected:** `monthlyTotals/2026-12.duesCentavos` rises by 180000; `billedCentavos`, `adjustedCentavos` and `zzMarker` are unchanged; November's document does not change. **Control:** an approval that sets the whole document (no merge, no field increment) must make this case fail.
 - **Don't assert:** —
 
 #### TC-12-C14: A partial payment pays the oldest bill
@@ -646,6 +680,65 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 - **Action:** Approve as OR-00094.
 - **Expected:** OR-00094's lines are "October 2026 ₱800.00" and "November 2026 ₱1,000.00"; balance after ₱800.00; OR-00093's record is unchanged.
 - **Don't assert:** line label wording (TC-13).
+
+#### TC-12-C29: An approval is refused while the receipt title is blank or missing, and writes nothing
+**Priority** P1 · **Type** Negative · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS), direct `decidePayment` call and the UI. **Tags:** (v1.2: REQ-012 r9 check 4a, R1-BLOCKED Q25) · Two runs: CFG-BLANK and CFG-NONE
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** PAY-1 pending; `counters/or.next` 93; Admin SDK snapshot of `payments`, `receipts`, `counters/or`, `households/HH-P`, `monthlyTotals`, `notifications`, `auditLog`, `paymentRefs`.
+- **Action:** Call `decidePayment` approve for PAY-1 with a current `seenUpdatedAt`.
+- **Expected:** Refused (`failed-precondition`); PAY-1 still `pending`; `counters/or.next` still 93; no `receipts` document; household totals, `monthlyTotals`, notifications, activity log and the reservation unchanged.
+- **Don't assert:** the server log line (C34).
+
+#### TC-12-C30: The blank-title refusal tells the treasurer where to fix it
+**Priority** P1 · **Type** Usability · **Layer** TBD · **Writes** No
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: REQ-012 r9, copy of record)
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** CFG-BLANK; PAY-1 open on the review.
+- **Action:** Press "Approve".
+- **Expected:** "Couldn't approve. Add a receipt title in Settings before approving." on the review; the Approve and Reject buttons are usable again; no success toast.
+- **Don't assert:** where on the screen the message sits.
+
+#### TC-12-C31: After the title is saved, the same payment is approved with the next number, none skipped
+**Priority** P2 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: REQ-012 r9 scenario, second half)
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** As C29 (CFG-BLANK), after the refusal.
+- **Action:** Save the title "Official Receipt" (Settings, TC-13), then approve PAY-1 again.
+- **Expected:** Approved as OR-00093; the receipt's snapshot title is "Official Receipt"; `counters/or.next` 94 (the refusal used no number).
+- **Don't assert:** the PDF (TC-13).
+
+#### TC-12-C32: An approval writes the household's oldest unpaid due date in the same transaction
+**Priority** P1 · **Type** Integration · **Layer** TBD · **Writes** Yes
+**Role:** none (Admin SDK reads); Treasurer approves. **Tags:** (v1.2: REQ-012 r9, REQ-046 decision 12) · **Two time zones** (functions emulator in Asia/Manila and UTC; today passed in; v1.2 review fix PA-12, as TC-14-F22)
+- **Setup:** HH-CR owes October and November 2026 at ₱1,800.00, due Oct 31 and Nov 30, 2026; `oldestUnpaidDue` "2026-10-31"; U-ROSA's ₱1,800.00 pending.
+- **Action:** Approve it.
+- **Expected:** `households/HH-CR.oldestUnpaidDue` reads "2026-11-30", written in the same write as `paidCentavos` and `openBills`; it equals the `dueDate` of `openBills[0]`.
+- **Don't assert:** any screen (no R1 screen reads it, register row 24); `totals/receivables` (not written in R1).
+
+#### TC-12-C33: An approval that pays the last open bill leaves the oldest unpaid due date empty
+**Priority** P1 · **Type** Boundary · **Layer** TBD · **Writes** Yes
+**Role:** none (Admin SDK reads); Treasurer approves. **Tags:** (v1.2: REQ-012 r9, REQ-046 decision 12) · **Two time zones** (as C32; v1.2 review fix PA-12)
+- **Setup:** After C32: HH-CR owes November only; a second ₱1,800.00 payment pending.
+- **Action:** Approve it.
+- **Expected:** `oldestUnpaidDue` is null (REQ-012 r9: "`YYYY-MM-DD` Manila date string or null"; not "", not the paid bill's date) and `openBills` is empty, in the same write.
+- **Don't assert:** any screen.
+
+#### TC-12-C34: A blank-title refusal is logged as a warning
+**Priority** P3 · **Type** Data integrity · **Layer** TBD · **Writes** No
+**Role:** none (function logs). **Tags:** (v1.2: REQ-012 r9 Data changes, "logged as a warning, so a missed go-live step shows")
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** As C29.
+- **Expected:** One warning-level log entry for the refusal, with the payment id and no personal data (as N5).
+- **Don't assert:** the log message text.
+
+#### TC-12-C35: The first approval in a month creates that month's totals with dues collected only
+**Priority** P2 · **Type** Boundary · **Layer** TBD · **Writes** Yes
+**Role:** none (data); Treasurer approves. **Tags:** (v1.2 review fix SA-3, the TC-46-G13 pattern) · Emulator only (needs the server date) · Two time zones (emulator process in Asia/Manila and in UTC; the server date is injected, never today's real date)
+- **Setup:** No `monthlyTotals/2027-01` document; injected server clock Jan 4, 2027, 10:00 AM Manila; PAY-1 pending.
+- **Action:** Approve PAY-1.
+- **Expected:** `monthlyTotals/2027-01` now exists with `duesCentavos` 180000; it has no `billedCentavos` or `adjustedCentavos` written by the approval, and `closed` is not true.
+- **Don't assert:** other fields the billing run may add later.
 
 ## D. Reject
 
@@ -797,11 +890,20 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 - **Expected:** Rejected with the usual toast; no `monthlyTotals` document changes in either run.
 - **Don't assert:** —
 
+#### TC-12-D24: Rejecting works as usual while the receipt title is blank
+**Priority** P1 · **Type** Negative · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: REQ-012 r9 check 4a is approve-only) · Two runs: CFG-BLANK and CFG-NONE
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** PAY-1 pending.
+- **Action:** Reject with "Screenshot is unreadable".
+- **Expected:** PAY-1 `rejected` with that reason; the reservation is deleted; `pendingCentavos` down by ₱1,800.00; the rejection toast shows; no title message.
+- **Don't assert:** — (the rest of a rejection: D7 to D12)
+
 ## E. Reference number freed on reject, kept on approve and void
 
 #### TC-12-E1: A rejected payment's reference can be submitted again
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
-**Role:** Treasurer; Homeowner (U-CARLO). **Tags:** —
+**Role:** Treasurer; Homeowner (U-CARLO). **Tags:** Working default (Q21): confirm with treasurer (v1.2)
 - **Setup:** PAY-1 rejected.
 - **Action:** U-CARLO submits ₱1,500.00 with REF-1.
 - **Expected:** Accepted as a new pending payment.
@@ -809,13 +911,13 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 
 #### TC-12-E2: Rejecting deletes the reservation in the same transaction
 **Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
-**Role:** none. **Tags:** Provisional — SA-001 follow-up: `paymentRefs` deleted on reject (v1.1: narrowed)
+**Role:** none. **Tags:** Provisional — SA-001 follow-up: `paymentRefs` deleted on reject (v1.1: narrowed) · Working default (Q21): confirm with treasurer (v1.2)
 - **Expected:** `paymentRefs/4012883219554` no longer exists after the reject.
 - **Don't assert:** —
 
 #### TC-12-E3: A reservation already pointing at a newer payment is not deleted
 **Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
-**Role:** none. **Tags:** Staging note: reservation re-pointed by the Admin SDK · Provisional — SA-001 follow-up: `paymentRefs` deleted on reject (v1.1: narrowed)
+**Role:** none. **Tags:** Staging note: reservation re-pointed by the Admin SDK · Provisional — SA-001 follow-up: `paymentRefs` deleted on reject (v1.1: narrowed) · Working default (Q21): confirm with treasurer (v1.2)
 - **Setup:** REF-1's reservation points at payment PAY-NEW, not PAY-1 (pending).
 - **Action:** Reject PAY-1.
 - **Expected:** The reservation still exists and points at PAY-NEW.
@@ -823,30 +925,54 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 
 #### TC-12-E4: Approving keeps the reservation
 **Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** Yes
-**Role:** none. **Tags:** —
+**Role:** none. **Tags:** Working default (Q21): confirm with treasurer (v1.2)
 - **Expected:** After approval, REF-1's reservation exists; submitting REF-1 again is refused (TC-10-C1).
 - **Don't assert:** —
 
 #### TC-12-E5: Voiding an approved payment keeps the reservation
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
-**Role:** Treasurer voids (REQ-014). **Tags:** —
+**Role:** Treasurer voids (REQ-014). **Tags:** Working default (Q21): confirm with treasurer (v1.2)
 - **Expected:** REF-1's reservation exists after the void; resubmitting REF-1 is refused (TC-10-C5).
 - **Don't assert:** the refusal wording (TC-10).
 
 #### TC-12-E6: Two members resubmitting a freed reference at once create one payment
 **Priority** P2 · **Type** Concurrency · **Layer** API · **Writes** Yes
-**Role:** U-CARLO and U-CARLO-2. **Tags:** Staging note: two sessions
+**Role:** U-CARLO and U-CARLO-2. **Tags:** Staging note: two sessions · Working default (Q21): confirm with treasurer (v1.2)
 - **Setup:** PAY-1 rejected.
 - **Expected:** Exactly one new payment; the other gets the "already submitted … waiting" message.
 - **Don't assert:** which wins.
 
 #### TC-12-E7: The reference of a payment rejected as "Submitted by mistake" can be submitted again
 **Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
-**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: r7, G-14)
+**Role:** Homeowner (U-CARLO). **Tags:** (v1.1: r7, G-14) · Working default (Q21): confirm with treasurer (v1.2)
 - **Setup:** As D19, after the rejection.
 - **Action:** U-CARLO submits a new payment with the rejected payment's reference.
 - **Expected:** Accepted as a new pending payment.
 - **Don't assert:** —
+
+#### TC-12-E8: Rejecting a payment whose reference was typed with spaces deletes the normalised reservation
+**Priority** P2 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
+**Role:** none (Admin SDK reads); Treasurer rejects. **Tags:** (v1.2: REQ-012 r9, Sol Arch should-fix 8: the reservation is found through the shared `refKey()`) · Working default (Q21): confirm with treasurer
+- **Setup:** PAY-1T pending (typed "4012 8832 1955 4"); reservation `paymentRefs/4012883219554` points at PAY-1T.
+- **Action:** Reject PAY-1T.
+- **Expected:** `paymentRefs/4012883219554` is deleted; no other `paymentRefs` document is created or deleted; U-CARLO can then submit "4012-8832-1955-4" (accepted, same key).
+- **Don't assert:** how `refKey()` is called inside the function (a code-review point, not a test).
+
+#### TC-12-E9: A second payer's payment (reservation `~2`) is approved with every normal check, and both reservations stay
+**Priority** P1 · **Type** Integration · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2 review fix SA-4, SA-5, PB-8; REQ-010 r10 decision 12) · **Pending gap NG-10** (Sol Arch's `refDocId` and `pendingCentavos` rules, not yet in a REQ) · Working default (Q21): confirm with treasurer · Staging note: the payment is made by the TC-10-C17 script on the emulator
+- **Setup:** After TC-10-C17: HH-X's approved payment holds `paymentRefs/4012883219554`; HH-P's script-made payment **PAY-2P** is pending, ₱1,800.00, reference "4012883219554", `paymentPrivate.refDocId` "4012883219554~2"; `paymentRefs/4012883219554~2` points at PAY-2P; HH-P's `pendingCentavos` was raised by 180000 by the script.
+- **Action:** S-TREAS opens PAY-2P from Approvals and approves it.
+- **Expected:** PAY-2P is in the queue like any other payment; it is approved with the next OR number and a receipt; HH-P's paid total rises by 180000 and `pendingCentavos` returns to its value before the script; `paymentRefs/4012883219554` still points at HH-X's payment and `paymentRefs/4012883219554~2` still points at PAY-2P.
+- **Don't assert:** the script's own writes (TC-10-C17); the audit sentence for the script (TC-10, TC-06).
+
+#### TC-12-E10: Rejecting the second payer's payment frees only the `~2` reservation
+**Priority** P1 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2 review fix SA-4, PB-9) · **Pending gap NG-10** · Working default (Q21): confirm with treasurer · Staging note: as E9
+- **Setup:** As E9, PAY-2P pending.
+- **Action:** Reject PAY-2P with reason "Wrong amount".
+- **Expected:** `paymentRefs/4012883219554~2` is deleted in the same transaction; `paymentRefs/4012883219554` is unchanged and still points at HH-X's payment; HH-P's `pendingCentavos` returns to its value before the script. A new submission of "4012883219554" for HH-P still gets the duplicate-reference message. **Control:** a reject that deletes `paymentRefs/{refKey(ref)}` (the base key) must make this case fail.
+- **Don't assert:** whether the script may then be run again for the same collision (TC-10).
 
 ## F. Repeats, stale screens and concurrency
 
@@ -998,6 +1124,24 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 - **Expected:** Approved as OR-00093; `counters/or.next` = 94. The next approval is then refused (F11).
 - **Don't assert:** any range warning on the toast (TC-13).
 
+#### TC-12-F23: A repeat of a completed approval returns the original receipt number even if the title is now blank
+**Priority** P1 · **Type** Negative · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS), scripted repeat call. **Tags:** (v1.2: REQ-012 r9, check 4a sits after the idempotent-return step 2; Sol Arch verdict) · Staging note: title blanked by the Admin SDK between the calls
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** PAY-1 approved by S-TREAS as OR-00093; then `config/receipt` set to CFG-BLANK.
+- **Action:** S-TREAS repeats the same approve call (as after a dropped reply, F5).
+- **Expected:** Returns OR-00093 and the success result; nothing written; `counters/or.next` unchanged; no title refusal.
+- **Don't assert:** —
+
+#### TC-12-F24: Approving a payment another treasurer already approved shows the conflict, not the title refusal
+**Priority** P2 · **Type** Negative · **Layer** TBD · **Writes** No
+**Role:** S-TREAS-2. **Tags:** (v1.2: REQ-012 r9, check 3 before check 4a)
+**Lane:** exclusive — writes `config/receipt` (blank, missing or saved), which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** PAY-1 approved by S-TREAS (ZZ Liza Santos) as OR-00093; then CFG-BLANK; S-TREAS-2 had PAY-1 open.
+- **Action:** S-TREAS-2 presses "Approve".
+- **Expected:** "This payment was already approved by ZZ Liza Santos. Nothing was changed."; not the title message.
+- **Don't assert:** —
+
 ## G. Self-approval and roles
 
 #### TC-12-G1: The treasurer's own household's payment shows the note instead of the buttons
@@ -1056,7 +1200,7 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 
 #### TC-12-G9: Board, guard, homeowners and signed-out callers are refused
 **Priority** P1 · **Type** Security (role) · **Layer** API · **Writes** Yes
-**Role:** S-BOARD, S-GUARD, U-CARLO (own payment), anonymous. **Tags:** —
+**Role:** S-BOARD, S-GUARD, U-CARLO (own payment), anonymous. **Tags:** **v1.2 review fix (PA-7):** the board's `decidePayment` call is TC-02-C1 (one test, two ids; report both); this case runs it once for both plans
 - **Expected:** All refused; no menu entry; review route shows no-access.
 - **Don't assert:** —
 
@@ -1096,11 +1240,11 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 - **Expected:** Marked from 12:00 AM Friday Jan 1, 2027 (Dec 30 and Jan 1 are holidays but still count: Dec 30, Dec 31, Jan 1); not marked on Thursday Dec 31, 2026.
 - **Don't assert:** —
 
-#### TC-12-G15: After a role removal the Approvals page turns into the no-access page within a minute
-**Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** No
-**Role:** S-TREAS-REMOVED with Approvals open. **Tags:** (v1.1: r7, G-17; REQ-002 owns the mechanism) · Cross-reference TC-02-I3 (run once, report both) · Staging note: role removed by `setRole` while the page is open, online
-- **Expected:** Within 60 seconds the page shows "You don't have access to this page"; Approvals leaves the menu.
-- **Don't assert:** the exact second.
+#### TC-12-G15: After a role removal the portal shows the sign-in page with "Your access has changed. Sign in again." within a minute
+**Priority** P2 · **Type** Navigation · **Layer** TBD · **Writes** No
+**Role:** S-TREAS-REMOVED with Approvals open. **Tags:** (v1.1: r7, G-17; **v1.2 rewritten**: REQ-012 r9 `@r9-changed`, REQ-002 r5, Sol Arch ruling (c); REQ-002 owns the mechanism) · **Cross-reference TC-02-I17** (first half: treasurer on Approvals, role removed; one test, two ids, report both; v1.2 review fix PA-8, was wrongly paired with TC-02-I3, the admin office on Homeowners) · Staging note: role removed by `setRole` while the page is open, online. Sol Arch is *uncertain* whether the Auth emulator reproduces a failed refresh after `revokeRefreshTokens`; if not, this runs on `hoa-portal-staging`
+- **Expected:** Within 60 seconds the portal shows the sign-in page with "Your access has changed. Sign in again."; signing in again shows no Approvals in the menu.
+- **Don't assert:** the exact second; "You don't have access to this page" (that page is now for addresses opened without the role, G7).
 
 #### TC-12-G16: An old payment from a household with no treasurer in it is not marked
 **Priority** P2 · **Type** Negative · **Layer** Unit · **Writes** No
@@ -1418,12 +1562,57 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-12 v1.1 (o
 | Open item | Who decides | Cases |
 |---|---|---|
 | Decision 2: the board names a second treasurer before go-live (now **required** under decision 7 (a)) | HOA board | Process only; G5 and the F-block assume two treasurers |
-| Decision 6 DPO confirmation (screenshot access); REQ-010 decision 7 (pre-join data readable through the SDK) DPO confirmation | DPO | B8, B17; D22 (NG-7) |
+| Decision 6 DPO confirmation (screenshot access): **working default (Q24), pending, not blocking** (v1.2); REQ-010 decision 7 (pre-join data readable through the SDK) DPO confirmation | DPO | B8, B17; D22 (NG-7) |
+| **(v1.2)** Q21: do e-wallet references repeat across providers? **Working default:** single key; the treasurer confirms before go-live | Treasurer | E1 to E8 |
+| **(v1.2)** Go-live checklist: the treasurer saves the receipt title (D5's answer) before go-live; until then every approval is refused (ruling (e)) | Treasurer | Process only; C29 to C31, A12, A13 prove the refusal and the notice |
 | D5 (BIR receipt vs invoice): the title, not the numbering | Accountant via the board | None here (TC-13) |
 | SA-001 follow-up (see Reviews (v1.1) for Sol Arch's list) | Sol Arch | Every case tagged Provisional |
 | Dev test hooks: an injectable server clock and a fault-injection hook in `decidePayment` (CODING-STANDARDS follow-up) | Sol Arch / Dev | Every case tagged Emulator only: C13, D23, F13, F14, F15, N4 |
 | New gaps NG-1 to NG-7 | BA | As tagged (only the named part waits) |
 | *Closed in v1.1:* decision 7 (approved (a), 2026-11-28); G-1 to G-18 (REQ-012 r7) | — | — |
+
+## Re-alignment (2026-12-13)
+
+**v1.2, R1 re-alignment.** Sources: [R1-BLOCKED-CASES-PROPOSALS](../requirements/R1-BLOCKED-CASES-PROPOSALS.md) (owner: "Accept all (Recommended)", 2026-12-13; Q21, Q24, Q25 and "Cases with one part held (S3)"), [R1-REQ-REVISIONS-SOL-ARCH-REVIEW](../requirements/R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md) (rulings (c), (e); should-fix 2, 8), REQ-012 **r9**, REQ-013 r8 (`config/receipt`), REQ-002 r5 (sign-in page after removal), REQ-010 r10 (`refKey()`), REQ-046 r3.1 decision 12 (`oldestUnpaidDue`), REQ-015 r6 (`summariseOpenBills()`). Layers on triaged cases are kept; new and rewritten cases read **Layer TBD** for QE.
+
+| Case | What happened | Why |
+|---|---|---|
+| B8 | **Unblocked**: Working default (Q24), confirm with DPO | Q24: build the stricter rule now; DPO pending, not blocking |
+| B17 | **Unblocked**: Working default (Q24), confirm with DPO | Q24 (same test as TC-10-K3) |
+| G15 | **Rewritten** (Layer TBD): sign-in page with "Your access has changed. Sign in again." | REQ-012 r9 `@r9-changed`, REQ-002 r5, ruling (c) |
+| E1, E2, E3, E4, E5, E6, E7 | **Working default (Q21)**, confirm with treasurer (tag only; Layer kept) | Single reference key |
+| A12, A13 | **New**: Approvals-page notice, and gone after a title is saved | r9 scenario, ruling (e) |
+| C29, C30, C31 | **New**: blank-title approval refused at the server, its copy, then approved with no number skipped | r9 check 4a, Q25 |
+| C32, C33 | **New**: `oldestUnpaidDue` written by approval; null when nothing is open | REQ-046 decision 12 |
+| C34 | **New**: blank-title refusal logged as a warning | r9 Data changes |
+| D24 | **New**: reject unaffected by a blank title | r9 scenario |
+| E8 | **New**: reservation found by the normalised key (Working default Q21) | Should-fix 8, `refKey()` |
+| F23, F24 | **New**: check 4a after the repeat (check 2) and conflict (check 3) steps | r9 check order |
+
+**Counts.** Before (v1.1): 167 live, 88 P1, 2 Blocked (B8, B17), 1 retired (F10). After the re-alignment: 179 live, 95 P1, 0 Blocked, 1 retired; 12 new (7 P1); 1 rewritten; 2 unblocked. **After the review fixes: 182 live, 97 P1, 0 Blocked, 1 retired; 15 new (9 P1); 12 working-default cases** (B8, B17 for Q24; E1 to E10 for Q21; corrected from "9", PA-9).
+
+### Review fixes (2026-12-13)
+
+Sources: QA-R1-REALIGN-PEER-REVIEW-A (PA-n), SA-R1-REALIGN-REVIEW (SA-n and answers), QA-R1-REALIGN-PEER-REVIEW-B (PB-8, PB-9), and the coordinator's fix plan.
+
+| Finding | What I did |
+|---|---|
+| PA-7 | G9: the board's `decidePayment` call is TC-02-C1, one test with two ids |
+| PA-8 | G15 now pairs with TC-02-I17 (treasurer on Approvals), not I3; Regression and "Not added here" updated |
+| PA-9 | Working-default count corrected (now 12 with E9, E10) |
+| PA-12 | C32, C33 tagged to run in two time zones |
+| PA-15 | Old "role removed → no-access page" phrase removed from the Navigation bullet |
+| SA-3 | C13 extended: other `monthlyTotals` fields unchanged, with a whole-document-set control; new **C35** (first approval of a month) |
+| SA-4, SA-5, PB-8, PB-9 | New **E9** (approve the `~2` payment, `pendingCentavos` restored) and **E10** (reject frees only `~2`, with control); new BA gap **NG-10, must-fix before build**, quoting Sol Arch |
+| SA-10 | `Lane: exclusive — config/receipt` added to every CFG-BLANK / CFG-NONE case (A12, A13, C29, C30, C31, C34, D24, F23, F24). The QE spec table is QE's |
+| Answer 11 | "Sol Arch answers" added under NG-8 |
+| SA-16 | **Not applied:** QA leaves Layer TBD on new cases (QE assigns layers). Sol Arch's suggested layers for QE: API for C29, C32, C33, E8 (and E9, E10, C35 by the same reasoning); UI only for C30 |
+
+**Cases with one part held (S3), unchanged:** B18 (NG-3), C27 (NG-2), D22 (NG-7), F16 (NG-5), F18 (NG-6), H1 (NG-4), H7 (NG-1). No Q answered these; they still run without the named part.
+
+**Not added here (owned elsewhere):** the `saveReceiptSettings` cases, the `config/receipt` read and write rules and the receipt-card copy are TC-13's; `summariseOpenBills()`'s own unit cases (cancelled bills excluded, null when nothing open) are TC-15's; the void-side `oldestUnpaidDue` is TC-14's; the sign-in page mechanism is TC-02's (G15 is one test with TC-02-I17).
+
+**Register, enumeration, plan:** register rows 24 (`oldestUnpaidDue`, deliberately not read in R1) and 25 (`config/receipt.title`); enumeration rows for a blank title and for a conflict with a blank title; Acceptance gains four r9 scenarios; Regression gains `config/receipt`, `summariseOpenBills()`, sign-in page and `refKey()`; fixtures gain the seeded title and CFG-BLANK / CFG-NONE. **Smoke:** unchanged (the notice sits on an existing page).
 
 ## v1.1 change log (for QE)
 
@@ -1530,6 +1719,8 @@ Applied after the two reviews below. Ids for new cases were given by the coordin
 | N | Data integrity, rules | 5 | 3 | 0 | 3 | 0 |
 | X | Exploratory | 2 | 0 | 0 | 0 | 0 |
 | **Total** | | **167** | **88** | **55** | **45** | **1** |
+| **v1.2** (R1 re-alignment) | A +2, C +6, D +1, E +1, F +2 | **179** | **95** | 12 new | G15 rewritten; B8, B17 unblocked | 1 |
+| **v1.2 review fixes** | C +1 (C35), E +2 (E9, E10); C13 extended | **182** | **97** | 15 new | as above, plus C13 | 1 |
 
 "Changed in v1.1" counts v1 cases whose text changed in v1.1 (including the review fixes); new cases are counted only as new. v1 had 113 cases (64 P1). v1.1: 113 − 1 retired + 55 new = **167 live cases** (168 ids), **88 P1** (64 from v1 + 3 raised + 21 new; F10 was P2). Every Gherkin scenario in REQ-012 r8 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (G, H2, H5, F incl. F9, F13, F18, F19, F21, D1, D3, I9, I10, A7, L), boundary (F7, F11, F13–F15, F20, F22, D5, G4, G12–G14, C14–C17, C27, C28, A8, A10, B12, B18), usability (K, A7, L1, L2), navigation (I, C3, C25–C27, G15).
 
@@ -1573,6 +1764,14 @@ Cases citing these assert only what holds under every reading.
 | NG-5 | **Changed-since-opened on reject.** "The review reloads", but the reject dialog and a typed reason (kept in `sessionStorage`): does the dialog stay open with the reason after the reload, or close with the reason kept for a second try, or cleared? | F16 |
 | NG-6 | **A decider who changes her own decision.** No copy for a treasurer who rejected a payment and then presses Approve on a stale screen. The opposite direction has copy ("You already approved this payment as {OR no.}. Nothing was changed."), this one has none. Check 3's "This payment was rejected by {name} while you had it open" would name herself. Copy, e.g. "You already rejected this payment. Nothing was changed."? (v1.1 review) | F18 |
 | NG-7 | **Privacy risk: the reason is hidden on screen only.** A member linked after a rejected payment (D21, D22) can still read `payments/{id}.reason` through the SDK, because the reason now lives on the household-readable summary (G-1). REQ-010 decision 7 accepted pre-join `refLast4`, `submittedBy` and `reason` in the SDK, with the DPO still to confirm. Please record in REQ-012 that this is covered by REQ-010 decision 7, and keep it on the DPO's list; "Other" reasons are free text and may name people despite the hint (v1.1 review) | D22, D21 |
+
+### New gaps found in REQ-012 r9 (v1.2)
+
+| # | Gap | Where it bites |
+|---|---|---|
+| NG-8 | **The Approvals notice when `config/receipt` can't be read.** REQ-012 r9 shows the notice "when the trimmed title is empty or the document is missing". A failed read (offline, permission) is neither. Show nothing, show the notice, or show the page's load-failure copy? Showing nothing hides a missed go-live step until the first refusal. **Sol Arch answers (v1.2 review, answer 11):** "Show nothing and log a client warning. The server refusal (C29, C30) is the real guard. A blocked notice must not block the queue, and a permission error here means misconfiguration, which the warning surfaces." Open for the BA until REQ-012 says so | A12 (asserts only the two stated states) |
+| NG-10 | **Must-fix before build. The second payer's reservation and pending total (REQ-010 decision 12).** REQ-012 frees a reservation found through `refKey(ref)`, which is the base key and points at the first payer's payment, so `paymentRefs/{key}~2` is never freed; and REQ-010 doesn't say the script raises `pendingCentavos`, which approval then lowers. **Sol Arch rules (SA-4):** "at create, the payment stores the id of its reservation (`paymentPrivate.refDocId`: `refKey(ref)` for `submitPayment`, `refKey(ref) + "~2"` for the script). `decidePayment` deletes `paymentRefs/{refDocId}` only if it points at this payment. BA: one line each in REQ-010, REQ-012 and REQ-014." **Sol Arch rules (SA-5):** "Answer 2 makes the script write exactly what `submitPayment` writes", including "`households.pendingCentavos` raised by the amount" | E9, E10 (written to the ruling, "pending gap NG-10"); E2, E3, E8 still hold under it |
+| NG-9 | **The notice on the review screen.** The notice is "above the list of payments". A treasurer who opens a payment from a "payment submitted" notification lands on the review, not the list, and learns only from C30's refusal. Is the review meant to show it too? | A12, C30 |
 
 ## QE triage
 

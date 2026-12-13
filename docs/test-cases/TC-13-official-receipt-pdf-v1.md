@@ -1,19 +1,19 @@
-# TC-13: Official receipt PDF (v1.1)
+# TC-13: Official receipt PDF (v1.2)
 
 | | |
 |---|---|
-| Enhancement / fix | Enhancement: new feature (server-made receipt PDF, kept once and served by a short-lived link; receipt series with an optional registered range; sale privacy on receipts). **v1.1 adds** (REQ-013 r6 and r7): the "Receipt ready" notification; the "not a BIR document" Settings switch; the amount-in-words rules; where and how the 95% warning shows (`rangeStart`); HOA name, payee and approver in the snapshot; "Made before you joined" rows without a receipt number; current membership required even for the submitter; the void-file states with no fallback to the unstamped file; receipt-title validation; numbers longer than `width`; "Received from on the receipt" on the treasurer's review (decision 8 (a)) |
-| Source | [REQ-013 Official receipt PDF](../requirements/REQ-013-official-receipt-pdf.md), **r7**. r5 was **approved** by the owner on 2026-11-28 ("Approve all as shown"), Option A, decision 3 in Sol Arch's version, decision 6 "at submission". r6 answers TC-13 gaps G-1 to G-11 and TC-14 G-6, G-7 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md), TC-13 and TC-14 sections). r7 records **decision 8 approved as (a)** (owner, 2026-11-28, "Approve all"): a process rule plus "Received from on the receipt: {name}" on the review screen; option (b), editing the name, is not built |
-| Version | **v1.1** (file name unchanged) |
+| Enhancement / fix | Enhancement: new feature (server-made receipt PDF, kept once and served by a short-lived link; receipt series with an optional registered range; sale privacy on receipts). **v1.1 adds** (REQ-013 r6 and r7): the "Receipt ready" notification; the "not a BIR document" Settings switch; the amount-in-words rules; where and how the 95% warning shows (`rangeStart`); HOA name, payee and approver in the snapshot; "Made before you joined" rows without a receipt number; current membership required even for the submitter; the void-file states with no fallback to the unstamped file; receipt-title validation; numbers longer than `width`; "Received from on the receipt" on the treasurer's review (decision 8 (a)). **v1.2 adds** (REQ-013 r8, R1 re-alignment, Q25): the receipt settings move to a new `config/receipt`, written only by the treasurer-only callable `saveReceiptSettings` (server trims and checks the title 1 to 60, closed key list, field checks on the switch, TIN and address, stale-save check, one audit entry per changed field, its own "Save settings" on its own card); no built-in default title (approval is refused until one is saved, REQ-012 r9, TC-12) |
+| Source | [REQ-013 Official receipt PDF](../requirements/REQ-013-official-receipt-pdf.md), **r8** (v1.2; approved by the owner 2026-12-13, "Approve all (Recommended)": R1-BLOCKED-CASES-PROPOSALS Q25 in Sol Arch's version, decision 9; Sol Arch review MF-7, MF-8, ruling (e)). Before v1.2: **r7**. r5 was **approved** by the owner on 2026-11-28 ("Approve all as shown"), Option A, decision 3 in Sol Arch's version, decision 6 "at submission". r6 answers TC-13 gaps G-1 to G-11 and TC-14 G-6, G-7 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md), TC-13 and TC-14 sections). r7 records **decision 8 approved as (a)** (owner, 2026-11-28, "Approve all"): a process rule plus "Received from on the receipt: {name}" on the review screen; option (b), editing the name, is not built |
+| Version | **v1.2** (file name unchanged) |
 | Depends on / precedent | [REQ-012 Approve or reject a payment](../requirements/REQ-012-approve-or-reject-a-payment.md) (receipt record, snapshot, `counters/or`, gap-free numbers; review detail "Received from on the receipt: {name}"; approve toast; "Other" reject reason), [REQ-010 Submit a QR payment](../requirements/REQ-010-submit-qr-payment.md) (decision 3 (b), `submittedAt`, `paymentPrivate.receivedFromName`, minimum above ₱0, removed person's screenshots, aligned to TC-04-L5), [REQ-009 Statement of account](../requirements/REQ-009-statement-of-account.md) (credit display, "Made before you joined" and its submitter exception, opening-balance line, shared PDF stack), [REQ-007 Dues and payment settings](../requirements/REQ-007-dues-and-payment-settings.md) (HOA name, payee), [REQ-011 In-app notifications](../requirements/REQ-011-in-app-notifications.md) **r5** ("Receipt ready" row; who gets which payment notice), [REQ-014 Void](../requirements/REQ-014-void-an-approved-payment.md) (void file, `voidPdfStatus`, treasurer's two buttons), [REQ-004](../requirements/REQ-004-invite-and-link.md) (`members.linkedAt`, removal; the office updates the owner on file before inviting a new owner, decision 8 (a); approved TC-04-L5), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (treasurer only; admin office not in payments in R1) |
 | Sibling test documents | [TC-12](TC-12-approve-or-reject-a-payment-v1.md) (review screen, gap-free numbers, TC-12-F11 run-out, TC-12-C19 opening balance), [TC-14](TC-14-void-an-approved-payment-v1.md) E-block (stamp content, TC-14-E3/E4/E6/E7/E10 overlap with D10–D18 here: run once, report both), [TC-11](TC-11-in-app-notifications-v1.md) (bell and badge mechanics), [TC-15](TC-15-homeowner-dashboard-v1.md) (shared payment row), [TC-04](TC-04-invite-and-link-v1.md) L5 (removed owner) |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open: no viewport meta; the Dues & Payments receipt button and the Approvals banner must work at 375 px, see TC-13-J9, J18). No defect is open in the receipt area (it has no code yet) |
 | App version | **Anticipated.** No application code exists. The approved UX is screens 13A–13E of [req-012-017-mockup.html](../mockups/req-012-017-mockup.html). The mock-up's `receiptPDF` (`index.html` line 1049) draws live data and prints "PHP": it is **not** the expected behaviour. Where r6/r7 copy differs from the mock-up, this plan follows the REQ's copy of record |
-| Source files / functions touched (anticipated) | `decidePayment` (receipt record, snapshot incl. HOA name, payee, approver, `printNotBirNotice`; `counters/or` with `rangeStart`; range check; "nearly used" flag for the toast and the staff-readable banner flag); receipt PDF trigger `onDocumentCreated(receipts/{orNo})`, the void render, and the hourly sweep job; `notify()` for "Receipt ready" (`rcpt_{orNo}_{uid}`); `getReceiptUrl(orNo, variant)` callable (current membership check); `shared/pdf/` layout module (shared with REQ-009); `money.toWords`; Firestore rules for `receipts`, `counters`, `payments`, `paymentPrivate`, `config/settings`, `notifications`; Storage rules for `receipts/`; `config/settings` receipt title (1–60, trimmed), `printNotBirNotice`, `hoaTin`, `hoaAddress`; Dues & Payments payment row (shared with REQ-015), treasurer payment detail and review, Approvals banner, Settings |
+| Source files / functions touched (anticipated) | `decidePayment` (receipt record, snapshot incl. HOA name, payee, approver, `printNotBirNotice`; `counters/or` with `rangeStart`; range check; "nearly used" flag for the toast and the staff-readable banner flag); receipt PDF trigger `onDocumentCreated(receipts/{orNo})`, the void render, and the hourly sweep job; `notify()` for "Receipt ready" (`rcpt_{orNo}_{uid}`); `getReceiptUrl(orNo, variant)` callable (current membership check); `shared/pdf/` layout module (shared with REQ-009); `money.toWords`; Firestore rules for `receipts`, `counters`, `payments`, `paymentPrivate`, **(v1.2)** `config/receipt` (no client writes; read by treasurer, admin office and board, claim and `staff/{uid}` role), `notifications`; Storage rules for `receipts/`; **(v1.2)** `config/receipt` (was `config/settings`): `title` (1–60, trimmed), `printNotBirNotice`, `hoaTin`, `hoaAddress`, `updatedAt`, written only by the callable `saveReceiptSettings({changes, seenUpdatedAt})`; the shared audit helper's `settings.changed` allow-list (REQ-006 r6: `receiptTitle`, `printNotBirNotice` with values, `hoaTin`, `hoaAddress` as field name only); Dues & Payments payment row (shared with REQ-015), treasurer payment detail and review, Approvals banner, Settings |
 | Architecture | SA-001 r3 **Final** (§3, §4.2, §4.3 Flow 1 points 2 and 4, §8.2, R-1, R-16). Re-checked for v1.1: SA-001 still carries **none** of REQ-013's Sol Arch follow-ups, and two of its lines **conflict** with REQ-013: §4.2 Storage paths lists `receipts/{orNo}.pdf` as readable by "owning household, admin" (REQ-013: `receipts/{orNo}/issued.pdf` and `void.pdf`, no client read), and Flow 1 renders to `receipts/OR-n.pdf`. Cases asserting any of these are tagged **Provisional — SA-001 follow-up**: `getReceiptUrl` and its `variant`, `issued.pdf` / `void.pdf`, `receiptPdfStatus`, `pdfStatus` / `voidPdfStatus`, the sweep job, `rangeEnd` / `rangeStart`, the "nearly used" flags, the snapshot fields, `printNotBirNotice`, the `rcpt_{orNo}_{uid}` id, Storage read refusal. Sol Arch to take these into SA-001 (see "Cases that hinge") |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions, Storage) or `hoa-portal-staging` only. Never production.** Signed URLs need the functions' service account to sign blobs (IAM `signBlob`): the 15-minute expiry cases run on staging (Staging note). Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
-| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1 draft); QA, 2026-12-07 (v1.1 revised for the peer and Sol Arch reviews, see Reviews (v1.1)) |
-| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-013 r5) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1 draft); QA, 2026-12-07 (v1.1 revised for the peer and Sol Arch reviews, see Reviews (v1.1)); QA, 2026-12-13 (v1.2, R1 re-alignment) |
+| Status | **v1.2 approved by the owner, 2026-12-13 ("Approve, send gaps"), R1 re-alignment.** Ready for QE triage of the new and rewritten cases (Layer `TBD — QE`); the new BA gaps are sent to the BA and are not decided by this approval See "Re-alignment (2026-12-13)" near the end. Before: **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-013 r5) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
 
@@ -38,9 +38,9 @@
 | **Homeowner, member of another household** | Must be refused every receipt of this lot, and gets none of its notifications |
 | **New owner, or anyone linked after the payment was submitted** | Sees the lot's balance; such payments read "Made before you joined" with date, amount and status only: **(v1.1)** no receipt number, reason or reference, no receipt, no "Receipt ready" |
 | **(v1.1) Person removed from the lot** | Loses every receipt of the lot, including ones they submitted (r6, G-8; TC-04-L5). A link copied before removal dies within 15 minutes |
-| **Admin office staff** (`admin`) | No access in R1 (REQ-002 decision 3): no button, `getReceiptUrl` refuses; can't change receipt settings. Changes the owner on file (REQ-003) and, under decision 8 (a), does so **before** inviting a new owner |
-| **Board** (`board`) | No access in R1 (payments are not on the board's R1 menu; "read-only, if the board role sees payments in R2") |
-| **Guard** (`guard`) | No access |
+| **Admin office staff** (`admin`) | No access in R1 (REQ-002 decision 3): no button, `getReceiptUrl` refuses; can't change receipt settings (**v1.2:** `saveReceiptSettings` refuses; may **read** `config/receipt`, REQ-013 r8). Changes the owner on file (REQ-003) and, under decision 8 (a), does so **before** inviting a new owner |
+| **Board** (`board`) | No access in R1 (payments are not on the board's R1 menu; "read-only, if the board role sees payments in R2"). **(v1.2)** May read `config/receipt`; `saveReceiptSettings` refuses; reads the `settings.changed` entries in the activity log |
+| **Guard** (`guard`) | No access (**v1.2:** `config/receipt` read refused) |
 | **Developer** (script, not a screen) | Sets the series `{prefix, next, width, rangeStart, rangeEnd}` in `counters/or` on the treasurer's written instruction; **(v1.1)** setting a new range clears the Approvals banner |
 
 ### Test fixtures (invented; QE maps them to `.env`)
@@ -63,12 +63,15 @@
 | U-STRANGER | zz.stranger1@example.test | Signed in, no household, no role |
 | S-TREAS | ZZ Liza Santos, zz.treasurer@example.test | Treasurer, no household |
 | S-TREAS-HO | zz.treasurer.ho@example.test | Treasurer and member of HH-T |
-| S-TREAS-2 | ZZ Mark Treasurer, zz.treasurer2@example.test | Second treasurer, no household |
-| S-ADMIN | ZZ Paolo Admin | `admin` |
+| S-TREAS-2 | ZZ Mark Tan, zz.treasurer2@example.test (v1.2 review fix PA-17: same name as TC-12's fixture) | Second treasurer, no household |
+| S-ADMIN | ZZ Paolo Aquino (v1.2 review fix PA-17: same name as TC-12's fixture) | `admin` |
+| S-MIXED (v1.2 review fix SA-9) | ZZ Mixed Roles | ID token claim `treasurer`, but `staff/{uid}` role `board`: the mismatched pair from TC-02-B53 |
 | S-BOARD | ZZ Rosa Board | `board` |
 | S-GUARD | zz.guard@example.test | `guard` |
 
 **Settings fixtures (v1.1):** HOA name "ZZ Villa Verde HOA" and payee "ZZ Villa Verde HOA · GCash" where a case changes them (C5); otherwise the brand under test. TIN "000-000-000-000", address "ZZ Test Address".
+
+**Receipt settings fixtures (v1.2, REQ-013 r8, ruling (e)):** the emulator and staging seed write `config/receipt` with `title` "Official Receipt", `printNotBirNotice` false, no TIN or address (there is no built-in default title; without the seed every approval is refused, TC-12-C29). **RCPT-NONE**: no `config/receipt` document (first-save cases). The second treasurer **S-TREAS-2** is used for the stale-save cases.
 
 Reference numbers are invented test values (digit-only fixtures such as "9000000000001"). Screenshots are a generated placeholder image, never a real transfer. **Clock (v1.1, review fix 2; owner standard 2026-11-30).** No case reads today's real date. Every date-dependent case runs on a **fixed, injected clock**: payment submitted 2026-11-27 09:00 Asia/Manila, date paid typed "Nov 27, 2026", approval 2026-11-28 10:00 Asia/Manila (02:00 UTC), unless the case sets its own instant. The server clock (functions, sweep job) and the browser clock are both injected. Cases tagged **Two time zones** run twice, with the test runner's time zone set to **Asia/Manila** and to **UTC**, and must give the same result both times. **Real-time staging exception:** E1 and E2 test the expiry of V4 signed URLs, which Cloud Storage checks against Google's real clock; no fake clock reaches it, so these wait real minutes on staging and assert only "within / past 15 minutes".
 
@@ -81,9 +84,9 @@ Treasurer approves → receipt and file are made → household and treasurer dow
 | 1 | `receipts/{orNo}` record and snapshot (number, amount, date paid, date issued, received-from, lines applied, balance after, approved by, title, TIN, address) **plus HOA name, payee, approver's display name, "not a BIR" setting** (v1.1, G-5) | `decidePayment`, by the treasurer pressing Approve | The PDF (homeowner and treasurer, through `getReceiptUrl`), including a late first render; staff and functions only read the record itself | A1–A12, C1, C5, C8 |
 | 2 | Received-from name (`paymentPrivate.receivedFromName`, copied at **submission**) | `submitPayment` (REQ-010) copies `households.displayName`; `decidePayment` copies it into the receipt | PDF "Received from: {name} · {lot}"; **treasurer's review "Received from on the receipt: {name}"** (v1.1, decision 8 (a)). Not editable by anyone (C13) | A3, C6, C7, C9–C13 |
 | 3 | `counters/or` `{prefix, next, width, rangeStart, rangeEnd}` (v1.1: `rangeStart` added, `width` is a minimum) | Developer script (on the treasurer's written instruction); `decidePayment` takes numbers | Receipt number on the PDF, file name, payment row "Approved · OR-nnnnn", toast, notification; the 95% and run-out messages | H1–H7, H12, H13, H22–H31 |
-| 4 | Receipt title (`config/settings`), **1–60 characters, trimmed** (v1.1, G-10) | Treasurer, in Settings | PDF title on receipts issued **after** the change (through the snapshot); never on earlier receipts. Settings field shows the stored value | A17, A18, H10, H14–H18 |
-| 5 | `hoaTin`, `hoaAddress` (optional) | Treasurer, in Settings | PDF header line, only when set, only on receipts issued after setting | A15, A16 |
-| 6 | **`printNotBirNotice`** (default off) (v1.1, G-2) | Treasurer, in Settings | PDF line "This is not a BIR official receipt or invoice." on receipts issued while on (through the snapshot); Settings switch shows the stored state | A19–A21, H32, J15 |
+| 4 | Receipt title (**v1.2:** `config/receipt.title`, was `config/settings`), **1–60 characters, trimmed** (v1.1, G-10), **checked by the server** (v1.2, decision 9) | Treasurer, in Settings, through `saveReceiptSettings` (v1.2) | PDF title on receipts issued **after** the change (through the snapshot); never on earlier receipts. Settings field shows the stored value | A17, A18, H10, H14–H18 |
+| 5 | `hoaTin`, `hoaAddress` (optional; **v1.2:** in `config/receipt`, TIN ≤ 20 digits and dashes, address ≤ 200, `""` clears) | Treasurer, in Settings, through `saveReceiptSettings` (v1.2) | PDF header line, only when set, only on receipts issued after setting; **(v1.2)** activity log names the field only, never the value | A15, A16, H40, H43 to H46 |
+| 6 | **`printNotBirNotice`** (default off) (v1.1, G-2; **v1.2:** in `config/receipt`, boolean only) | Treasurer, in Settings, through `saveReceiptSettings` (v1.2) | PDF line "This is not a BIR official receipt or invoice." on receipts issued while on (through the snapshot); Settings switch shows the stored state | A19–A21, H32, J15 |
 | 7 | Storage `receipts/{orNo}/issued.pdf` | Receipt PDF trigger, sweep job | Homeowner and treasurer via `getReceiptUrl` until a void; after a void, the treasurer only ("Original as issued") | A1, C2, C4, D15 |
 | 8 | **Storage `receipts/{orNo}/void.pdf`; `voidPdfPath`, `voidPdfStatus`** (v1.1, G-9) | Receipt PDF trigger on the void, sweep job | Homeowner via `getReceiptUrl` (stamped file only); treasurer "Receipt PDF (void copy)" | D10–D17 |
 | 9 | `receipts/{orNo}.pdfPath`, `pdfStatus` (`preparing` / `ready` / `failed`) | Trigger, sweep job | Staff (treasurer payment detail states); the sweep job; the "Receipt ready" sender | D1–D6, K1, K6, K7 |
@@ -95,6 +98,8 @@ Treasurer approves → receipt and file are made → household and treasurer dow
 | 15 | **95% "nearly used" flag returned with the approval** (v1.1, G-4) | `decidePayment` | The approving treasurer: warning line on that approval's toast | H5, H6, H19, H22–H24, H27 |
 | 16 | **`staffStatus/receiptSeries {nearlyUsed, exhausted, updatedAt}`** (v1.1, G-4; named by Sol Arch in the v1.1 review, not yet in SA-001) | `decidePayment`, in the counter's transaction and only when a value changes; the developer range script resets it. Functions only | Every treasurer: banner above the Approvals list (`exhausted` also lets the banner say numbers have run out, NG-5). Homeowners, admin, board, guard: deliberately never (read refused) | H20, H21, H24, H25, H34, J18 |
 | 17 | Run-out refusal | `decidePayment` | Treasurer: "Receipt numbers have run out. Ask the developer to add the next registered range."; payment stays pending | H3, H26, H28 |
+| 18 | **`config/receipt.updatedAt`** (v1.2, decision 9) | `saveReceiptSettings`, each save | The next save's `seenUpdatedAt` stale check: "Someone else changed these settings since you opened them. Reload to see the latest, then make your change again." (treasurer) | H47, H48 |
+| 19 | **`auditLog` `settings.changed`, one per changed field** (v1.2, MF-7) | `saveReceiptSettings`, same transaction | Board, treasurer, admin office: activity log, type "Settings" ("{name} changed the receipt title from "{old}" to "{new}"", "turned the "not a BIR document" line on / off", "changed the HOA TIN", "changed the HOA address"; **v1.2 review:** with or without "(Treasurer)" is NG-9) | TC-06-A41 to A43, H10 (H38 to H40 retired to them); H50, H51 here |
 
 No read-back cell is empty. v1's row 12 (writer missing, G-1) is now row 14 with its writer.
 
@@ -152,7 +157,7 @@ The standing smoke pass (`smoke.spec.js`) loads each mock-up screen; it doesn't 
 
 1. A homeowner with one approved fixture payment opens **Dues & Payments** and sees the payment row with an enabled **"Receipt PDF"**, and pressing it returns a PDF (no page error).
 2. The treasurer opens an **approved payment's detail** and sees "Receipt PDF".
-3. Settings shows the **receipt title** field **and (v1.1) the "Print "This is not a BIR official receipt or invoice." on new receipts" switch** for the treasurer (and no prefix or first-number field). Read-only: don't save.
+3. Settings shows the **receipt title** field **and (v1.1) the "Print "This is not a BIR official receipt or invoice." on new receipts" switch** for the treasurer (and no prefix or first-number field), **(v1.2) on their own receipt card with its own "Save settings" button, separate from the dues card.** Read-only: don't save.
 
 (v1.1) The other new screen parts (the Approvals banner, the void row states, the review line "Received from on the receipt") need seeded state or belong to TC-12's review-screen smoke; they are not smoke items.
 
@@ -188,6 +193,15 @@ Every Gherkin scenario in REQ-013 r7 maps to at least one case. **(v1.1)** rows 
 | (v1.1) Numbers longer than the set width (G-11) | H13 |
 | The receipt number series can't be changed in Settings | H8 |
 | (v1.1) The receipt title is required (G-10) | H10, H14, H16 |
+| **(v1.2, r8)** The server refuses a blank or too-long title (decision 9) | H18, H35 |
+| **(v1.2, r8)** Only the treasurer can change the receipt settings (decision 9) | H11, H36, H54 |
+| **(v1.2, r8)** Saving the receipt settings is logged (decision 9) | H37; the log sentence is TC-06-A41 (H38 retired to it) |
+| **(v1.2, r8)** Each receipt setting has its own log sentence (MF-7) | TC-06-A41, A42, A43, H10 (H39, H40 retired to them) |
+| **(v1.2, r8)** The save function refuses unknown or malformed fields (MF-8) | H41, H42, H43, H44, H45, H46 |
+| **(v1.2, r8)** Two first saves at the same moment (MF-8) | H47 |
+| **(v1.2, r8)** Someone else saved the receipt settings first | H48 |
+| **(v1.2, r8)** Saving the receipt card doesn't block the dues card | H49 |
+| **(v1.2, r8)** Pressing Save twice saves once | H50 |
 | The treasurer downloads any receipt | F4 |
 | (v1.1) After a void, homeowners get only the stamped file (G-9) | D10, D11, D12 |
 | (v1.1) The stamped file can't be made (G-9) | D13 |
@@ -196,7 +210,7 @@ Every Gherkin scenario in REQ-013 r7 maps to at least one case. **(v1.1)** rows 
 | The download link doesn't last | E1, E3 |
 | Download on a weak connection | E6 |
 
-No criterion is without a case.
+No criterion is without a case. **(v1.2)** Not Gherkin but in r8 Data changes: a save with no changed field writes nothing (H51); the read list for `config/receipt` (H52); the save-failed copy and the typed values kept (H53). The approval refusal for a blank title and the Approvals-page notice are REQ-012 r9's scenarios and live in **TC-12** (C29 to C31, A12, A13), not here.
 
 ### 3. Regression
 
@@ -208,7 +222,9 @@ What else could break, and why:
 - **Shared payment row (REQ-010 / REQ-015).** Receipt button, void states, "Made before you joined" (now hiding number, reason, reference) live in one component used by Dues & Payments and the dashboard: re-run TC-10's payment-history cases, TC-15's recent payments and TC-09's "Made before you joined" rows.
 - **`members.linkedAt` and removal (REQ-004 / TC-04).** `getReceiptUrl` now also requires the membership to exist now. Re-run TC-04's K-block (removal after a sale) and TC-04-L5 (removed owner loses every record, including her own uploads), which this answer aligns with; TC-10's removed-person screenshot case (REQ-010 aligned to L5).
 - **Notifications (REQ-011 / TC-11).** New writer of "Receipt ready" with a deterministic id; the "made before you joined" approval notice (TC-12 G-4). Re-run TC-11's catalogue, unread-badge and deterministic-id cases.
-- **Settings (REQ-007 / TC-07).** New switch and title validation; the treasurer-only financial settings boundary (admin office edits non-financial settings only).
+- **Settings (REQ-007 / TC-07).** New switch and title validation; the treasurer-only financial settings boundary (admin office edits non-financial settings only). **(v1.2)** The receipt fields leave `config/settings`, which becomes REQ-007's closed key list for the admin office (invitation expiry only in R1); re-run TC-07's `config/settings` key-list cases and its dues-card save (H49 proves the two cards don't refuse each other). `saveReceiptSettings` is a new callable beside REQ-007's `saveDuesSettings`.
+- **(v1.2) Activity log (REQ-006 r6 / TC-06).** The shared audit helper's allow-list gains `receiptTitle`, `printNotBirNotice`, `hoaTin`, `hoaAddress`; without them every receipt save throws (MF-7). Re-run TC-06's "Settings" type filter and its allow-list refusal case; if TC-06 also plans the four receipt sentences from REQ-006's catalogue, run H39 once and report both.
+- **(v1.2) Approval (REQ-012 r9 / TC-12).** `decidePayment` now reads the receipt settings from `config/receipt` and refuses a blank title; re-run TC-12-C29 to C31, A12, A13 and every approval case with the seeded title.
 - **Void (REQ-014 / TC-14)** reuses the trigger, the sweep job, `receiptPdfStatus` and `getReceiptUrl`; TC-14's E-block covers the stamp. Run the overlapping cases once (Sibling test documents).
 - **Anything that orders receipts** must sort by number once numbers pass `width` (H31): any staff list or export in the build that shows receipts.
 - **(v1.1) Plain functions (owner standard 2026-11-30; Sol Arch).** The 95% check (in whole numbers, 20 × (next − rangeStart) ≥ 19 × (rangeEnd − rangeStart + 1)), zero-padding to a minimum width, the run-out check and number-order sorting should live in a plain module with no database, DOM or clock read: Sol Arch proposes `shared/domain/receiptSeries.js` with `takeNumber`, `formatOrNo` and `compareOrNo`, plus `money.toWords`; dates come from an injectable clock. Cases B1–B10, B12, B14–B18, H5, H6, H13, H22–H24 (and H31 for `compareOrNo`) are marked **unit-layer candidates** for QE; B19 is deliberately the one end-to-end print check, and B11, B13 cross screens or data. QA sets no layer. A floating-point `0.95 ×` check was checked for a range size where it misjudges the exact boundary: none exists (0.95 is stored a hair low, but the error is smaller than half a unit in the last place, so 0.95 × N rounds back to the exact 19N/20 when that is whole), so no boundary case is added and the whole-number rule is simply stated.
@@ -229,9 +245,9 @@ What else could break, and why:
 | (v1.1) Tests that read the real date or run in one time zone only (owner standard 2026-11-30) | Yes: every date-dependent case runs on the injected clock, in Asia/Manila and UTC; signed-URL expiry is the stated real-time exception | A1, A2, A9, A22, G4–G6, D6 (two zones); E1, E2 (real time) |
 | A derived figure doesn't refresh after a related write | Yes: button state after the file (or void file) is ready; the banner after a new range; balance-line snapshot | D2, D12, H21, A9 |
 | Zero and "not set" look the same | Yes: TIN unset; switch unset vs `false`; `rangeEnd` unset; "Fully paid" vs credit; **₱0.50 "Zero Pesos"** | A10, A11, A15, A20, H7, B6, B15 |
-| A write silently refused by security rules | Yes: client reads and writes of `receipts`, Storage, `counters/or`, `receivedFromName`, the switch, the title | E7, E8, F11, F12, H9, H18, H32, C13 |
-| Double-tap / two devices create duplicates | Yes: **two treasurers at the last number, at 95%, at OR-99999**; one notification per member under retries | H26, H27, H29, K8, E5 |
-| Stale reference | Yes: receipt voided while preparing; person removed with the button open; late render after settings change; sale while pending | D17, G13, C5, C10 |
+| A write silently refused by security rules | Yes: client reads and writes of `receipts`, Storage, `counters/or`, `receivedFromName`, the switch, the title; **(v1.2)** every client write to `config/receipt`, the treasurer's included; callable refusals asserted, not inferred | E7, E8, F11, F12, H9, H18, H32, C13, H36, H41 to H45 |
+| Double-tap / two devices create duplicates | Yes: **two treasurers at the last number, at 95%, at OR-99999**; one notification per member under retries; **(v1.2)** double press on "Save settings" (one log entry); two first saves at once (one wins) | H26, H27, H29, K8, E5, H47, H50 |
+| Stale reference | Yes: receipt voided while preparing; person removed with the button open; late render after settings change; sale while pending; **(v1.2)** receipt settings saved by another treasurer since the card opened; treasurer role removed with a valid token | D17, G13, C5, C10, H48, H54 |
 | Backdrop click loses work or leaves stale state | No modal holds input here (Settings is a page form; the reject dialog is TC-12's) | n/a |
 | A modal appearing mid-flow blocks the next action | Yes: the important-announcement pop-up (REQ-017) on opening Dues & Payments | J14 |
 | Assumed SDK/network behaviour baked into a case | Yes: signed URL expiry and non-revocability, signBlob, PDF viewers, `pdf-lib` tagging | E1, J5 (assumptions marked) |
@@ -239,10 +255,10 @@ What else could break, and why:
 
 ### Scenario list by mandatory type
 
-- **Negative**: pending and rejected payments; other household; no household; admin, board, guard; signed out; direct Firestore and Storage access; past `rangeEnd`; stale treasurer token; pre-link payment; expired link; **(v1.1)** removed person (incl. submitter); void file preparing or failed; homeowner asking for `variant: 'issued'`; blank, spaces-only and 61-character title; editing the received-from name; non-treasurer changing the switch; failed file sends no notification. D7, D8, D11, D13, E1, F1–F13, G3, G9, G11, G13, H3, H9, H10, H14, H16, H18, H32, C13, K6, K12.
-- **Boundary**: ₱0.01, ₱0.50, ₱0.99, ₱1.00, ₱1.01, ₱1.25, ₱2.00, ₱21/₱20, ₱99, ₱1,021, ₱1,850.50, ₱100,000.00; last number in range and one past; 95% exactly and one below, at `rangeStart` 1 and 1001, fractional threshold; OR-99999 → OR-100000; title 60/61, trimmed; `linkedAt` equal to `submittedAt` and one second after; 15 minutes; sweep at 15 minutes; 5th failed retry; switch unset vs false. B1–B7, B14–B17, D5, D6, E2, G5, G6, G16, H4–H6, H13, H15–H17, H22–H24, A20.
-- **Usability**: button accessible name, 44 px, "Preparing receipt…" keeps width, phone viewer, real text and reading order, 9 pt, contrast, A4 and Letter, plain error messages; **(v1.1)** switch label and keyboard, title messages under the field, banner at 375 px, void failure message. J-block (J15, J16, J18, J19 new).
-- **Navigation**: Dues & Payments to the PDF and back; treasurer detail to PDF; deep link to a receipt route; refresh while preparing; admin and board can't reach the button; **(v1.1)** "Receipt ready" opens Dues & Payments highlighted. J1, J2, J11, J12, J17, F6, F7.
+- **Negative** (v1.2 adds: blank and 61-character title sent directly, H18; unknown key, non-boolean switch, bad TIN, long address, H41 to H45; admin and board callers, H11; client writes, H36; stale save, H48; removed treasurer, H54): pending and rejected payments; other household; no household; admin, board, guard; signed out; direct Firestore and Storage access; past `rangeEnd`; stale treasurer token; pre-link payment; expired link; **(v1.1)** removed person (incl. submitter); void file preparing or failed; homeowner asking for `variant: 'issued'`; blank, spaces-only and 61-character title; editing the received-from name; non-treasurer changing the switch; failed file sends no notification. D7, D8, D11, D13, E1, F1–F13, G3, G9, G11, G13, H3, H9, H10, H14, H16, H18, H32, C13, K6, K12.
+- **Boundary** (v1.2 adds: TIN 20 vs 21 characters, H43, H44; address 200 vs 201, H45; empty TIN clears, H46; first save with no document, H47; save with nothing changed, H51): ₱0.01, ₱0.50, ₱0.99, ₱1.00, ₱1.01, ₱1.25, ₱2.00, ₱21/₱20, ₱99, ₱1,021, ₱1,850.50, ₱100,000.00; last number in range and one past; 95% exactly and one below, at `rangeStart` 1 and 1001, fractional threshold; OR-99999 → OR-100000; title 60/61, trimmed; `linkedAt` equal to `submittedAt` and one second after; 15 minutes; sweep at 15 minutes; 5th failed retry; switch unset vs false. B1–B7, B14–B17, D5, D6, E2, G5, G6, G16, H4–H6, H13, H15–H17, H22–H24, A20.
+- **Usability** (v1.2 adds: "Saving…" while in flight, H50; saved, stale and failed copy that says what to do, H37, H48, H53; typed values kept after an error, H53): button accessible name, 44 px, "Preparing receipt…" keeps width, phone viewer, real text and reading order, 9 pt, contrast, A4 and Letter, plain error messages; **(v1.1)** switch label and keyboard, title messages under the field, banner at 375 px, void failure message. J-block (J15, J16, J18, J19 new).
+- **Navigation** (v1.2: no new route; the receipt card is a card on the existing Settings page; after "Save settings" the treasurer stays on Settings, H37): Dues & Payments to the PDF and back; treasurer detail to PDF; deep link to a receipt route; refresh while preparing; admin and board can't reach the button; **(v1.1)** "Receipt ready" opens Dues & Payments highlighted. J1, J2, J11, J12, J17, F6, F7.
 
 ---
 
@@ -406,10 +422,10 @@ QE set each live case's **Layer** at triage on 2026-12-07, against TC-13 v1.1 (o
 #### TC-13-A20: With the switch never set, receipts carry no "not a BIR" line
 **Priority** P2 · **Type** Boundary (not set) · **Layer** Unit · **Writes** Yes
 **Role:** Treasurer approves; homeowner reads. **Tags:** Provisional — SA-001 follow-up (`printNotBirNotice`) · (v1.1: r6, G-2)
-- **Setup:** `config/settings` has no `printNotBirNotice` value at all (fresh fixture), as opposed to an explicit `false`.
+- **Setup:** `config/receipt` (v1.2, was `config/settings`) has a title but no `printNotBirNotice` value at all (seeded by the Admin SDK), as opposed to an explicit `false`.
 - **Action:** Approve a payment; read the PDF. Repeat with the setting stored as `false`.
 - **Expected:** Neither receipt contains "BIR"; the Settings switch shows off in both cases.
-- **Don't assert:** the stored field name (SA to name it).
+- **Don't assert:** — (v1.2: the field is named `printNotBirNotice` in REQ-013 r8)
 
 #### TC-13-A21: Turning the switch off again stops the line on later receipts only
 **Priority** P3 · **Type** Integration · **Layer** API · **Writes** Yes
@@ -1169,25 +1185,29 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 - **Expected:** A receipt title field; no prefix, first number, width or range field anywhere in Settings.
 - **Don't assert:** —
 
-#### TC-13-H9: A treasurer's browser can't change the series
-**Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
-**Role:** S-TREAS. **Tags:** —
-- **Action:** Client write to `counters/or` (`next`, `prefix`, `rangeEnd`); a settings write with an extra `prefix` key.
-- **Expected:** Refused; the series is unchanged.
-- **Don't assert:** —
+#### TC-13-H9: A treasurer can't change the series, from the browser or through the receipt settings
+**Priority** P1 · **Type** Security · **Layer** TBD · **Writes** Yes
+**Role:** S-TREAS. **Tags:** (v1.2 rewritten: the receipt settings moved to `config/receipt`, written only by `saveReceiptSettings`, REQ-013 r8)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Client write to `counters/or` (`next`, `prefix`, `rangeEnd`); a `saveReceiptSettings` call whose `changes` holds a `prefix` key.
+- **Expected:** Both refused; the series is unchanged; `config/receipt` is unchanged.
+- **Don't assert:** — (the closed key list in general: H41)
 
 #### TC-13-H10: The treasurer can change the receipt title, and an empty title isn't saved
 **Priority** P2 · **Type** Negative · **Layer** UI · **Writes** Yes
-**Role:** Treasurer. **Tags:** (v1.1: r6, G-10)
+**Role:** Treasurer. **Tags:** (v1.1: r6, G-10; v1.2: "save" is the receipt card's own "Save settings", REQ-013 r8; behaviour unchanged)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
 - **Action:** Clear the title and leave the field; try to save; then type "Official Receipt" and save.
 - **Expected:** "Add a receipt title" shows under the field on leaving it, and the empty title is not saved (the stored title is unchanged); "Official Receipt" then saves.
 - **Don't assert:** —
 
-#### TC-13-H11: Admin office staff can't change the receipt title, TIN or address
-**Priority** P1 · **Type** Security (role) · **Layer** API · **Writes** Yes
-**Role:** S-ADMIN. **Tags:** —
-- **Expected:** The fields are not offered to admin office staff (financial setting); a direct write is refused.
-- **Don't assert:** —
+#### TC-13-H11: Only the treasurer can change the receipt settings: admin office, board, guard and homeowner are refused
+**Priority** P1 · **Type** Security (role) · **Layer** TBD · **Writes** Yes
+**Role:** S-ADMIN (ZZ Paolo Aquino), S-BOARD, S-GUARD, U-CARLO. **Tags:** (v1.2 rewritten: REQ-013 r8 decision 9 scenario "Only the treasurer can change the receipt settings"; **v1.2 review fixes PA-10, SA-9:** board leg is the no-access page, guard and homeowner added)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** S-ADMIN opens Settings; S-BOARD opens the Settings address; each of the four calls `saveReceiptSettings` directly with a new title.
+- **Expected:** S-ADMIN has no way to change the receipt settings in Settings (no editable receipt card); S-BOARD gets the no-access page on Settings (TC-02-E6 owns that page; asserted here only as "no receipt card"); all four calls are refused (role check, claim and `staff/{uid}`); `config/receipt` and the activity log are unchanged.
+- **Don't assert:** whether the admin office's card is hidden or shown read-only (NG-7). Direct Firestore writes: H36.
 
 #### TC-13-H12: A series set to start after a paper booklet issues that number first
 **Priority** P2 · **Type** Back-compat · **Layer** Unit · **Writes** Yes
@@ -1232,12 +1252,14 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 - **Expected:** Both save; the stored and printed titles have no leading or trailing spaces; no limit message for the padded 60-character title.
 - **Don't assert:** —
 
-#### TC-13-H18: A direct write of an empty or 61-character title is refused
-**Priority** P2 · **Type** Security · **Layer** API · **Writes** Yes
-**Role:** Treasurer (S-TREAS), from the browser console. **Tags:** NG-2
-- **Action:** Client write of the title setting as "", as "   " and as 61 characters.
-- **Expected (under NG-2's likely answer):** Refused; the stored title unchanged, so no receipt can be issued with a blank title.
-- **Don't assert:** that the refusal comes from rules rather than a function until NG-2 is answered; if the answer is "form only", this case becomes a check that `decidePayment` never snapshots a blank title.
+#### TC-13-H18: The save function refuses a blank or 61-character title sent directly
+**Priority** P1 · **Type** Security · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS), calling `saveReceiptSettings` directly, bypassing the form. **Tags:** (v1.2: **unblocked and rewritten**, R1-BLOCKED Q25, REQ-013 r8 decision 9; was Blocked on NG-2; P2 → P1, an official receipt's title)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** `config/receipt.title` "Official Receipt"; current `seenUpdatedAt`.
+- **Action:** Three calls with `changes.title` "", "   " and a 61-character title.
+- **Expected:** Each refused; `config/receipt.title` still "Official Receipt"; no activity-log entry.
+- **Don't assert:** the error code. Approval's backstop for a blank title is TC-12-C29.
 
 #### TC-13-H19: Every later approval at or above 95% repeats the warning line
 **Priority** P2 · **Type** Boundary · **Layer** UI · **Writes** Yes
@@ -1355,11 +1377,170 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 - **Don't assert:** which screens order by number (QE lists the ones the build has).
 
 #### TC-13-H32: Only the treasurer can change the "not a BIR" switch
-**Priority** P1 · **Type** Security (role) · **Layer** API · **Writes** Yes
-**Role:** S-ADMIN, S-BOARD, U-CARLO; S-TREAS as the allowed role. **Tags:** Provisional — SA-001 follow-up (`printNotBirNotice`) · (v1.1: r6, G-2)
-- **Action:** Each looks for the switch in Settings; each tries a direct write of the setting.
-- **Expected:** Only S-TREAS sees and saves it; the others see no switch and their writes are refused, the stored value unchanged.
+**Priority** P1 · **Type** Security (role) · **Layer** TBD · **Writes** Yes
+**Role:** S-ADMIN, S-BOARD, U-CARLO; S-TREAS as the allowed role. **Tags:** Provisional — SA-001 follow-up (`config/receipt`) · (v1.1: r6, G-2; v1.2 rewritten: the write is a `saveReceiptSettings` call, REQ-013 r8)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Each looks for the switch in Settings; each calls `saveReceiptSettings` with `printNotBirNotice: true`.
+- **Expected:** Only S-TREAS sees it and saves it; the others see no switch, their calls are refused, and the stored value is unchanged.
+- **Don't assert:** — (direct Firestore writes: H36)
+
+#### TC-13-H35: The save function trims spaces around the title before saving
+**Priority** P2 · **Type** Boundary · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS), direct call. **Tags:** (v1.2: REQ-013 r8 scenario "The server refuses a blank or too-long title", third step)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Call `saveReceiptSettings` with `changes.title` " Acknowledgement Receipt ".
+- **Expected:** Saved; `config/receipt.title` is "Acknowledgement Receipt" (no leading or trailing space). A 60-character title with spaces on both sides is also accepted (length counted after trimming).
+- **Don't assert:** — (the form's own trim: H17)
+
+#### TC-13-H36: Firestore refuses every client write to the receipt settings, the treasurer's included
+**Priority** P1 · **Type** Security (rules) · **Layer** TBD · **Writes** Yes
+**Role:** S-TREAS, S-TREAS-2, S-ADMIN, S-BOARD, S-GUARD, U-CARLO, from the browser SDK. **Tags:** (v1.2: REQ-013 r8 decision 9, "No client writes") · Provisional — SA-001 follow-up (`config/receipt`, SA-001 r7 follow-up 9)
+- **Action:** Each tries to create, update (title "ZZ Hacked") and delete `config/receipt`.
+- **Expected:** Every write refused; `config/receipt` unchanged.
 - **Don't assert:** —
+
+#### TC-13-H37: Saving the receipt card shows "Saved. New receipts will use these settings."
+**Priority** P2 · **Type** Usability · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS, ZZ Liza Santos). **Tags:** (v1.2: REQ-013 r8 scenario "Saving the receipt settings is logged", copy of record)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Change the title from "Official Receipt" to "Acknowledgement Receipt"; press "Save settings" on the receipt card.
+- **Expected:** "Saved. New receipts will use these settings."; the field shows "Acknowledgement Receipt"; the treasurer stays on Settings. The promise holds: the next approval's receipt carries the new title (A17).
+- **Don't assert:** how long the message stays.
+
+#### ~~TC-13-H38: A title change is recorded in the activity log under "Settings"~~ — Retired in v1.2 (review fix PA-3)
+**Priority** P1 · **Type** Integration · **Layer** n/a (retired) · **Writes** Yes
+**Retired in v1.2** ("each scenario once", coordinator's fix plan): the sentence is **TC-06-A41**'s (REQ-006 owns entry sentences). The "written in the same transaction, no save without its entry" angle is TC-06-B1 and B2 (the shared helper), so nothing is left here. The expected text disagreed with TC-06 on "(Treasurer)": NG-9.
+
+#### ~~TC-13-H39: Changing all four receipt settings writes four log sentences~~ — Retired in v1.2 (review fix PA-3)
+**Priority** P1 · **Type** Integration · **Layer** n/a (retired) · **Writes** Yes
+**Retired in v1.2:** the four sentences are **TC-06-A41, A42, A43** (one save, four entries). No angle left here.
+
+#### ~~TC-13-H40: The activity log never shows the TIN or the address itself~~ — Retired in v1.2 (review fix PA-3)
+**Priority** P1 · **Type** Security (privacy) · **Layer** n/a (retired) · **Writes** Yes
+**Retired in v1.2:** the stored entry is **TC-06-H10** and the page is **TC-06-A43**. No angle left here.
+
+#### TC-13-H41: The save function refuses a key outside the four receipt fields
+**Priority** P1 · **Type** Security · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS), direct call. **Tags:** (v1.2: REQ-013 r8, MF-8 closed key list)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Call `saveReceiptSettings` with `changes` holding `title` "Official Receipt" plus `hoaName` "ZZ Other HOA" (not one of `title`, `printNotBirNotice`, `hoaTin`, `hoaAddress`).
+- **Expected:** Refused as a whole; nothing saved (the title is not saved either); no log entry.
+- **Don't assert:** —
+
+#### TC-13-H42: The save function refuses a switch value that isn't true or false
+**Priority** P2 · **Type** Negative · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS), direct call. **Tags:** (v1.2: MF-8)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Call with `printNotBirNotice` "yes", then with 1.
+- **Expected:** Both refused; the stored switch unchanged.
+- **Don't assert:** —
+
+#### TC-13-H43: The save function refuses a TIN over 20 characters, or one with letters
+**Priority** P2 · **Type** Negative · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS), direct call. **Tags:** (v1.2: MF-8: "at most 20 characters of digits and dashes", length before pattern)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Call with `hoaTin` "000-000-000-000-00000" (21 characters), then "000-ABC-000".
+- **Expected:** Both refused; the stored TIN unchanged.
+- **Don't assert:** —
+
+#### TC-13-H44: A TIN of exactly 20 digits and dashes is saved
+**Priority** P3 · **Type** Boundary · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: MF-8, upper edge)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Save `hoaTin` "000-000-000-00000000" (20 characters).
+- **Expected:** Saved unchanged; the next receipt's header shows "TIN 000-000-000-00000000".
+- **Don't assert:** —
+
+#### TC-13-H45: The save function refuses an address over 200 characters and accepts 200
+**Priority** P2 · **Type** Boundary · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS), direct call. **Tags:** (v1.2: MF-8)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Call with a 201-character `hoaAddress` (starting "ZZ Test Address"), then a 200-character one.
+- **Expected:** 201 refused, nothing saved; 200 saved as sent (trimmed only).
+- **Don't assert:** how the PDF wraps a long address.
+
+#### TC-13-H46: An empty TIN clears it, and the next receipt prints no TIN
+**Priority** P2 · **Type** Boundary (not set) · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS); homeowner reads. **Tags:** (v1.2: REQ-013 r8 scenario, MF-8: `""` clears)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** TIN "000-000-000-000" saved; receipt R1 issued with it.
+- **Action:** Save `hoaTin` ""; approve another payment, R2.
+- **Expected:** The stored TIN is cleared; R2's header has no TIN line; R1, downloaded again, still shows its TIN (snapshot).
+- **Don't assert:** whether the field is stored as "" or removed.
+
+#### TC-13-H47: Two first saves at the same moment: exactly one succeeds
+**Priority** P1 · **Type** Concurrency · **Layer** TBD · **Writes** Yes
+**Role:** S-TREAS (ZZ Liza Santos) and S-TREAS-2 (ZZ Mark Tan), two sessions. **Tags:** (v1.2: REQ-013 r8 scenario, MF-8: first save sends `seenUpdatedAt` null) · Staging note: RCPT-NONE; two sessions at once
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** RCPT-NONE; both open Settings.
+- **Action:** Both press "Save settings" on the receipt card at the same moment, with different titles.
+- **Expected:** Exactly one save succeeds and `config/receipt` holds its title; the other sees "Someone else changed these settings since you opened them. Reload to see the latest, then make your change again."; one set of log entries.
+- **Don't assert:** which treasurer wins.
+
+#### TC-13-H48: A save on a card opened before another treasurer's save is refused as stale
+**Priority** P1 · **Type** Concurrency · **Layer** TBD · **Writes** Yes
+**Role:** S-TREAS and S-TREAS-2. **Tags:** (v1.2: REQ-013 r8 scenario "Someone else saved the receipt settings first")
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** Both open Settings; S-TREAS-2 saves the title "Acknowledgement Receipt".
+- **Action:** S-TREAS changes the title to "ZZ Receipt" and presses "Save settings".
+- **Expected:** "Someone else changed these settings since you opened them. Reload to see the latest, then make your change again."; the stored title stays "Acknowledgement Receipt"; S-TREAS's typed "ZZ Receipt" is still in the field.
+- **Don't assert:** —
+
+#### TC-13-H49: Saving the receipt card doesn't make the dues card's save stale
+**Priority** P1 · **Type** Integration · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: REQ-013 r8 scenario, decision 9: separate `updatedAt`) · Cross-reference TC-07 (dues card)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Setup:** Settings open with both cards loaded.
+- **Action:** Save the receipt title; then, without reloading, change the monthly dues and save the dues card.
+- **Expected:** Both saves succeed; no stale message on either; `config/payment` and `config/receipt` each hold the new value. Repeat in the other order: both succeed.
+- **Don't assert:** the dues card's own copy (TC-07).
+
+#### TC-13-H50: Pressing "Save settings" twice quickly saves once
+**Priority** P1 · **Type** Concurrency · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: REQ-013 r8 scenario "Pressing Save twice saves once")
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Change the title; double-press "Save settings".
+- **Expected:** The button reads "Saving…" and is disabled until the save finishes; exactly one "changed the receipt title" log entry; no stale message.
+- **Don't assert:** —
+
+#### TC-13-H51: A save with nothing changed writes nothing
+**Priority** P3 · **Type** Boundary · **Layer** TBD · **Writes** No
+**Role:** Treasurer (S-TREAS), direct call. **Tags:** (v1.2: REQ-013 r8 Data changes, "a save with no changed field writes nothing")
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Call `saveReceiptSettings` with `changes.title` equal to the stored title.
+- **Expected:** No activity-log entry; `config/receipt.updatedAt` unchanged (so another open card is not made stale).
+- **Don't assert:** the reply's shape.
+
+#### TC-13-H52: Treasurer, admin office and board can read the receipt settings; guards and homeowners can't
+**Priority** P1 · **Type** Security (rules) · **Layer** TBD · **Writes** No
+**Role:** S-TREAS, S-ADMIN, S-BOARD (allowed); S-GUARD, U-CARLO, U-STRANGER, S-TREAS-2 after `setRole` removal with a stale `treasurer` token (refused, as F13). **Tags:** (v1.2: REQ-013 r8 read list, confirmed by Sol Arch MF-8; claim **and** `staff/{uid}` role) · Provisional — SA-001 follow-up (`config/receipt`)
+- **Action:** Each reads `config/receipt` from the browser SDK.
+- **Expected:** The first three are allowed; the rest refused.
+- **Don't assert:** —
+
+#### TC-13-H53: A failed save says nothing was changed and keeps what was typed
+**Priority** P2 · **Type** Usability · **Layer** TBD · **Writes** No
+**Role:** Treasurer (S-TREAS). **Tags:** (v1.2: REQ-013 r8 copy of record and UX notes) · Staging note: network cut before the call returns
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Change the title and the TIN; cut the network; press "Save settings".
+- **Expected:** "Couldn't save. Nothing was changed. Check your connection and try again."; both typed values are still in their fields; "Save settings" is enabled again; `config/receipt` unchanged.
+- **Don't assert:** — (an unknown outcome after a lost reply is retried safely by H48's stale check)
+
+#### TC-13-H54: A treasurer whose role was removed can't save receipt settings with a still-valid token
+**Priority** P2 · **Type** Security (role) · **Layer** TBD · **Writes** Yes
+**Role:** S-TREAS-2 after `setRole` removal, as F13 (old ID token still says `treasurer`; `staff/{uid}` gone). **Tags:** (v1.2: REQ-013 r8 "claim **and** `staff/{uid}`", L-004; Sol Arch MF-1)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Call `saveReceiptSettings` with a new title.
+- **Expected:** Refused; `config/receipt` and the activity log unchanged.
+- **Don't assert:** —
+
+#### TC-13-H55: A caller whose token says treasurer but whose staff record says board can't save the receipt settings
+**Priority** P1 · **Type** Security (role) · **Layer** TBD · **Writes** Yes
+**Role:** S-MIXED (claim `treasurer`, `staff/{uid}` role `board`). **Tags:** (v1.2 review fix SA-9 (b): each callable checks roles in its own code, so TC-02-B53 and I10 prove nothing for this one; REQ-013 r8 "claim **and** `staff/{uid}`", Sol Arch MF-1)
+**Lane:** exclusive — writes `config/receipt`, which every approval reads; run alone or in its own emulator project (v1.2 review fix SA-10)
+- **Action:** Call `saveReceiptSettings` with the title "ZZ Mixed Title".
+- **Expected:** Refused; `config/receipt` and the activity log unchanged.
+- **Don't assert:** the error text. The shared role helper's own matrix is TC-02's (SA-9 (a)).
 
 ## J. Navigation and usability (WCAG 2.2 AA, 375 px)
 
@@ -1598,7 +1779,9 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 | Data Protection Officer to confirm decision 5 | HOA board | G-block runs as approved; a DPO change reopens it |
 | Series prefix, first number and any registered range from the treasurer | Treasurer, in writing | H-block uses fixtures; production values are not a test input |
 | **S3 follow-ups not yet in SA-001**, and SA-001 r3 lines that conflict with REQ-013 (§4.2 Storage path `receipts/{orNo}.pdf` "owning household, admin"; Flow 1 render path) | Sol Arch (list below, "SA-001 follow-ups from Sol Arch's review") | Every case tagged Provisional — SA-001 follow-up; E7 and E8 in particular assert the opposite of SA-001 §4.2's read column |
-| NG-2 to NG-5 (below; NG-1 withdrawn) | BA (REQ-013 owner; NG-4 with REQ-012) | H18, B20, H5, H20, H24 (one named part each) |
+| NG-3 to NG-5 (below; NG-1 withdrawn; **NG-2 closed in v1.2** by Q25, REQ-013 r8 decision 9) | BA (REQ-013 owner; NG-4 with REQ-012) | B20, H5, H20, H24 (one named part each) |
+| **(v1.2)** Go-live checklist: the treasurer saves the receipt title (D5's answer); no built-in default (ruling (e)) | Treasurer | Process only; the refusal while it is missing is TC-12-C29 |
+| **(v1.2)** SA-001 r7 follow-up 9: `config/receipt`, its fields and readers, `saveReceiptSettings` | Sol Arch | H32, H36, H52 (Provisional) |
 
 ### SA-001 follow-ups from Sol Arch's review (architecture changes, not plan changes)
 
@@ -1609,6 +1792,43 @@ All F cases assert the refusal explicitly ("no button" alone is not proof).
 5. Proposed LEARNINGS L-008: a functions-only counter still needs a named, staff-readable status document when the UI shows its state.
 
 When SA-001 takes these, QA drops the matching Provisional tags.
+
+## Re-alignment (2026-12-13)
+
+**v1.2, R1 re-alignment.** Sources: [R1-BLOCKED-CASES-PROPOSALS](../requirements/R1-BLOCKED-CASES-PROPOSALS.md) Q25 (owner: "Accept all (Recommended)", with Sol Arch's change: `config/receipt`) and "Cases with one part held (S3)"; [R1-REQ-REVISIONS-SOL-ARCH-REVIEW](../requirements/R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md) MF-7, MF-8, ruling (e); REQ-013 **r8** (decision 9, nine `@r8-new` scenarios, copy of record); REQ-012 r9 (approval backstop, notice: TC-12's); REQ-006 r6 (allow-list); REQ-007 r6 (`config/settings` closed key list). Layers on triaged cases are kept; new and rewritten cases read **Layer TBD** for QE.
+
+| Case | What happened | Why |
+|---|---|---|
+| H18 | **Unblocked and rewritten** (Layer TBD; P2 → P1): `saveReceiptSettings` refuses "", "   " and 61 characters sent directly | Q25, decision 9; NG-2 closed |
+| H9 | **Rewritten** (Layer TBD): the settings half is now a `saveReceiptSettings` call with a `prefix` key | Settings moved to `config/receipt` |
+| H11 | **Rewritten** (Layer TBD): admin office **and board** refused by the callable; no editable card | r8 scenario "Only the treasurer can change the receipt settings" |
+| H32 | **Rewritten** (Layer TBD): the switch write is a callable call | r8 |
+| A20 | **Updated** (Layer kept): `config/receipt` in place of `config/settings`; field name now known | r8 |
+| H10 | **Updated** (tag only, Layer kept): "save" is the receipt card's "Save settings" | r8 UX notes |
+| H35 to H54 | **New** (20, Layer TBD): server trim (H35); client writes refused (H36); saved copy (H37); log entries (H38, H39) and no TIN or address in the log (H40); closed key list (H41); switch type (H42); TIN length and pattern (H43, H44); address length (H45); empty TIN clears (H46); two first saves (H47); stale save (H48); cards independent (H49); double press (H50); no-change save (H51); read list (H52); save-failed copy (H53); removed treasurer (H54) | r8 `@r8-new` scenarios and Data changes (MF-7, MF-8) |
+
+**Counts after the review fixes: 201 live, 87 P1, 0 Blocked, 5 retired (D14, E11, H38, H39, H40); 18 live new (8 P1) plus H55 (P1) = 21 new ids.** Re-alignment counts before the review, for the record: Before (v1.1): 183 live, 78 P1, 1 Blocked (H18), 2 retired (D14, E11). After (v1.2): **203 live, 89 P1, 0 Blocked, 2 retired**; 20 new (10 P1: H36, H38, H39, H40, H41, H47, H48, H49, H50, H52), and H18 raised to P1; 4 rewritten (H9, H11, H18, H32); 1 unblocked (H18). No working-default case (Q14, Q21, Q24 don't touch receipts).
+
+**Cases with one part held (S3), unchanged:** B20 (NG-3), H5 and H20 (NG-4), H24 (NG-5). No Q answered them.
+
+**Owned elsewhere, not added here:** the blank-title approval refusal and its copy (TC-12-C29 to C31), the Approvals-page notice (TC-12-A12, A13), TC-07's `config/settings` closed key list. **For QE:** the triage notes below still name `config/settings` for `api/receipt-snapshot.spec.js` and `ui/receipt-settings.spec.js`; read it as `config/receipt` written through `saveReceiptSettings` (QE's section, not edited here).
+
+**Register, plan:** register rows 4, 5, 6 now point at `config/receipt` and `saveReceiptSettings`; rows 18 (`updatedAt`, stale check) and 19 (`settings.changed` entries) added. Fixtures gain the seeded title and RCPT-NONE. Smoke item 3 names the receipt card's own "Save settings". Acceptance gains nine r8 scenarios.
+
+### Review fixes (2026-12-13)
+
+Sources: QA-R1-REALIGN-PEER-REVIEW-A (PA-n), SA-R1-REALIGN-REVIEW (SA-n and answers), and the coordinator's fix plan.
+
+| Finding | What I did |
+|---|---|
+| PA-3 | **H38, H39, H40 retired** to TC-06-A41, A42, A43 and H10 (the fix plan names TC-06 the keeper); register row 19 and Acceptance point there; new BA gap **NG-9** (REQ-013 r8 leaves "(Treasurer)" out of the sentence, REQ-006 has "Name (Role)") |
+| PA-10 | H11: the board gets the no-access page on Settings (TC-02-E6); NG-7 narrowed to the admin office |
+| PA-17 | Fixture names aligned with TC-12: S-ADMIN "ZZ Paolo Aquino", S-TREAS-2 "ZZ Mark Tan" |
+| SA-9 | H11 gains the guard and a homeowner; new **H55** (mismatched pair: claim `treasurer`, `staff` role `board`); new fixture S-MIXED. Part (a), the shared role helper's matrix, is TC-02's |
+| SA-10 | `Lane: exclusive — config/receipt` added to every case that calls `saveReceiptSettings` |
+| SA-10, SA-21 (spec rows) | **Not applied:** the spec table naming `config/settings` is in the QE triage section, which QE owns |
+| Answer 10 | "Sol Arch answers" added under NG-6 and NG-8 |
+| SA-16 | **Not applied:** QA leaves Layer TBD (QE assigns). Sol Arch's suggestions for QE: rules for H36, H52; API for H18, H41 to H47 (and H55) |
 
 ## v1.1 change log (for QE)
 
@@ -1687,6 +1907,8 @@ Source moved from REQ-013 **r5** to **r7** (r6: answers to TC-13 G-1 to G-11 and
 | K | Integration, "Receipt ready" | 12 | 6 | 8 | 2 | 0 | 0 |
 | X | Exploratory | 3 | 0 | 1 | 0 | 0 | 0 |
 | **Total** | | **183** | **78** | **66** | **34** | **2** | **5** |
+| **v1.2** (R1 re-alignment) | H +20 new; H9, H11, H18, H32 rewritten | **203** | **89** | 20 new | 4 rewritten, A20 and H10 updated | 2 | **4** (NG-2 closed) |
+| **v1.2 review fixes** | H −3 retired (H38 to H40), +1 new (H55); H11 extended | **201** | **87** | 18 live new + H55 | as above, H11 again | **5** | **4** |
 
 v1 had 117 cases (52 P1). v1.1: 117 + 66 new live cases = **183 live cases** (185 ids; D14 and E11 retired), **78 P1** (52 from v1, 5 raised to P1, 21 new). NG-tagged: B20, H5, H18, H20, H24. Every Gherkin scenario in REQ-013 r7 maps to at least one case. Every mandatory type is covered (Scenario list by mandatory type).
 
@@ -1715,10 +1937,19 @@ Cases citing these assert only what holds under every reading.
 | # | Gap | Where it bites |
 |---|---|---|
 | NG-1 | ~~"Receipt ready" when `issued.pdf` first becomes ready after a void~~ **Withdrawn after review (2026-12-07).** REQ-013 sends the notification only "to each linked member who may download it", and after a void no homeowner may download the issued file, so none is sent. D17 asserts that | — |
-| NG-2 | **Who enforces the title's 1–60 rule.** The Data row says "Title required, 1–60 characters, trimmed" but not whether rules (or `decidePayment`) refuse a blank or 61-character title written directly, as REQ-016 r5 does for announcement text. Without it, a blank title can be snapshotted onto an official receipt | H18 |
+| NG-2 | ~~**Who enforces the title's 1–60 rule.**~~ **Closed in v1.2** by R1-BLOCKED Q25 and REQ-013 r8 decision 9: the server (`saveReceiptSettings`, treasurer only, in a new `config/receipt`), with approval refusing a blank title as a backstop (REQ-012 r9) | H18 (rewritten), H35 to H54 |
 | NG-3 | **Receipt line for an opening balance.** REQ-013's Lines copy has only "Association dues · {Period}" and "Advance payment (credit)". A payment applied to an opening balance (REQ-008/REQ-009 "Balance before {first period}", or an opening credit "Credit before {first period}") has no receipt wording; TC-12-C19 defers the label to TC-13 | B20; TC-12-C19 |
 | NG-4 | **REQ-012 doesn't carry the 95% toast line or the Approvals banner.** REQ-012's copy of record has the approve toast as "Approved. Receipt {OR no.} issued to {lot}." and no Approvals banner; the warning lives only in REQ-013's Series copy. How is the line joined to the toast (second line? same live region?), and where does the banner sit relative to REQ-012's empty and loading states? TC-12 asserts the toast text and could fail on the extra line | H5, H20; TC-12 toast cases |
 | NG-5 | **Banner copy once numbers have run out** (narrowed after review). Sol Arch's `staffStatus/receiptSeries.exhausted` gives the screen what it needs to tell "nearly used" from "run out"; the open question is only the **copy**: the banner still reads "95% of receipt numbers in this range are used…" when 100% are used and approvals are refused. Should it show the run-out text while `exhausted` is true? | H24 |
+
+### New gaps found in REQ-013 r8 (v1.2)
+
+| # | Gap | Where it bites |
+|---|---|---|
+| NG-6 | **The 1–60 count: characters or code points?** REQ-013 r8 checks "1–60 characters, length before any pattern", but doesn't say how an emoji or "ñ" typed as two code points counts. REQ-046 r3 settled this for notes ("code points, so an emoji counts 1"). The form and `saveReceiptSettings` must count the same way, or a 60-character title passes one and fails the other. **Sol Arch answers (v1.2 review, answer 10):** "count code points (`[...s].length`), as REQ-046 does for notes. Use one `validateReceiptSettings()` in `shared/domain`, shared by the form and the callable." Open for the BA until REQ-013 says so | H15, H35 |
+| NG-7 | **What an admin office user sees on the receipt card** (v1.2 review fix PA-10: narrowed; the board gets the no-access page on Settings, TC-02-E6). Decision 9 says the admin office has "no way to change the receipt settings", and the read list lets it read `config/receipt`. Is the card hidden, or shown read-only? | H11 (asserts only "no way to change") |
+| NG-8 | **Title rules the server doesn't state.** Does `saveReceiptSettings` refuse line breaks or control characters in the title (it prints on an official receipt, and REQ-013 says "plain text" for the address only)? **Sol Arch answers (v1.2 review, answer 10):** "refuse control and format characters (Unicode `Cc` and `Cf`: line breaks, tabs, U+2028/2029, and the bidirectional overrides such as U+202E) in the title and the address. A bidi override can make an official receipt read differently from what is stored. Use one character-class test with no quantifier nesting (S8786), after the length check." Open for the BA until REQ-013 says so | H18, H35 |
+| NG-9 | **The receipt-settings log sentence leaves out the role** (v1.2 review fix PA-3). REQ-013 r8's scenarios read "Liza Santos changed the receipt title from …", but REQ-006, the copy of record for entry sentences, defines `{actor}` as "Name (Role)", and TC-06-A41 expects "… (Treasurer) changed the receipt title …". One of the two REQs must change; this plan follows REQ-006 (the keeper, TC-06, asserts it) | TC-06-A41 to A43 (H38 to H40 retired to them) |
 
 ## QE triage
 

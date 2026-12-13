@@ -1,4 +1,4 @@
-# TC-05: Privacy notice and acknowledgement (v1.1)
+# TC-05: Privacy notice and acknowledgement (v1.2)
 
 | | |
 |---|---|
@@ -12,7 +12,7 @@
 | Environment | **Firebase Emulator Suite (Auth, Firestore) or `hoa-portal-staging` only. Never production.** Staging and emulator use placeholder notice text from the staging text file (the DPO's text does not exist yet). The one case about the publish script's production prompt (H6) uses an emulator project id ending in `-prod`; it never touches a real project. Both brands (Greenfield Homes HOA, Gentri Heights HOA). **(v1.1 peer review) Shared state:** `config/privacy` and `privacyNotices` are app-wide, so any case that publishes a version, edits the pointer, or removes it changes the gate for every case running alongside it: **B1, B3, B5, B7, B8, B11–B17, D7, G4, A18, T7, S2–S11 and the H-block** (H1–H5, H10–H20). Run each in an exclusive lane or in its own isolated emulator project (fresh project id per case or per lane) |
 | Author / date | QA, 2026-11-28 |
 | Author / date (v1.1) | QA, 2026-11-29 |
-| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-005 r5 and REQ-001 r5: every G-n gap (G-1 to G-17) is answered and its cases now carry the answered rule, tagged "(v1.1: G-n)"; new r5 scenarios get new cases (continuing each block, plus new block **T** for the read-any-time button); cases the new rules contradict are struck through in place with the reason. New BA gaps NG-1 to NG-4 are listed at the end. Peer review (Pass with fixes) applied 2026-12-07. See "v1.1 change log (for QE)". Do not triage until v1.1 is approved. History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
+| Status | **v1.2 approved by the owner, 2026-12-13 ("Approve, send gaps"), R1 re-alignment.** Ready for QE triage of the new and rewritten cases (Layer `TBD — QE`); the new BA gaps are sent to the BA and are not decided by this approval, QA 2026-12-13: REQ-005 is unchanged by the R1 revisions; one register row follows REQ-006 r6 (see "Re-alignment (2026-12-13)"). Earlier: **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-005 r5 and REQ-001 r5: every G-n gap (G-1 to G-17) is answered and its cases now carry the answered rule, tagged "(v1.1: G-n)"; new r5 scenarios get new cases (continuing each block, plus new block **T** for the read-any-time button); cases the new rules contradict are struck through in place with the reason. New BA gaps NG-1 to NG-4 are listed at the end. Peer review (Pass with fixes) applied 2026-12-07. See "v1.1 change log (for QE)". Do not triage until v1.1 is approved. History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE` |
 
 **Tags used on cases**
 
@@ -97,7 +97,7 @@ Developer publishes → every person reads and acknowledges → staff read the s
 | 10 | `users/{uid}.privacyAck.at` (server time; first date stands, re-acknowledging the same version refused, v1.1: G-8) | The person's write; rules force `request.time` | Directory row date (admin, treasurer); account menu footer date (the person) | A6, C4, C8, E11, F1, F2, F4 |
 | 11 | No `privacyAck` (never acknowledged) | Nobody | Gate shows the notice, heading "Privacy notice", no "What changed" even when a later material version is current (the person, v1.1: G-5); account menu footer "You haven't read this notice yet." (the person, v1.1: G-3); directory row "Privacy notice not read yet" (admin, treasurer) | A1, B9, D3, E2 |
 | 12 | "I don't agree" pressed | Nothing is written (no acknowledgement, no refusal record) | The person: "You've been signed out. To ask about how your data is used, contact the admin office at {office contact}." The directory keeps showing "not read yet" or the previous version. **Deliberately** no record of the refusal (REQ-005 scenario) | A9, A10, E2 |
-| 13 | `auditLog` `privacy.published` (seq, label, material) | Publish script, same batch | Activity log, Privacy filter: "Developer published privacy notice version 2 (material change)" (board, treasurer, admin office; REQ-006) | H7, H8 |
+| 13 | `auditLog` `privacy.published` (seq, label, material) | Publish script, same batch | Activity log, Privacy filter: **(v1.2)** "Developer {name} published privacy notice version 2 (material change)", the REQ-006 sentence H8 already asserts (board, treasurer, admin office; **guards refused** by the log's role list, REQ-006 r6, Q1; TC-06 owns that refusal) | H7, H8 |
 | 14 | `privacyNotices/{seq}.officeContact` (v1.1: G-7) | Publish script, from the per-project text file (script refuses it empty, G-12) | The signed-out message after "I don't agree" (the person, now signed out), from the **current** version | A9, A17, A18, H19 |
 | 15 | No `config/privacy` (nothing published yet; a successful read that finds nothing) (v1.1: G-17) | Nobody (new environment before the first publish) | No gate for any role; account menu and sign-in link "The privacy notice hasn't been published yet. Contact the admin office."; directory rows carry **no** privacy line; error monitoring "privacy notice not published" once per day per project (developer) | S2, S3, S7, S8, S9 |
 | 16 | Behind-a-minor footer and "I've read version {label}" button (v1.1: G-3) | Shown by the app from `privacyAck.seq` vs `currentSeq` and `lastMaterialSeq`; the button writes row 9 | The person on the account menu view; the new acknowledgement is read back in the footer "You read version {label} on {today}." and on the directory row (admin office, treasurer) | D4, D8, D10, T1–T8, E10 |
@@ -1604,6 +1604,20 @@ Source moved from REQ-005 **r4** to **r5** (answers G-1 to G-17; no new owner de
   - "Owns" lines mark which case proves an overlapping behaviour, so QE tests it once: A6 owns the row date and E1 the wording; D2 owns the footer wording and F4 its date; G2 owns the gate's double press and T4 only the button's screen; C8 owns the G-8 refusal and stored date, C13 one-device reaction, G6 two devices, E11 the row. C13, G6 and T4 dropped their duplicate assertions.
 - **NG-4 (new gap):** version 1's required "What changed" bullets are never shown to anyone. Tagged on H12.
 - **Changed by the review:** A6, A11, A13, E1, F1, F2, F5, G2, H1, H2 (v1 ids; counted in the 39 changed). Also edited, already counted as new or changed: C8, C13, C15, D2, D11, F4, G6, H12, H14, H15, H18, S9, T4, T8.
+
+## Re-alignment (2026-12-13)
+
+**Sources checked:** the R1 revisions approved 2026-12-13 (REQ-002 to REQ-016), R1-BLOCKED-CASES-PROPOSALS Q1 to Q27. **REQ-005 has no revision in this round** (still r5); none of Q1 to Q27 names a TC-05 case. **Review fix (PB-16):** v1.2 draft said "Q1 to Q26"; corrected. No other review finding touches TC-05.
+
+| What happened | Cases |
+|---|---|
+| Unblocked / rewritten / retired / new | none |
+| Updated | Round-trip register row 13 only: the `privacy.published` sentence now quotes REQ-006's copy with "{name}" (H8 already asserted it), and the readers note that guards are refused (REQ-006 r6, Q1; the refusal itself is TC-06's). No case's expected result changes |
+| Working default (Q14, Q21, Q24) | none apply |
+| Still blocked | none. *Blocked — DPO* parts (the notice text and "What changed" bullets) stay held on placeholder text, as in v1.1 |
+| Belongs elsewhere | Nothing new. P10 and P13 (announcement pop-up) still need REQ-017 in S3, as in v1.1 |
+
+**Counts:** unchanged: 175 live, 65 P1, 0 blocked, 1 retired (F7); 0 new.
 
 ## Coverage summary
 

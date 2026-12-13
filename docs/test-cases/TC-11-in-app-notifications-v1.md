@@ -1,23 +1,24 @@
-# TC-11: In-app notifications (v1.1)
+# TC-11: In-app notifications (v1.2)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: new feature (bell in the top bar for every role with a live unread count, panel of the newest 30, mark one read by opening it, "Mark all read"; per-person notifications written only by functions through `notify()`; clean-up on removal and after 12 months) |
-| Source | [REQ-011 In-app notifications](../requirements/REQ-011-in-app-notifications.md), **Approved** 2026-11-28 (r4), now **r6** (r5: answers to G-1 to G-7 and the S3 BA's requests; r6: catalogue row for the staff alert of a new announcement, REQ-016 decision 7). **Option A** (bell with a panel; the panel fills the screen on phones). Decisions: each linked person separately (2); deleted on removal, within a minute (3); kept 12 months, newest 30 shown (4); no announcements in the bell for residents (5). Gap log: [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md) §TC-11 |
-| Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (roles; a removed role at once; the "Treasurer / My household" switch; board menu Activity log), [REQ-004](../requirements/REQ-004-invite-and-link.md) (`members`, `members.linkedAt`, `removeMember`), [REQ-006](../requirements/REQ-006-activity-log.md) (Activity log type filters, the board's route), and each writer in the catalogue: [REQ-007](../requirements/REQ-007-dues-and-payment-settings.md) (QR replaced or set up, self-alerts), [REQ-008](../requirements/REQ-008-monthly-billing-run.md) (statement ready, billing not run, billing stopped, resumed run), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) (payment submitted, `submittedAt`), [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) r7 (approved, rejected, "made before you joined"), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt ready, `rcpt_{orNo}_{uid}`), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) (payment voided for members, later members and board, `payvoid_{paymentId}_{uid}`; decision 8 approved), [REQ-016](../requirements/REQ-016-post-an-announcement.md) (staff alert of a post, decision 7, `annpost_{announcementId}_{uid}`), [REQ-046](../requirements/REQ-046-adjust-or-cancel-a-bill.md) (**Draft**: bill corrected). Precedent: [REQ-016/017](../requirements/REQ-016-post-an-announcement.md) (the announcement itself stays out of every bell) |
+| Source | [REQ-011 In-app notifications](../requirements/REQ-011-in-app-notifications.md), **Approved** 2026-11-28 (r4), now **r6** (r5: answers to G-1 to G-7 and the S3 BA's requests; r6: catalogue row for the staff alert of a new announcement, REQ-016 decision 7). **Option A** (bell with a panel; the panel fills the screen on phones). Decisions: each linked person separately (2); deleted on removal, within a minute (3); kept 12 months, newest 30 shown (4); no announcements in the bell for residents (5). Gap log: [GAP-ANSWERS-TC-05-11](GAP-ANSWERS-TC-05-11.md) §TC-11. **v1.2 plans against r7** (approved 2026-12-13): R1-BLOCKED-CASES-PROPOSALS Q5 (C9), Q6 (board void alert unconditional; type handed to the Activity log in memory), Q11 (board notice of every role change, `roleset_{auditEntryId}_{uid}`), Q23 (DEF-001 cases Planned); REQ-046 r3.1 follow-up (signed amount, opening-balance wording, two board correction rows, none for a late bill's correction); Sol Arch MF-4, MF-5 (route `activityLog`, type allow-list). See "Re-alignment (2026-12-13)" |
+| Depends on / precedent | [REQ-002](../requirements/REQ-002-roles-and-permissions.md) (roles; a removed role at once; the "Treasurer / My household" switch; board menu Activity log), [REQ-004](../requirements/REQ-004-invite-and-link.md) (`members`, `members.linkedAt`, `removeMember`), [REQ-006](../requirements/REQ-006-activity-log.md) (Activity log type filters, the board's route), and each writer in the catalogue: [REQ-007](../requirements/REQ-007-dues-and-payment-settings.md) (QR replaced or set up, self-alerts), [REQ-008](../requirements/REQ-008-monthly-billing-run.md) (statement ready, billing not run, billing stopped, resumed run), [REQ-010](../requirements/REQ-010-submit-qr-payment.md) (payment submitted, `submittedAt`), [REQ-012](../requirements/REQ-012-approve-or-reject-a-payment.md) r7 (approved, rejected, "made before you joined"), [REQ-013](../requirements/REQ-013-official-receipt-pdf.md) (receipt ready, `rcpt_{orNo}_{uid}`), [REQ-014](../requirements/REQ-014-void-an-approved-payment.md) (payment voided for members, later members and board, `payvoid_{paymentId}_{uid}`; decision 8 approved), [REQ-016](../requirements/REQ-016-post-an-announcement.md) (staff alert of a post, decision 7, `annpost_{announcementId}_{uid}`), [REQ-046](../requirements/REQ-046-adjust-or-cancel-a-bill.md) (**approved**, r3.1: bill corrected; TC-46 owns its notices). Precedent: [REQ-016/017](../requirements/REQ-016-post-an-announcement.md) (the announcement itself stays out of every bell) |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (**Open**: no viewport meta; the full-screen phone panel depends on it, see TC-11-J5, J6, J9). No other defect exists in this area |
 | App version | **Anticipated.** No application code exists. Approved UX: screens 11A–11D of [req-005-011-mockup.html](../mockups/req-005-011-mockup.html). The mock-up's `notify()` (`index.html` line 409) sends to `'admin'` or `'guard'` as a group and stores in the browser; not ported (L-002) |
 | Source files / functions touched (anticipated) | `functions/src/notify/` (shared `notify()`: deterministic ids `{eventCode}_{sourceId}_{uid}`, route allow-list, current members and role holders, the "linked at submission" choice of text); the `onDocumentDeleted('members/{id}')` clean-up trigger; the daily job (12-month retention, Manila date); the REQ-016 audit trigger on `announcement.posted`; Firestore rules and indexes for `notifications`; the bell and panel component in the top bar (two bounded listeners: limit 10 and limit 31); the event-code → text renderer with its unknown-code fallback and error report; the view switch on pressing an item |
 | Architecture | SA-001 **Final** (r3) §3, §4.1 (`notifs` → `notifications`), §4.4 item 8, ADR-002. REQ-011's Sol Arch review adds the bounded listener, deterministic ids, route codes and the removal trigger, which SA-001 has not absorbed: cases naming them are tagged **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions) or `hoa-portal-staging` only. Never production.** Both brands |
 | Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
-| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-011 r6: every gap G-1 to G-7 is answered (see Requirement gaps) and its cases now carry the answered rule; new cases cover the r5 catalogue rows ("made before you joined" approvals and voids, member and board voids, billing stopped, QR set up), who gets "Receipt ready" and rejections, the r5 scenarios (`@r5-new`) and the r6 staff alert of a new announcement. 42 cases added, 18 changed, none retired; new gaps NG-1, NG-3 and NG-4 for the BA (NG-2 folded into NG-1). QA peer review fixes applied ("Pass with fixes", on 11f5c1c). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE`. |
+| Status | **v1.2 approved by the owner, 2026-12-13 ("Approve, send gaps"), R1 re-alignment.** Ready for QE triage of the new and rewritten cases (Layer `TBD — QE`); the new BA gaps are sent to the BA and are not decided by this approval, QA 2026-12-13. Earlier: **v1.1 approved** by the owner, 2026-12-07 ("Approve all seven", in the S2 plans session). Ready for QE triage. New BA gaps NG-n are not decided by this approval. Drafted as v1.1 (2026-11-29). Aligns to REQ-011 r6: every gap G-1 to G-7 is answered (see Requirement gaps) and its cases now carry the answered rule; new cases cover the r5 catalogue rows ("made before you joined" approvals and voids, member and board voids, billing stopped, QR set up), who gets "Receipt ready" and rejections, the r5 scenarios (`@r5-new`) and the r6 staff alert of a new announcement. 42 cases added, 18 changed, none retired; new gaps NG-1, NG-3 and NG-4 for the BA (NG-2 folded into NG-1). QA peer review fixes applied ("Pass with fixes", on 11f5c1c). History: v1 approved by the owner 2026-11-28 ("Approve, send gaps"); not yet QE-triaged, so every case is `TBD — QE`. |
 
 **Tags used on cases**
 
 - **Provisional — SA-001 follow-up**: asserts an id format, field, listener shape, trigger or rule from REQ-011's Data changes that SA-001 Final does not yet describe.
 - **Writer REQ-NNN**: the case needs that REQ's event to fire; until it is built, QE seeds the notification through `notify()` in the emulator.
-- **Blocked — REQ-046 draft**: the bill-corrected event is from a REQ not yet approved.
+- ~~**Blocked — REQ-046 draft**: the bill-corrected event is from a REQ not yet approved.~~ **v1.2:** REQ-046 is approved (2026-12-07; r3.1 2026-12-13); the tag is retired and C9 runs.
+- **Planned · fails until DEF-001 is fixed** (v1.2, Q23): a phone-layout case that runs as written and is expected to fail until the app shell has the viewport meta tag (a build condition of the S1 shell). Not blocked on a decision.
 - **(v1.1: G-n)**: the case was rewritten to the rule REQ-011 r5 gave for gap G-n; it no longer waits for the BA. (v1's *Gap G-n* hold is retired: every G-n is answered.)
 - **(v1.1)** / **(v1.1: r5)** / **(v1.1: r6)**: case or row added or changed in v1.1, and the REQ revision it comes from.
 - **NG-n** (v1.1): one named part of the expected result depends on a new gap for the BA (listed at the end); the rest of the case is runnable.
@@ -63,7 +64,7 @@ Functions write notifications; the recipient reads and marks them. One row per f
 | 1 | `recipientUid` | `notify()`, looked up from current members / role holders at write time | The recipient's bell (listener filters on it); rules allow only them | D1, F1 |
 | 2 | `householdId` (or null for staff notices) | `notify()` | The removal trigger (which to delete); **(v1.1: G-6)** the bell, to pick the view an item switches to. **Deliberately not shown** on screen | G1, G4, E8, E9 |
 | 3 | Event code + text parameters (amount, period, lot, OR no., reference ending, x of n, name, date, reason, **(v1.1: r6)** announcement title) | `notify()` called by each writer REQ | Recipient: the item text, built on screen from the catalogue | C-block |
-| 4 | `link` route code (from the allow-list) **(v1.1)**: per recipient role (`settings` for treasurers, `activityLog` with type Settings or Payments for board) | `notify()` | Recipient: pressing the item opens that page; an unknown code opens nothing | E-block |
+| 4 | `link` route code (from the allow-list) **(v1.1)**: per recipient role (`settings` for treasurers, `activityLog` with type Settings or Payments for board; **(v1.2, r7)** also Billing for the board's correction notices and Roles for its role-change notices; the type comes from the allow-list `payments`, `billing`, `roles`, `settings`) | `notify()` | Recipient: pressing the item opens that page; an unknown code opens nothing; **(v1.2)** the Activity log receives the type in memory (TC-06-P8, P11) | E-block, E11, E17; TC-46-H14 |
 | 5 | `createdAt` (server) | `notify()` | Recipient: item time "{Mon D, YYYY} · {h:mm AM}" or "Today · {h:mm AM}"; ordering newest first; **(v1.1: G-7)** the daily job deletes where `createdAt` < start of (Manila today − 12 months) | B3, B4, I1, I2, I4–I6 |
 | 6 | `readAt` (null → time) | The recipient's client: pressing an item, or "Mark all read" | Recipient: unread highlight and "Unread" marker gone; bell count and label | A3, A4, A5 |
 | 7 | Deterministic id `{eventCode}_{sourceId}_{uid}` | `notify()` | Nobody sees it; proves no duplicates on retry or resume | H-block |
@@ -115,15 +116,20 @@ Every row of REQ-011 r6's "Notifications in R1" maps to at least one case.
 | Payment approved | C4 | C4 | D11, G3 |
 | Payment rejected | C5 | C5 | C17, D11 |
 | Receipt ready | C6 | C6 | C16, C33, H6 |
-| QR code replaced | C7 | C7, E4, E10 | C7 (poster, admin none) |
+| QR code replaced | C7 | C7, E4, E11 (route; v1.2: E10 retired to TC-06-P8) | C7 (poster, admin none) |
 | QR code replaced (self-alert) | C8 | C8 | — |
-| Bill corrected | C9 (blocked) | C9 | — |
+| Bill corrected | TC-46-H1 (v1.2: C9 retired, PB-1) | TC-46-H1, H2, H3 | TC-46-H5 (former members, other households) |
+| **(v1.2, r7)** Bill corrected, opening-balance wording | TC-46-H4 | TC-46-H4 | — |
+| **(v1.2, r7)** No correction notice for a late bill's correction (REQ-046 decision 13 (a)) | TC-46-M9 | — | TC-46-M9 |
+| **(v1.2, r7)** Bill corrected (board, single) | TC-46-H6, H8 | TC-46-H6, H7 (no note); route TC-46-H14 | TC-46-H8 |
+| **(v1.2, r7)** Bills corrected (board, bulk) | TC-46-K20 | TC-46-K20, K21; route TC-46-H14 | TC-46-K20 (none per household) |
+| **(v1.2, r7)** Staff role changed (board, Q11) | TC-02 (REQ-002 r5 owns the scenario and wording; TC-02-H18, H22) | TC-02-H18, H19, H21; route E11 | TC-02-H21 (removed member not told), H10 (repeat run writes no second notice) |
 | (r5) Payment approved, made before you joined | C15 | C15, C30 | D11 |
 | (r5) Payment voided | C10 | C10 | D11 |
 | (r5) Payment voided, made before you joined | C18 | C18, C31 | D11 |
-| (r5) Payment voided (board) | C19 | C19, E11 | C20 |
+| (r5) Payment voided (board) | C19 | C19, E11 (route) | C20 |
 | (r5) Billing stopped | C21 | C21 | H5 |
-| (r5) QR code set up (first upload) and self-alert | C22, C23 | C22, C23, E10 | — |
+| (r5) QR code set up (first upload) and self-alert | C22, C23 | C22, C23, E11 (route) | — |
 | (r6) Announcement posted (staff alert) | C24, C27 | C24, E12, E13 | B11, C25, C26, H7 |
 
 ---
@@ -170,6 +176,14 @@ Every row of REQ-011 r6's "Notifications in R1" maps to at least one case.
 | **(v1.1) `@r5-new` One bell for a treasurer who is also a homeowner (G-6)** | D9, E8, E9 |
 | **(v1.1) `@r5-new` The 12-month boundary (G-7)** | I2, I4, I5, I6 |
 | **(v1.1: r6) REQ-016 "The other staff are told of every post" (decision 7), catalogue row** | C24, C25, C26, C27, E12 |
+| **(v1.2) `@r7-new` A board void notice opens the filtered Activity log (decision 9)** | C19, E11 (route); TC-06-P8 (browser end to end), P11 (type applied) |
+| **(v1.2) `@r7-new` The board is told of a single correction (REQ-046 decision 7)** | TC-46-H1, H2 (household half); TC-46-H6, H7, H14 (board half: text, no note, destination) |
+| **(v1.2) `@r7-new` The board is told once of a bulk correction** | TC-46-K20, K21; route TC-46-H14 |
+| **(v1.2) `@r7-new` An opening balance correction uses its own wording** | TC-46-H4 |
+| **(v1.2) `@r7-new` A late bill's correction sends no correction notice (decision 13 (a))** | TC-46-M9 |
+| **(v1.2) `@r7-new` The board is told of every role change (Q11)** | TC-02-H18, H19, H21, H22, H10 (REQ-002 r5 owns the scenario); route E11 |
+| **(v1.2) `@r7-new` A repeated role change sends no second notice (Q11)** | TC-02 (`setRole` no-op re-run, MF-2) |
+| **(v1.2) Route code `activityLog` with a type allow-list (MF-5)** | E11, E17; TC-46-H14 (billing) |
 
 Catalogue rows (not Gherkin, but the copy of record for every event) map to block C; see the Catalogue mapping above. No criterion is without a case.
 
@@ -183,7 +197,9 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 - **(v1.1) Activity log (TC-06)**: board QR and void alerts open it with a type filter (Settings, Payments); re-run TC-06's filter cases.
 - **Top bar**: the bell is added to the shared top bar on every page; re-run `navigation.spec.js` NAV-03 (one `aria-current`), NAV-06 (Escape closes a modal: the bell panel on phones is a dialog), NAV-07/08 (375 px menu button must not collide with the bell), and the role switch for staff who are homeowners (REQ-002).
 - **Announcements (REQ-016/017)**: the announcement itself must **not** appear in a resident's bell (decision 5); **(v1.1: r6)** only the staff alert reaches other staff; the important pop-up must not be blocked by an open panel.
-- **Open defect DEF-001**.
+- **Open defect DEF-001**. **(v1.2, Q23)** J5, J6, J9, J10 are Planned and fail until the shell has the viewport tag.
+- **(v1.2, r7) New `notify()` writers:** `adjustBill` and REQ-046's bulk worker (household and board correction notices, S2) and `setRole` (board role-change notices, S1, in the same transaction as `staff/{uid}`). A `notify()` change now also breaks the correction and role flows: re-run TC-46 H- and K-block notification cases and TC-02's role-change notice cases. The board's bell, until now voids and QR only, gains Billing and Roles notices (E11; TC-46-H14).
+- **(v1.2) One route code for the Activity log (`activityLog`, MF-5).** Re-run TC-06-P8, P11 with E11, E17 and TC-46-H14.
 
 **Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-*-nav (top bar), `navigation.spec.js` NAV-03, NAV-05, NAV-06, NAV-07, NAV-08; TC-04 K-block (and U-block for `linkedAt`); TC-02 B-block (rules) and I-block (removed role); **(v1.1)** TC-06 type filters; the notification cases in TC-07 (QR replaced / set up), TC-08 (statement ready, billing not run, billing stopped), TC-10 (payment submitted), TC-12 (approved, rejected, made-before), TC-13 (receipt ready) and TC-14 (voids); TC-16 decision-7 cases.
 
@@ -194,7 +210,7 @@ Catalogue rows (not Gherkin, but the copy of record for every event) map to bloc
 | Pattern | Applies? | Cases |
 |---|---|---|
 | Copy promises what the code doesn't do | Yes: "Receipt {OR no.} is being prepared", "is ready to download", "has been notified in the portal" (REQ-012); **(v1.1)** "Your balance is updated." on the made-before texts | C4, C6, C11, C30, C31, C33 |
-| A value written for one role, never shown back | Yes: every catalogue event must reach a bell; **(v1.1)** the board's route must reach a page the board can open | Register; C-block; E10, E11 |
+| A value written for one role, never shown back | Yes: every catalogue event must reach a bell; **(v1.1)** the board's route must reach a page the board can open | Register; C-block; E11; TC-06-P8 |
 | Status-gated rule checked for one transition only | Yes: `readAt` only null → time; every state × action; **(v1.1)** every member standing × payment event | Enumerations; F4, A6, A7, D11 |
 | Same concept, different word on another screen | Yes: G-1 answered, REQ-012 r7 uses this catalogue's texts | C4, C5 |
 | Dates computed in UTC where the user means local | Yes: "Today" label, item dates, 12-month boundary (Manila date) | B3, B4, I2, I4, I5 |
@@ -458,7 +474,7 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 #### TC-11-C7: "QR code replaced" goes to every other treasurer and every board member, with a route each can open
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** S-TREAS-2, S-BOARD, S-BOARD-2; S-TREAS replaces. **Tags:** Writer REQ-007 · (v1.1: r5, TC-07 G-19)
-- **Expected:** Each has "The payment QR code was replaced by ZZ Liza Santos on Dec 2, 2026. If you didn't expect this, contact the board."; for S-TREAS-2 it opens Settings; for S-BOARD and S-BOARD-2 it opens the Activity log filtered to Settings (E10); S-TREAS does not get this one; S-ADMIN gets none.
+- **Expected:** Each has "The payment QR code was replaced by ZZ Liza Santos on Dec 2, 2026. If you didn't expect this, contact the board."; for S-TREAS-2 it opens Settings; for S-BOARD and S-BOARD-2 it opens the Activity log filtered to Settings (E11, TC-06-P8); S-TREAS does not get this one; S-ADMIN gets none.
 - **Don't assert:** —
 
 #### TC-11-C8: The treasurer who replaced the QR gets the self-alert
@@ -467,11 +483,12 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 - **Expected:** "You replaced the payment QR code on Dec 2, 2026. If this wasn't you, contact the board now."; opens Settings.
 - **Don't assert:** —
 
-#### TC-11-C9: "Bill corrected" goes to each linked person
+#### ~~TC-11-C9: "Bill corrected" goes to each linked person~~ — Retired in v1.2 (review PB-1)
 **Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
-**Role:** U-CARLO, U-CARLO-2. **Tags:** Writer REQ-046 · Blocked — REQ-046 draft
-- **Expected:** "Your December 2026 bill was corrected: −₱200.00."; opens Dues & Payments; no treasurer's note in the text.
-- **Don't assert:** until REQ-046 is approved.
+**Retired in v1.2 (review PB-1, fix plan):** the same scenario as **TC-46-H1** (text and recipients) and **TC-46-H2** (destination), which keep it; TC-46 owns the writer and the catalogue row. No angle is left here. Kept below for the record.
+**Role:** U-CARLO, U-CARLO-2. **Tags:** Writer REQ-046 · ~~Blocked — REQ-046 draft~~ **v1.2: unblocked (Q5; REQ-046 approved, REQ-011 r7 catalogue "{signed amount}")**
+- **Expected:** Each has exactly one "Your December 2026 bill was corrected: −₱200.00." (true minus "−"); opens Dues & Payments; no treasurer's note in the text.
+- **Don't assert:** the raise form "+₱200.00" (TC-46-H3) or the opening-balance wording (TC-46-H4).
 
 #### TC-11-C10: "Payment voided" reaches the submitter and members linked at submission with OR no. and reason
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
@@ -532,7 +549,7 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 
 #### TC-11-C19: Every board member gets "Payment voided by …", opening the Activity log (v1.1: r5, G-2)
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
-**Role:** S-BOARD, S-BOARD-2; S-TREAS voids OR-00093. **Tags:** Writer REQ-014 (decision 8, approved)
+**Role:** S-BOARD, S-BOARD-2; S-TREAS voids OR-00093. **Tags:** Writer REQ-014 (decision 8, approved) · **v1.2:** REQ-011 r7 decision 6 drops the "only if" (Q6); expected unchanged
 - **Expected:** Each board member has exactly one "Payment voided by ZZ Liza Santos: ₱1,800.00, OR-00093, Blk 5 Lot 1.", which opens the Activity log filtered to Payments (E11).
 - **Don't assert:** the void reason (not in the board text).
 
@@ -770,19 +787,20 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 - **Expected:** It is marked read; the view switch shows "Treasurer" selected; Approvals opens with Approvals highlighted.
 - **Don't assert:** —
 
-#### TC-11-E10: A board member's QR alert opens the Activity log filtered to Settings, never Settings (v1.1: r5)
+#### ~~TC-11-E10: A board member's QR alert opens the Activity log filtered to Settings, never Settings (v1.1: r5)~~ — Retired in v1.2 (review PB-6)
 **Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** Yes
+**Retired in v1.2 (review PB-6, fix plan):** the browser end-to-end of a board notice opening the filtered Activity log is **TC-06-P8** (the one UI proof); the QR notices' route and type are asserted in **E11** (route table, rewritten). Kept below for the record.
 **Role:** S-BOARD. **Tags:** Writer REQ-007
 - **Action:** Press "The payment QR code was replaced by …" (and, separately, the "set up by …" one).
 - **Expected:** The Activity log opens with the Settings type filter applied and Activity log highlighted; the no-access page never shows.
 - **Don't assert:** which entries the log lists (TC-06).
 
-#### TC-11-E11: A board member's void alert opens the Activity log filtered to Payments (v1.1: r5, G-2)
-**Priority** P2 · **Type** Navigation · **Layer** Unit · **Writes** Yes
-**Role:** S-BOARD. **Tags:** Writer REQ-014
-- **Action:** Press "Payment voided by ZZ Liza Santos: …".
-- **Expected:** The Activity log opens with the Payments type filter applied; no payment screen and no no-access page.
-- **Don't assert:** which entries the log lists.
+#### TC-11-E11: Each board notice carries route `activityLog` with its event's type: QR replaced and QR set up → Settings, payment voided → Payments, role changed → Roles
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Role:** Board (route table check). **Tags:** Writer REQ-007, REQ-014, REQ-002 · **v1.2: rewritten** (review PB-4, PB-6, fix plan): TC-11's **one** notification-destinations case; takes E10's and E16's non-billing rows. v1.1 was the void route only (Layer Unit)
+- **Action:** Ask the route table (`routeFor(eventCode, 'board')`) for each board event: QR replaced, QR set up, payment voided, staff role changed.
+- **Expected:** Each returns link `activityLog` with type `settings`, `settings`, `payments`, `roles` in that order; none returns `activity`, a household route, a payment page or Settings.
+- **Don't assert:** the correction notices' `billing` type (TC-46-H14); how the log applies the type (TC-06-P11); the screen end to end (TC-06-P8); event code names.
 
 #### TC-11-E12: An announcement alert opens Announcements in the staff view (v1.1: r6)
 **Priority** P2 · **Type** Navigation · **Layer** Unit · **Writes** Yes
@@ -809,6 +827,21 @@ Each case checks one event's recipients, text and link. Text is rendered from th
 **Role:** Homeowner (U-JUAN). **Tags:** Staging note: unknown event code with `link: 'dues'` seeded
 - **Action:** Press it.
 - **Expected:** Marked read; Dues & Payments opens.
+- **Don't assert:** —
+
+#### ~~TC-11-E16: Every board notice routes to `activityLog` with the type of its event~~ — Retired in v1.2 (review PB-4)
+**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
+**Retired in v1.2 (review PB-4, fix plan):** the two correction rows (`billing`) are **TC-46-H14**'s; the other four rows (QR replaced, QR set up, payment voided, role changed) moved to **E11**, TC-11's one notification-destinations case. TC-02-H19 (role change → Activity log, Roles), retired to E16, is covered by E11 (route `activityLog`, type `roles`), TC-06-P11 (Roles filter applied) and TC-06-P8 (browser end to end). Kept below for the record.
+**Role:** Board (route table check). **Tags:** v1.2 new · REQ-011 r7 decision 9, "New writers of `notify()`"; Sol Arch MF-5, ruling (b)
+- **Action:** Ask the route table (`routeFor(eventCode, 'board')`) for each board event: QR replaced, QR set up, payment voided, bill corrected (single), bills corrected (bulk), staff role changed.
+- **Expected:** Each returns link `activityLog` with type `settings`, `settings`, `payments`, `billing`, `billing`, `roles` in that order; no board event returns `activity`, a household route or a payment, billing or Settings page.
+- **Don't assert:** the event code names (NG-5). How the log applies the type is TC-06-P11.
+
+#### TC-11-E17: A stored notice whose link is `activity` (not in the allow-list) opens nothing
+**Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Board (S-BOARD). **Tags:** v1.2 new · Staging note: notice seeded with `link: 'activity'` · MF-5 (the two names must never both work)
+- **Action:** Press the seeded item.
+- **Expected:** Behaves as an unknown route (E2): marked read, stays on the page, no error; `activity` is not in `ROUTES`.
 - **Don't assert:** —
 
 ## F. Rules: privacy and writes
@@ -1043,13 +1076,13 @@ All F cases assert the refusal explicitly.
 
 #### TC-11-J5: At 375 px the panel fills the screen with "Close" at the top
 **Priority** P1 · **Type** Responsive · **Layer** UI (mobile) · **Writes** No
-**Role:** Homeowner. **Tags:** DEF-001 must be fixed first
+**Role:** Homeowner. **Tags:** ~~DEF-001 must be fixed first~~ **v1.2: Planned · fails until DEF-001 is fixed** (Q23; was Blocked)
 - **Expected:** Full-screen panel; "Close" at the top closes it and returns focus to the bell.
 - **Don't assert:** —
 
 #### TC-11-J6: The page behind doesn't scroll while the phone panel is open
 **Priority** P2 · **Type** Responsive · **Layer** UI (mobile) · **Writes** No
-**Role:** Homeowner at 375 px. **Tags:** DEF-001
+**Role:** Homeowner at 375 px. **Tags:** **v1.2: Planned · fails until DEF-001 is fixed** (Q23; was Blocked)
 - **Expected:** Scrolling inside the panel does not scroll the page behind; after closing, the page's scroll position is where it was.
 - **Don't assert:** —
 
@@ -1067,13 +1100,13 @@ All F cases assert the refusal explicitly.
 
 #### TC-11-J9: The bell and the 375 px menu button don't collide
 **Priority** P3 · **Type** Responsive · **Layer** UI (mobile) · **Writes** No
-**Role:** Every role at 375 px. **Tags:** DEF-001
+**Role:** Every role at 375 px. **Tags:** **v1.2: Planned · fails until DEF-001 is fixed** (Q23; was Blocked)
 - **Expected:** Both are visible, separately tappable, each ≥ 44 × 44 px with ≥ 8 px between (WCAG 2.5.8 at least 24 px).
 - **Don't assert:** —
 
 #### TC-11-J10: A 100-character announcement title wraps inside the item at 375 px and is read in full (v1.1: r6)
 **Priority** P3 · **Type** Boundary / Responsive · **Layer** UI (mobile) · **Writes** Yes
-**Role:** S-TREAS at 375 px; S-ADMIN posts ANN-100. **Tags:** Writer REQ-016 · DEF-001
+**Role:** S-TREAS at 375 px; S-ADMIN posts ANN-100. **Tags:** Writer REQ-016 · **v1.2: Planned · fails until DEF-001 is fixed** (Q23; was Blocked)
 - **Expected:** The alert's full text is visible (wrapped, no horizontal scroll) or, if visually clipped, the item's accessible name carries the full text; the item stays ≥ 44 px tall and the "Unread" marker and time remain visible.
 - **Don't assert:** number of lines.
 
@@ -1149,12 +1182,14 @@ All F cases assert the refusal explicitly.
 | Open item | Who decides | Cases |
 |---|---|---|
 | Writer REQs not built yet (007, 008, 010, 012, 013, 014, 016) | Build order | Every "Writer REQ-NNN" case: seed through `notify()` until the writer exists |
-| REQ-046 draft (bill corrected) | Owner | C9 |
+| ~~REQ-046 draft (bill corrected)~~ **v1.2: closed**, REQ-046 approved | Owner | C9 (retired to TC-46-H1, H2) |
+| **(v1.2)** DEF-001 (no viewport meta tag) | Dev, when the hold lifts (S1 shell build condition, Q23) | J5, J6, J9, J10: Planned, fail until fixed |
+| **(v1.2)** NG-5, NG-6 | BA | E11 (event code names), D-block for a board member who is also a member of the corrected lot (NG-6) |
 | DPO confirmation of 12-month retention and the free text in notifications (rejection reason, void reason, announcement title) | DPO | I1, I2, C5, C10, C24, C12 |
 | SA-001 follow-up (deterministic ids, bounded listeners, removal trigger, route allow-list) | Sol Arch | Every Provisional case |
 | New gaps NG-1, NG-3, NG-4 (NG-2 folded into NG-1) | BA (NG-1 with the DPO) | C12, C24 (NG-1), I7 (NG-3), D12 (NG-4) |
 
-REQ-011's board-void row says "only if REQ-014 decision 8 is approved"; REQ-014 records decision 8 as **approved** (2026-11-28), so C19, C20 and E11 are planned as live.
+REQ-011's board-void row says "only if REQ-014 decision 8 is approved"; REQ-014 records decision 8 as **approved** (2026-11-28), so C19, C20 and E11 are planned as live. **(v1.2)** REQ-011 r7 removed the condition (decision 6, Q6).
 
 ## v1.1 change log (for QE)
 
@@ -1225,6 +1260,46 @@ Source moved from REQ-011 **r4** to **r6** (r5: G-1 to G-7 answered, S3 BA catal
 
 v1 had 97 cases (41 P1). v1.1: 97 + 42 new = **139 cases** (139 ids, none retired), **51 P1** (41 from v1, C10 raised, 9 new: C15, C16, C17, C18, C19, C22, C24, C28, D12). Every Gherkin scenario in REQ-011 r6 and every catalogue row maps to at least one case.
 
+**v1.2 (2026-12-13):** 2 new cases (E16, E17), so **141 live, 51 P1**, none retired; Blocked **0** (was 5). Every `@r7-new` scenario and r7 catalogue row maps to a case here or in the plan that owns it (TC-02, TC-06, TC-46); see the acceptance table and "Re-alignment (2026-12-13)". **After the review fixes (below): 138 live, 51 P1, 0 blocked, 3 retired (C9, E10, E16).**
+
+## Re-alignment (2026-12-13)
+
+**Sources:** REQ-011 r7 (approved 2026-12-13); R1-BLOCKED-CASES-PROPOSALS Q5, Q6, Q11, Q23 (owner: "Accept all (Recommended)"); R1-REQ-REVISIONS-SOL-ARCH-REVIEW (MF-4, MF-5, rulings (a), (b)); REQ-046 r3.1 and GAP-ANSWERS-TC-46 (decisions 7, 13 (a); NG-1, NG-7); REQ-002 r5 (role-change notice wording), REQ-006 r6 (in-memory type). No case rests on Q14, Q21 or Q24. Q26 (no "notices" line on the overdue alert) does not land here: TC-11 has no overdue notice; it is TC-15-C10's.
+
+**Counts:** before 139 live · 51 P1 · 5 Blocked (C9, J5, J6, J9, J10) · 0 retired. After **141 live · 51 P1 · 0 Blocked · 0 retired · 2 new**.
+
+| Case | What happened |
+|---|---|
+| C9 | **Unblocked** (Q5): REQ-046 approved; text "{signed amount}" with the true minus; Layer kept |
+| J5, J6, J9, J10 | **Unblocked** (Q23): "Planned · fails until DEF-001 is fixed"; Layer kept |
+| C19 | Tag only: the board void alert is unconditional (Q6, r7 decision 6) |
+| Register row 4, catalogue mapping, acceptance, regression, hinge | Updated for r7's new rows and the `activityLog` route |
+| E16 | **New**: every board notice routes to `activityLog` with its event's type (`settings`, `payments`, `billing`, `roles`) |
+| E17 | **New**: a stored link `activity` is not a route (MF-5) |
+
+**Not added here (belongs elsewhere, mapped in the catalogue table):** the board correction notices, the opening-balance wording, the late-bill "no correction notice" rule (TC-46-H4, H6, H7, H8, H14, K20, K21, M9); the role-change notice's recipients, wording and repeat-run rule (TC-02, REQ-002 r5 owns them); the Activity log's handling of the handed-over type (TC-06-P8, P10, P11).
+
+**Working defaults:** none. The DPO items (C5, C10, C12, C24, I1, I2) stay "Pending DPO, not blocking" as before; they are not Q24.
+
+**New gaps for the BA:** NG-5, NG-6 below.
+
+QE: the new cases carry `TBD — QE`; triaged cases keep their Layer. The QE triage section below is v1.1's and is not edited by QA.
+
+### Review fixes (2026-12-13)
+
+Reviews: QA peer review B (PB-n), Sol Arch (SA-n, "Answers to architecture gaps"), applied under the coordinator's fix plan (its keeper table wins).
+
+| Finding | What was done |
+|---|---|
+| PB-1 (must-fix) | **C9 retired** to TC-46-H1 (text, recipients) and H2 (destination); catalogue and acceptance rows now cite TC-46 |
+| PB-4 | **E16 retired**: its two `billing` rows to TC-46-H14, its other four rows to E11 |
+| PB-6 | One TC-11 notification-destinations case: **E11 rewritten** to the route table (Layer TBD — QE). **E10 retired** to TC-06-P8 (the one browser end to end) and E11 |
+| PB-7 | TC-02-H17 replaced by TC-02-H18, H19, H21, H22 and H10 in the catalogue and acceptance tables |
+| PB-16 | Header: REQ-046 is approved, no longer "Draft" |
+| SA answer 9 | Added to NG-5 and NG-6 ("Sol Arch answers"); both stay open for the BA |
+
+**Counts after the review fixes:** 138 live · 51 P1 · 0 blocked · 3 retired (C9, E10, E16) · 1 new still live (E17; E16 was new and is retired).
+
 ## Requirement gaps for the BA
 
 ### G-1 to G-7 (raised in v1): all answered by REQ-011 r5
@@ -1247,6 +1322,8 @@ v1 had 97 cases (41 P1). v1.1: 97 + 42 new = **139 cases** (139 ids, none retire
 | ~~NG-2~~ | Folded into NG-1 after the QA peer review: phone numbers in the title are a DPO question under NG-1. The id is not reused | — |
 | NG-3 | **(Low priority) 12-month boundary on Feb 29.** "Start of (Manila today − 12 months)" is undefined when the job runs on Feb 29, 2028 (no Feb 29, 2027). Is the boundary Feb 28, 2027 or Mar 1, 2027? Only the Feb 29 run's result waits on it; the Mar 1, 2028 run deletes a Feb 28, 2027 notification either way | I7 |
 | NG-4 | **A submitter removed and linked again after submitting: REQ-011 and REQ-012 disagree.** Re-linking keeps the `members/{hh}_{uid}` id but writes a new `linkedAt` later than `submittedAt`. REQ-011's catalogue ("joined after the payment was submitted (and didn't submit it)"; void row "or submitted it") gives him the full texts, "Receipt ready" and the rejection. REQ-012's Notification row (`linkedAt` later than `submittedAt`) gives the "made before you joined" texts and no receipt or rejection notice. Which wins? | D12, payment-notice table |
+| NG-5 | **(v1.2, new) The correction notices have no event code.** REQ-011 r7 names the ids only as `{eventCode}_{adjustmentId}_{uid}` (household, board single) and `{eventCode}_{runId}_{uid}` (board bulk); every other row has a concrete prefix (`stmt_`, `paysub_`, `payvoid_`, `rcpt_`, `roleset_`, `annpost_`). REQ-046 r3.1's follow-up list says "REQ-011 (two event codes)". Name the codes, and keep the household and board codes different **Sol Arch answers (answer 9):** "Proposed: `billfix_{adjustmentId}_{uid}` for the household, `billfixb_{adjustmentId}_{uid}` for a board single correction, `billbulkb_{runId}_{uid}` for a board bulk correction." Open for the BA. | E11; TC-46 H- and K-block ids |
+| NG-6 | **(v1.2, new) A board member who is also a linked member of the corrected lot.** If the household and board single-correction notices share one event code, both ids are `{eventCode}_{adjustmentId}_{uid}` and the second write is skipped as a duplicate, so the person gets only one of the two. Should they get both (one opens Dues & Payments, one the Activity log)? Suggested: yes, with distinct codes (NG-5) **Sol Arch answers (answer 9):** "With distinct codes, a board member who is also a member of the lot gets both notices (NG-6: yes), each opening its own route." Open for the BA. | D-block (no case until answered) |
 
 ---
 

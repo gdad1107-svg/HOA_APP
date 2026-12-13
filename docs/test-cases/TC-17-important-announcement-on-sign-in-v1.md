@@ -1,19 +1,19 @@
-# TC-17: Important announcement shown on sign-in (v1.1)
+# TC-17: Important announcement shown on sign-in (v1.2)
 
 | | |
 |---|---|
 | Enhancement / fix | Enhancement: new feature (an announcement ticked Important pops up when a homeowner opens the portal until they press "Got it"; staff see how many households have seen it). **v1.1 adds** (REQ-017 r5 to r7): an important announcement is the pop-up and never the banner; the shared selection rule (none dropped past 10 live); linked and total counts of active households only; the count-failure copy; the aggregate count readable in data; read records limited to household members and staff; the fixed order of blocking screens (privacy notice always first); the pop-up on whichever homeowner page opens first; REQ-016 decisions 6 (a) (text locked after "Got it") and 8 (b) (pop-up results live while the portal is open) |
 | Source | [REQ-017 Important announcement shown on sign-in](../requirements/REQ-017-important-announcement-on-sign-in.md), **r7**. r4 was **approved** by the owner on 2026-11-28 ("Approve all as shown"), Option A. r5 answers TC-17 G-1 to G-9 ([GAP-ANSWERS-TC-12-17](GAP-ANSWERS-TC-12-17.md), TC-17 section); r6 states the privacy notice always comes before the pop-up; r7 records REQ-016 decisions 6 (a) and 8 (b), approved 2026-11-28 ("Approve all") |
-| Version | **v1.1** (file name unchanged) |
-| Depends on / precedent | [REQ-016](../requirements/REQ-016-post-an-announcement.md) **r6** (posting, `important`, banner end date and its 90-day range (G-10), the **shared selection rule** (r5, G-9), `memberOf`, `reads` dismissals, soft delete, decision 6 (a) edit lock, decision 7 footer, decision 8 (b) live results), [REQ-001](../requirements/REQ-001-sign-in.md) (sign-in), [REQ-004](../requirements/REQ-004-invite-and-link.md) (`linkStatus`, `redeemInvite`, `removeMember`; decision 9 (c): a household with anyone linked can't be deactivated), [REQ-005](../requirements/REQ-005-privacy-notice.md) **r5** (privacy notice always before the pop-up, G-14; name page first, G-10; deep link kept, G-13), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) ("My household" switch), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) (dashboard behind the pop-up) |
+| Version | **v1.2** (file name unchanged). REQ-017 itself is unchanged at r7 (no commit since v1.1); v1.2 re-aligns only to the sibling revisions below |
+| Depends on / precedent | **(v1.2)** [REQ-016](../requirements/REQ-016-post-an-announcement.md) is now **r7** (activity-log entries are plain sentences, the audit trigger's `auditActors` and actor fallback; nothing in the pop-up, the count or the selection rule changed), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) **r6** (guards can't read `config/features`; does not touch the pop-up). Before v1.2: [REQ-016](../requirements/REQ-016-post-an-announcement.md) **r6** (posting, `important`, banner end date and its 90-day range (G-10), the **shared selection rule** (r5, G-9), `memberOf`, `reads` dismissals, soft delete, decision 6 (a) edit lock, decision 7 footer, decision 8 (b) live results), [REQ-001](../requirements/REQ-001-sign-in.md) (sign-in), [REQ-004](../requirements/REQ-004-invite-and-link.md) (`linkStatus`, `redeemInvite`, `removeMember`; decision 9 (c): a household with anyone linked can't be deactivated), [REQ-005](../requirements/REQ-005-privacy-notice.md) **r5** (privacy notice always before the pop-up, G-14; name page first, G-10; deep link kept, G-13), [REQ-002](../requirements/REQ-002-roles-and-permissions.md) ("My household" switch), [REQ-015](../requirements/REQ-015-homeowner-dashboard.md) (dashboard behind the pop-up) |
 | Sibling test documents | [TC-16](TC-16-post-an-announcement-v1.md) (TC-16-F9 selection past 10, TC-16-G8 edit lock, TC-16-H10 delete for people signed in, TC-16-P2 one fetch: TC-16 v1.1 is in progress in parallel; ids cited are v1 ids), [TC-05](TC-05-privacy-notice-v1.md) (TC-05-P10: notice vs pop-up), [TC-04](TC-04-invite-and-link-v1.md) (TC-04-P16 pop-up after redeem; Z-block `memberOf` writes). Where a sibling owns a behaviour, this document cross-references it instead of repeating it |
 | Related defects | [DEF-001](../defects/DEF-001-no-viewport-meta-phone-layout-never-applies.md) (Open: the pop-up must fit 375 px with "Got it" visible, TC-17-K4). The mock-up's pop-up is covered by `navigation.spec.js` NAV-05 against mock-up storage; its "seenBy" list is **not** the expected design. No other defect is open in this area |
 | App version | **Anticipated.** No application code exists. Approved UX: screens 17A, 17B, 17C, 17E of [req-012-017-mockup.html](../mockups/req-012-017-mockup.html). **17D is Option B (sticky banner), not approved, not planned** |
 | Source files / functions touched (anticipated) | Pop-up dialog on every homeowner page (first page of the session and the "My household" switch); REQ-016's selection rule (proposed: two queries, `important == true` / `false`, live listener, decision 8 b); `reads/{uid}.ackAt` write (fire-and-forget); counting trigger `onDocumentWritten(announcements/{id}/reads/{uid})`; `householdReads/{householdId}` (functions only); `seenHouseholdCount`; two `count()` queries on `households` (`linkStatus == 'linked'` and `active == true`; `active == true`) when staff open an announcement; the edit lock on title and message; the blocking-screen order with REQ-005's gate and REQ-004's confirm; Firestore rules for `reads` (membership or staff role to write), `householdReads`, `announcements` |
 | Architecture | SA-001 r3 **Final** (§4.2 `reads/{uid}`, §4.4 item 8, §8.2). Re-checked 2026-11-29: SA-001 still carries **none** of `householdReads`, the counting trigger, `memberOf`, the count queries, the `reads` membership check, the selection query shape (REQ-016 open question for Sol Arch) or the live listener's read cost (decision 8 b, Sol Arch to confirm). Cases asserting those mechanisms are tagged **Provisional — SA-001 follow-up**; cases asserting only the visible outcome are not |
 | Environment | **Firebase Emulator Suite or `hoa-portal-staging` only. Never production.** Count cases seed households in bulk (340 linked of 623) in the emulator; never in production. End-date cases use a seeded clock and run in Asia/Manila and UTC (legend: Two time zones); "at the same moment" cases need two sessions (Staging note). Both brands |
-| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1) |
-| Status | **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-017 r4) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
+| Author / date | QA, 2026-11-28 (v1); QA, 2026-11-29 (v1.1); QA, 2026-12-13 (v1.2, R1 re-alignment) |
+| Status | **v1.2 approved by the owner, 2026-12-13 ("Approve, send gaps"), R1 re-alignment.** Ready for QE triage of the new and rewritten cases (Layer `TBD — QE`); the new BA gaps are sent to the BA and are not decided by this approval See "Re-alignment (2026-12-13)" near the end. Before: **v1.1 approved** by the owner, 2026-12-07 ("Approve all six"). Drafted by QA 2026-11-29; peer review (and Sol Arch review for TC-12 to TC-14) applied 2026-12-07. Ready for QE triage; the NG-n gaps are not decided by this approval. History: v1 (against REQ-017 r4) was approved by the owner, 2026-11-28 ("Approve, send gaps"); not yet QE-triaged. |
 
 **Tags used on cases**
 
@@ -62,7 +62,7 @@
 
 | Account | Notes |
 |---|---|
-| S-ADMIN "ZZ Paolo Admin" | `admin`, no household |
+| S-ADMIN "ZZ Paolo Aquino" | `admin`, no household |
 | S-TREAS, S-TREAS-HO, S-BOARD, S-GUARD | Staff roles |
 | U-DINA | Signed in, no household, no role |
 | U-NEW | Linked to HH-M during B5 (after ANN-W was posted) |
@@ -199,10 +199,11 @@ Every REQ-017 r7 scenario maps to at least one case. Parts waiting on NG-1 and N
 - **Payment-account footer (REQ-016 decision 7)** (v1.1) now sits inside the pop-up and lengthens it at 375 px (A10, K4, K5).
 - **Modal behaviour**: NAV-06 says Escape closes an open modal; this dialog is the exception. Make sure the shared modal component keeps both behaviours.
 - **Role switch (TC-02)**: staff view vs "My household" (H2, D13).
+- **(v1.2) The pop-up over other dialogs (Q17).** TC-07-P6 (the pop-up appearing while the QR dialog holds an upload) and TC-08-P8 are now "Planned (needs REQ-017, S3)". They run in the S3 regression pass with this plan, an important announcement live.
 
 **Existing specs and screens QE should re-run:** `navigation.spec.js` NAV-05 (rewrite), NAV-06 (Escape: exception here), NAV-01 (opens on the dashboard), NAV-07/NAV-08 (375 px, DEF-001); `smoke.spec.js` SMK-owner-*; TC-01, TC-03, TC-04, TC-05, TC-15, TC-16 as above.
 
-**Not affected:** payments, receipts, voids, billing, the guard app (beyond H4 and F12, which prove guards stay out).
+**Not affected:** payments, receipts, voids, billing, the guard app (beyond H4 and F12, which prove guards stay out). **(v1.2)** Exception: the two settings and billing cases that wait on this pop-up (TC-07-P6, TC-08-P8). The REQ-016 r7 audit-trigger changes (plain-sentence entries, `auditActors`, the actor fallback) don't touch the counting trigger or `householdReads`.
 
 ### Known failure patterns, checked
 
@@ -988,6 +989,26 @@ All F cases assert the refusal explicitly.
 | A "not yet seen" list for the office | Admin office | Out of scope; F4 proves `householdReads` stays hidden |
 | `householdReads`, trigger, `memberOf`, count queries, `reads` membership check not in SA-001 | Sol Arch | Tagged *Provisional — SA-001 follow-up*: E1, E2, E5, E6, E15, F4, F5, F10, F12, F13, F14 (11) |
 | New gaps NG-1, NG-3 to NG-5 (NG-2 withdrawn) | BA | A10, D8, D12, K4, L9 (only the named part waits) |
+
+## Re-alignment (2026-12-13)
+
+**v1.2, R1 re-alignment.** Sources: [R1-BLOCKED-CASES-PROPOSALS](../requirements/R1-BLOCKED-CASES-PROPOSALS.md) (owner: "Accept all (Recommended)", 2026-12-13): Q15, Q17, "Cases with one part held (S3)"; [R1-REQ-REVISIONS-SOL-ARCH-REVIEW](../requirements/R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md); REQ-017 **r7, unchanged**; REQ-016 **r7**; REQ-015 r6.
+
+| Item | What happened | Why |
+|---|---|---|
+| All cases | **No case changed.** No case was Blocked; Layers kept | REQ-017 unchanged |
+| Q15 (log entries plain sentences, `auditActors`) | No effect here: TC-17 asserts no activity-log entry. The posting and editing entries belong to TC-16 (A15, A17, G22, H14, P5 to P9) | REQ-016 r7 |
+| Q17 | Regression bullet added: TC-07-P6 and TC-08-P8 run with this plan in S3 | Q17 |
+| Q27 / REQ-015 r6 decision 6 (guards and `config/features`) | No effect: the pop-up doesn't read `config/features`; F12 and H4 already keep guards out | REQ-015 r6 |
+| Header, Regression | Depends-on now cites REQ-016 r7; "Not affected" names the two pop-up-dependent cases | — |
+
+**Counts.** Before and after: **109 live, 49 P1, 0 Blocked, 7 retired, 0 new.** No working-default case (Q14, Q21, Q24 don't touch the pop-up).
+
+**Cases with one part held (S3), unchanged:** L9 (NG-1, same as TC-16 NG-8); D8 (NG-3); D12 (NG-4); A10, K4 (NG-5). No Q answered them.
+
+### Review fixes (2026-12-13)
+
+The three reviews (QA-R1-REALIGN-PEER-REVIEW-A and B, SA-R1-REALIGN-REVIEW) raise no finding against TC-17. One change for consistency: S-ADMIN's fixture name is now "ZZ Paolo Aquino", the same as TC-06, TC-12 and TC-16 (PA-17's rule). Counts unchanged: 109 live, 49 P1, 0 Blocked, 7 retired, 0 new.
 
 ## v1.1 change log
 
