@@ -1,4 +1,4 @@
-# TC-01: Sign in to the portal (v1.3)
+# TC-01: Sign in to the portal (v1.4)
 
 | | |
 |---|---|
@@ -13,8 +13,8 @@
 | Source files / functions touched (anticipated, per SA-001 §9) | `web/src/main.js` (boot, auth listener, role router), the sign-in / create-account / reset / not-linked views, the route guard, `firestore.rules` (`users/{uid}`, `members` self-read, deny by default), Firebase Auth project settings (§8.4). No Cloud Function is added by REQ-001 |
 | Environment | Firebase **Emulator Suite** (Auth + Firestore) by default. **Emulator gaps** (Sol Arch review, 2026-11-28): the Auth emulator does not copy console settings; it has **email enumeration protection off** unless the seed turns it on (R9), **does not enforce the password policy**, may not reproduce the **Google takeover** of an unverified account, and does not model **token expiry** realistically. Cases that depend on those say **Env: staging only** and run on **`hoa-portal-staging`**. Block R inspects production projects **read-only, in the console, by the owner**. No sign-ins and no test data ever go to production |
 | Author / date | QA, 2026-11-28 |
-| Revision | **v1**, 2026-11-28: first version, approved by the owner ("Approve, send gaps"), gaps G-1 to G-14 sent to the BA. **v1.1**, 2026-11-28: Sol Arch and QA peer reviews applied (emulator limits and staging-only cases; Gmail-only Google takeover; stale token after disabling; `members` self-read; `users` rule matrix; sign-up write failure and email case; App Check and account-linking settings; XSS through the name; full per-case format; disposable fixtures; split cases; status enumeration per staff role; gaps G-15 to G-21), approved ("Approve and merge"); QE triaged it the same day. **v1.2**, 2026-11-28: aligned to **REQ-001 r4** (owner: "Yes, write v1.2"). The 16 blocked cases now have expected results; changed cases follow r4's wording; about 90 new cases cover r4's new scenarios; QE's findings for QA answered. See **v1.2 change log** near the end. **v1.3**, 2026-11-29: aligned to **REQ-001 r5**: 20 new cases (the `privacyAck`-only update and the treasurer read on `users`; the page order through the privacy notice; the banner on the notice page; the notice's 15-second limit; offline retries), 13 changed cases (J22 unblocked), fixtures carry a current acknowledgement, gap G-22 answered, new gap G-24. QA peer review and Sol Arch review applied 2026-12-07. See **v1.3 change log** near the end |
-| Status | **v1.3 approved by the owner, 2026-12-07 ("Approve all three")** (QA, 2026-11-29; QA peer and Sol Arch reviews applied 2026-12-07). Ready for QE triage of the new cases. New v1.3 cases carry Layer `TBD — QE`; changed cases keep QE's layer unless the v1.3 change log says otherwise. Previously: v1, v1.1 and **v1.2 approved** by the owner, 2026-11-28 (v1.2: "Approve and merge"); QE triaged v1.1. New cases carried Layer `TBD — QE`; changed cases keep QE's layer unless the change log says otherwise. QE re-triages only the delta. **QE triaged the v1.2 delta on 2026-11-28** (71 new cases given a layer, F12 and Q6 moved; see QE triage) |
+| Revision | **v1**, 2026-11-28: first version, approved by the owner ("Approve, send gaps"), gaps G-1 to G-14 sent to the BA. **v1.1**, 2026-11-28: Sol Arch and QA peer reviews applied (emulator limits and staging-only cases; Gmail-only Google takeover; stale token after disabling; `members` self-read; `users` rule matrix; sign-up write failure and email case; App Check and account-linking settings; XSS through the name; full per-case format; disposable fixtures; split cases; status enumeration per staff role; gaps G-15 to G-21), approved ("Approve and merge"); QE triaged it the same day. **v1.2**, 2026-11-28: aligned to **REQ-001 r4** (owner: "Yes, write v1.2"). The 16 blocked cases now have expected results; changed cases follow r4's wording; about 90 new cases cover r4's new scenarios; QE's findings for QA answered. See **v1.2 change log** near the end. **v1.3**, 2026-11-29: aligned to **REQ-001 r5**: 20 new cases (the `privacyAck`-only update and the treasurer read on `users`; the page order through the privacy notice; the banner on the notice page; the notice's 15-second limit; offline retries), 13 changed cases (J22 unblocked), fixtures carry a current acknowledgement, gap G-22 answered, new gap G-24. QA peer review and Sol Arch review applied 2026-12-07. See **v1.3 change log** near the end. **v1.4**, 2026-12-13: R1 re-alignment to the owner's answers to the blocked cases ([R1-BLOCKED-CASES-PROPOSALS](../requirements/R1-BLOCKED-CASES-PROPOSALS.md) Q4, Q23) and to REQ-002 r5 and REQ-004 r7 where they touch sign-in. REQ-001 itself is unchanged (still r5). F20 unblocked. See **Re-alignment (2026-12-13)** near the end |
+| Status | **v1.4 draft, for the owner's approval (R1 re-alignment).** Earlier: **v1.3 approved by the owner, 2026-12-07 ("Approve all three")** (QA, 2026-11-29; QA peer and Sol Arch reviews applied 2026-12-07). Ready for QE triage of the new cases. New v1.3 cases carry Layer `TBD — QE`; changed cases keep QE's layer unless the v1.3 change log says otherwise. Previously: v1, v1.1 and **v1.2 approved** by the owner, 2026-11-28 (v1.2: "Approve and merge"); QE triaged v1.1. New cases carried Layer `TBD — QE`; changed cases keep QE's layer unless the change log says otherwise. QE re-triages only the delta. **QE triaged the v1.2 delta on 2026-11-28** (71 new cases given a layer, F12 and Q6 moved; see QE triage) |
 
 ## Roles and what crosses between them
 
@@ -58,12 +58,12 @@ The route guard is a status-gated rule: what the person sees depends on the stat
 | **(v1.3, r5)** Acknowledgement re-sent for the version already stored (a retry after a give-up) | Refused by the rule; the app treats it as success and moves on | REQ-005 Data changes (G-8) | Q20; TC-05-G2 |
 | Linked to one household | That household's dashboard, or the page asked for | "Welcome back, {first word}" (or "Welcome back" with no name) · header lot label | A1, A2, A5–A7, B1 |
 | Staff: treasurer, admin office or board only | Staff dashboard (REQ-002) | REQ-002 | Q4 |
-| Staff role and a household | Staff view with the REQ-002 view switch | REQ-002 2B | Q5 |
+| Staff role and a household | Staff view with the REQ-002 view switch. **(v1.4, REQ-002 r5 decision 9)** Every new sign-in starts in the staff view; a reload keeps the tab's view; where TC-01's M3 returns the person to a page they asked for, that page decides the view (TC-02-F14 to F16 own these) | REQ-002 2B | Q5 |
 | **Guard only, R1** (gate screens not released) | **Guard holding page** (1M), no menu (owner decision 4) | "Gate screens aren't open yet" | Q6, J27 |
 | **Guard and a household, R1** | That household's dashboard with the homeowner menu; no gate menu, no "Guard" in the view switch | r4 "A guard who is also linked to a household, in R1" | Q13 |
 | Email not verified (any row above) | Same landing, plus the banner under the top bar | "Check your email to verify your address. · Send again" | F4, F19 |
 | Household membership removed while signed in (REQ-004) | "Enter your invite code" on the next read | REQ-004 | Q11 (UI), TC-04-K2 (rules) |
-| Staff role removed while signed in | Refused on the next request, re-routed | REQ-002 | Owned by TC-02 (cross-reference, Q12) |
+| Staff role removed (or downgraded) while signed in | **(v1.4, REQ-002 r5, Sol Arch ruling (c))** Staff requests refused at once; within a minute while online the **sign-in page** with "Your access has changed. Sign in again." (was: re-routed to the no-access page). Signing in again lands on the household dashboard if the person has one, otherwise the row that now applies | REQ-002 r5 copy "Access changed (sign-in page notice)" | Owned by TC-02 (I3, I6, I17; cross-reference Q12). The sign-in page is TC-01's, but the notice only shows after a role change, so TC-02 asserts it |
 | Account turned off, signed out | Refused; "This account is turned off. Contact the admin office." if Firebase reports it, otherwise the message for that failure | Copy of record "Turned-off account" | D11, D13 |
 | Account turned off while signed in | Signed out on the **next open or reload** (the app refreshes the account on every open), with the turned-off message; within an hour if the portal stays open | Same | D12, D14 |
 | Password older than the 8-character policy (test projects only) | Refused at sign-in, with a link to reset (owner decision 3) | Copy of record "Password older than the policy" | S2–S4 |
@@ -167,6 +167,7 @@ What else could break, and why:
 
 - **The whole existing UI suite assumes no sign-in.** `tests/specs/ui/` (smoke, navigation, vehicle-registration) opens `index.html` and uses the role switch. Once the real app has a sign-in gate, every spec needs a signed-in start. NAV-01 ("Opens as Homeowner on the dashboard"), NAV-02 (role switch), NAV-04 ("Role and screen survive a reload") change meaning: role now comes from the account, and a reload must keep the **session** (L2), not a `localStorage` role. QE to re-baseline these rather than let them fail for the wrong reason. **Top regression risk.**
 - **Tests that pass on the emulator for the wrong reason.** The Auth emulator does not apply enumeration protection unless seeded, and never applies the password policy. A suite that runs only on the emulator would "prove" C5, E3, E4, G9 against settings production has and the emulator lacks, or fail them for reasons unrelated to the app. R9 makes the seed explicit; staging-only cases cover the rest.
+- **(v1.4) REQ-002 r5 adds a notice to TC-01's sign-in page.** After a staff role is removed or downgraded, the app forces a token refresh, signs the person out and shows the sign-in page with "Your access has changed. Sign in again." The sign-in page must show it only on that path: a normal sign-out (K-block) and a turned-off account (D11–D14, which has its own message) must not show it. TC-02-I3 and I17 assert the notice; re-run K1 and D12 here to prove the other sign-outs are unchanged. The forced refresh is the same mechanism as the "refresh the account on every open" in D12, so a change to one can break the other.
 - **DEF-001 (open).** Neither mock-up has the viewport meta tag. If the real app's shell is lifted from `index.html` without it, the sign-in page renders as a shrunk desktop on every phone. Re-run NAV-07 and NAV-08 under the `mobile` project, and O1 here.
 - **Important-announcement pop-up (NAV-05).** The mock-up's Announcements screen promises a pop-up "when they sign in". After REQ-001 it must appear only after sign-in, on the dashboard, and never on the sign-in page or the not-linked screen (Q1–Q3).
 - **`users/{uid}` is shared with REQ-003 and REQ-004.** The admin directory and household detail read name and email written here. A rules change that lets a person write a role field, or read another person's `users` doc, breaks REQ-002's isolation (J12–J23). A name with markup written here renders in the admin office's screens (Q10).
@@ -866,12 +867,13 @@ No **Journey** row is added for REQ-001. Sign-in is a gate in front of every oth
 - **Expected:** The banner directly under the top bar on each.
 - **Don't assert:** the page content below it.
 
-### TC-01-F20 — A missing person record stops the invite code being used up *(provisional: REQ-001 r4 Follow-up for REQ-004)*
-**Priority** P1 · **Type** Data integrity · **Layer** API — *blocked: see QE triage* · **Writes** No
-- **Role / setup:** An account with no `users` doc (seeded), a valid unused invite code for a disposable household.
+### TC-01-F20 — A missing person record stops the invite code being used up *(v1.4: unblocked, Q4)*
+**Priority** P1 · **Type** Data integrity · **Layer** API · **Writes** No
+- **Role / setup:** Homeowner-to-be: an account with no `users` doc (seeded), a valid unused invite code for a disposable household.
 - **Action:** Call `redeemInvite` directly.
-- **Expected:** Refused; the invitation is still unused; no `members` doc created.
-- **Don't assert:** the error text. (TC-04 owns `redeemInvite`; this case proves REQ-001's dependency.)
+- **Expected:** Refused as a failed precondition (REQ-004 r6, "New in r6": `redeemInvite` reads `users/{uid}` in its transaction and writes nothing); the invitation is still unused; no `members` doc created.
+- **Don't assert:** the error text.
+- **(v1.4)** **Unblocked.** REQ-004 r6 carries the rule and its approval is recorded in REQ-004 r7's Status (Q4). **One test, two ids:** this is the same refusal as **TC-04-Y2** (and its "code not used up" half is TC-04-Y3). TC-04 owns the test; QE reports F20 from it. No second test.
 
 ### TC-01-F21 — Trying again once online creates the record, then shows the privacy notice
 **Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** Yes
@@ -1556,6 +1558,13 @@ A removed staff member's stale token is covered by **TC-02** (REQ-002 decision 1
 - **Expected:** Tab 2 shows the sign-in page and loads no further household data. (Firebase's default `local` persistence syncs tabs — confirm on the emulator.)
 - **Don't assert:** how fast tab 2 reacts without an action.
 
+### TC-01-K9 — A normal sign-out shows no "Your access has changed" notice *(new in v1.4, REQ-002 r5)*
+**Priority** P2 · **Type** Negative (copy promises an outcome) · **Layer** TBD — QE · **Writes** No
+- **Role / setup:** Staff, U-TR (treasurer, role unchanged), signed in.
+- **Action:** Sign out from the account menu; then reload the sign-in page.
+- **Expected:** The sign-in page shows no "Your access has changed. Sign in again." line, before or after the reload. That notice belongs only to the forced sign-out after a role removal or downgrade (TC-02-I3, I17).
+- **Don't assert:** where on the page the notice would sit.
+
 ## Block L — Staying signed in (S13)
 
 ### TC-01-L1 — A homeowner who did not sign out lands on her dashboard the next day
@@ -1869,6 +1878,8 @@ Role for this block: **anyone, signed out**, on the sign-in, create-account and 
 
 Role for this block: **anyone, signed out**, unless stated.
 
+**(v1.4, Q23)** Status for O1, O2 and O4: **Planned · fails until DEF-001 is fixed.** The owner made "the app shell has the viewport meta tag" a build condition of the real app's shell (S1), so these cases are not blocked on a decision; they fail on any build that lifts the shell from `index.html` without the tag. O1's "the viewport meta tag is present" is the check that proves the build condition. O3 and O5 don't depend on the tag.
+
 ### TC-01-O1 — On a real phone profile, the sign-in page uses the phone layout
 **Priority** P1 · **Type** Responsive · **Layer** UI · **Writes** No
 - **Setup:** Phone emulation with `isMobile` (Pixel 5, 375 × 812), **not** a narrowed desktop window (that hides DEF-001).
@@ -2035,7 +2046,7 @@ Role for this block: **anyone, signed out**, unless stated.
 - **Don't assert:** a message about the removal (not stated).
 
 **Q12 (cross-reference, not a case) — A staff member whose role is removed while signed in.**
-Cross-reference only: owned by **TC-02** (REQ-002 decision 1, "at once"; ADR-004 `staff/{uid}` check). Not counted here.
+Cross-reference only: owned by **TC-02** (REQ-002 decision 1, "at once"; ADR-004 `staff/{uid}` check). Not counted here. **(v1.4, REQ-002 r5)** The person now ends on TC-01's sign-in page with "Your access has changed. Sign in again." rather than on the no-access page; TC-02-I3, I6 and I17 assert it.
 
 ### TC-01-Q13 — A guard who is also linked to a household lands on that household's dashboard with no gate menu
 **Priority** P2 · **Type** Integration · **Layer** Unit · **Writes** No
@@ -2286,7 +2297,7 @@ These check settings, not code. Each runs on **`hoa-portal-staging`** and on the
 | Forcing a token refresh at boot | **Answered by r4:** the app refreshes the account once on every open | D12, F6 |
 | `users` create-only, name 1–80 trimmed, no `phone`, no update in R1 | From r4's Sol Arch review; SA-001 §4.2 to follow. **r5:** one `privacyAck`-only update clause and a treasurer read, also to be recorded on `USERS` in §4.2 (REQ-001 r5 "SA-001 §4.2 follow-up") | J11, J17, J24–J26, J28–J34 |
 | Letters vs bytes for "80 characters" | Settled by rules tests (r4) | J26 |
-| `redeemInvite` refuses without a `users` record | REQ-004 follow-up | F20 |
+| `redeemInvite` refuses without a `users` record | **(v1.4) Closed:** in REQ-004 r6 (approval recorded in r7, Q4). Still to be written into SA-001 (TC-04-Y2 keeps its provisional tag) | F20 |
 | `GUARD_ROLE_ENABLED` and `setRole` refusing the guard role | REQ-002 follow-up; TC-02 owns `setRole` | R10, Q6 |
 | New learning: the emulator does not copy console Auth settings | Still to record in LEARNINGS | header, R9 |
 
@@ -2343,11 +2354,30 @@ Aligned to **REQ-001 r5** (2026-11-28, the S1 follow-up from approved REQ-005; T
 
 **Not in v1.3 (follow-up):** re-checking every *(provisional: SA-001 …)* tag now that SA-001 r3 is Final.
 
+## Re-alignment (2026-12-13)
+
+**Sources:** [R1-BLOCKED-CASES-PROPOSALS](../requirements/R1-BLOCKED-CASES-PROPOSALS.md) (owner: "Accept all (Recommended)", 2026-12-13), Q4 and Q23; [R1-REQ-REVISIONS-SOL-ARCH-REVIEW](../requirements/R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md) (MF-3, ruling (c)); REQ-002 **r5** and REQ-004 **r7** (both approved 2026-12-13, "Approve all (Recommended)"). **REQ-001 is unchanged** (r5); no TC-01 case changes for a REQ-001 reason. No working default (Q14, Q21, Q24) touches TC-01.
+
+| Case | What happened | Why |
+|---|---|---|
+| F20 | **Unblocked**; Layer API kept | Q4: REQ-004 r6's `redeemInvite` refusal without `users/{uid}` is approved (recorded in REQ-004 r7). Same test as TC-04-Y2: TC-04 owns it, QE reports both ids |
+| O1, O2, O4 | **Status note** (no text change to the cases): Planned · fails until DEF-001 is fixed | Q23: the viewport tag is a build condition of the real app's shell |
+| K9 | **New** (Layer TBD — QE) | REQ-002 r5 puts "Your access has changed. Sign in again." on TC-01's sign-in page; a normal sign-out must not show it |
+| Status enumeration | Row "Staff role removed while signed in" rewritten (sign-in page with the notice, not the no-access page); row "Staff role and a household" notes decision 9 (new sign-in starts in the staff view) | REQ-002 r5 decisions 7 and 9, Sol Arch ruling (c). Owned by TC-02 |
+| Q12 (cross-reference) | Text updated to point at TC-02-I3, I6, I17 | As above |
+| Regression | One bullet added: the sign-in notice and the forced refresh share D12's "refresh on every open" | Regression risk |
+
+**Counts:** before 272 live, 67 P1, 1 blocked (F20, in QE's layer field), 0 retired. After **273 live, 67 P1, 0 blocked, 0 retired, 1 new.**
+
+**Belongs in another plan, not added here:** the notice itself after removal or downgrade (TC-02-I3, I17); the dual-role view after sign-in or reload (TC-02-F11, F14–F16).
+
+**Gaps for the BA:** none new. G-24 (where a failed person-record save shows) is still open.
+
 ## Coverage summary
 
 "Blocked" cases have no expected result until what they name is settled. "New" cases carry Layer `TBD — QE`.
 
-"Gap" counts cases whose expected result is partly held back by an open BA gap (v1.3: F11, F21 on G-24); they still run on the part that holds. v1.3 after review: 20 new cases, J22 unblocked.
+"Gap" counts cases whose expected result is partly held back by an open BA gap (v1.3: F11, F21 on G-24); they still run on the part that holds. v1.3 after review: 20 new cases, J22 unblocked. **v1.4:** 1 new case (K9), F20 unblocked (it was blocked in QE's layer field, not in this table); 273 cases, 67 P1, 0 blocked.
 
 | Block | Scenario | Cases | P1 | Blocked | Gap | New in v1.2 | New in v1.3 |
 |---|---|---|---|---|---|---|---|
@@ -2361,7 +2391,7 @@ Aligned to **REQ-001 r5** (2026-11-28, the S1 follow-up from approved REQ-005; T
 | H | Google and existing password accounts | 8 | 3 | 0 | 0 | 2 | 0 |
 | I | Signed in, not linked | 6 | 2 | 0 | 0 | 1 | 0 |
 | J | Access control and rules | 35 | 18 | 0 | 0 | 4 | 8 |
-| K | Signing out | 8 | 5 | 0 | 0 | 0 | 0 |
+| K | Signing out (v1.4: K9 new) | 9 | 5 | 0 | 0 | 0 | 0 |
 | L | Staying signed in | 2 | 1 | 0 | 0 | 0 | 0 |
 | M | Navigation, deep links, carried email | 20 | 2 | 0 | 0 | 9 | 0 |
 | N | Usability and accessibility | 21 | 0 | 0 | 0 | 2 | 0 |
@@ -2371,7 +2401,7 @@ Aligned to **REQ-001 r5** (2026-11-28, the S1 follow-up from approved REQ-005; T
 | R | Project settings (provisional) | 10 | 5 | 0 | 0 | 1 | 0 |
 | S | Back-compat and older passwords | 4 | 0 | 0 | 0 | 2 | 0 |
 | T | Exploratory charters | 4 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **272** | **67** | **0** | **2** | **71** | **20** |
+| **Total** | | **273** | **67** | **0** | **2** | **71** | **20** |
 
 Every Gherkin scenario in REQ-001 r4 (S1–S50) has at least one runnable case (Acceptance table); r5 adds no scenario, and each of its follow-up lines is traced in rows r5-1 to r5-5. Every mandatory type is covered: negative (C, D, E, G, J), boundary (A5–A7, C10, C11, C15, F30–F32, G6, G10, G15, G21, J25, L1), usability (N, D19–D23), navigation (M, K2, I2, J3).
 
