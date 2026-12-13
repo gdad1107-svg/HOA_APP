@@ -63,7 +63,7 @@ One row per value that one party writes and another reads. *(provisional)* rows 
 | **(v1.2)** Sign-in page notice "Your access has changed. Sign in again." | The person's app, after a forced refresh fails because the sessions were revoked | The same person, on the sign-in page (TC-01's page; never on a normal sign-out, TC-01-K9) | I3, I6, I17, K12 |
 | "Only treasurer" refusal | `setRole` | The developer, in the script's output. **v1.2 (r5):** also for a change to another role, and for the losing side of two changes at once (`{name}` = the treasurer whose change was refused) | J1, J3, J5, J7 |
 | Role-switch choice ("Treasurer" / "My household") | The dual-role person, on their device. **v1.2 (r5, decision 9):** kept in the tab's session storage | The same person, in the same tab: a reload keeps it; a new tab or a new sign-in starts in the staff view (the household view if no staff role is held). Storage never grants a role (L3) | F1–F4, F11, F14–F16 |
-| **(v1.2)** Board notice of a role change, `notifications/roleset_{auditEntryId}_{uid}` | `setRole`, through REQ-011's `notify()`, in the same transaction as `staff/{uid}` and the `role.set` entry; one per board member **after** the change | Each board member: the bell, with the copy of record; pressing it opens the Activity log (route `activityLog`, type `roles`). Not the person removed from the board. TC-11 owns how the bell renders any notice | H18, H21, H22, H23; the destination is TC-11-E16 and TC-06-P11 (H19 retired, PB-6) |
+| **(v1.2)** Board notice of a role change, `notifications/roleset_{auditEntryId}_{uid}` | `setRole`, through REQ-011's `notify()`, in the same transaction as `staff/{uid}` and the `role.set` entry; one per board member **after** the change | Each board member: the bell, with the copy of record; pressing it opens the Activity log (route `activityLog`, type `roles`). Not the person removed from the board. TC-11 owns how the bell renders any notice | H18, H21, H22, H23; the destination is TC-11-E11 and TC-06-P11 (H19 retired, PB-6) |
 | **(v1.2)** Owner alert on every `setRole` run | Log-based alert (SA-001 §8.3), outside the app | The project owner | H17, H23 |
 | **(v1.2)** Board view-only note "View only. Board members can't change records." | Static copy (r5, decision 5) | Every board page: Dashboard (E1); Announcements (E7: TC-16-J2 checks the controls but not the note); Collections (TC-08-A10); Activity log (TC-06-R4) | E1, E7 |
 | Payment status `pending`, shown "Pending approval" (REQ-010 r10, REQ-012 r9) | `submitPayment` (homeowner) creates it; only `decidePayment` (treasurer) moves it to `approved` or `rejected`; only `voidReceipt` moves `approved` to `voided` (REQ-014 r10) | Homeowner: Dues & Payments. Treasurer: Approvals. A refused board request leaves it unchanged (C1). Every other refused role and status: TC-12 G8, G9, G19 and TC-14 J1 to J3 | C1 |
@@ -151,7 +151,7 @@ Every Gherkin scenario in REQ-002 has at least one case, unhappy paths included:
 | **(r5-new)** Every board page says it is view only (decision 5) | E1 (Dashboard), E7 (Announcements); TC-08-A10 (Collections), TC-06-R4 (Activity log) |
 | **(r5-new)** Two treasurers stepped down at the same moment (decision 6) | J7 |
 | **(r5-new)** Removing a staff role from someone who also belongs to a household (decision 7) | I9 (household reads kept, staff refused), I17 (sign-in page, then household dashboard, no switch), I6 (the refused-request trigger) |
-| **(r5-new)** Every board member is told of a role change (decision 8) | H18 (one notice each, copy), TC-11-E16 and TC-06-P11 (opens the Activity log, Roles; H19 retired, PB-6), H17 (owner alert), H10 (re-run writes no second notice) |
+| **(r5-new)** Every board member is told of a role change (decision 8) | H18 (one notice each, copy), TC-11-E11 and TC-06-P11 (opens the Activity log, Roles; H19 retired, PB-6), H17 (owner alert), H10 (re-run writes no second notice) |
 | **(r5-new)** A board member removed from the board is not told of their own removal | H21 |
 | **(r5-new)** The first treasurer, before any board member has an account | H23 |
 | **(r5-new)** A reload keeps the view; a new sign-in starts in the staff view (decision 9) | F11 (reload), F14 (new sign-in), F15 (new tab) |
@@ -768,7 +768,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 - **Don't assert:** the bell's layout or the notice's time (TC-11 owns how a notice renders).
 
 ### ~~TC-02-H19 Pressing the role-change notice opens the Activity log filtered to Roles~~ — Retired in v1.2 (review fix PB-6)
-**Retired (PB-6; fix plan: TC-11 keeps the notification destinations).** The `roles` notice's route is **TC-11-E16** (`routeFor` returns `activityLog` with type `roles`); the log applying it is **TC-06-P11** (`roles` → Type "Roles"); the one browser end-to-end for a board notice is **TC-06-P8**. TC-02 keeps the notice's copy and recipients (H18, H21, H22) and the re-run (H10, H20); no angle is left for a TC-02 test. *v1.2 draft text:* the Activity log opens with its Type filter set to Roles, showing the grant's entry, with the Activity log menu item highlighted.
+**Retired (PB-6; fix plan: TC-11 keeps the notification destinations).** The `roles` notice's route is **TC-11-E11** (`routeFor` returns `activityLog` with type `roles`); the log applying it is **TC-06-P11** (`roles` → Type "Roles"); the one browser end-to-end for a board notice is **TC-06-P8**. TC-02 keeps the notice's copy and recipients (H18, H21, H22) and the re-run (H10, H20); no angle is left for a TC-02 test. *v1.2 draft text:* the Activity log opens with its Type filter set to Roles, showing the grant's entry, with the Activity log menu item highlighted.
 
 ### TC-02-H20 Re-running a change that failed after its first step repairs it, with no second entry or notice *(new in v1.2, r5 `setRole` order and MF-2)*
 **Priority** P2 · **Type** Data integrity / partial failure · **Layer** TBD — QE · **Writes** Yes
@@ -1447,7 +1447,7 @@ Three reviews of the re-alignment (QA peer review A, QA peer review B, Sol Arch)
 | PA-11 | H17 rewritten: one structured function log entry per successful run, naming `setRole`, the action and the target uid, with no personal data. Refused and no-op runs are left unasserted until **new BA gap 18** is answered |
 | PA-13 | The 19 retirements are listed in one table below, with the basis stated |
 | PA-14 | Gap 17 is withdrawn as a gap and kept as a note under the gaps |
-| PB-6 | **H19 retired** to TC-11-E16 (route and type), TC-06-P11 (type → filter) and TC-06-P8 (the one browser end-to-end) |
+| PB-6 | **H19 retired** to TC-11-E11 (route and type), TC-06-P11 (type → filter) and TC-06-P8 (the one browser end-to-end) |
 | PB-7 | TC-11's to fix; noted under "For other plans" |
 | SA answer 15 | "Sol Arch answers" added to gap 1 (`staff/{uid}` only; BA deletes the `users` mirror row) and gap 3 (a lateral change revokes sessions). Both stay open for the BA |
 | SA answer 17 | "Sol Arch answers" added to gap 16 (a `sessionStorage` flag, cleared by a successful sign-in). Open for the BA |
@@ -1473,6 +1473,6 @@ Three reviews of the re-alignment (QA peer review A, QA peer review B, Sol Arch)
 | D1 | TC-09-J2 (and TC-02-B2, B4 at the S1 gate) |
 | D3, D4 | TC-09-J4 |
 
-Retired in the review fixes, in addition: **H19** → TC-11-E16, TC-06-P11, TC-06-P8.
+Retired in the review fixes, in addition: **H19** → TC-11-E11, TC-06-P11, TC-06-P8.
 
 **Counts after the review fixes.** 191 ids; **171 live, 87 P1, 3 blocked (E3–E5, R2+), 20 retired**; 16 new in v1.2, of which H19 has since been retired (15 new live). BA gaps open: 1 and 3 (Sol Arch has answered both), 5, 6, 8, 14, 15, 16 (answered by Sol Arch) and **18 (new)**.

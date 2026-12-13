@@ -1502,7 +1502,7 @@ Source moved from REQ-014 **r6** to **r9** (r7: answers to G-1 to G-12; r8: acti
 | Case | What happened | Why |
 |---|---|---|
 | A12 | **Updated** (tag only, Layer kept): the board alert is unconditional in REQ-011 r7 too | Q6; NG-9 closed |
-| A14 | **Rewritten** (Layer TBD): route `activityLog`, type handed over in memory, nothing in the address, a reload clears it; cross-reference TC-06-P10 | Q6 with TC-06 NG-3's answer; MF-5 |
+| A14 | **Rewritten** (Layer TBD): route `activityLog`, type handed over in memory, nothing in the address, a reload clears it; cross-reference TC-11-E11 (TC-06-P10 retired, PB-6) | Q6 with TC-06 NG-3's answer; MF-5 |
 | K1, K2, K3, K4 | **Working default (Q21)**, confirm with treasurer (tag only; Layer kept) | Single reference key |
 | F20 | **New**: `voidedCount` missing → 1, once under a double press | r10 `@r10-new`, Q19 |
 | F21 | **New**: refused void leaves the count alone | r10 `@r10-new` |
@@ -1816,7 +1816,7 @@ TC-12's review-route hooks and TC-13's receipt hooks apply wherever this screen 
 
 - **TC-13:** D15 (E3, E4), D10 (E6), D11 with D19 (E7), D13 (E11), D12 (E12), D17 (E14), K12 (E15);
 - **TC-09:** R2 with R6 (F4), R1 (F17), R3 (F18), F2 (H4);
-- **TC-11:** E11 (A14, also TC-06-P10);
+- **TC-11:** E11 (A14; TC-06-P10 retired to E11, PB-6);
 - **TC-12:** I8 (P6).
 
 **Smoke** (all read-only; "Void payment" is never pressed). TC-14 lists four items:

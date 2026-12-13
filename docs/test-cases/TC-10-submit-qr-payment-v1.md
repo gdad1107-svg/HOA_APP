@@ -87,8 +87,9 @@ Homeowner submits → treasurer reviews (REQ-012) → household reads. One row p
 | 18 | **(v1.1)** `payments.reason` (rejection or void reason) | `decidePayment` / the void function (REQ-012, REQ-014), never `submitPayment` | Every member of the household: the payment row and the notification (REQ-012, REQ-014). New owner, pre-join payment: not on screen, readable through the SDK (decision 7) | B4, B14, K13, K15 |
 | 19 | **(v1.1)** Draft of amount, reference and date in `sessionStorage` (this tab) | The form, while typing (G-10) | The same homeowner in the same tab after the page reloads: fields refilled, "We kept what you typed. Attach the screenshot again." Cleared on success, on leaving Dues & Payments, on tab close | H6, H10–H14, M7, S7 |
 | 20 | **(v1.1)** Error-monitoring report for a reservation without a payment (payment id, reference ending) | `submitPayment` (G-2) | The developer's error monitoring. Homeowners: **deliberately not shown** (they get the undated message) | C12, C14 |
-| 21 | **(v1.2, decision 12)** Second-payer payment: `payments/{id}` (`pending`) and reservation `paymentRefs/{refKey}~2` | Developer script, on the treasurer's written request (emulator only in this plan) | Homeowner of that lot: list row "Pending approval" (REQ-009); treasurer: Approvals queue, approved through `decidePayment` with every normal check (REQ-012, TC-12). The `~2` key: functions only, **deliberately not readable** by clients | C17, C18 |
+| 21 | **(v1.2, decision 12)** Second-payer payment: `payments/{id}` (`pending`) and reservation `paymentRefs/{refKey}~2`; **(v1.2 review, pending gap NG-6)** also `paymentPrivate` with `refDocId`, `pendingCentavos` raised and `paysub_` notices, as `submitPayment` | Developer script, on the treasurer's written request (emulator only in this plan) | Homeowner of that lot: list row "Pending approval" (REQ-009); treasurer: Approvals queue, approved through `decidePayment` with every normal check (REQ-012, TC-12). The `~2` key: functions only, **deliberately not readable** by clients | C17, C18, C23, C24 |
 | 22 | **(v1.2, decision 12)** Audit entry naming the developer and the treasurer's written request | Developer script | Activity log (treasurer, board, admin office), **once REQ-006 lists the event** (NG-6: no event code or sentence yet). Until then a data check only | C17 |
+| 23 | **(v1.2 review, SA-4, pending gap NG-6)** `paymentPrivate.refDocId` (the payment's own reservation id) | `submitPayment` (`refKey(ref)`), the decision 12 script (`refKey(ref) + "~2"`) | `decidePayment(reject)` deletes `paymentRefs/{refDocId}` only if it points at this payment (TC-12). **Deliberately not shown** to anyone | C20, C17 |
 
 No read-back cell is empty.
 
@@ -584,13 +585,20 @@ Every Gherkin scenario in REQ-010 r9 maps to at least one case. **(v1.1)** rows 
 - **Expected:** "4012883219554" for the first three; "GCASH77ZZ01" for the last (upper case, spaces and dashes removed). `submitPayment` reserves under exactly that key (one reservation per normalised reference).
 - **Don't assert:** that `decidePayment` (REQ-012) and `reinstatePayment` (REQ-014) call the same function: their plans own it (TC-12, TC-14). Raised as a cross-plan item.
 
-#### TC-10-C17: The developer's second-payer script writes one pending payment under `{refKey}~2` and an audit entry naming the developer and the treasurer's request
+#### TC-10-C17: The developer's second-payer script writes exactly what `submitPayment` writes, under `{refKey}~2`, with an audit entry naming the developer and the treasurer's request
 **Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Developer (DEV-1, emulator only), on a written request from S-TREAS. **Tags:** v1.2 new · REQ-010 r10 decision 12 (no Gherkin) · Staging note: Admin SDK script, emulator only · NG-6 (what else the script writes)
-- **Setup:** HH-X's payment reserves "4012883219554"; U-CARLO's genuine HH-P payment with the same number was refused (C13).
-- **Action:** DEV-1 runs the script for HH-P, ₱1,800.00, reference "4012883219554", citing the treasurer's request "ZZ-REQ-001".
-- **Expected:** Exactly one new `payments/{id}` for HH-P with `status` `pending`, `kind` `dues`, `amountCentavos` 180000, `refLast4` "9554"; `paymentRefs/4012883219554~2` points at it with `householdId` HH-P; `paymentRefs/4012883219554` still points at HH-X's payment, unchanged; one audit entry naming DEV-1 and "ZZ-REQ-001". The payment is **not** approved and no receipt exists (ADR-005: the developer never approves money).
-- **Don't assert:** notifications, `pendingCentavos`, `paymentPrivate` or a screenshot (NG-6); the activity-log sentence (NG-6). The treasurer's approval of it is TC-12's (normal `decidePayment`).
+**Role:** Developer (DEV-1, emulator only), on a written request from S-TREAS naming U-CARLO. **Tags:** v1.2 new · REQ-010 r10 decision 12 (no Gherkin) · **Working default (Q21): confirm with treasurer** (review PB-11) · **v1.2 review: rewritten to Sol Arch's ruling (SA-4, SA-5, answer 2), pending gap NG-6** (must-fix before build) · Staging note: Admin SDK script, emulator only
+- **Setup:** HH-X's payment reserves "4012883219554"; U-CARLO's genuine HH-P payment with the same number was refused (C13). Treasurers S-TREAS and S-TREAS-2; `households/HH-P.pendingCentavos` 0.
+- **Action:** DEV-1 runs the script for HH-P, U-CARLO, ₱1,800.00, reference "4012883219554", date paid Dec 2, 2026, citing the treasurer's request "ZZ-REQ-001".
+- **Expected, in one transaction:**
+  - `payments/second_4012883219554` for HH-P: `status` `pending`, `kind` `dues`, `amountCentavos` 180000, `refLast4` "9554".
+  - `paymentPrivate/second_4012883219554`: `submittedBy` U-CARLO, `receivedFromName` HH-P's owner on file, `datePaid` "2026-12-02", `qrUploadId` null, `refDocId` "4012883219554~2".
+  - `paymentRefs/4012883219554~2` points at it with `householdId` HH-P; `paymentRefs/4012883219554` still points at HH-X's payment, unchanged.
+  - `households/HH-P.pendingCentavos` up by 180000 (SA-5).
+  - One `paysub_` notice per treasurer (S-TREAS, S-TREAS-2).
+  - One audit entry naming DEV-1, HH-P and "ZZ-REQ-001", with no contact details.
+  - The payment is **not** approved and no receipt exists (ADR-005: the developer never approves money).
+- **Don't assert:** the audit event code and sentence (NG-6: REQ-006 has none yet); a screenshot (optional per the ruling). The treasurer approving or rejecting it (and `~2` freed on rejection) is TC-12's (SA-4).
 
 #### TC-10-C18: After the script, the same reference typed by any homeowner is still refused
 **Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
@@ -602,10 +610,54 @@ Every Gherkin scenario in REQ-010 r9 maps to at least one case. **(v1.1)** rows 
 
 #### TC-10-C19: A typed reference can never reach a `~2` key
 **Priority** P2 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-CARLO, direct call. **Tags:** v1.2 new · decision 12 · server rule "`[A-Z0-9]` after normalising"
+**Role:** U-CARLO, direct call. **Tags:** v1.2 new · decision 12 · server rule "`[A-Z0-9]` after normalising" · **Working default (Q21): confirm with treasurer** (review PB-11)
 - **Action:** Submit "4012883219554~2" through the form and straight to `submitPayment`.
 - **Expected:** Both refused with the reference format message; no `paymentRefs/4012883219554~2` written or read as free.
 - **Don't assert:** —
+
+#### TC-10-C20: A homeowner's payment stores the id of its own reservation
+**Priority** P1 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
+**Role:** U-CARLO. **Tags:** v1.2 review new (SA-4, must-fix) · **pending gap NG-6** (Sol Arch ruling: "at create, the payment stores the id of its reservation") · **Working default (Q21): confirm with treasurer** · Provisional — SA-001 follow-up
+- **Action:** Submit "4012 8832 1955 4" for HH-P.
+- **Expected:** `paymentPrivate/{id}.refDocId` is "4012883219554", the same key `refKey()` returns and the reservation's document id. REQ-012's rejection reads this field (TC-12).
+- **Don't assert:** —
+
+#### TC-10-C21: On the production project the second-payer script prints the project and waits for a typed confirmation
+**Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
+**Role:** Developer (DEV-1). **Tags:** v1.2 review new (SA-12) · pattern of TC-02-H6 to H8 (`setRole`) · Staging note: an emulator project id ending in `-prod`; never the real production project
+- **Action:** Run the script against the `-prod`-named emulator project; answer the prompt wrongly, then not at all.
+- **Expected:** It prints the target project id before anything else and writes nothing until the exact confirmation is typed; a wrong or empty answer ends it with nothing written.
+- **Don't assert:** the prompt's wording.
+
+#### TC-10-C22: The script refuses to run without the treasurer's request reference
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Developer (DEV-1, emulator). **Tags:** v1.2 review new (SA-12)
+- **Action:** Run it for HH-P with no request reference (and with an empty one).
+- **Expected:** Refused; no payment, reservation, notice, `pendingCentavos` change or audit entry.
+- **Don't assert:** the message.
+
+#### TC-10-C23: A second run for the same collision is refused and writes nothing more
+**Priority** P1 · **Type** Concurrency · **Layer** TBD — QE · **Writes** Yes
+**Role:** Developer (DEV-1, emulator). **Tags:** v1.2 review new (SA-12) · **pending gap NG-6** (deterministic id `second_{refKey(ref)}`, answer 2)
+- **Setup:** As C17 after the script.
+- **Action:** Run the same command again (and, separately, twice at once).
+- **Expected:** Exactly one `payments/second_4012883219554`; `pendingCentavos` raised once; one `paysub_` per treasurer; one audit entry. The repeat is refused.
+- **Don't assert:** the message.
+
+#### TC-10-C24: A third payer with the same reference is refused because `~2` is already used
+**Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
+**Role:** Developer (DEV-1, emulator), for HH-M. **Tags:** v1.2 review new (SA-12) · **pending gap NG-6** ("a third collider is a known limit, recorded in REQ-010") · **Working default (Q21): confirm with treasurer**
+- **Setup:** As C17 after the script.
+- **Action:** Run the script for HH-M with "4012883219554" and a new request reference.
+- **Expected:** Refused with a message that says the second slot is already used; no `~3` key, no payment, no `pendingCentavos` change for HH-M; HH-P's `~2` payment unchanged.
+- **Don't assert:** the exact message (not in any REQ).
+
+#### TC-10-C25: The script refuses a homeowner who isn't a current member of the lot
+**Priority** P2 · **Type** Negative · **Layer** TBD — QE · **Writes** Yes
+**Role:** Developer (DEV-1, emulator). **Tags:** v1.2 review new (SA-12, answer 2: "the homeowner named in the treasurer's request, who must be a current member of the household") · **pending gap NG-6**
+- **Action:** Run it for HH-P naming U-MARIA (HH-M's member), then U-ANA after her removal from HH-A naming HH-A.
+- **Expected:** Both refused; nothing written.
+- **Don't assert:** the message.
 
 #### TC-10-C14: A reservation without a payment is reported with the payment id and reference ending only (v1.1: G-2)
 **Priority** P2 · **Type** Security (privacy) · **Layer** API · **Writes** Yes
@@ -665,7 +717,7 @@ Every Gherkin scenario in REQ-010 r9 maps to at least one case. **(v1.1)** rows 
 **Priority** P1 · **Type** Security · **Layer** API · **Writes** Yes
 **Role:** U-CARLO, scripted call. **Tags:** Provisional — SA-001 follow-up
 - **Action:** Call `submitPayment` with `amountCentavos` 0, −100, 1800.5 (not an integer), 10000001, a string "abc", missing, and **(v1.1 review, NG-2 answered: the callable takes integer centavos)** `"180000"` (a numeric string), NaN, Infinity, 1e21 and −0.
-- **Expected:** Every call refused; no payment, reservation, Storage reference or notification remains. A numeric string is not coerced to a number; −0 is refused as not more than 0.
+- **Expected:** Every call refused; no payment, reservation, Storage reference or notification remains. A numeric string is not coerced to a number; −0 is refused as not more than 0. **(v1.2 review, SA-11) Controls:** `amountCentavos` 10000000 (₱100,000.00, the cap) and 1 (₱0.01) are each **accepted** by the server, so a `<` written for `<=` fails this case. Layer kept.
 - **Don't assert:** error codes; how the SDK serialises NaN / Infinity (the refusal is what counts).
 
 #### TC-10-D8: Commas, a peso sign and spaces in the amount are read as pesos (v1.1: G-7)
@@ -1302,7 +1354,7 @@ All J cases assert the refusal explicitly.
 
 #### TC-10-K9: Storage refuses a removed person's read of her own screenshot (v1.1: G-14)
 **Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
-**Role:** U-ANA after removal from HH-A, scripted read. **Tags:** Provisional — SA-001 follow-up · Run per removal path ("Remove", "Change of owner")
+**Role:** U-ANA after removal from HH-A, scripted read. **Tags:** Provisional — SA-001 follow-up · **Working default (Q24): confirm with DPO** (review PB-11) · Run per removal path ("Remove", "Change of owner")
 - **Setup:** U-ANA uploaded `proofs/HH-A/{id}.jpg` (metadata `uploaderUid` = U-ANA) on Nov 25, 2026; S-ADMIN removed her Dec 10, by each path in turn.
 - **Action:** Read the object with U-ANA's token (the path is known).
 - **Expected:** Refused, although `uploaderUid` still matches; the same read before the removal was allowed (control).
@@ -1310,7 +1362,7 @@ All J cases assert the refusal explicitly.
 
 #### TC-10-K10: Firestore refuses a removed submitter's read of her payment details (v1.1: G-14, r8)
 **Priority** P1 · **Type** Security (privacy) · **Layer** API · **Writes** No
-**Role:** U-ANA after removal, scripted read. **Tags:** Provisional — SA-001 follow-up · Run per removal path ("Remove", "Change of owner")
+**Role:** U-ANA after removal, scripted read. **Tags:** Provisional — SA-001 follow-up · **Working default (Q24): confirm with DPO** (review PB-11) · Run per removal path ("Remove", "Change of owner")
 - **Setup:** As K9.
 - **Action:** Get `paymentPrivate/{id}` of her payment; **(v1.1 review)** get `payments/{id}` (the summary).
 - **Expected:** Both refused: `paymentPrivate` although `submittedBy` equals her uid (the rule also needs `members/HH-A_{U-ANA uid}`); the summary because she is no longer a member.
@@ -1354,7 +1406,7 @@ All J cases assert the refusal explicitly.
 
 #### TC-10-K16: A removed uploader who is linked again to the same lot can read her screenshot again (rule as written) (v1.1: r8)
 **Priority** P3 · **Type** Boundary · **Layer** API · **Writes** Yes
-**Role:** U-ANA: removed Dec 10, invited and linked again to HH-A Dec 20 (REQ-004). **Tags:** Provisional — SA-001 follow-up
+**Role:** U-ANA: removed Dec 10, invited and linked again to HH-A Dec 20 (REQ-004). **Tags:** Provisional — SA-001 follow-up · **Working default (Q24): confirm with DPO** (review PB-11)
 - **Action:** Read her own `proofs/HH-A/{id}.jpg` and `paymentPrivate/{id}` after re-linking.
 - **Expected:** Both allowed (uploader / submitter and a current member). No screen shows them (decision 8).
 - **Don't assert:** how the statement labels that payment for her (TC-09).
@@ -1391,10 +1443,10 @@ All J cases assert the refusal explicitly.
 
 #### TC-10-K22: The go-live check lists inactive households that still have members
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** Developer (DEV-1, emulator only). **Tags:** v1.2 new · REQ-010 r10 rule "Inactive lot (Q22, decision 10)": go-live checklist script, run beside REQ-008's go-live script · Staging note: Admin SDK
-- **Setup:** (a) Fixture set with HH-D seeded inactive with U-DORA linked. (b) The same set without HH-D's seeded shape.
+**Role:** Developer (DEV-1, emulator only). **Tags:** v1.2 new · REQ-010 r10 rule "Inactive lot (Q22, decision 10)": go-live checklist script, run beside REQ-008's go-live script · Staging note: Admin SDK · **Keeper** (review PA-5, fix plan): TC-04-J33 retires to this case and brings TC-04 NG-16 · **v1.2 review (SA-13, answer 6): pending gap NG-8**: the check counts `members` documents, never `memberCount`
+- **Setup:** (a) Fixture set with HH-D seeded inactive with U-DORA linked. (b) The same set without HH-D's seeded shape. **(c) Stale count:** HH-D seeded inactive with `memberCount` 0 and one `members/HH-D_{U-DORA uid}` document. **(d) Mismatch on an active lot:** HH-P with `memberCount` 1 and two `members` documents.
 - **Action:** Run the check script.
-- **Expected:** (a) Lists HH-D (Blk 7 Lot 1) only. (b) Lists none. It writes nothing.
+- **Expected:** (a) Lists HH-D (Blk 7 Lot 1) only. (b) Lists none. (c) Lists HH-D (the real count, 1, is used). (d) Reports HH-P's `memberCount` mismatch (1 stored, 2 counted); HH-P is not listed as an inactive lot with members. It writes nothing. Control: a check that reads `memberCount` must fail (c).
 - **Don't assert:** the script's output format.
 
 #### TC-10-K20: The spouse's screen shows date, amount, "ref …{last 4}" and status, with no screenshot control (v1.1 review, split from K3)
@@ -1633,8 +1685,27 @@ All J cases assert the refusal explicitly.
 | Still blocked | none |
 | Belongs elsewhere | The treasurer approving the script-made payment, and `decidePayment` freeing the key through `refKey()`: TC-12. `reinstatePayment` through `refKey()`: TC-14. Peso core rows: TC-07 PP table |
 
-**Counts:** before 182 active, 85 P1, 2 blocked, 3 retired (185 ids). After **188 active, 87 P1, 0 blocked, 3 retired** (191 ids); 6 new. Register rows 21 and 22 added and row 12 updated. NG-5 answered; new NG-6, NG-7.
+**Counts:** before 182 active, 85 P1, 2 blocked, 3 retired (185 ids). After **188 active, 87 P1, 0 blocked, 3 retired** (191 ids); 6 new. After the review fixes: **194 active, 90 P1, 0 blocked, 3 retired** (197 ids). Register rows 21 and 22 added and row 12 updated. NG-5 answered; new NG-6, NG-7.
 
+
+### Review fixes (2026-12-13)
+
+Reviews: QA peer review A (PA-n) and B (PB-n), Sol Arch (SA-n, "Answers to architecture gaps"), under the coordinator's fix plan (its keeper table wins).
+
+| Finding | What was done |
+|---|---|
+| SA-4 (must-fix) | Recorded in **NG-6** (must-fix before build) with "Sol Arch rules"; **new C20** (`refDocId` stored at submit); C17 asserts `refDocId` "…~2"; register row 23. TC-12 owns approve and reject of the `~2` payment |
+| SA-5 (must-fix) | C17 **rewritten** to assert `pendingCentavos` raised, `paymentPrivate` and one `paysub_` per treasurer, in one transaction; pending gap NG-6 |
+| SA-11 | D7 gains the server accepts at 10000000 and 1 (controls) |
+| SA-12 | **New C21** (prints project, typed confirmation on `-prod`), **C22** (no request reference refused), **C23** (second run refused), **C24** (third collider refused), **C25** (named homeowner not a member refused) |
+| SA-13 / PA-5 | K22 is the **Keeper** (TC-04-J33 retires to it): adds the stale-count row (c) and the mismatch report (d); new **NG-8** with Sol Arch's answer 6 |
+| SA-16 | Sol Arch suggests Unit for C16 and API for C17 to C19; noted for QE, Layer stays TBD — QE |
+| SA answers 1, 2 | Added to NG-7 and NG-6 |
+| PB-8 | Cross-plan: TC-12 (approve the script's payment) and TC-14 (`reinstatePayment` through `refKey()`) are those plans' items; still listed under "Belongs elsewhere" |
+| PB-9 | NG-6 widened: `~2` is never freed on rejection |
+| PB-11 | Q21 tags on C17, C19; Q24 tags on K9, K10, K16 |
+
+**Counts after the review fixes:** 194 active · 90 P1 (new P1: C20, C21, C23) · 0 blocked · 3 retired (197 ids) · 12 new in v1.2 (6 + 6).
 ## Coverage summary
 
 v1.1 counts after the review fixes. "Ids" includes retired ids (kept, never reused); "Active" and "P1" exclude them. v1 had 126 cases, 70 P1.
@@ -1661,7 +1732,7 @@ v1.1 counts after the review fixes. "Ids" includes retired ids (kept, never reus
 
 QE triaged the 182 active cases on 2026-12-07 (layers, statuses and reasons in **QE triage** at the end; rows in [COVERAGE-MAP.md](COVERAGE-MAP.md)). The three retired ids keep `**Layer** TBD — QE` and get no layer.
 
-**v1.2 (R1 re-alignment):** the table above is v1.1's. v1.2 adds 6 ids (C16–C19, K21, K22; 2 P1: C16, C17): **191 ids, 188 active, 87 P1, 0 blocked, 3 retired**. Blocks after: C 19 ids and active (11 P1), K 22 ids, 21 active (13 P1). See "Re-alignment (2026-12-13)".
+**v1.2 (R1 re-alignment):** the table above is v1.1's. v1.2 adds 6 ids (C16–C19, K21, K22; 2 P1: C16, C17): **191 ids, 188 active, 87 P1, 0 blocked, 3 retired**. Blocks after: C 19 ids and active (11 P1), K 22 ids, 21 active (13 P1). See "Re-alignment (2026-12-13)". **After the review fixes: 197 ids, 194 active, 90 P1, 0 blocked, 3 retired** (C20–C25 new; C block 25).
 
 ## v1.1 change log (for QE)
 
@@ -1746,8 +1817,9 @@ Every v1 gap is answered in REQ-010's **r8 gap answers** section and [GAP-ANSWER
 | NG-3 | **Open.** G-4 when more is awaiting than is owed. Balance ₱1,800.00 with ₱3,600.00 awaiting (a pay-ahead submission): balance − awaiting is negative. The rule covers "above ₱0.00" and "₱0.00 but the balance isn't" only. Empty with the "already awaiting" line? And does that line name the awaiting total (₱3,600.00) or the balance? *Sol Arch's view:* the pre-fill is computed in `shared/domain`, in centavos, floored at 0 (which gives the empty-with-line state); the wording stays a BA question | A11 |
 | NG-4 | **Open.** A same-id retry after the payment was **rejected**, **voided**, or after the submitter was **removed**, returns that payment (Sol Arch). What does the screen say? The approved success toast ("Payment submitted for checking…") would be wrong for a rejected or void payment, and the G-11 message would contradict a payment that was in fact saved | H16, H17, H18 |
 | NG-5 | **v1.2: Answered** by REQ-010 r10 decision 10 (Q22): the scenario stays as a server guard for legacy or seeded data; members keep their reads, no notice; go-live check lists inactive lots with members (I1, K19, K21, K22). *Was:* **Open — contradiction.** REQ-010's scenario "A lot that is no longer active … deactivated after Carlo opened the form" can't happen through the app: REQ-004 decision 9 is option **(c)**, which refuses deactivation while anyone is linked. Keep the scenario as a server guard for seeded or legacy data only, or drop it? And if a legacy inactive lot still has members, what may they see? (The "read-only" notice was option (a), not chosen.) | I1, K19, fixture HH-D |
-| NG-6 | **(v1.2) Decision 12's script says what it writes only in part.** It writes a pending payment under `{refKey}~2` and an audit entry naming the developer and the treasurer's written request. Silent on: the audit event code and its activity-log sentence (REQ-006 has none, so the entry may be refused by the allow-list); whether it raises `households.pendingCentavos` and writes `paysub_` notifications (so the awaiting note and the treasurers' bell differ from a normal submission); whether it writes `paymentPrivate` (`receivedFromName` for the receipt, `qrUploadId`), `submittedBy`, `datePaid` and a screenshot (REQ-012's review screen and receipt read them); and what happens on a third colliding payer (`~3`?) | C17 (those parts not asserted) |
-| NG-7 | **(v1.2) Where the peso core runs for a payment.** r10 G-7 says "The same core runs on the server", while NG-2's answer (v1.1 review) has `submitPayment` take integer centavos, parsed only on the phone. Does the callable now take the typed text? | D11 |
+| NG-6 | **Must-fix before build (v1.2; Sol Arch SA-4, SA-5; widened by review PB-9). Decision 12's script says what it writes only in part, and its reservation is never freed.** It writes a pending payment under `{refKey}~2` and an audit entry naming the developer and the treasurer's written request. Silent on: the audit event code and sentence (REQ-006 has none, so the allow-list may refuse the entry); `households.pendingCentavos` and `paysub_` notices (without the raise, `decidePayment` drives the pending total below the real figure, SA-5); `paymentPrivate` (`receivedFromName`, `submittedBy`, `datePaid`, `qrUploadId`) and a screenshot; a second run and a third colliding payer. **(PB-9)** `decidePayment(reject)` finds the reservation through `refKey(ref)`, the **base** key, which points at HH-X's payment, so `{refKey}~2` is never freed; if the "still points at this payment" guard is ever dropped, rejecting the second payer frees the first payer's reference. **Sol Arch rules (SA-4, SA-5, answer 2):** "at create, the payment stores the id of its reservation (`paymentPrivate.refDocId`: `refKey(ref)` for `submitPayment`, `refKey(ref) + "~2"` for the script). `decidePayment` deletes `paymentRefs/{refDocId}` only if it points at this payment." The script "writes exactly what `submitPayment` writes, through the same domain function": deterministic id `second_{refKey(ref)}` (a second run fails the create); `paymentPrivate` with `submittedBy` a current member named in the request, `refDocId` `refKey(ref) + "~2"`, `qrUploadId` null; `pendingCentavos` raised; one `paysub_` per treasurer; `~2` created; a new audit code (for example `payment.recordedForSecondPayer`) added to REQ-006's allow-list. "Refuse when `~2` already exists: a third collider is a known limit, recorded in REQ-010." Environment guards as `setRole` (SA-12). BA: one line each in REQ-010, REQ-012 and REQ-014. Cases written to the ruling, marked "pending gap NG-6" | C17, C18, C20, C23, C24, C25; TC-12 (approve and reject the `~2` payment) |
+| NG-7 | **(v1.2) Where the peso core runs for a payment.** r10 G-7 says "The same core runs on the server", while NG-2's answer (v1.1 review) has `submitPayment` take integer centavos, parsed only on the phone. Does the callable now take the typed text? **Sol Arch answers (answer 1):** "`submitPayment` takes **integer centavos** … On the server, the payment wrapper's **range rules** run on the integer (`Number.isSafeInteger`, more than 0, at most 10000000). BA: REQ-010 line 404 "The same core runs on the server" should read "The server takes integer centavos and applies the same range rules."" D7 and D11 stand. Open for the BA | D11 |
+| NG-8 | **(v1.2 review, SA-13, PA-5) The go-live inactive-lot check trusts `memberCount`.** REQ-010 r10 says the script "lists households where `active == false` and `memberCount > 0`", but `memberCount` is the denormalised field whose correctness the check exists to catch (carried from TC-04 NG-16 with J33's retirement). **Sol Arch answers (answer 6):** "Count the `members` documents (query by `householdId` for each household where `active == false`). Don't trust `memberCount` … Also report every household where `memberCount` differs from the real count." K22 is written to that answer, marked "pending gap NG-8". Open for the BA | K22 |
 
 ---
 

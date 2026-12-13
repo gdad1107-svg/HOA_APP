@@ -186,7 +186,7 @@ New staff page. **Smoke additions for QE:**
 | **(r6)** An announcement entry is a plain sentence (Q15) | M2, M4, M8 |
 | **(r6)** Someone who has only posted announcements can be picked in the Person filter (Q15) | T8 |
 | **(r6)** An announcement event delivered twice writes one entry (Q15) | M7 |
-| **(r6)** A notification opens the log with its type filter, which a reload clears (Q6, NG-3) | P8, P10, P11, W3, P6 |
+| **(r6)** A notification opens the log with its type filter, which a reload clears (Q6, NG-3) | P8, P11, W3, P6; TC-11-E11 (route) |
 | **(r6)** A role change from one role to another (Q11) | A38 |
 | **(r6)** A late bill that left out a correction says so (REQ-046 SR3-8) | A39 (sentence), A40 (plural), H11 (ids only, no note) |
 | **(r6 rule text, no Gherkin)** Receipt settings sentences and allow-list (MF-7); `billing.bulkAdjusted` target type `bill`; trigger actor fallback and event time (MF-9) | A41–A43, H10, B5, M10–M12 |
@@ -211,7 +211,7 @@ No acceptance criterion is without a case.
 - **(v1.2, r6) The read rule becomes a role list** (treasurer, board, admin), never a bare `isStaff()` (Q1). A guard holds a staff claim, so a careless rule would let it in: D4, D13 and new D15 (removed admin) are the guards. TC-02's rules matrix gains an admin-office read row (allowed) and keeps the guard row.
 - **(v1.2, r6 MF-7) The helper's allow-list grows** for `saveReceiptSettings` (REQ-013 r8, S3). A missing entry refuses every receipt save, so TC-13's receipt-settings save cases are a regression target for any allow-list change (A41–A43, H10 here).
 - **(v1.2, REQ-046 r3.1, REQ-008 r7.1)** `billing.lateBill` gains `appliedRunIds` / `skippedRunIds`; re-run TC-08's late-bill cases and TC-46's late-bill-after-bulk cases with A39, A40, H11.
-- **(v1.2, Q6, MF-5) One route code, `activityLog`, with a type hand-over in memory.** The board's QR, void, correction and role-change notices all land here; re-run P8, P10, P11 and W3 with TC-11's target cases and TC-07-P7.
+- **(v1.2, Q6, MF-5) One route code, `activityLog`, with a type hand-over in memory.** The board's QR, void, correction and role-change notices all land here; re-run P8, P11 and W3 with TC-11's target cases and TC-07-P7.
 
 **Existing specs and screens QE should re-run:** `smoke.spec.js` SMK-admin-nav, SMK-owner-nav, SMK-guard-nav; `navigation.spec.js` NAV-03 (one `aria-current`), NAV-06, NAV-07 / NAV-08 (DEF-001); TC-02 B6, B17, B29, B32, B39, B51 and H3; TC-03 audit cases and its `lots` rules cases; TC-04 K6, S8; **(v1.1)** TC-07's audit-entry cases (one per field, payee values, instructions field only, first QR upload); TC-11's QR-alert target cases; TC-08's `billing.*` audit cases including the go-live script; TC-16's audit cases (S3).
 
@@ -531,20 +531,20 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 
 #### TC-06-A41: A receipt title change reads "{staff} changed the receipt title from "{old}" to "{new}""
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer writes; Board reads. **Tags:** v1.2 new · S3 entry (REQ-013 r8 `saveReceiptSettings`); Seeded until S3 · r6 MF-7
+**Role:** Treasurer writes; Board reads. **Tags:** v1.2 new · **Keeper** (review PA-3, fix plan; TC-13-H38 to H40 retire to it) · S3 entry (REQ-013 r8 `saveReceiptSettings`); Seeded until S3 · r6 MF-7
 - **Action:** S-TREAS changes the receipt title from "ZZ Official Receipt" to "ZZ Acknowledgement Receipt".
 - **Expected:** "ZZ Carmela Cruz (Treasurer) changed the receipt title from "ZZ Official Receipt" to "ZZ Acknowledgement Receipt"", type Settings.
 - **Don't assert:** the receipt card's own copy (TC-13).
 
 #### TC-06-A42: Turning the "not a BIR document" line on and off reads as two different sentences
 **Priority** P3 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer writes. **Tags:** v1.2 new · S3 entry (REQ-013 r8); Seeded until S3 · r6 MF-7
+**Role:** Treasurer writes. **Tags:** v1.2 new · **Keeper** (review PA-3, fix plan; TC-13-H38 to H40 retire to it) · S3 entry (REQ-013 r8); Seeded until S3 · r6 MF-7
 - **Expected:** On: "ZZ Carmela Cruz (Treasurer) turned the "not a BIR document" line on". Off: "… turned the "not a BIR document" line off". Neither reads "changed … from true to false".
 - **Don't assert:** —
 
 #### TC-06-A43: HOA TIN and HOA address changes name the field only
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer writes; Board reads. **Tags:** v1.2 new · S3 entry (REQ-013 r8); Seeded until S3 · r6 MF-7
+**Role:** Treasurer writes; Board reads. **Tags:** v1.2 new · **Keeper** (review PA-3, fix plan; TC-13-H38 to H40 retire to it) · S3 entry (REQ-013 r8); Seeded until S3 · r6 MF-7
 - **Action:** Change the HOA TIN to "000-000-000-000" and the HOA address to "ZZ 1 Test Street, ZZ City".
 - **Expected:** "ZZ Carmela Cruz (Treasurer) changed the HOA TIN" and "… changed the HOA address", each with nothing after it; neither value appears on the page. (The stored entry is H10.)
 - **Don't assert:** —
@@ -783,12 +783,12 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Expected:** List of `auditActors` refused explicitly.
 - **Don't assert:** —
 
-#### TC-06-D15: A removed admin office member whose token still carries the role cannot read the log or the Person list
+#### TC-06-D15: A removed admin office member whose token still carries the role cannot read the log
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
 **Role:** S-EXADMIN (role removed by `setRole`; ID token still says `admin`, L-004). **Tags:** v1.2 new (r6 scenario "The admin office reads every entry; a guard is refused", Q1)
 - **Setup:** S-EXADMIN signs in while still admin and keeps the token; `setRole` then removes the role (no refresh forced).
-- **Action:** With the old token, list `auditLog` and list `auditActors`.
-- **Expected:** Both refused explicitly on the next request.
+- **Action:** With the old token, list `auditLog`.
+- **Expected:** Refused explicitly on the next request. **(v1.2 review, PB-18)** the `auditActors` half is D13's (S-EXTREAS) and is not repeated here. *(Sol Arch SA-16 suggests a rules-test layer; QE decides.)*
 - **Don't assert:** when the app signs the person out (REQ-002 r5, TC-02).
 
 ## E. Filters
@@ -1099,13 +1099,13 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 
 #### TC-06-H10: HOA TIN and HOA address changes store the field name and neither value
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check after A43. **Tags:** v1.2 new · S3 (REQ-013 r8) · r6 MF-7
+**Role:** Data check after A43. **Tags:** v1.2 new · **Keeper** (review PA-3, fix plan; TC-13-H38 to H40 retire to it) · S3 (REQ-013 r8) · r6 MF-7
 - **Expected:** Each entry's `before` / `after` hold the field name only; no field of either entry contains "000-000-000-000", "ZZ 1 Test Street" or any part of the old or new values. The receipt title entry (A41) does hold its values (`receiptTitle` is allowed with values).
 - **Don't assert:** the field key's exact spelling.
 
 #### TC-06-H11: A late bill's entry lists run ids only, never the correction note
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check after A39. **Tags:** v1.2 new · Live entry (`billHousehold`, S2) · r6 scenario "A late bill that left out a correction says so" (last line), REQ-046 NG-10
+**Role:** Data check after A39. **Tags:** v1.2 new · **Owner of the `billing.lateBill` payload and log line** (review PB-3, fix plan); TC-46-M18 keeps only which runs are left out · Live entry (`billHousehold`, S2) · r6 scenario "A late bill that left out a correction says so" (last line), REQ-046 NG-10
 - **Setup:** The bulk runs were started with the staff-only note "ZZ refund for ZZ Rosa's lot".
 - **Expected:** The `billing.lateBill` entry holds `appliedRunIds` (the applied run's id) and `skippedRunIds` (the left-out run's id); no field of the entry, nor of the `bill.adjusted` entry for the applied line, contains any part of the note.
 - **Don't assert:** the id format.
@@ -1283,8 +1283,9 @@ Each case: the entry is created as tagged, then the treasurer opens the Activity
 - **Expected (v1.2, was the recommended half):** Settings is handed over in memory through the in-app router; the address carries no filter; a reload clears it (P6).
 - **Don't assert:** —
 
-#### TC-06-P10: The board's void alert opens the Activity log filtered to Payments
+#### ~~TC-06-P10: The board's void alert opens the Activity log filtered to Payments~~ — Retired in v1.2 (review PB-6)
 **Priority** P3 · **Type** Navigation · **Layer** UI · **Writes** Yes
+**Retired in v1.2 (review PB-6, fix plan):** the hand-over is proven once in the browser by **P8** (QR → Settings); the void notice's route and type by **TC-11-E11**; the log applying `payments` by **P11**. TC-14-A14 cites these. No angle is left here. Kept below for the record.
 **Role:** Treasurer voids a payment; Board opens the alert. **Tags:** S3 entry (REQ-014) · ~~Conditional — REQ-014 decision 8~~ **v1.2: unblocked, Planned (S3 writer)**: the board void alert is unconditional (Q6; REQ-011 r7 decision 6) · NG-3 answered (REQ-011 r7 decision 9, REQ-006 r6) · v1.1 review
 - **Action:** S-TREAS voids OR-00093; S-BOARD opens "Payment voided by Carmela Cruz: ₱1,800.00, OR-00093, Blk 5 Lot 1." from the notification list.
 - **Expected:** The Activity log opens with Type "Payments" selected and the "voided OR-00093 (₱1,800.00, Blk 5 Lot 1)" entry among the results; the board note shown; "Activity log" highlighted.
@@ -1556,21 +1557,21 @@ REQ-016's codes are written in S3 by a trigger; in S2 they are seeded (LOG-ANN).
 
 #### TC-06-M10: When the actor's staff record is gone, the trigger's entry takes the name and role from the Person list
 **Priority** P2 · **Type** Stale reference · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check. **Tags:** v1.2 new · S3 (Live trigger) · REQ-006 r6 "Entries written by a trigger", MF-9 · Staging note: hold the trigger, remove the role, then release it
+**Role:** Data check. **Tags:** v1.2 new · **Keeper** (review PA-4, fix plan; TC-16-P5, P6, P9 retire to it) · S3 (Live trigger) · REQ-006 r6 "Entries written by a trigger", MF-9 · Staging note: hold the trigger, remove the role, then release it
 - **Setup:** S-EXADMIN (already in `auditActors` as "ZZ Former Admin", admin) posts an announcement; before the trigger runs, `setRole` removes the role, so `staff/{uid}` no longer exists.
 - **Expected:** One `announcement.posted` entry with `actorName` "ZZ Former Admin" and `actorRole` admin, taken from `auditActors`; it reads "ZZ Former Admin (Admin office) posted an announcement". The trigger does not fail or retry.
 - **Don't assert:** how the trigger is held back in the test.
 
 #### TC-06-M11: When neither the staff record nor the Person list has the actor, the entry names "Former staff member"
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check. **Tags:** v1.2 new · S3 · MF-9 · Staging note: as M10, for an account with no `auditActors` document
+**Role:** Data check. **Tags:** v1.2 new · **Keeper** (review PA-4, fix plan; TC-16-P5, P6, P9 retire to it) · S3 · MF-9 · Staging note: as M10, for an account with no `auditActors` document
 - **Setup:** S-GONE (no `auditActors` document) posts an announcement; `staff/{uid}` is removed before the trigger runs.
 - **Expected:** One entry is written (missing data never throws) with `actorName` "Former staff member" and `actorRole` null; the log shows it under Announcements with no "undefined", "null" or empty brackets.
 - **Don't assert:** whether a role label or brackets follow "Former staff member" (NG-7).
 
 #### TC-06-M12: A trigger entry is dated by the change, not by when the trigger ran
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Data check; Treasurer reads. **Tags:** v1.2 new · S3 · MF-9 · Staging note: delay the trigger
+**Role:** Data check; Treasurer reads. **Tags:** v1.2 new · **Keeper** (review PA-4, fix plan; TC-16-P5, P6, P9 retire to it) · S3 · MF-9 · Staging note: delay the trigger
 - **Setup:** An announcement is posted at 9:00 AM Manila; the trigger is delayed and runs at 9:07 AM; a dues change is saved at 9:03 AM.
 - **Expected:** The entry's `at` and `auditActors.lastAt` equal the announcement's `postedAt` (9:00 AM); in the log the announcement entry sits below the 9:03 AM dues entry. The same holds for `editedAt` and `deletedAt`.
 - **Don't assert:** seconds.
@@ -1845,7 +1846,7 @@ Counts are of live cases; retired ids are kept in place and not counted. "New" a
 
 213 ids in all (211 live + J3 and M1 retired). P1: 47 in v1, 63 in the v1.1 draft, **70** after the review fixes (23 new P1s over v1: 16 in the draft, then B10, B11, B12, E21, G7, S8 new and W5 raised to P1; none lowered).
 
-**v1.2 (2026-12-13):** 13 new cases (A +6, D +1, H +2, M +3, P +1), so **224 live, 73 P1**, 226 ids in all (J3, M1 retired). Blocked: **0** (was 3). Per-block detail is in "Re-alignment (2026-12-13)". The table above is the v1.1 count.
+**v1.2 (2026-12-13):** 13 new cases (A +6, D +1, H +2, M +3, P +1), so **224 live, 73 P1**, 226 ids in all (J3, M1 retired). Blocked: **0** (was 3). Per-block detail is in "Re-alignment (2026-12-13)". The table above is the v1.1 count. **After the review fixes: 223 live, 73 P1, 0 blocked, 3 retired (P10 retired, PB-6).**
 
 By stated type: integration 51 · security / role 38 · boundary 23 · data integrity 20 · UI/UX 14 · happy path 14 · usability 13 · navigation 13 · negative 8 · stale reference 7 · concurrency 3 · back-compat 3 · responsive 2 · exploratory 2.
 
@@ -1921,7 +1922,7 @@ The lists above describe the v1.1 draft. This section adds what the two reviews 
 
 **Sources:** REQ-006 r6 (approved 2026-12-13); R1-BLOCKED-CASES-PROPOSALS Q1, Q6, Q11, Q15 (owner: "Accept all (Recommended)"); R1-REQ-REVISIONS-SOL-ARCH-REVIEW (MF-5, MF-7, MF-9, ruling (b)); REQ-046 r3.1 and REQ-008 r7.1 (SR3-8: `billing.lateBill` payload); REQ-002 r5 (role names, `setRole`), REQ-011 r7 (decisions 6, 9; route `activityLog`), REQ-013 r8 (`saveReceiptSettings`), REQ-016 r7 (soft delete, trigger). No case rests on Q14, Q21 or Q24. D3 rests on REQ-006's own working default (admin office reads payment entries; HOA board to confirm).
 
-**Counts:** before 211 live · 70 P1 · 3 Blocked (M8, T8, P10) · 2 retired. After **224 live · 73 P1 · 0 Blocked · 2 retired · 13 new**.
+**Counts:** before 211 live · 70 P1 · 3 Blocked (M8, T8, P10) · 2 retired. After **224 live · 73 P1 · 0 Blocked · 2 retired · 13 new**. After the review fixes: **223 live · 73 P1 · 0 Blocked · 3 retired** (see "Review fixes").
 
 | Case | What happened |
 |---|---|
@@ -1947,6 +1948,22 @@ The lists above describe the v1.1 draft. This section adds what the two reviews 
 
 QE: the new and rewritten cases carry `TBD — QE`; triaged cases keep their Layer. The QE triage section below is v1.1's and is not edited by QA.
 
+
+### Review fixes (2026-12-13)
+
+Reviews: QA peer review A (PA-n) and B (PB-n), Sol Arch (SA-n), under the coordinator's fix plan (its keeper table wins).
+
+| Finding | What was done |
+|---|---|
+| PB-3 | H11 tagged as the owner of the `billing.lateBill` payload and log line; TC-46-M18 keeps only which runs are left out |
+| PB-6 | **P10 retired** to P8 (the one browser end to end), TC-11-E11 (route and type) and P11 (type applied); acceptance and regression rows updated |
+| PB-18 | D15 limited to `auditLog`; the `auditActors` half is D13's. Title changed |
+| PA-3 | A41, A42, A43, H10 tagged **Keeper**; TC-13-H38 to H40 retire to them. The actor reads "Name (Role)" per REQ-006 (TC-13 raises the REQ-013 copy gap) |
+| PA-4 | M10, M11, M12 tagged **Keeper**; TC-16-P5, P6, P9 retire to them. M11 still holds the null-role rendering on NG-7 |
+| SA-16 | D15: Sol Arch suggests a rules-test layer; noted, Layer left to QE |
+| SA answer 13 | Added to NG-5 and NG-8 ("Sol Arch answers"); both stay open for the BA |
+
+**Counts after the review fixes:** 223 live · 73 P1 · 0 blocked · 3 retired (P10 added; P10 was P3) · 13 new.
 ## Requirement gaps for the BA
 
 ### G-1 to G-16 (raised in v1): all answered by REQ-006 r5
@@ -1982,9 +1999,9 @@ Updated 2026-12-07 after the QA peer review and Sol Arch's review. NG-1 and NG-2
 | NG-2 | REQ-006 r5's G-1 scenario says "Dashboard, Collections and Activity log, in that order"; REQ-002 r4 (line 41) puts Announcements between Collections and Activity log from S3. | **Housekeeping.** Answered by REQ-002 r4 and G-1; P2 asserts both sprints. The BA may reword the scenario | P2, smoke 2 |
 | NG-3 | **How an alert sets the Type filter.** The board's QR alert opens the log "filtered to Settings" (REQ-007 G-19, REQ-011 r5), and, if REQ-014 decision 8 is approved, the board's void alert opens it filtered to Payments (REQ-011 lines 82 and 225). G-14 says filters never go in the page address. | ~~**Open.**~~ **v1.2: answered** (Q6; REQ-006 r6, REQ-011 r7 decision 9): handed over in memory through the router, route `activityLog`, nothing in the address, a reload clears it. Was: Sol Arch recommends: the type is handed over in memory through the in-app router; a reload clears it; only if an alert ever arrives from outside the app may `type=settings` (or `type=payments`) go in the address, and nothing else. W3 stays as written | P8, P10, P11, W3 |
 | NG-4 | **Announcement entries (REQ-016 / TC-16).** (a) REQ-016 writes "{name} posted an announcement"; REQ-006's copy of record uses "Name (Role)". (b) REQ-016 says each entry opens the announcement for staff; REQ-006 log entries are plain sentences (Option B out of scope), and a deleted announcement can't be opened. (c) A trigger can't tell **who deleted** an announcement unless the delete is soft (a `deletedBy` field set before removal) or goes through a callable. (d) Do trigger-written entries update `auditActors`? | ~~**Open**~~ **v1.2: answered** (Q15; REQ-006 r6, REQ-016 r7): (a) "Name (Role)"; (b) plain sentence, no link; (c) soft delete with `deletedBy`; (d) yes, in the trigger's own transaction | M2–M4, M8, T8 |
-| NG-5 | `targetType` has no value for `announcement.*` entries. | **Still open in v1.2.** REQ-006 r6's Data changes row still lists `payment`, `bill`, `household`, `settings`, `invite`, `role`, `privacy` only. Sol Arch recommends adding `announcement`; S3 asserts it once answered, and already allows a null `targetId` for bulk codes | S3 |
+| NG-5 | `targetType` has no value for `announcement.*` entries. | **Still open in v1.2.** REQ-006 r6's Data changes row still lists `payment`, `bill`, `household`, `settings`, `invite`, `role`, `privacy` only. Sol Arch recommends adding `announcement`; S3 asserts it once answered, and already allows a null `targetId` for bulk codes **Sol Arch answers (answer 13):** "add `announcement` to `targetType` …; `targetId` is the announcement id, and it may point at a deleted document." Open for the BA. | S3 |
 | NG-7 | **(v1.2, new)** REQ-006 r6 (MF-9) sets `actorName` "Former staff member" and `actorRole` null when neither `staff/{uid}` nor `auditActors/{uid}` exists, but the sentence table builds `{actor}` as "Name (Role)" and says nothing about a null role. Does the entry read "Former staff member posted an announcement" (no brackets)? | **Open** (BA). Suggested: no brackets when the role is null | M11 |
-| NG-8 | **(v1.2, new)** REQ-011 r7 gives the type hand-over an allow-list (`payments`, `billing`, `roles`, `settings`), but neither REQ-006 r6 nor REQ-011 r7 says what the log does with a type outside it (an older notice, a future type). | **Open** (BA). Suggested: open the log unfiltered, as a reload does | P11 |
+| NG-8 | **(v1.2, new)** REQ-011 r7 gives the type hand-over an allow-list (`payments`, `billing`, `roles`, `settings`), but neither REQ-006 r6 nor REQ-011 r7 says what the log does with a type outside it (an older notice, a future type). | **Open** (BA). Suggested: open the log unfiltered, as a reload does **Sol Arch answers (answer 13):** "the router validates the handed-over type against REQ-011's allow-list, and anything else opens the log unfiltered (the reload behaviour)." Open for the BA. | P11 |
 | NG-6 | Does sign-out end "the visit"? On a shared office computer the next staff member could open the log filtered to the previous person's lot or person. | **Open, recommended answer asserted.** Sol Arch: sign-out must reset all page state, including cached `auditActors` and `lots` reads (a full reload is simplest). W5 is now P1 and asserts this | W5 |
 
 **No new failure pattern** beyond the owner's table was found.
@@ -2257,7 +2274,7 @@ The full list, with both ids per pair, is in the TC-06 section of COVERAGE-MAP.m
   - M6 and M7 → TC-16 (A5, G10, H4, P3).
 - **TC-06 owns:**
   - the sentence halves of TC-10-B9, TC-07-J5, TC-08-M1/I6/I10/M3/L10, TC-12-C10/D11, TC-14-A8, TC-05-H8 and TC-16-A15/G22/H14/A16;
-  - the alert landings P8 ≡ TC-07-P7 and P10 ≡ TC-14-A14, each one UI test reporting both ids.
+  - the alert landings P8 ≡ TC-07-P7 (P10 retired to TC-11-E11, PB-6), each one UI test reporting both ids.
 - **Already owned elsewhere:**
   - D1, D2, D4, D5, D7 and C4's admin create → TC-02-B29, B32, B39, B6, B51, B17;
   - D10, D11 → TC-03's `lots` matrix;

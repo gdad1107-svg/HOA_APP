@@ -1607,7 +1607,7 @@ Source moved from REQ-005 **r4** to **r5** (answers G-1 to G-17; no new owner de
 
 ## Re-alignment (2026-12-13)
 
-**Sources checked:** the R1 revisions approved 2026-12-13 (REQ-002 to REQ-016), R1-BLOCKED-CASES-PROPOSALS Q1 to Q26. **REQ-005 has no revision in this round** (still r5); none of Q1 to Q26 names a TC-05 case.
+**Sources checked:** the R1 revisions approved 2026-12-13 (REQ-002 to REQ-016), R1-BLOCKED-CASES-PROPOSALS Q1 to Q27. **REQ-005 has no revision in this round** (still r5); none of Q1 to Q27 names a TC-05 case. **Review fix (PB-16):** v1.2 draft said "Q1 to Q26"; corrected. No other review finding touches TC-05.
 
 | What happened | Cases |
 |---|---|

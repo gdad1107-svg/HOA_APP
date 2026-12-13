@@ -170,7 +170,7 @@ No new menu item: the cards live in Settings, which smoke already opens for the 
 | (v1.1) Putting back an earlier QR code (G-13) | D10, H8, H14 |
 | (v1.1) A file that is not really an image (G-14) | H15, H17, H10 (on-screen message: NG-1), H19 (NG-1) |
 | (v1.1) Leaving with unsaved changes (G-18) | P5, P8, P9, P10, P11 |
-| (v1.1) A board member's QR alert opens the Activity log (G-19) | P7, P12 |
+| (v1.1) A board member's QR alert opens the Activity log (G-19) | P12; TC-06-P8, TC-11-E11 (v1.2: P7 retired, PB-6) |
 | (v1.1) Escape on the QR dialog (G-20) | Q10, Q5, Q11, D11 |
 
 No acceptance criterion is without a case. H10's on-screen message waits on NG-1; the server refusal that the scenario requires (H15) is runnable.
@@ -526,8 +526,8 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 | PP-15 | `1,80` | refused (malformed comma) | refused | B27 | v1.2: r6 outline row; REQ-046 SR3-4 |
 | PP-16 | `−1800` (U+2212 minus) | −180000 (mapped to "-") | refused (no sign) | B16 | v1.2: r6 core |
 | PP-17 | `+1800` | 180000 (optional sign) | refused (no sign) | B16 | v1.2: r6 dues wrapper "accepts no sign" |
-| PP-18 | 20 characters, e.g. 8 spaces + `1,800.00` + 4 spaces | 180000 (length checked before trimming) | accepted | B29 | v1.2: Sol Arch nit, length cap 20 |
-| PP-19 | 21 characters, e.g. 9 spaces + `1,800.00` + 4 spaces | refused (over 20 before the pattern) | refused | B29 | v1.2: TC-07 tests 20 accepted, 21 refused |
+| PP-18 | 20 characters with no spaces: `-₱100,000,000,000.00` | −10000000000000 (core level; the dues wrapper then refuses the sign) | refused (sign) | B29 | v1.2: Sol Arch nit, length cap 20; **review PB-15**: no padding, so the cap-or-trim order doesn't matter (NG-8 (c)) |
+| PP-19 | 21 characters with no spaces: `-₱1,000,000,000,000.0` (valid in every other way) | refused (over 20 before the pattern) | refused | B29 | v1.2: TC-07 tests 20 accepted, 21 refused at core level |
 
 #### TC-07-B17: A decrease of exactly 25% saves without asking; just over 25% asks
 **Priority** P2 · **Type** Boundary · **Layer** Unit · **Writes** Yes
@@ -620,13 +620,13 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Expected:** "Enter the monthly dues in pesos, more than ₱0"; nothing saved.
 - **Don't assert:** —
 
-#### TC-07-B29: The parser takes 20 characters and refuses 21, before trimming
+#### TC-07-B29: The shared core takes a 20-character amount and refuses a 21-character one
 **Priority** P3 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** none (shared parser), with this card's message. **Tags:** v1.2 new · REQ-007 r6 Data changes (length cap 20, Sol Arch nit)
+**Role:** none (shared core `parsePesoToCentavos()`, no wrapper). **Tags:** v1.2 new · REQ-007 r6 Data changes (length cap 20, Sol Arch nit) · **review PB-15: rewritten** so the result doesn't depend on whether the cap comes before or after trimming (that order is NG-8 (c)); v1.2 draft used padded inputs
 **Parser row:** PP-18, PP-19 (shared table).
-- **Action:** Parse the 20-character text (8 spaces, "1,800.00", 4 spaces), then the 21-character text (one more leading space).
-- **Expected:** 20 → 180000; 21 → refused, and the dues card shows "Enter the monthly dues in pesos, more than ₱0".
-- **Don't assert:** the refusal code's name.
+- **Action:** Parse "-₱100,000,000,000.00" (20 characters, no spaces), then "-₱1,000,000,000,000.0" (21 characters, no spaces, valid in every other way).
+- **Expected:** 20 → −10000000000000 centavos; 21 → refused for length.
+- **Don't assert:** the refusal code's name; padded inputs (NG-8 (c)); the dues card (the dues wrapper refuses any sign, B16).
 
 ## C. Payee name, account label, instructions
 
@@ -1519,8 +1519,9 @@ No acceptance criterion is without a case. H10's on-screen message waits on NG-1
 - **Expected:** After the pop-up, the dialog still holds the chosen image and typed REPLACE; confirm works.
 - **Don't assert:** stacking.
 
-#### TC-07-P7: A board member's QR alert opens the Activity log filtered to Settings
+#### ~~TC-07-P7: A board member's QR alert opens the Activity log filtered to Settings~~ — Retired in v1.2 (review PB-6)
 **Priority** P2 · **Type** Navigation · **Layer** UI · **Writes** Yes
+**Retired in v1.2 (review PB-6, fix plan):** the board QR alert landing on the Activity log filtered to Settings is **TC-06-P8** (the one browser end to end); the stored route `activityLog` with type `settings` is **TC-11-E11**. The writer's side (who gets the alert, its text) stays in this plan's E-block. Kept below for the record.
 **Role:** Board (S-BOARD-1). **Tags:** (v1.1: G-19; REQ-011 r5) · NG-5 (REQ-011 catalogue row) · **v1.2:** REQ-011 r7's "Board notices" paragraph and decision 9 say every board notice opens the Activity log with its type, handed over in memory (route `activityLog`, MF-5); NG-5 is now wording housekeeping only and holds nothing here
 - **Action:** After E1 (and separately after E6), press the QR alert.
 - **Expected:** The notification's stored route code is `activityLog` with type Settings; marked read; the Activity log opens with the type filter on Settings and the QR entry visible; Activity log highlighted in the menu; never the no-access page.
@@ -1797,7 +1798,7 @@ Counts are active cases; retired ids are kept struck through and not counted.
 | X | Exploratory charters | 2 | 1 |
 | **Total** | | **206** active, 209 ids (v1: 142; +67, 3 retired) | **84** (v1: 68) |
 
-**v1.2 (2026-12-13):** 3 new cases in B (B27 P1, B28, B29), so **209 active, 85 P1**, 212 ids (3 retired). Blocked: **1** (X2), was 3. See "Re-alignment (2026-12-13)".
+**v1.2 (2026-12-13):** 3 new cases in B (B27 P1, B28, B29), so **209 active, 85 P1**, 212 ids (3 retired). Blocked: **1** (X2), was 3. See "Re-alignment (2026-12-13)". **After the review fixes: 208 active, 85 P1, 1 blocked, 4 retired (P7, PB-6).**
 
 By stated type: boundary 45 · security / role 39 · negative 29 · usability, UI/UX and responsive 20 · integration 19 · happy path 14 · data integrity 14 · concurrency / stale reference 11 · navigation 11 · back-compat 2 · exploratory 2.
 
@@ -1880,7 +1881,7 @@ Source moved from REQ-007 **r4** to **r5** (gap answers G-1 to G-20; no new owne
 
 **Sources:** REQ-007 r6 (approved 2026-12-13); R1-BLOCKED-CASES-PROPOSALS Q3, Q16, Q17, Q25 (owner: "Accept all (Recommended)"); REQ-046 r3.1 SR3-4 and GAP-ANSWERS-TC-46 NG-5 (one peso parser); R1-REQ-REVISIONS-SOL-ARCH-REVIEW (REQ-007 nit: 20-character cap; MF-5 route `activityLog`); REQ-011 r7 (board notices), REQ-013 r8 (`config/receipt`). No case rests on Q14, Q21 or Q24. D5 rests on REQ-007's own Q16 working default (both outcomes specified; the spike only says which line the real code shows).
 
-**Counts:** before 206 active · 84 P1 · 3 Blocked (D5, X2, P6) · 3 retired. After **209 active · 85 P1 · 1 Blocked (X2) · 3 retired · 3 new**.
+**Counts:** before 206 active · 84 P1 · 3 Blocked (D5, X2, P6) · 3 retired. After **209 active · 85 P1 · 1 Blocked (X2) · 3 retired · 3 new**. After the review fixes: **208 active · 85 P1 · 1 Blocked · 4 retired**.
 
 | Case | What happened |
 |---|---|
@@ -1903,6 +1904,16 @@ Source moved from REQ-007 **r4** to **r5** (gap answers G-1 to G-20; no new owne
 
 QE: the new cases carry `TBD — QE`; triaged cases keep their Layer. The QE triage section below is v1.1's and is not edited by QA.
 
+
+### Review fixes (2026-12-13)
+
+| Finding | What was done |
+|---|---|
+| PB-6 | **P7 retired** to TC-06-P8 (browser end to end) and TC-11-E11 (route and type); acceptance row updated |
+| PB-15 | B29, PP-18, PP-19 rewritten with unpadded 20- and 21-character inputs at core level, so the cap-or-trim order doesn't matter; the order is raised as NG-8 (c) |
+| SA answer 16 | Added to NG-8 ("Sol Arch answers"); stays open for the BA, PP-12c and PP-14 still held |
+
+**Counts after the review fixes:** 208 active · 85 P1 · 1 Blocked (X2) · 4 retired (P7 added) · 3 new.
 ## Requirement gaps for the BA
 
 ### G-1 to G-20 (raised in v1): all answered by REQ-007 r5
@@ -1941,7 +1952,7 @@ QE: the new cases carry `TBD — QE`; triaged cases keep their Layer. The QE tri
 | NG-5 | **Contradiction in REQ-011.** Its catalogue rows "QR code replaced" and the self-alert still give the route as **Settings** for every recipient, while REQ-007 r5 (G-19) and REQ-011's own r5 note send **board members to the Activity log**. The row should say "Settings (treasurers); Activity log, type Settings (board)" as the r5 "set up" row does. Cases follow the r5 note | None; BA question. **v1.2:** REQ-011 r7's "Board notices" paragraph (every board notice opens the Activity log, type handed over in memory) settles the behaviour; the catalogue rows at REQ-011 lines 85–86 still read "Settings" for every recipient, so the row wording is housekeeping for the BA | P7, E1 (both runnable in full) |
 | NG-6 | **Unstated rule (review Q3).** A backdrop click on the large-change dialog ("You're changing monthly dues from … Is that right?"): close and save nothing like Escape, or stay open? REQ-007 states the backdrop rule only for the QR dialog | None | B12 (backdrop only) |
 | NG-7 | **Unstated outcome (review).** A save whose response is lost after the server committed: the retry is refused as stale, so the treasurer may see "Someone else changed these settings…" although the change was her own and it landed. What should she see? (For example, the callable could treat a retry carrying the same change as success.) | None recorded | G12 (screen message only) |
-| NG-8 | **(v1.2, new) Two inputs the r6 core doesn't settle.** REQ-007 r6 describes `parsePesoToCentavos()` as "an optional sign, an optional "₱", digits … and up to 2 decimals", and lists "1,80", "1,80,0", ".5" and "1 800" as refused. It doesn't say whether (a) a trailing point, "1800.", is accepted, or (b) a space between "₱" and the digits, "₱ 1,800.00" (TC-10-D8), is refused like an inner space. Both reach the dues field, the payment amount and the opening-balance file | — | PP-12c, PP-14; TC-10-D8 |
+| NG-8 | **(v1.2, new) Two inputs the r6 core doesn't settle.** REQ-007 r6 describes `parsePesoToCentavos()` as "an optional sign, an optional "₱", digits … and up to 2 decimals", and lists "1,80", "1,80,0", ".5" and "1 800" as refused. It doesn't say whether (a) a trailing point, "1800.", is accepted, or (b) a space between "₱" and the digits, "₱ 1,800.00" (TC-10-D8), is refused like an inner space. Both reach the dues field, the payment amount and the opening-balance file. **(c) (review PB-15)** r6 says the core "caps the length at 20 characters before any pattern; trims surrounding spaces" but not which comes first, so a padded 20-character input flips with the order. **Sol Arch answers (answer 16):** "Refuse "1800.": a point needs 1 or 2 digits after it … Accept "₱ 1,800.00": after the optional sign, the core removes one "₱" and the spaces right after it, then applies the existing rules, so inner spaces ("1 800") are still refused. All four callers inherit this. Add PP rows for both." (c) is not answered. Open for the BA; PP-12c and PP-14 stay held until the BA records it | — | PP-12c, PP-14, PP-18, PP-19, B29; TC-10-D8 |
 
 **No new failure pattern** beyond the owner's table was found. (The lost-response case, G12, is a variant of "Double-tap / two devices create duplicates"; the table covers it.)
 
