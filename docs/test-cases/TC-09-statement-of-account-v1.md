@@ -513,16 +513,17 @@ QE filled in each case's **Layer** at triage on 2026-12-07, against this v1.1 pl
 
 #### TC-09-C6: A corrected period with nothing paid reads "Unpaid · ₱1,600.00 left", and the balance counts ₱1,600.00
 **Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** (v1.2: unblocked, Q5; rewritten for REQ-009 r7 `@r7-changed` "A corrected bill shows its correction", decision 7)
+**Role:** Homeowner (U-CARLO). **Tags:** Today passed in; run in Asia/Manila and UTC (v1.2 review, PB-10) · (v1.2: unblocked, Q5; rewritten for REQ-009 r7 `@r7-changed` "A corrected bill shows its correction", decision 7)
 - **Setup:** As C5, December 2026 due Dec 31, 2026, nothing paid; today Dec 5, 2026.
 - **Expected:** December 2026 reads "Unpaid · ₱1,600.00 left"; the balance counts ₱1,600.00 for December 2026.
 - **Don't assert:** the overdue form (C13).
 
 #### TC-09-C7: A bill cancelled with nothing paid reads "Cancelled", never "Paid", and is still listed
 **Priority** P1 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-CARLO). **Tags:** Control: drop the "₱0.00 → Cancelled" branch → "Paid", must fail · (v1.2: unblocked, Q5; **changed from "Paid" to "Cancelled"**, REQ-009 r7 decision 6, `@r7-new` "A cancelled bill reads 'Cancelled', never 'Paid'"; P2 → P1)
+**Role:** Homeowner (U-CARLO). **Tags:** Today passed in; run in Asia/Manila and UTC (v1.2 review, PB-10) · Control: drop the "₱0.00 → Cancelled" branch → "Paid", must fail · (v1.2: unblocked, Q5; **changed from "Paid" to "Cancelled"**, REQ-009 r7 decision 6, `@r7-new` "A cancelled bill reads 'Cancelled', never 'Paid'"; P2 → P1)
 - **Setup:** HH-P's December 2026 bill ₱1,800.00 cancelled, a correction of −₱1,800.00 ("Billed in error"); nothing paid.
-- **Expected:** December 2026 is still listed, shows "Corrected: −₱1,800.00 (Billed in error)" and reads "Cancelled"; it never reads "Paid", and it is not counted as overdue on or after Jan 1, 2027; the balance counts ₱0.00 for it.
+- **Today:** Jan 1, 2027 00:00 Asia/Manila (Dec 31, 2026 16:00 UTC), the first instant December 2026 is past due.
+- **Expected:** December 2026 is still listed, shows "Corrected: −₱1,800.00 (Billed in error)" and reads "Cancelled"; it never reads "Paid", and it is not counted as overdue; the balance counts ₱0.00 for it.
 - **Don't assert:** the status colour (M5).
 
 #### TC-09-C8: The treasurer's correction note is never shown to the homeowner
@@ -562,7 +563,7 @@ QE filled in each case's **Layer** at triage on 2026-12-07, against this v1.1 pl
 
 #### TC-09-C13: A corrected overdue period partly paid reads "Overdue · ₱600.00 left"
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-ROBERTO). **Tags:** Plain function · (v1.2: new, REQ-009 r7 decision 7, `@r7-new` "A corrected overdue period still shows what is left")
+**Role:** Homeowner (U-ROBERTO). **Tags:** Plain function · Today passed in; run in Asia/Manila and UTC (v1.2 review, PB-10) · (v1.2: new, REQ-009 r7 decision 7, `@r7-new` "A corrected overdue period still shows what is left")
 - **Setup:** HH-L with only November 2026 billed ₱1,800.00, due Nov 30, 2026, corrected by −₱200.00 ("Wrong rate"); approved payments ₱1,000.00; today Dec 5, 2026.
 - **Expected:** November 2026 reads "Overdue · ₱600.00 left".
 - **Don't assert:** the summary wording (A-block).
@@ -576,7 +577,7 @@ QE filled in each case's **Layer** at triage on 2026-12-07, against this v1.1 pl
 
 ## D. Dates and overdue (Asia/Manila)
 
-**Block note (v1.1, owner's standing practice on dates):** D1–D3, D6, D7, D10, H1 and H6 each run twice: with the test process and browser in **Asia/Manila**, and in **UTC**. Expected results do not change between the two. The date rules take "today" as a value passed in; the controllable clock is for browser cases only. No case depends on the real current date.
+**Block note (v1.1, owner's standing practice on dates):** D1–D3, D6, D7, D10, H1 and H6 (and, since the v1.2 review, PB-10: C6, C7, C13, F10) each run twice: with the test process and browser in **Asia/Manila**, and in **UTC**. Expected results do not change between the two. The date rules take "today" as a value passed in; the controllable clock is for browser cases only. No case depends on the real current date.
 
 #### TC-09-D1: At 11:59 PM Manila on the due date the period reads "Unpaid"
 **Priority** P1 · **Type** Boundary · **Layer** Unit · **Writes** No
@@ -894,7 +895,7 @@ QE filled in each case's **Layer** at triage on 2026-12-07, against this v1.1 pl
 
 #### TC-09-F10: A correction made while the page is open shows its line without a reload
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** Homeowner (U-CARLO); Treasurer (S-TREAS). **Tags:** (v1.1: r5, G-5, G-8) · Sol Arch to confirm · Staging note: two sessions · (v1.2: unblocked, Q5; the r7 status form)
+**Role:** Homeowner (U-CARLO); Treasurer (S-TREAS). **Tags:** (v1.1: r5, G-5, G-8) · Sol Arch to confirm · Staging note: two sessions · Today passed in; run in Asia/Manila and UTC (v1.2 review, PB-10) (browser and runner zones) · (v1.2: unblocked, Q5; the r7 status form)
 - **Setup:** HH-P December 2026 ₱1,800.00 unpaid, due Dec 31, 2026; today Dec 5, 2026; page open.
 - **Action:** S-TREAS corrects it by −₱200.00 ("Wrong rate").
 - **Expected:** Without a reload, "Corrected: −₱200.00 (Wrong rate)" appears under December 2026, the period reads "Unpaid · ₱1,600.00 left", and the balance drops by ₱200.00.
@@ -1225,12 +1226,12 @@ QE filled in each case's **Layer** at triage on 2026-12-07, against this v1.1 pl
 - **Expected:** both correction lines show; the first has no "Note:" line; the second shows its note line; the rest of the statement (figures, statuses) is unaffected and no error banner replaces it.
 - **Don't assert:** whether the failure is reported to error monitoring.
 
-#### TC-09-I13: On their own household's statement the treasurer gets the refusal copy and no dialog
+#### TC-09-I13: For a treasurer linked to the household, the statement's controls return the refusal state, not "Correct this bill"
 **Priority** P1 · **Type** Security (decision 8) · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer (S-TREAS-HO, linked to HH-F Blk 2 Lot 10). **Tags:** rule owned here (`statementActions`-style plain function: role + linked households → offered controls); TC-46-F1 keeps one browser check · (v1.2: new, REQ-009 r7 decision 8, `@r7-new` "The treasurer can't correct their own household's bill") · wording: NG-8
-- **Action:** open HH-F's statement and reach the correction control for December 2026.
-- **Expected:** "You can't correct your own household's bill. Another treasurer must do it." shows in the control's place (REQ-009 r7: pressing "Correct this bill" shows it; mock-up 46D: the ⋯ menu is replaced by it); no correction dialog opens. On HH-L, the same account gets "Correct this bill" (I4).
-- **Don't assert:** which of the two ways the copy is reached until NG-8 is answered.
+**Role:** Treasurer (S-TREAS-HO, linked to HH-F Blk 2 Lot 10). **Tags:** Plain function (`statementActions`-style: role + linked households + household → offered controls) · Control: drop the linked-household check → HH-F offered "Correct this bill", must fail · (v1.2: new, REQ-009 r7 decision 8, `@r7-new` "The treasurer can't correct their own household's bill") · (v1.2 review fix PB-5: rewritten to the function's output; TC-09 keeps the statement display, TC-46-F1 the write side) · wording: NG-8
+- **Setup:** S-TREAS-HO is a treasurer and a member of HH-F, not of HH-L; both households have December 2026 billed.
+- **Expected:** (a) for HH-F, no period is offered "Correct this bill" and the refusal state is returned, carrying "You can't correct your own household's bill. Another treasurer must do it."; (b) for HH-L, the same account is offered "Correct this bill" on December 2026 (I4); (c) one screen check: on HH-F's statement the refusal copy is visible for December 2026 and no correction dialog opens.
+- **Don't assert:** which of the two ways the copy is reached on screen until NG-8 is answered; that nothing is written (TC-46-F1).
 
 ## J. Roles, rules and data leaks
 
@@ -1679,7 +1680,7 @@ The note's copy: "Receipts show how a payment was applied on the day it was issu
 |---|---|---|
 | ~~REQ-046 not approved~~ **Closed v1.2:** REQ-046 r3.1 and REQ-009 r7 approved (Q5); plan TC-46 | — | — |
 | DEF-001 open (no viewport meta) (v1.2, Q23: **Planned · fails until DEF-001 is fixed**, not Blocked) | Dev (fix), QE (re-run) | M1, M11 |
-| NG-8 how the own-household refusal is reached (REQ-009 r7 vs mock-up 46D) | BA | I13 (asserts what holds under both) |
+| NG-8 how the own-household refusal is reached (REQ-009 r7 vs mock-up 46D) | BA | I13 (c) only, the screen check (asserts what holds under both); I13 (a), (b) are the function output and don't depend on it |
 | NG-9 the decision 11 scenario's reason label and minus sign | BA | H14 (asserts REQ-046's reason and "−") |
 | DPO confirmation of decision 5 / REQ-010 decision 3 (b) (**Pending DPO, not blocking**) | DPO | E5, E9, E13, E16, E17 |
 | DPO confirmation of REQ-010 decision 7 (summary keeps `refLast4`, `submittedBy`, `reason`) (**Pending DPO, not blocking**) | DPO | J11, E16 |
@@ -1733,6 +1734,17 @@ v1 had 119 cases and 55 P1s. v1.1: +61 new (10 P1), 1 retired (P2), so 179 activ
 | **Working default (Q14 / Q21 / Q24)** | 0 | — |
 
 Plan-level changes: header, Status, tags (Blocked tag retired; DEF-001 tag added); roles; round-trip register rows 2, 2a, 2b (new), 18 (now `voidedCount`), 19 (new, "As of"); the period-status enumeration ("Cancelled" rows; **C7 now "Cancelled"**); summary wording note; payment status table; row kinds; smoke note; acceptance table (+13 r7 rows); regression lens; patterns; scenario list; hinge table; coverage summary; gaps (NG-2, NG-3, NG-7 closed; NG-8, NG-9 new). The QE triage section was not touched.
+
+### Review fixes (2026-12-13)
+
+Three reviews of the re-alignment (QA peer reviews A and B, Sol Arch's review) and the coordinator's fix plan. **Counts unchanged: 189 live, 70 P1, 0 Blocked, 2 retired, 191 ids.** The QE triage section was not touched.
+
+| Finding | What was done |
+|---|---|
+| PB-5 | I13 rewritten to the function's output: for a treasurer linked to HH-F, no "Correct this bill" and the refusal state; HH-L offered the control; plus one screen check of the copy. This plan keeps the statement display; TC-46-F1 keeps only the write side (nothing written) |
+| PB-10 (must-fix) | C6, C7, C13, F10 tagged "Today passed in; run in Asia/Manila and UTC" and added to the D-block note. C7's check is now at Jan 1, 2027 00:00 Manila (Dec 31, 2026 16:00 UTC) |
+| SA answer 12 | NG-5 now carries Sol Arch's answer (`voidReason`, never shared with `reason`); it stays open until REQ-009 reads that field |
+| PA-16 | No change here: the fix belongs in TC-14-F20 (R5 is the screen side) |
 
 ## v1.1 change log (for QE)
 
@@ -1795,7 +1807,7 @@ Source moved from REQ-009 **r4** to **r6** (r5: gap answers G-1 to G-16 and the 
 | NG-2 | **Answered:** REQ-009 r7 decision 11: the PDF shows correction lines under each period, never the note; "Billed" stays the original amount, as on screen. H14 rewritten, H17 new |
 | NG-3 | **Answered:** REQ-009 r7 decision 10 (Q20): the midnight timer moves "As of". D13 unblocked |
 | NG-4 | **Open** (copy for a failed "Show older payments" load). E20 unchanged |
-| NG-5 | **Open:** REQ-009 r7 still says "Void: {reason}" from `payments/{id}.reason`, while REQ-014 stores `voidReason`. E2, E16, F2, N4, R2 unchanged |
+| NG-5 | **Open for the BA; Sol Arch answers (re-alignment review, answer 12):** the void reason is `payments/{id}.voidReason`, written by `voidReceipt`; `reason` stays the rejection reason, and the two are never shared. Both are on the payment summary that members read (REQ-010 decision 7). BA: REQ-009 reads `voidReason` for voided rows. E2, E16, F2, N4, R2 unchanged until REQ-009 says so |
 | NG-6 | **Open** (expanded lists after a refresh). F16, F17 unchanged |
 | NG-7 | **Answered:** REQ-009 r7 decision 9 (Q19): `households/{id}.voidedCount`, missing = 0, kept by `voidReceipt`. R1, R3, R4, R5 unblocked, R7 new |
 

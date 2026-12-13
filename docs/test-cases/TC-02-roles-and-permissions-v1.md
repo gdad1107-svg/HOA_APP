@@ -63,7 +63,7 @@ One row per value that one party writes and another reads. *(provisional)* rows 
 | **(v1.2)** Sign-in page notice "Your access has changed. Sign in again." | The person's app, after a forced refresh fails because the sessions were revoked | The same person, on the sign-in page (TC-01's page; never on a normal sign-out, TC-01-K9) | I3, I6, I17, K12 |
 | "Only treasurer" refusal | `setRole` | The developer, in the script's output. **v1.2 (r5):** also for a change to another role, and for the losing side of two changes at once (`{name}` = the treasurer whose change was refused) | J1, J3, J5, J7 |
 | Role-switch choice ("Treasurer" / "My household") | The dual-role person, on their device. **v1.2 (r5, decision 9):** kept in the tab's session storage | The same person, in the same tab: a reload keeps it; a new tab or a new sign-in starts in the staff view (the household view if no staff role is held). Storage never grants a role (L3) | F1–F4, F11, F14–F16 |
-| **(v1.2)** Board notice of a role change, `notifications/roleset_{auditEntryId}_{uid}` | `setRole`, through REQ-011's `notify()`, in the same transaction as `staff/{uid}` and the `role.set` entry; one per board member **after** the change | Each board member: the bell, with the copy of record; pressing it opens the Activity log (route `activityLog`, type `roles`). Not the person removed from the board. TC-11 owns how the bell renders any notice | H18, H19, H21, H22, H23 |
+| **(v1.2)** Board notice of a role change, `notifications/roleset_{auditEntryId}_{uid}` | `setRole`, through REQ-011's `notify()`, in the same transaction as `staff/{uid}` and the `role.set` entry; one per board member **after** the change | Each board member: the bell, with the copy of record; pressing it opens the Activity log (route `activityLog`, type `roles`). Not the person removed from the board. TC-11 owns how the bell renders any notice | H18, H21, H22, H23; the destination is TC-11-E16 and TC-06-P11 (H19 retired, PB-6) |
 | **(v1.2)** Owner alert on every `setRole` run | Log-based alert (SA-001 §8.3), outside the app | The project owner | H17, H23 |
 | **(v1.2)** Board view-only note "View only. Board members can't change records." | Static copy (r5, decision 5) | Every board page: Dashboard (E1); Announcements (E7: TC-16-J2 checks the controls but not the note); Collections (TC-08-A10); Activity log (TC-06-R4) | E1, E7 |
 | Payment status `pending`, shown "Pending approval" (REQ-010 r10, REQ-012 r9) | `submitPayment` (homeowner) creates it; only `decidePayment` (treasurer) moves it to `approved` or `rejected`; only `voidReceipt` moves `approved` to `voided` (REQ-014 r10) | Homeowner: Dues & Payments. Treasurer: Approvals. A refused board request leaves it unchanged (C1). Every other refused role and status: TC-12 G8, G9, G19 and TC-14 J1 to J3 | C1 |
@@ -151,7 +151,7 @@ Every Gherkin scenario in REQ-002 has at least one case, unhappy paths included:
 | **(r5-new)** Every board page says it is view only (decision 5) | E1 (Dashboard), E7 (Announcements); TC-08-A10 (Collections), TC-06-R4 (Activity log) |
 | **(r5-new)** Two treasurers stepped down at the same moment (decision 6) | J7 |
 | **(r5-new)** Removing a staff role from someone who also belongs to a household (decision 7) | I9 (household reads kept, staff refused), I17 (sign-in page, then household dashboard, no switch), I6 (the refused-request trigger) |
-| **(r5-new)** Every board member is told of a role change (decision 8) | H18 (one notice each, copy), H19 (opens the Activity log, Roles), H17 (owner alert), H10 (re-run writes no second notice) |
+| **(r5-new)** Every board member is told of a role change (decision 8) | H18 (one notice each, copy), TC-11-E16 and TC-06-P11 (opens the Activity log, Roles; H19 retired, PB-6), H17 (owner alert), H10 (re-run writes no second notice) |
 | **(r5-new)** A board member removed from the board is not told of their own removal | H21 |
 | **(r5-new)** The first treasurer, before any board member has an account | H23 |
 | **(r5-new)** A reload keeps the view; a new sign-in starts in the staff view (decision 9) | F11 (reload), F14 (new sign-in), F15 (new tab) |
@@ -210,7 +210,7 @@ Every Gherkin scenario in REQ-002 has at least one case, unhappy paths included:
 
 All scenarios, before steps. Each states one behaviour.
 
-- **Happy path:** each role signs in and sees its R1 menu (A1, A3, A5, A7); treasurer approves a pending payment (C10, control); granting a role (H1–H4); dual-role switch (F1–F4); second treasurer can be removed (J4).
+- **Happy path:** each role signs in and sees its R1 menu (A1, A3, A5, A7); treasurer approves a pending payment (TC-12-C6; C10 retired); granting a role (H1–H4); dual-role switch (F1–F4); second treasurer can be removed (J4).
 - **Negative (mandatory):** every role refused every collection and action it shouldn't have (B-matrix, C1–C9, C11–C14); cross-household reads (D1–D3); direct URL without the role (G1, G6–G8); stale and mismatched tokens (B44–B48, I1, I2); script refusals (H6, H8, H11, H12, J1, J3); client attempts to grant itself a role (B7, B8, B16, B27).
 - **Boundary (mandatory):** exactly one treasurer vs two (J1, J4); first treasurer created when there are none (H13); the "within a minute" limit for an open page (I3); a token still valid for most of its hour after removal (I1, B44); the moment between a role change and the token refresh (I13, B47, B48); one role per person (H14); a removal arriving while an action is mid-submit (I15); concurrent last-treasurer removals (J5). Not applicable: date and money edges (REQ-002 has no dates or amounts of its own; payment amounts belong to EPIC-003).
 - **Usability (mandatory):** skeleton menu while roles load (K1, K2); no-access page on a phone, its heading, focus and way back (K3, K6, G3); role switch by keyboard and screen reader (K4, K5); refused-action messages say what to do (K10); contrast and reflow (K8, K11); Settings → Staff on a phone (K9).
@@ -431,7 +431,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 **Retired in v1.2 (Q2).** Covered by **TC-12-G6** (role removed with the payment open, old ID token still valid; refused, no receipt number issued). The **downgraded** treasurer's stale token, which no other plan has, stays in I10. No TC-02 test.
 
 ### TC-02-C10 A treasurer can approve a pending payment (control)
-**Retired in v1.2 (Q2).** With C2 to C9 gone, C1 is TC-02's only `decidePayment` refusal, and its control (a treasurer's approval of the same kind of payment succeeding) is TC-12's C-block happy path, run on the same emulator seed. No TC-02 test.
+**Retired in v1.2 (Q2).** With C2 to C9 gone, C1 is TC-02's only `decidePayment` refusal, and its control (a treasurer's approval of the same kind of payment succeeding) is **TC-12-C6** (the treasurer's `decidePayment` approval writes `receipts/{orNo}` and advances `counters/or`), run on the same emulator seed. *(v1.2 review fix, PA-6: was "TC-12's C-block happy path", not a case id.)* No TC-02 test.
 
 ### TC-02-C11 No client can run `setRole`, whatever its role
 **Priority** P1 · **Type** Security / negative · **Layer** API · **Writes** Yes
@@ -756,8 +756,8 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
 - **Setup:** ZZ Board D1 and D2 hold the board role.
 - **Action:** run a grant (H1), a change (ZZ Admin S1 to Board) and a removal (ZZ Board D2), one at a time.
-- **Expected:** each run produces the event the owner alert is built on (SA-001 §8.3: a log-based alert to the project owner), naming the run; three runs, three events. The alert is kept beside the board notices, not replaced by them (r5: "kept, not optional").
-- **Don't assert:** the alert's delivery channel or wording (outside the app). *Assumption:* the emulator shows the function's log entry, not the Cloud Monitoring alert built on it; that the alert fires on staging from that entry is a one-off staging check, not a per-run test.
+- **Expected:** the function log holds exactly **one structured entry per run** (three runs, three entries) that the SA-001 §8.3 log-based alert can filter on: each names the function (`setRole`), the action (grant, change, removal) and the target's uid, and carries no name, email or other personal data (SA-001 "structured logs from functions, without personal data"). The alert is kept beside the board notices, not replaced by them (r5: "kept, not optional"). *(v1.2 review fix, PA-11: was "produces the event … naming the run", which no test could fail.)*
+- **Don't assert:** the exact field names (SA-001 doesn't fix them; QE takes them from the build's log schema), or whether a refused or no-op run also logs (BA gap 18); the alert's delivery channel or wording (outside the app). *Assumption:* the emulator shows the function's log entry, not the Cloud Monitoring alert built on it; that the alert fires on staging from that entry is a one-off staging check, not a per-run test.
 - *Was:* P3, blocked on BA gap 9 (no acceptance criterion).
 
 ### TC-02-H18 A grant sends every board member exactly one notice with the copy of record *(new in v1.2, r5 decision 8)*
@@ -767,12 +767,8 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 - **Expected:** D1 and D2 each have exactly one new notification, `notifications/roleset_{auditEntryId}_{uid}` where `auditEntryId` is the grant's `role.set` entry; `householdId` null; its text reads "ZZ Treasurer T1 was made Treasurer (board request BR-2026-014). If the board didn't ask for this, contact the developer." Its parameters hold staff names, the roles and the reference only: no email, phone or other contact detail. No homeowner, guard, admin office or treasurer account gets one.
 - **Don't assert:** the bell's layout or the notice's time (TC-11 owns how a notice renders).
 
-### TC-02-H19 Pressing the role-change notice opens the Activity log filtered to Roles *(new in v1.2, r5 decision 8, Sol Arch ruling (b))*
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
-- **Role:** ZZ Board D1, with H18's notice unread.
-- **Action:** open the bell and press the notice.
-- **Expected:** the Activity log opens with its Type filter set to Roles (route `activityLog`, type `roles`), showing the grant's entry; the Activity log menu item is highlighted.
-- **Don't assert:** the other entries listed, or how the filter is carried (REQ-006: in memory, never in the address; TC-06 owns that).
+### ~~TC-02-H19 Pressing the role-change notice opens the Activity log filtered to Roles~~ — Retired in v1.2 (review fix PB-6)
+**Retired (PB-6; fix plan: TC-11 keeps the notification destinations).** The `roles` notice's route is **TC-11-E16** (`routeFor` returns `activityLog` with type `roles`); the log applying it is **TC-06-P11** (`roles` → Type "Roles"); the one browser end-to-end for a board notice is **TC-06-P8**. TC-02 keeps the notice's copy and recipients (H18, H21, H22) and the re-run (H10, H20); no angle is left for a TC-02 test. *v1.2 draft text:* the Activity log opens with its Type filter set to Roles, showing the grant's entry, with the Activity log menu item highlighted.
 
 ### TC-02-H20 Re-running a change that failed after its first step repairs it, with no second entry or notice *(new in v1.2, r5 `setRole` order and MF-2)*
 **Priority** P2 · **Type** Data integrity / partial failure · **Layer** TBD — QE · **Writes** Yes
@@ -840,7 +836,7 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 - **Action:** the developer removes S1's admin role.
 - **Expected:** within 60 seconds the household rows are gone and the portal shows the sign-in page with "Your access has changed. Sign in again." (the app's listener on S1's own `staff/{uid}` sees the deletion, forces a token refresh, the refresh fails because the sessions were revoked, and the app signs S1 out). S1 is signed out: reopening the Homeowners address shows the sign-in page.
 - **Don't assert:** a time shorter than a minute; the no-access page (r4's expected result, replaced by r5).
-- *Assumption (Firebase behaviour, Sol Arch):* the Auth emulator refuses a refresh after `revokeRefreshTokens` as production does. If it doesn't, this case runs on staging (REQ-002 r5 says so). *Cross-plan:* TC-12-G15 (Approvals page after a removal) points here and must take this expected result.
+- *Assumption (Firebase behaviour, Sol Arch):* the Auth emulator refuses a refresh after `revokeRefreshTokens` as production does. If it doesn't, this case runs on staging (REQ-002 r5 says so). *Cross-plan (v1.2 review fix, PA-8):* TC-12-G15 (treasurer on Approvals, role removed) is **not** this case's pair: I3 is the admin office on Homeowners. G15 runs as **I17's first half** (treasurer on Approvals, removed; one test, two ids), and its downgrade variant is I12. I3 keeps the timing for every staff page.
 
 ### TC-02-I4 Settings → Staff no longer lists the removed person
 **Priority** P1 · **Type** Integration · **Layer** UI · **Writes** Yes
@@ -1088,13 +1084,13 @@ Setup for the block: R1 build, emulator or staging, fixtures signed in fresh. **
 | E | Board figures without controls (E3–E5 wait on R2+) | 7 | 0 | 7 | 3 | 3 | 1 (E7) |
 | F | Staff member who is also a homeowner (v1.2: F11 unblocked) | 15 | 0 | 15 | 4 | 0 | 3 (F14–F16) |
 | G | No-access page and navigation | 13 | 0 | 13 | 5 | 0 | 0 |
-| H | Granting a role; board notices (v1.2: H17 unblocked) | 24 | 0 | 24 | 10 | 0 | 7 (H18–H24) |
+| H | Granting a role; board notices (v1.2: H17 unblocked; H19 retired in the review fixes) | 24 | 1 | 23 | 10 | 0 | 7 (H18–H24; H19 since retired) |
 | I | Removing, downgrading, changing; stale sessions (v1.2: I9, I10 unblocked) | 17 | 0 | 17 | 11 | 0 | 1 (I17) |
 | J | The last treasurer (v1.2: J3 unblocked) | 7 | 0 | 7 | 6 | 0 | 1 (J7) |
 | K | Usability, states, responsive | 12 | 0 | 12 | 1 | 0 | 1 (K12) |
 | L | Back-compat | 7 | 0 | 7 | 4 | 0 | 0 |
 | M | Exploratory | 3 | 0 | 3 | 0 | 0 | 0 |
-| **Total** | | **191** | **19** | **172** | **87** | **3** | **16** |
+| **Total** | | **191** | **20** | **171** | **87** | **3** | **16** |
 
 v1.1 for comparison: 175 cases, 92 P1, 33 blocked, 0 retired.
 
@@ -1106,9 +1102,9 @@ v1.1 for comparison: 175 cases, 92 P1, 33 blocked, 0 retired.
 
 ## Requirement gaps for the BA
 
-1. **`users/{uid}.staffRole` vs `staff/{uid}`.** REQ-002's Data changes table still lists the `users` mirror; Sol Arch's review replaces it with `staff/{uid}` because `users` is self-written. Pick one; the round-trip register can't close until then.
+1. **`users/{uid}.staffRole` vs `staff/{uid}`.** REQ-002's Data changes table still lists the `users` mirror; Sol Arch's review replaces it with `staff/{uid}` because `users` is self-written. Pick one; the round-trip register can't close until then. **Sol Arch answers (re-alignment review, answer 15):** "`staff/{uid}` only. There is no `users/{uid}.staffRole` mirror, because `users` is self-written … BA: delete the row." Open for the BA until REQ-002's Data changes row is deleted.
 2. **Board read-only scenario isn't testable in R1.** The Gherkin has the board opening Accounting, but the board's R1 menu is Dashboard only. Either move that scenario to R2 or give an R1 page to check, and say which page carries "View only. Board members can't change records." **v1.1: partly answered by r4.** The board now has three read-only R1 pages (Collections card, Announcements from S3, Activity log), and TC-08 and TC-06 place the note on the first and last. Still open: whether the board's Dashboard carries it (E1), and whether the Accounting scenario moves to R2. **v1.2: Dashboard answered** (r5 decision 5: every board page; E1, E7). The Accounting scenario waits on R2+ (E3–E5).
-3. **Downgrades and lateral changes are undefined.** Is treasurer → board a downgrade (tokens revoked)? Admin ↔ board? Does the last-treasurer guard also refuse *downgrading* the only treasurer (J3)? The REQ only says "remove". **v1.2: mostly answered by r5** (decision 6: any change away from treasurer is guarded; MF-1 treats treasurer → Board as a downgrade, so tokens are revoked). **Still open:** do lateral changes (admin ↔ board, admin ↔ guard) revoke sessions? r5 says "only on removal or downgrade" without saying whether a lateral change counts. I14 and H22 don't assert sign-out until it is stated.
+3. **Downgrades and lateral changes are undefined.** Is treasurer → board a downgrade (tokens revoked)? Admin ↔ board? Does the last-treasurer guard also refuse *downgrading* the only treasurer (J3)? The REQ only says "remove". **v1.2: mostly answered by r5** (decision 6: any change away from treasurer is guarded; MF-1 treats treasurer → Board as a downgrade, so tokens are revoked). **Still open:** do lateral changes (admin ↔ board, admin ↔ guard) revoke sessions? r5 says "only on removal or downgrade" without saying whether a lateral change counts. I14 and H22 don't assert sign-out until it is stated. **Sol Arch answers (answer 15):** "a lateral change (admin office ↔ board, admin office ↔ guard) loses permissions, so it revokes sessions like a downgrade. Only a first grant and a pure upgrade (admin office → treasurer …) skip revocation. Rule: revoke whenever the old role is set and the new role lacks any permission the old one had." Open for the BA; I14 and H22 add the sign-out assertion once REQ-002 states it.
 4. **Removing a staff role from someone who is also a homeowner.** Revoking refresh tokens signs out the whole account, household view included. Intended? **v1.2: answered** (r5 decision 7: yes, one rule; I9, I17).
 5. **Guard accounts in R1.** Guard menus are R4 only. What does a person with the guard role see in R1, and can they also hold a household?
 6. **Who may read Settings → Staff.** "Read-only, to staff": board and guard have no Settings in R1. Can they read the `staff` list (rules B39 assumes guard is refused; board is untested)? The list also shows emails (mock-up 2D).
@@ -1121,8 +1117,11 @@ v1.1 for comparison: 175 cases, 92 P1, 33 blocked, 0 retired.
 13. **The dual-role switch after a reload.** Which view does the person land in, and is the choice remembered? **v1.2: answered** (r5 decision 9; F11, F14–F16).
 14. **(v1.1) "Collections" in R1 vs "Collections & Notices" in R2.** r4 gives the treasurer and the board an R1 item "Collections" (the Monthly billing card); the board's role row still lists "Collections & Notices" as the full page. Is it one item renamed in R2, or two items? A10 asserts only that no "Collections & Notices" item shows in R1.
 15. **(v1.1) Is a sprint build "released"?** REQ-002 says "Only menus for released features appear", and r4 says the board's Announcements appears "from S3". Does an S1 or S2 build shown at Demo count as released, so its menus show only what that build contains? **Sol Arch's answer (v1.1 review):** SA-001 has no run-time release flag; each item ships with its screen's code, so an S1 build has no S2 or S3 items. BA to confirm. A12 is written to that answer.
-16. **(v1.2) The "Your access has changed. Sign in again." line: when does it go away?** r5 gives the copy and says it shows on the sign-in page after a forced sign-out. It doesn't say whether it stays after a reload of the sign-in page, after a failed sign-in attempt, or once the person signs in and later signs out normally (TC-01-K9 assumes it never shows on a normal sign-out). QA suggests: shown until the next successful sign-in, then gone.
-17. **(v1.2) The removed board member's own record of their removal.** r5 (decision 8) tells every board member after the change, so a removed board member gets nothing (H21). That is deliberate; QA notes only that the removed person learns of it from the sign-out (I-block) and has no in-app record. No change asked, listed so the owner sees it.
+16. **(v1.2) The "Your access has changed. Sign in again." line: when does it go away?** r5 gives the copy and says it shows on the sign-in page after a forced sign-out. It doesn't say whether it stays after a reload of the sign-in page, after a failed sign-in attempt, or once the person signs in and later signs out normally (TC-01-K9 assumes it never shows on a normal sign-out). QA suggests: shown until the next successful sign-in, then gone. **Sol Arch answers (answer 17):** client-only state: the forced sign-out sets a flag in `sessionStorage` (never in the address); the sign-in page shows the line while the flag is set; a successful sign-in clears it; it survives a reload of the sign-in page and a failed attempt; a normal sign-out never sets it. Agrees with QA's suggestion. Open for the BA to put in REQ-002.
+17. *(Withdrawn as a gap in the v1.2 review fixes, PA-14; see the note below.)*
+18. **(v1.2 review fix, PA-11) Which `setRole` runs raise the owner alert?** SA-001 §8.3 says "Every `setRole` call alerts the owner"; REQ-002 r5 says "on every `setRole` run". Neither says whether a **refused** run (J6: change that would leave no treasurer; H24: bad reference) or a **no-op re-run** (H10, which writes nothing) produces the alert event, nor which log fields the alert filters on. H17 asserts one event per successful run and leaves refused and no-op runs unasserted until answered.
+
+*Note, not a gap (was gap 17):* r5 decision 8 tells every board member **after** the change, so a removed board member gets no notice (H21). That is deliberate. The removed person learns of it from the forced sign-out (I-block) and has no in-app record of it. No change asked; listed so the owner sees it.
 
 ---
 
@@ -1396,7 +1395,7 @@ Rules coverage is judged on one combined emulator run of every rules spec. TC-06
 | C6, C8 | **Retired** | Q2 | TC-12-G9 |
 | C7 | **Retired** | Q2 | TC-12-G8 |
 | C9 | **Retired** | Q2 | TC-12-G6 (the downgrade variant stays in I10) |
-| C10 | **Retired** | Q2 | TC-12 C-block happy path |
+| C10 | **Retired** | Q2 | TC-12-C6 (a treasurer's approval writes the receipt; review fix PA-6) |
 | C14 | **Retired** | Q2 | C1 (`counters/or` unchanged), TC-12-G8, TC-12-N1 |
 | D1 | **Retired** | Q2 | TC-09-J2 (and B2, B4 at the S1 gate) |
 | D2 | Unblocked, rewritten (`bills` where `householdId` in [A, B]) | Q2 | Only mixed-household query anywhere |
@@ -1410,8 +1409,8 @@ Rules coverage is judged on one combined emulator run of every rules spec. TC-06
 | F14, F15, F16 | **New** (new sign-in, new tab, page asked for) | r5 decision 9 | F13 left unused (v1.1 draft id) |
 | H10 | Rewritten (a re-run writes nothing: no entry, no notice), P2 → P1 | r5 MF-2 | — |
 | H17 | Unblocked, rewritten (owner alert per run) | Q11, r5 decision 8 | — |
-| H18 to H24 | **New** (board notices: grant, opens the log, repair re-run, removed board member, change wording, no board yet, reference rule) | r5 decision 8, MF-2, MF-4, should-fix 5, ruling (a), (b) | — |
-| I3 | Rewritten (sign-in page with "Your access has changed. Sign in again.", not the no-access page) | r5 @r5-changed, MF-3, ruling (c) | TC-12-G15 points here: must follow |
+| H18 to H24 | **New** (board notices: grant, opens the log [H19, retired in the review fixes, PB-6], repair re-run, removed board member, change wording, no board yet, reference rule) | r5 decision 8, MF-2, MF-4, should-fix 5, ruling (a), (b) | — |
+| I3 | Rewritten (sign-in page with "Your access has changed. Sign in again.", not the no-access page) | r5 @r5-changed, MF-3, ruling (c) | TC-12-G15 pairs with I17 (first half), not I3 (PA-8) |
 | I6 | Rewritten (refused request forces the refresh), P2 → P1 | r5 decision 7, MF-3 | — |
 | I7, I8, I12, I15 | Rewritten (end on the sign-in page with the notice) | MF-3 | — |
 | I9 | Unblocked, narrowed to the reads (QE finding 8) | Q10, r5 decision 7 | Screens in I17 |
@@ -1423,14 +1422,57 @@ Rules coverage is judged on one combined emulator run of every rules spec. TC-06
 | J7 | **New** (downgrade and removal at once) | r5 decision 6 | — |
 | K12 | **New** (access-changed line accessible) | MF-3 | — |
 
-**Counts.** Before (v1.1): 175 live, 92 P1, 33 blocked, 0 retired. After (v1.2): **191 ids, 172 live, 87 P1, 3 blocked (E3–E5, R2+), 19 retired, 16 new.** Of the 33 blocked: 11 unblocked and kept (A11, B36, B49, C1, D2, E1, F11, H17, I9, I10, J3), 19 retired (B19, B21, B26, B28, B38, B41, C2–C10, C14, D1, D3, D4), 3 still blocked. The P1 count falls because 9 retired cases were P1 checks that now run once in TC-09, TC-10, TC-12 or TC-14.
+**Counts.** Before (v1.1): 175 live, 92 P1, 33 blocked, 0 retired. After (v1.2): **191 ids, 172 live, 87 P1, 3 blocked (E3–E5, R2+), 19 retired, 16 new** (first draft; after the review fixes: 171 live, 20 retired, see Review fixes). Of the 33 blocked: 11 unblocked and kept (A11, B36, B49, C1, D2, E1, F11, H17, I9, I10, J3), 19 retired (B19, B21, B26, B28, B38, B41, C2–C10, C14, D1, D3, D4), 3 still blocked. The P1 count falls because 9 retired cases were P1 checks that now run once in TC-09, TC-10, TC-12 or TC-14.
 
 **Other edits.** Header, fixtures (payment and bills fixtures from the REQs; references valid under MF-4; a no-board emulator project), round-trip register (sign-in notice, board notice, owner alert, view per tab, view-only note, payment status), status enumeration 1 (treasurer → Board is a downgrade; no-op re-run) and 2 (rewritten as a role × status table pointing at the owning cases), acceptance table (every r5 scenario mapped), regression (forced refresh, `notify()` writer, settings split), scenario-list additions, coverage summary, BA gaps 2, 3, 4, 7, 9 to 13 answered or narrowed; new gaps 16 and 17.
 
 **For other plans (not changed here):**
-- **TC-12-G15** expects the no-access page after a removal and points at TC-02-I3; it must take I3's new end (sign-in page with the notice).
+- **TC-12-G15** (treasurer on Approvals, role removed) is one test, two ids with **TC-02-I17**'s first half, and its downgrade variant is TC-02-I12 (review fix PA-8; v1.2 draft wrongly paired it with I3, the admin office on Homeowners). G15 must end on the sign-in page with "Your access has changed. Sign in again.", not the no-access page.
 - **TC-12-G9's board half** runs in TC-02-C1 (one test, two ids).
 - **TC-16:** the board's Announcements view-only note is TC-02-E7; TC-16 shouldn't add a second.
 - **TC-11:** the `roleset` notice's wording and recipients are TC-02's (REQ-002 r5 holds the copy of record); TC-11 owns how the bell renders it and the `activityLog` route allow-list.
 - **TC-01-K9** (new there): a normal sign-out shows no access-changed line.
 - **QE:** C14's retirement assumes TC-12-G8's test reads `counters/or` before and after; QE's finding 6 (rules read limit on the heaviest payment rule) goes to Sol Arch with this re-alignment (Q2).
+- **TC-11** (PB-7): its catalogue and acceptance rows should cite TC-02-H18, H21, H22 and H10 for the role-change notice, not H17 (H17 is the owner alert).
+
+### Review fixes (2026-12-13)
+
+Three reviews of the re-alignment (QA peer review A, QA peer review B, Sol Arch), applied as the fix plan directs.
+
+| Finding | What was done |
+|---|---|
+| PA-6 | C10's retirement now names **TC-12-C6** (the treasurer's approval writes the receipt), not "TC-12's C-block happy path" |
+| PA-7 | No TC-02 change: C1 already says it runs TC-12-G9's board half (one test, two ids). The matching note in TC-12-G9 is TC-12's to add |
+| PA-8 | TC-12-G15 now pairs with **I17**'s first half (and I12 for the downgrade), not I3. Changed in I3's cross-plan note, the I3 row above, and "For other plans" |
+| PA-11 | H17 rewritten: one structured function log entry per successful run, naming `setRole`, the action and the target uid, with no personal data. Refused and no-op runs are left unasserted until **new BA gap 18** is answered |
+| PA-13 | The 19 retirements are listed in one table below, with the basis stated |
+| PA-14 | Gap 17 is withdrawn as a gap and kept as a note under the gaps |
+| PB-6 | **H19 retired** to TC-11-E16 (route and type), TC-06-P11 (type → filter) and TC-06-P8 (the one browser end-to-end) |
+| PB-7 | TC-11's to fix; noted under "For other plans" |
+| SA answer 15 | "Sol Arch answers" added to gap 1 (`staff/{uid}` only; BA deletes the `users` mirror row) and gap 3 (a lateral change revokes sessions). Both stay open for the BA |
+| SA answer 17 | "Sol Arch answers" added to gap 16 (a `sessionStorage` flag, cleared by a successful sign-in). Open for the BA |
+| SA-16, SA-19 | **Not applied by QA:** layers are QE's. For QE's triage, Sol Arch suggests rules-unit-testing (API) for B36, B49, B53 and B54, matching B44 to B48 |
+
+**The 19 retirements of the first draft, in one place (PA-13).** These rest on the owner's standing rule "test each scenario once, at the lowest layer that can prove it", **not** on Q2's wording: Q2 said only that QA re-aligns these cases to the approved REQs' names. Once re-aligned, each case asserted a check another plan already owns, so keeping it would test the same scenario twice. The P1 drop (92 → 87) is by design: the 9 P1 checks still run once, in the owning plan. Peer review A checked that every owning case exists and covers the check.
+
+| Retired | Owning case(s) |
+|---|---|
+| B19 | TC-07-M12 (admin office allowed), TC-07-M7 (other keys refused) |
+| B21 | TC-09-J5, TC-12-N2 |
+| B26 | TC-09-J5, TC-12-N2, TC-14-J8 |
+| B28 | TC-12-N2, TC-14-J9 |
+| B38 | TC-09-J7 |
+| B41 | TC-10-K4, TC-12-B9 |
+| C2, C3, C5 | TC-12-G19 |
+| C4 | TC-14-J2 |
+| C6, C8 | TC-12-G9 |
+| C7 | TC-12-G8 |
+| C9 | TC-12-G6 (the downgrade variant stays in TC-02-I10) |
+| C10 | TC-12-C6 |
+| C14 | TC-02-C1 (`counters/or` unchanged), TC-12-G8, TC-12-N1 |
+| D1 | TC-09-J2 (and TC-02-B2, B4 at the S1 gate) |
+| D3, D4 | TC-09-J4 |
+
+Retired in the review fixes, in addition: **H19** → TC-11-E16, TC-06-P11, TC-06-P8.
+
+**Counts after the review fixes.** 191 ids; **171 live, 87 P1, 3 blocked (E3–E5, R2+), 20 retired**; 16 new in v1.2, of which H19 has since been retired (15 new live). BA gaps open: 1 and 3 (Sol Arch has answered both), 5, 6, 8, 14, 15, 16 (answered by Sol Arch) and **18 (new)**.

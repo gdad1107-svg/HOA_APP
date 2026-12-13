@@ -2373,6 +2373,10 @@ Aligned to **REQ-001 r5** (2026-11-28, the S1 follow-up from approved REQ-005; T
 
 **Gaps for the BA:** none new. G-24 (where a failed person-record save shows) is still open.
 
+### Review fixes (2026-12-13)
+
+No finding from the three reviews (QA peer review A, QA peer review B, Sol Arch) touches TC-01. Peer review A checked F20 (Q4) and the O-block DEF-001 status (Q23). Counts unchanged: 273 live, 67 P1, 0 blocked, 0 retired, 1 new (K9).
+
 ## Coverage summary
 
 "Blocked" cases have no expected result until what they name is settled. "New" cases carry Layer `TBD — QE`.

@@ -13,7 +13,7 @@
 | Architecture | **[SA-001](../architecture/SA-001-hoa-portal-firebase-architecture.md) r3 and ADR-001 to ADR-005 are Final**, approved by the owner 2026-11-28 ("APPROVED — FINAL: SA-001 r3 and ADR-001 to ADR-005"). Final SA-001 carries the five invite functions (§3), the keyed-hash code and the `invites` fields and statuses (§4.2, §8.1), `members` (ADR-004), the `mail` queue with queued / sent / failed and the code cleared after hand-off (ADR-002), the staging allow-list (ADR-005) and "ids and action codes only" in `auditLog`; the v1 tag *Provisional — SA-001 Draft* is dropped wherever these carry the detail. **Still provisional, with a narrower tag:** (1) items SA-001 itself still lists as open: the lot key (§4.2), R-16 sale privacy, the §11.3 open questions (only block L rests on these); (2) REQ-004 r5/r6 Sol Arch additions **not yet in SA-001**: the invitation `slot` (SA-001 §8.1 still says "household and recipient"), `cancelReason`, `households.inviteExpiresAt`, the mail status `skipped`, `changeOwner`, `setInviteExpiry`, `config/features.emailInvites`, `members.name` / `members.email`, `memberOf/{uid}`, the removal listener, the person-record read in `redeemInvite` and the 15-second client limit. Those cases say **Provisional — not yet in SA-001: {item}** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions) or `hoa-portal-staging` only. Never production.** Emulator runs use a test HMAC key, never the production Secret Manager key. Email is never delivered: the provider is a stub in the emulator, and staging mail goes only to the allow-list (ADR-005, SA-001 §10). Both brands (Greenfield Homes HOA, Gentri Heights HOA) |
 | Author / date | QA, 2026-11-28 (v1); QA, 2026-11-28 (v1.1); QA, 2026-12-13 (v1.2, R1 re-alignment) |
-| Status | **v1.2 draft, for the owner's approval (R1 re-alignment).** QE re-triages only the v1.2 delta (J33, J34; L1–L6 retired). v1.1 history: **v1.1 approved** by the owner, 2026-11-28 ("Approve TC-04 v1.1" in this session; "approve TC-04 v1.1 and merge it" in the orchestrator session). Ready for QE triage of the 145 new `TBD — QE` cases; new BA gaps NG-1 to NG-15 are not decided by this approval. History: v1 (against REQ-004 r3) was **approved** by the owner, 2026-11-28 ("Approve and merge"), and QE triaged it the same day. v1.1 aligns to REQ-004 r6: every G-n gap is answered (see Requirement gaps), new cases carry Layer `TBD — QE`, changed cases keep QE's layer unless the v1.1 change log says otherwise, and retired cases stay in place, struck through. QE re-triages only the delta |
+| Status | **v1.2 draft, for the owner's approval (R1 re-alignment).** QE re-triages only the v1.2 delta (J34 new; J33, L1–L6 retired). v1.1 history: **v1.1 approved** by the owner, 2026-11-28 ("Approve TC-04 v1.1" in this session; "approve TC-04 v1.1 and merge it" in the orchestrator session). Ready for QE triage of the 145 new `TBD — QE` cases; new BA gaps NG-1 to NG-15 are not decided by this approval. History: v1 (against REQ-004 r3) was **approved** by the owner, 2026-11-28 ("Approve and merge"), and QE triaged it the same day. v1.1 aligns to REQ-004 r6: every G-n gap is answered (see Requirement gaps), new cases carry Layer `TBD — QE`, changed cases keep QE's layer unless the v1.1 change log says otherwise, and retired cases stay in place, struck through. QE re-triages only the delta |
 
 **Tags used on cases**
 
@@ -260,7 +260,7 @@ Every Gherkin scenario in REQ-004 r6 maps to at least one case. **(v1.1)** rows 
 | (v1.1) People linked to a household that is deactivated (option a) | **Not adopted: no case** (the REQ says "don't build or test it") |
 | (v1.1) Deactivating stops codes for good (C-3) | J16, J17 |
 | (v1.1, r4) `memberOf` kept by `redeemInvite` and `removeMember` (and `changeOwner`, r5) | Z1–Z6 |
-| **(v1.2)** r7 decision 9 note (Q22): an inactive lot with people linked is legacy data only; their reads check membership; a go-live check lists any such lot | J33 (go-live check), J34 (household read), J25 (Remove still works); TC-10-K19 (payment reads) and TC-10-I1 (submit refused) own the payment side |
+| **(v1.2)** r7 decision 9 note (Q22): an inactive lot with people linked is legacy data only; their reads check membership; a go-live check lists any such lot | TC-10-K22 (go-live check; J33 retired, PA-5), J34 (household read), J25 (Remove still works); TC-10-K19 (payment reads) and TC-10-I1 (submit refused) own the payment side |
 
 ### 3. Regression
 
@@ -1666,15 +1666,10 @@ All E cases: **Staging note:** seed `expiresAt` rather than moving a clock (v1.1
 - **Action:** Open HH-LEGACY-INACTIVE from "Inactive"; press "Remove" next to U-LEGACY and confirm.
 - **Expected:** U-LEGACY is removed and can no longer read the household; one `member.removed` entry ("Remove works from the Inactive list under every option").
 - **Don't assert:** the inactive household's pill.
-- *(v1.2, REQ-004 r7, Q22: no change to the case.)* r7 confirms the shape is legacy or seeded data only. What U-LEGACY may do **before** removal is J34 (household read) and TC-10-K19 (payment reads); that the shape is caught before launch is J33.
+- *(v1.2, REQ-004 r7, Q22: no change to the case.)* r7 confirms the shape is legacy or seeded data only. What U-LEGACY may do **before** removal is J34 (household read) and TC-10-K19 (payment reads); that the shape is caught before launch is TC-10-K22 (J33 retired, PA-5).
 
-#### TC-04-J33: The go-live check lists an inactive household that still has people linked, and lists nothing when there is none *(new in v1.2, REQ-004 r7, Q22)*
-**Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** No
-**Role:** Developer, running the go-live Admin SDK script against the test project (never production). **Tags:** Staging note: needs seeded data in a shape the app can't create
-- **Setup:** (a) HH-LEGACY-INACTIVE seeded inactive with U-LEGACY linked (`memberCount` 1), plus HH-A (active, linked) and ZZ Test Household K's shape (inactive, no one linked). (b) The same project after J25 has removed U-LEGACY.
-- **Action:** run the script in (a), then in (b).
-- **Expected:** (a) it lists HH-LEGACY-INACTIVE (Blk 9 Lot 2) and nothing else; (b) it lists none. It writes nothing in either run (r7: "lists households with `active == false` and `memberCount > 0`; it should return none").
-- **Don't assert:** the script's output format, or that it fails a build (r7 puts it on the go-live checklist, not in CI). A household whose `memberCount` is stale is gap NG-16.
+#### ~~TC-04-J33: The go-live check lists an inactive household that still has people linked, and lists nothing when there is none~~ — Retired in v1.2 (review fix PA-5)
+**Retired (PA-5; the fix plan names TC-10-K22 as the keeper).** The same script check is **TC-10-K22** (REQ-010 r10 states the rule). TC-04 has no angle K22 lacks, because the J25 removal (case b) is K22's "the same set without the seeded shape". Sol Arch's stale-count row (SA-13, answer 6: count `members` documents, list a household whose `memberCount` is 0 with one `members` document, and report every mismatch) goes with the keeper, so it is a **TC-10-K22** item, and NG-16 travels with it. *v1.2 draft text, kept for the record:* (a) HH-LEGACY-INACTIVE (Blk 9 Lot 2) listed and nothing else; (b) after J25, none listed; nothing written.
 
 #### TC-04-J34: A person linked to an inactive household from older data can still read that household *(new in v1.2, REQ-004 r7, Q22)*
 **Priority** P3 · **Type** Back-compat · **Layer** TBD — QE · **Writes** No
@@ -3171,17 +3166,25 @@ Source moved from REQ-004 **r3** to **r6** (r4 `memberOf`; r5 gap answers G-1 to
 | L4 | **Retired**: owned by TC-09-E5, E9, E16, E17, TC-10-K13, K14 | REQ-010 decision 3 (b) |
 | L5 | **Retired**: owned by TC-10-K9, K10, TC-09-J8, TC-01-Q11; TC-04 keeps the removal itself | REQ-010 r8 (G-14) |
 | L6 | **Retired**: as written it gave the admin office screenshots, which decision 6 refuses; owned by TC-09-I5, I7, TC-10-K12, K4 | REQ-012 decision 6 |
-| J33 | **New**, P2: the go-live check lists an inactive lot with people linked, and none once it is cleared | r7 (Q22, Sol Arch) |
+| J33 | **New**, P2, then **retired in the review fixes** (PA-5): the go-live check is TC-10-K22 | r7 (Q22, Sol Arch); fix plan |
 | J34 | **New**, P3: a person linked to a legacy inactive lot still reads it | r7 (Q22) |
-| J25 | Note only: legacy shape confirmed; pointers to J33, J34, TC-10-K19 | Q22 |
+| J25 | Note only: legacy shape confirmed; pointers to J34, TC-10-K19, TC-10-K22 | Q22 |
 | Y2, Y3 | Note only: r6's approval recorded in r7, so TC-01-F20 runs as this test (one test, three ids) | Q4 |
 | Acceptance, regression "not affected", hinge table | Updated: r7 row; decision 5 answered | r7, Q24 |
 
-**Counts.** Before (v1.1): 382 live, 160 P1, 10 blocked, 2 retired. After (v1.2): **378 live, 158 P1, 4 blocked, 8 retired, 2 new.** Unblocked: none kept (the six L cases are retired, since another plan owns each check). Still blocked: G12, G13, G14 (email provider, step 2) and J18 (the board's people-per-household limit); neither is an R1 Q. Working-default cases: none in TC-04 (the Q24 working default sits in the TC-10 cases L3 now points to).
+**Counts.** Before (v1.1): 382 live, 160 P1, 10 blocked, 2 retired. After (v1.2, with the review fixes): **377 live, 158 P1, 4 blocked, 9 retired, 2 new (J33 since retired, so 1 new live).** Unblocked: none kept (the six L cases are retired, since another plan owns each check). Still blocked: G12, G13, G14 (email provider, step 2) and J18 (the board's people-per-household limit); neither is an R1 Q. Working-default cases: none in TC-04 (the Q24 working default sits in the TC-10 cases L3 now points to).
 
 **Gap for the BA (new):** NG-16 (the go-live check trusts `memberCount`).
 
-**For other plans:** TC-10 and TC-09 now own every sale-privacy read, as COVERAGE-MAP proposed; QE can turn the L rows into cross-references. TC-03's lot-key working default (Q14) changes no TC-04 case: no TC-04 case asserts the phase.
+**For other plans:** TC-10 and TC-09 now own every sale-privacy read, as COVERAGE-MAP proposed; QE can turn the L rows into cross-references. TC-03's lot-key working default (Q14) changes no TC-04 case: no TC-04 case asserts the phase. **TC-10-K22** now owns the go-live check (J33 retired) and should add Sol Arch's stale-count row (SA-13).
+
+### Review fixes (2026-12-13)
+
+| Finding | What was done |
+|---|---|
+| PA-5, SA-13 | **J33 retired** to TC-10-K22. The two reviews disagree on which plan keeps the check (PA-5 says TC-10, SA-13 says TC-04), and the fix plan's table decides it: TC-10-K22. Sol Arch's stale-count row (a household with `memberCount` 0 and one `members` document must be listed, plus a mismatch report) goes with the keeper, so TC-10-K22 should add it. NG-16 points there |
+| SA answer 6 | "Sol Arch answers" added to NG-16 (count `members` documents and don't trust `memberCount`). Open for the BA |
+| PA (checked and fine) | L1 to L6 retirements, G12 to G14 and J18 still blocked: confirmed by the reviewer |
 
 ## Coverage summary
 
@@ -3198,7 +3201,7 @@ Source moved from REQ-004 **r3** to **r6** (r4 `memberOf`; r5 gap answers G-1 to
 | G | Emailed invitations; step 1 controls | 25 | 10 | 6 | 0 | 3 | 0 |
 | H | Bulk invite (Step 2) | 17 | 5 | 5 | 0 | 0 | 1 |
 | I | Printed slips | 16 | 8 | 2 | 0 | 0 | 2 |
-| J | Second person, already linked, deactivation, limits (v1.2: J33, J34 new) | 33 | 14 | 14 (+2 in v1.2) | 1 | 1 | 5 |
+| J | Second person, already linked, deactivation, limits (v1.2: J34 new; J33 new then retired) | 32 | 14 | 14 (+2 in v1.2) | 2 | 1 | 5 |
 | K | Remove after a sale, people list | 24 | 14 | 7 | 0 | 0 | 5 |
 | L | Privacy after a sale (v1.2: all retired, owned by TC-09 and TC-10) | 0 | 0 | 0 | 6 (v1.2) | 0 | 0 |
 | M | Roles, rules, data leaks | 18 | 13 | 1 | 0 | 0 | 0 |
@@ -3214,9 +3217,9 @@ Source moved from REQ-004 **r3** to **r6** (r4 `memberOf`; r5 gap answers G-1 to
 | Y | Person record, 15-second limit (new, r6) | 17 | 8 | 17 | 0 | 0 | 5 |
 | Z | `memberOf` (new, r4) | 6 | 5 | 6 | 0 | 0 | 0 |
 | X | Exploratory charters | 4 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | **378** | **158** | **145 (+2 in v1.2)** | **8** | **4** | **33** |
+| **Total** | | **377** | **158** | **145 (+2 in v1.2)** | **9** | **4** | **33** |
 
-**v1.2:** 382 − 6 retired (L1–L6) + 2 new (J33, J34) = **378 live cases** (386 ids), **158 P1** (L1 and L3 were P1). Blocked 10 → **4**: G12, G13, G14 (Blocked — provider: bounce events need the email provider, step 2, SA-001 Q7) and J18 (Blocked — board: is there a people-per-household limit?). None of the four is in the R1 blocked-case inventory; they wait on step 2 and on the board, not on a REQ.
+**v1.2 (after the review fixes):** 382 − 7 retired (L1–L6, J33) + 2 new (J33, J34) = **377 live cases** (386 ids), **158 P1** (L1 and L3 were P1). Blocked 10 → **4**: G12, G13, G14 (Blocked — provider: bounce events need the email provider, step 2, SA-001 Q7) and J18 (Blocked — board: is there a people-per-household limit?). None of the four is in the R1 blocked-case inventory; they wait on step 2 and on the board, not on a REQ.
 
 v1 had 239 cases (106 P1). v1.1: 239 − 2 retired + 145 new = **382 live cases** (384 ids), **160 P1** (107 kept or raised from v1, 53 new). Every Gherkin scenario in REQ-004 r6 maps to at least one case (Acceptance table), except the option-a scenario, which the REQ marks "don't build or test it". Every mandatory type is covered: negative (C, D, J19–J21, K11, U11, V3, Y1, M), boundary (D, E, V3–V6, H8, H13, H14, N10, U13, Y8–Y13), usability (Q, C18, R7), navigation (P, K18, U15, U22, V14).
 
@@ -3283,7 +3286,7 @@ Cases citing these assert only what holds under every reading.
 | NG-13 | **Bulk confirm "Expire on {date}" line:** mock-up 4F shows it; r5's copy of record doesn't list it. Kept or dropped? | E10, H1 |
 | NG-14 | **Does step 1 ship the `/join` route?** Only the email link uses it (QE finding 5). Decides smoke item 2 | Smoke item 2 |
 | NG-15 | **Escape on the new forms** (Invite another person, Change of owner, Settings → Invitations). REQ-004 says only "don't close on a backdrop click"; REQ-003's household form asks "Discard your changes…?" on Escape. Same here? | J5, U14 |
-| NG-16 | **(v1.2, from r7 Q22)** The go-live check finds an inactive lot with people linked by `memberCount > 0`. A household whose `memberCount` is stale (0 while a `members` record exists, the shape TC-03 seeds as ZZ Test Household M for TC-03-H32) would not be listed. Should the script count `members` records for each inactive household instead of trusting `memberCount`? (A question for Sol Arch through the BA.) | J33 (asserts only the `memberCount` form) |
+| NG-16 | **(v1.2, from r7 Q22)** The go-live check finds an inactive lot with people linked by `memberCount > 0`. A household whose `memberCount` is stale (0 while a `members` record exists, the shape TC-03 seeds as ZZ Test Household M for TC-03-H32) would not be listed. Should the script count `members` records for each inactive household instead of trusting `memberCount`? (A question for Sol Arch through the BA.) **Sol Arch answers (re-alignment review, answer 6):** "Count the `members` documents (query by `householdId` for each household where `active == false`). Don't trust `memberCount` … Also report every household where `memberCount` differs from the real count." Open for the BA, since REQ-004 r7 still says `memberCount > 0`. **The case is now TC-10-K22** (J33 retired, PA-5); the stale-count row belongs there | TC-10-K22 (J33 retired) |
 
 ---
 

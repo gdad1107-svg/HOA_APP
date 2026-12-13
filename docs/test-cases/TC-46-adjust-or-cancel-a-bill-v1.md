@@ -14,7 +14,7 @@
 | Architecture | SA-001 r6 Final does **not** yet carry the five new collections (with `billAdjustmentRunNotes`, NG-10), `adjustmentCount`, `adjustBill` / bulk functions, `applyCorrectionInTx()` or `oldestUnpaidDue` (Sol Arch follow-ups 1 to 3 in REQ-046; SA-001 r7 draft, R1-REQ-REVISIONS-SOL-ARCH-REVIEW item 14). Cases asserting those carry **Provisional — SA-001 follow-up** |
 | Environment | **Firebase Emulator Suite (Auth, Firestore, Functions with task queues) or `hoa-portal-staging` only. Never production.** Controllable server clock; two sessions at once; admin SDK reads; fault injection in a test build; a 623-household seed for scale cases. Both brands |
 | Author / date | QA, 2026-12-07 (v1); QA, 2026-12-07 (v1.1, review fixes); QA, 2026-12-13 (v1.2, R1 re-alignment) |
-| Status | **v1.2 draft, for the owner's approval (R1 re-alignment).** All 19 gaps NG-1 to NG-19 are answered in REQ-046 r3.1 / REQ-008 r7.1; no case is pending a gap any more. One new gap for the BA (NG-20, the same finding as TC-09 NG-8) is listed at the end; it blocks no case. 333 live cases (174 P1), 6 Blocked (R2 / REQ-024). Not QE-triaged; every case is `TBD — QE`. History: v1.1 approved by the owner, 2026-12-13 ("Yes, approve and send"), 305 live cases (156 P1) |
+| Status | **v1.2 draft, for the owner's approval (R1 re-alignment).** All 19 gaps NG-1 to NG-19 are answered in REQ-046 r3.1 / REQ-008 r7.1; no case is pending a gap any more. One new gap for the BA (NG-20, the same finding as TC-09 NG-8) is listed at the end; it blocks no case. After the review fixes (2026-12-13): 329 live cases (172 P1), 4 Blocked (G8, K17 on REQ-024 `closeMonth`; N10, N13 on R2). Not QE-triaged; every case is `TBD — QE`. History: v1.1 approved by the owner, 2026-12-13 ("Yes, approve and send"), 305 live cases (156 P1) |
 
 **Tags used on cases**
 
@@ -55,10 +55,31 @@
 | **Rewritten for a REQ revision** (no pending tag before) | 11 | B3 (conflict tag dropped), C10 (neither cancel nor amount), C22 (20-character cap), E3, J9 ("Pick a reason.", counter), K20, K24, M5 (RC-L), F1 (NG-20 wording), R3 (discard prompt), S2 (same id kept) |
 | **New** | 30 | B20, B22, C29, C30, D12, E30, G18, G19, G20, J24, K35, L19, L20, L21, L22, L23, M16, M17, M18, M19, M20, M21, M22, P15, P16, Q26, Q27, Q28, Q29, Q30 |
 | **Retired** (owned by TC-09 v1.2 now) | 2 | F18 (TC-09 C8, J12), N11 (TC-09 H14, H17) |
-| **Blocked, still** | 6 | G8, G17, K17, M22 (REQ-024: nothing closes a month in R1), N10, N13 (R2 readers) |
+| **Blocked, still** | 6 (4 after the review fixes) | G8, G17, K17, M22 (REQ-024: nothing closes a month in R1), N10, N13 (R2 readers). After the review: G8, K17, N10, N13; G17 unblocked, M22 retired |
 | **Working default (Q14 / Q21 / Q24)** | 0 | — |
 
 Plan-level changes: header and Status; RC contract (`nothingToCancel`, RC-L for late bills); round-trip register rows 4, 6, 6a, 14–24 (rows 16b, 21a, 24 new; row 18 struck); Tables 1–3; acceptance (58 rows plus a REQ-008 r7 table); decision 13; regression lens; cross-plan ownership table (new); patterns; scenario list; plain functions; mutation targets; hinge table; layer hints; coverage summary; gap section (NG-1 to NG-19 closed, NG-20 new).
+
+### Review fixes (2026-12-13)
+
+Three reviews of the re-alignment (QA peer reviews A and B, Sol Arch's review) and the coordinator's fix plan, which decides the keeper of each duplicated scenario. **Counts after the fixes: 329 live (172 P1, 4 Blocked), 338 ids; 5 retired, 1 new.**
+
+| Finding | What was done |
+|---|---|
+| PA-1 (must-fix) | N1, N2 retired: `summariseOpenBills()` cases belong to TC-15-L13 to L15. Register rows 11, 12, plain-function table, mutation row, acceptance and decision 12 rows point to TC-15 or to N3–N5 and P15 |
+| PA-2 (must-fix) | B11 retired to TC-15-L12. Scenario 3 and the pattern row cite L12 |
+| PB-1 (must-fix) | No change to H1, H2: the fix plan keeps the homeowner correction notice here (TC-11-C9 retires). Noted in the cross-plan table |
+| PB-2 (must-fix) | M22 retired to TC-08-I33 (b). G17 unblocked as Planned on a seeded `closed` (it tests the bulk finish, which I33 doesn't). Hinge table and Table 3 row updated |
+| PB-3 | M18 keeps only which runs are applied and left out, and no `bill.adjusted` for the left-out run; the log line and payload rules are TC-06-H11's |
+| PB-4 | H14 kept as the owner of the board notice's stored link and type (TC-11-E16 retires); tag added |
+| PB-5 | F1 rewritten to the write side only (no call, nothing written); the statement's refusal display is TC-09-I13's |
+| PB-6 | R8 retired: the notification route is TC-11's one destinations case (TC-06-P8, P11 for the screen). Scenario 35 and NG-7 rows updated |
+| PB-10 | TZ-2 (two zones, today passed in) added to the date-dependent new cases that lacked it: G18, G20, M9, M16. The other dated cases already carried it |
+| SA-6 | G18 to G20 seed and assert `duesCentavos` instead of `collectedCentavos` |
+| SA-8 | Register row 12 points to TC-14-P5 for the nightly check of `oldestUnpaidDue`; no case here (one job, one case) |
+| SA-9 (b) | New F28: the mismatched pair (claim `treasurer`, `staff/{uid}` board) is refused by `adjustBill`, `startBulkAdjustment`, `continueBulkAdjustment`. `billHousehold` is TC-08's; the helper matrix (a) is TC-02's |
+| SA-16 | Layer hints note Sol Arch's suggestions for F26, N3–N5, P15 (QE decides) |
+| SA-20 | Mutation row now points to TC-15-L15 and keeps the "two different due dates" condition |
 
 ## Peer review (v1.1)
 
@@ -204,8 +225,8 @@ Treasurer corrects → line, note, bill, household, month total, notifications a
 | 8 | `bills.adjustmentCount` (new; missing = 0) | Same, raised by 1 per line | `adjustBill` stale check (step 4) against the dialog's `seenAdjustmentCount` | E12, E13, P1, P2, K31 |
 | 9 | `bills.amountCentavos` (never changes) | — (REQ-008 only) | Statement "billed ₱1,800.00" | A6 |
 | 10 | `households.billedCentavos`, `balanceCentavos` (`paidCentavos` untouched) | `adjustBill`, bulk worker, `billHousehold` | Statement summary and balance; directory balance (REQ-003); dashboard balance tile (REQ-015) | A5, A17, N7, N8 |
-| 11 | `households.openBills` | Same, via `summariseOpenBills()` | Dashboard overdue alert (REQ-015); statement overdue amount | B11, N1–N5 |
-| 12 | `households.oldestUnpaidDue` (Manila `YYYY-MM-DD` or null) | Same, via `summariseOpenBills()` | **Deliberately not shown in R1** (decision 12); first read by REQ-018's delinquent list (R2), REQ-020, REQ-034. Data check here | N1, N2, N3, N10 |
+| 11 | `households.openBills` | Same, via `summariseOpenBills()` | Dashboard overdue alert (REQ-015: TC-15-L12 after a cancel); statement overdue amount | N3–N5, P15; helper cases TC-15-L13 to L15 (v1.2 review: B11, N1, N2 retired) |
+| 12 | `households.oldestUnpaidDue` (Manila `YYYY-MM-DD` or null) | Same, via `summariseOpenBills()` | **Deliberately not shown in R1** (decision 12); first read by REQ-018's delinquent list (R2), REQ-020, REQ-034. Data check here; the nightly reconciliation of this field is TC-14-P5's (one job, one case; SA-8) | N3, N10, P15; helper TC-15-L15 |
 | 13 | `totals/receivables` | **Not written in R1** (decision 12) | — (REQ-018 owns it) | N6 |
 | 14 | `monthlyTotals/{monthMade}.adjustedCentavos` (dues only; bulk once at finish; late bill in the late bill's transaction, v1.2 NG-1). Every writer changes only its own fields (v1.2, NG-19, SR3-1) | `adjustBill`; bulk finish transaction; `billHousehold` (one write with both increments when `period` = `monthMade`, SR3-5) | **Not shown on an R1 screen**; REQ-023/024/039 (R2); nightly reconciliation. Must survive the billing run's finish (NG-19) and every other writer | G1, G10, G15, G18, G19, G20, K6, K28, M8, M15, P6 |
 | 15 | `billAdjustmentPeriods/{period}` `lastRunNo`, `runningRunNo` | `startBulkAdjustment`; cleared at finish | Start check ("already running"); `billHousehold` refusal while running; **`lastRunNo` against the late-bill confirm's `seenLastRunNo`** (v1.2, SR3-2); start repeat lookup of the latest run (SR3-3). **Deliberately not shown** | L1, L2, L21, M5, M19 |
@@ -216,7 +237,7 @@ Treasurer corrects → line, note, bill, household, month total, notifications a
 | 18 | ~~Bulk run note in `billAdjustmentRuns`~~ (v1.2, NG-10: the run record holds **no** note) | — | — | J21, K23 |
 | 18a | `billAdjustmentRunNotes/{period}_{runNo}`: `note` (`""` if none), `by`, `byName` (v1.2, NG-10) | `startBulkAdjustment`, in the run's start transaction | Worker and `billHousehold` copy it into each line's note document (rows 6, 6a); treasurer and admin office may read it; board, homeowner and guard refused | J24, K23, K24, M2 |
 | 19 | Homeowner notification "Your {period} bill was corrected: {signed amount}." (opening: "Your Balance before {month} was corrected: {signed amount}.") id `{eventCode}_{adjustmentId}_{uid}` | `adjustBill`, bulk worker. **Not** `billHousehold` (v1.2, NG-1) | Each linked person's bell; opens Dues & Payments (`dues`) | H1–H5, K18, M9, R7 |
-| 20 | Board notification (single and bulk), bulk id `{eventCode}_{runId}_{uid}`, `link: 'activityLog'` with type `billing` (v1.2, NG-7, REQ-011 r7). None for a late bill's correction (decision 13 (a)) | `adjustBill`; bulk finish | Each board member's bell; opens the Activity log filtered to Billing, never a statement | H6, H8, H14, K7, K20, K28, M9, R8 |
+| 20 | Board notification (single and bulk), bulk id `{eventCode}_{runId}_{uid}`, `link: 'activityLog'` with type `billing` (v1.2, NG-7, REQ-011 r7). None for a late bill's correction (decision 13 (a)) | `adjustBill`; bulk finish | Each board member's bell; opens the Activity log filtered to Billing, never a statement | H6, H8, H14, K7, K20, K28, M9; the route on tap: TC-11 (R8 retired in the review, PB-6) |
 | 21 | `auditLog` `bill.adjusted` (per line, incl. late lines with actor = the treasurer who billed late and the `runId`), `billing.bulkAdjusted` (per run) | Functions | Activity log (treasurer, board, admin office) | H10, K22, M9, P12 |
 | 21a | `billing.lateBill` payload `appliedRunIds`, `skippedRunIds` (ids only, never the note) (v1.2, NG-2, SR3-8) | `billHousehold` | Activity log line "… billed {lot} for {period} · {n} correction(s) left out (would go below ₱0.00)" (treasurer, board, admin office; sentence owned by TC-06) | M18 |
 | 22 | Status "Cancelled" (derived: due ₱0.00, paid or not, v1.2 NG-4, REQ-009 r7 decision 6) | Nobody (derived by the ledger) | Homeowner and staff statement, statement PDF (rule owned by TC-09 C7, C11) | B2, B3, B14, D12 |
@@ -286,7 +307,7 @@ No read-back cell is empty: rows 4, 5, 6a, 12, 14, 15, 16b are deliberately not 
 | Two workers or a duplicated task reach the finish (v1.1) | — | — | — | — | Done once | K28 |
 | Bulk completed | Offered (a second run allowed) | Allowed, next `runNo` | Refused | Allowed, **gets every completed run's line**, in `runNo` order; a run that would go below ₱0.00 is left out (v1.2, NG-2) | Done (+ left-out) | J22, L17, M1, M4, M10 |
 | Bulk completed **after** the late-bill confirm opened (`lastRunNo` ≠ `seenLastRunNo`) (v1.2, SR3-2) | — | — | — | **Refused**, "… was corrected again since you opened this. …" (RC-L) | Done | M19, M20 |
-| Bulk completed, its `monthMade` closed before the finish (v1.1) | — | — | — | — | Blocked — REQ-024 | G17 |
+| Bulk completed, its `monthMade` closed before the finish (v1.1; seeded `closed`, Planned since the v1.2 review) | — | — | — | — | Closed month unchanged | G17 |
 | Preview open, count or sum changed since | — | Refused, bulk-stale copy | — | — | Preview | L4–L8 |
 | Preview open, −x then +x on one bill (count and sum unchanged) | — | Allowed (the check can't see it; the result is still correct) | — | — | Progress | L9 |
 | Start committed, reply lost, same treasurer retries with the same `startRequestId`, run still going **or finished** (v1.2, NG-15, SR3-3) | — | Repeat: returns the run (progress or result), writes nothing; never the bulk-stale copy | — | — | Progress or done | L18, L20, L21 |
@@ -315,7 +336,7 @@ Every REQ-046 r3.1 Gherkin scenario (58) maps to at least one case. A scenario w
 |---|---|---|
 | 1 | Lower one bill | A1, A2, A3, A4, A5, A17, A6 |
 | 2 | Cancel one bill | B1, B2, B3, B4 |
-| 3 | A cancelled overdue bill stops counting as overdue | B10, B11, N1, N10 |
+| 3 | A cancelled overdue bill stops counting as overdue | B10, N10, TC-15-L12 (the dashboard; B11 retired to it) |
 | 4 | Cancel an opening balance larger than the correction limit (decision 2) | B7, B8, B19 |
 | 5 | Raise a bill that was under-billed (decision 2) | A8 |
 | 6 | A correction on a bill already paid becomes credit | D6, D7 |
@@ -347,7 +368,7 @@ Every REQ-046 r3.1 Gherkin scenario (58) maps to at least one case. A scenario w
 | 32 | `@r3-new` The note has a visible limit (NG-6) | C15, C27, C28, Q26 |
 | 33 | `@r3-new` No reason picked (NG-11) | C11, C17, B15, J9 |
 | 34 | `@r3-new` Escape on the correction form (NG-9) | Q8, Q27, Q28, Q29, Q30, R3 |
-| 35 | `@r3-new` The board notification opens the activity log (NG-7) | H14, R8 |
+| 35 | `@r3-new` The board notification opens the activity log (NG-7) | H14 (stored link and type); the route on tap: TC-11's notification-destinations case (R8 retired, PB-6) |
 | 36 | `@r3-new` A single correction while a bulk correction of the same period runs (NG-14) | E20, K10 |
 | 37 | Choosing the period (decision 10) | J3, J4 |
 | 38 | Preview, then correct the whole period | J11, K1, K2, K3, K33, K4, K6 |
@@ -390,7 +411,7 @@ Every REQ-046 r3.1 Gherkin scenario (58) maps to at least one case. A scenario w
 |---|---|---|
 | 1 | Option A: one bill or a whole period, as correction lines | The whole plan (A–M) |
 | 2 (a) | Raise and lower; ₱100,000.00 per correction; no limit on cancel | A8, C6, C7, C25, B7, B8, B19, J18 |
-| 3 | Four reasons; note required for "Waived by the board" and "Other"; homeowner sees the reason, never the note | C12, C13, C17, F18 |
+| 3 | Four reasons; note required for "Waived by the board" and "Other"; homeowner sees the reason, never the note | C12, C13, C17, TC-09-C8 |
 | 4 (a) | Board sees log, billing card and notifications, not statements; admin office read-only | F7, F9, F10, F19, K23, L10 |
 | 5 | Undo is a correction the other way; nothing deleted | A11, A12, B16, J22 |
 | 6 (a) | Own household refused; bulk still includes it | F1–F4, K4, R13 |
@@ -399,7 +420,7 @@ Every REQ-046 r3.1 Gherkin scenario (58) maps to at least one case. A scenario w
 | 9 (a) | Late bills apply completed bulk corrections; refused while one runs | M1–M21 |
 | 10 (a) | Bulk: dues bills of completed periods only, latest first | J3–J8, J14, K5 |
 | 11 (a) | Opening-balance corrections listed but don't move month totals | G9, G10, P6 |
-| 12 (a) | R1 writes `oldestUnpaidDue`, not `totals/receivables` | N1–N6 |
+| 12 (a) | R1 writes `oldestUnpaidDue`, not `totals/receivables` | N3–N6, P15 |
 | 13 (a) (v1.2) | No board notification for a late bill's correction; the activity log shows the line | M9 |
 
 ### 3. Regression
@@ -432,7 +453,13 @@ TC-09 v1.2 is unblocked in the same pass, so the two plans now overlap on what t
 | Staff note line; none when `note` is `""` | TC-09 I11, C12 | A3 (treasurer, after save); A10 (data: the note document is written) | — |
 | Homeowner never sees or asks for the note | TC-09 C8, J12 | F16 (the rules refuse the read) | **F18** |
 | PDF shows correction lines and "Cancelled", never the note | TC-09 H14, H17 | — | **N11** |
-| Own-household refusal on the statement | TC-09 I13 (`statementActions`) | F1 (one browser check), F2 (function) | — |
+| Own-household refusal on the statement | TC-09 I13 (the statement display: copy, no dialog; review fix PB-5) | F1 (write side only: no call, nothing written), F2 (function) | — |
+| `summariseOpenBills()` helper (review fix PA-1) | TC-15-L13 to L15 | P15 (a correction writes its output), N3–N5 | **N1, N2** |
+| Cancel clears the dashboard's overdue alert (review fix PA-2) | TC-15-L12 | — | **B11** |
+| Late bill refused for a closed month (review fix PB-2) | TC-08-I33 | G17 (the bulk finish, a different writer) | **M22** |
+| Board notice route on tap (review fix PB-6) | TC-11 notification destinations; TC-06-P8, P11 | H14 (stored link and type, PB-4) | **R8** |
+| Left-out runs on `billing.lateBill` (review fix PB-3) | TC-06-H11 (log line, payload rules) | M18 (which runs are left out) | — |
+| Homeowner correction notice text, recipients, destination (review fix PB-1) | TC-46-H1, H2 (kept here) | — | TC-11-C9 (retired in TC-11) |
 | Admin office read-only copy | TC-09 I10, I11 | F7 | — |
 | Live update while the statement is open | TC-09 F10 | N8 | — |
 | Another lot's corrections, unfiltered list | TC-46 F17, F26 | — | TC-09 J13 retired in its v1.2 |
@@ -446,8 +473,8 @@ TC-09 v1.2 is unblocked in the same pass, so the two plans now overlap on what t
 | Status-gated rule checked for one transition only | Yes: every bill state (Table 1), every check-order situation incl. cancel repeats (Table 2), every period / run state (Table 3) | Tables 1–3 |
 | Same concept, different word on another screen | Yes: "Correction" never "adjustment"; signed amounts; "Balance before {month}" with no "bill" | Q15, Q16, B17 |
 | Dates computed in UTC where the user means local | Yes, sharply: `monthMade` at Manila midnight (16:00 UTC), year end, overdue after a cancel, line date and done time on screen, bulk continued across months, late-bill line month | G3–G6, G16, B10, K2, K16, M15 |
-| A derived figure doesn't refresh after a related write | Yes: balance, `openBills`, overdue alert, directory balance, open statement; a month total erased by a later run finish or another writer (v1.2) | A17, B11, N7, N8, R12, G15, G18, G19, G20 |
-| Zero and "not set" look the same | Yes: ₱0.00 "Cancelled" vs no bill; `oldestUnpaidDue` null vs none; missing `adjustmentCount` = 0; missing `monthlyTotals` doc = open; no note vs empty note; a ₱0.00 cancel | B14, N1, P1, G13, A10, B18 |
+| A derived figure doesn't refresh after a related write | Yes: balance, `openBills`, overdue alert, directory balance, open statement; a month total erased by a later run finish or another writer (v1.2) | A17, TC-15-L12, N7, N8, R12, G15, G18, G19, G20 |
+| Zero and "not set" look the same | Yes: ₱0.00 "Cancelled" vs no bill; `oldestUnpaidDue` null vs none; missing `adjustmentCount` = 0; missing `monthlyTotals` doc = open; no note vs empty note; a ₱0.00 cancel | B14, TC-15-L15, P1, G13, A10, B18 |
 | A write silently refused by security rules | Yes: every client write to the new collections, `bills`, totals | F15 |
 | Double-tap / two devices create duplicates | Yes: Save twice, Cancel twice, lost reply (correct and cancel), 10 parallel calls, Correct bills twice, two devices, two Continues, two finishers, duplicated worker task, late bill twice, start retried after a lost reply (v1.2), a second correction after a success reusing the old id (v1.2) | E1, E23, E3, E24, E15, E27, L1, L2, K14, K28, K30, M13, L18, L21, E30 |
 | Stale reference | Yes: bill changed in the dialog, preview stale, role removed, month closed, worker woken late, late bill between check and start, late-bill confirm opened before another run finished (v1.2) | E12, L4, L5, F5, G3, K15, M12, M19 |
@@ -464,7 +491,7 @@ TC-09 v1.2 is unblocked in the same pass, so the two plans now overlap on what t
 - **Usability:** labels and hints, minus on a phone keypad, radio group, announced result and errors, on-blur validation, typed input kept, reserved space, 44 px targets, 375 px (single and bulk), focus, loading, empty, polite progress, contrast, overflow button name. Q-block, C18, C19, S2.
 - **Navigation:** treasurer to and from the statement and the billing card; Go back / Cancel; refresh mid-dialog and mid-run; homeowner from the notification; board's destination (NG-7); deep links refused for homeowner, guard, admin office; menu highlight. R-block.
 - **Also:** security (F), integration (H, N), concurrency (E15–E21, E23, E27, E29, K14, K28, M12, M13), back-compat (P1–P4, K31), responsive (Q11, Q12, Q24), data integrity (K6, K7, K28–K30, M14, P5–P7, G15), exploratory (X).
-- **v1.2 additions.** Negative: cancel offered at ₱0.00 (B20), `nothingToCancel` (B18), neither cancel nor amount (C10), no reason on the bulk form (J9), reused `startRequestId` by another treasurer (L22), role removed before Continue (L19), late bill against a run that finished after the confirm opened (M19), late bill while a run is running, screen (M21). Boundary: amount outline rows "1,80", ".5", "2 00", "-₱200.50", "-1,000" (C21, C29); 20-character cap (C22); 290/300 → 300/300 with a cut paste (C15); progress "624 of 624" (K35), "4 of 5" (K32); a late bill whose two runs would go below ₱0.00 (M10); `period` = `monthMade` vs a later month (G20). Usability: counter announced only at the limit (Q26), "Pick a reason." with focus to the first reason (C11), Escape and "Go back" discard prompts, focus return (Q8, Q27–Q30, R3), disabled "Bill for {period}" with visible reason (M21), Reload control (E14). Navigation: board notification → Activity log filtered to Billing (H14, R8); "Reload" closes the dialog and reloads the statement (E14).
+- **v1.2 additions.** Negative: cancel offered at ₱0.00 (B20), `nothingToCancel` (B18), neither cancel nor amount (C10), no reason on the bulk form (J9), reused `startRequestId` by another treasurer (L22), role removed before Continue (L19), late bill against a run that finished after the confirm opened (M19), late bill while a run is running, screen (M21). Boundary: amount outline rows "1,80", ".5", "2 00", "-₱200.50", "-1,000" (C21, C29); 20-character cap (C22); 290/300 → 300/300 with a cut paste (C15); progress "624 of 624" (K35), "4 of 5" (K32); a late bill whose two runs would go below ₱0.00 (M10); `period` = `monthMade` vs a later month (G20). Usability: counter announced only at the limit (Q26), "Pick a reason." with focus to the first reason (C11), Escape and "Go back" discard prompts, focus return (Q8, Q27–Q30, R3), disabled "Bill for {period}" with visible reason (M21), Reload control (E14). Navigation: board notification → Activity log filtered to Billing (H14; the route is TC-11's since the review, R8 retired); "Reload" closes the dialog and reloads the statement (E14).
 
 ### Logic that must sit in plain functions (for QE's layer choice)
 
@@ -478,7 +505,7 @@ TC-09 v1.2 is unblocked in the same pass, so the two plans now overlap on what t
 | `dueAfter(bill, correction)` | amount, adjusted, correction → due (never below 0) | A1 (result line), A8, D2 |
 | `largestReduction(bill)` | amount + adjusted → largest amount that may be taken off | D1, D3, D5 |
 | `bulkPreview(bills, amount)` | dues bills, amount → `{n, total, leftOut[]}` | J14–J19 |
-| `summariseOpenBills(bills, paidCentavos)` | → `{openBills, oldestUnpaidDue}` | N1–N5 |
+| `summariseOpenBills(bills, paidCentavos)` | → `{openBills, oldestUnpaidDue}` | owned by TC-15-L13 to L15 (REQ-015); N3–N5 here assert what a correction writes (v1.2 review, PA-1) |
 | `monthOf(instant, 'Asia/Manila')` (`dates.js`) | server instant → `YYYY-MM` | G4, G5 |
 | Period status (REQ-009 ledger) | due, allocated paid, today (passed in) → "Cancelled" / "{status} · {x} left" | B3, B14, A4, A14, A15 |
 | `adjustBill` steps (`assertCanCorrect`, `resolveRepeat`, `assertFresh`, `assertOpenMonth`, `applyCorrection`) | Each step a small function; `resolveRepeat` and `assertFresh` decide from the documents read | Table 2 rows (order) |
@@ -500,7 +527,7 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 | Repeat ignores `note.by` (NG-17) | E9, E28 |
 | Drop `kind == 'dues'` from the preview or the worker | J14, K5 |
 | Month from UTC instead of Manila | G4, G5, G16 |
-| `oldestUnpaidDue` from `openBills[last]` | N2 |
+| `oldestUnpaidDue` from `openBills[last]` | TC-15-L15 (needs two open bills with different due dates, SA-20) |
 | Raise `monthlyTotals` per household instead of once at the finish | K6 |
 | Drop the "status is running" check at the finish | K28 |
 | Whole-document set of `monthlyTotals` at the billing run's finish | G15 |
@@ -716,14 +743,10 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 **Role:** Homeowner (U-OSCAR). **Tags:** TZ-2 · Plain function (overdue worked out at read, L-009)
 - **Setup:** HH-O, today Dec 8. **Action:** treasurer cancels November, "Billed in error".
 - **Expected:** the statement shows no overdue amount and a balance of ₱0.00.
-- **Don't assert:** the dashboard (B11).
+- **Don't assert:** the dashboard (TC-15-L12).
 
-#### TC-46-B11: After the cancel the dashboard shows no overdue alert
-**Priority** P1 · **Type** Integration (REQ-015) · **Layer** TBD — QE · **Writes** No
-**Role:** Homeowner (U-OSCAR). **Tags:** TZ-2 · cross-reference TC-15
-- **Setup:** B10.
-- **Expected:** the dashboard has no overdue alert and its balance tile reads ₱0.00.
-- **Don't assert:** alert wording when present (TC-15).
+#### ~~TC-46-B11: After the cancel the dashboard shows no overdue alert~~ — **Retired in v1.2 (review fix PA-2)**
+**Reason:** the same scenario is TC-15-L12 (REQ-015 r6 "A cancelled overdue bill clears the alert", which also asserts "You are fully paid"); TC-15 owns it. No angle is left here: the cancel's own writes are B10 and N3–N5. The id is not reused.
 
 #### TC-46-B14: A bill brought to ₱0.00 by a typed correction also reads "Cancelled"
 **Priority** P1 · **Type** Boundary (status) · **Layer** TBD — QE · **Writes** Yes
@@ -780,7 +803,7 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 - **Expected:** `adjustBill` with `cancel: true` succeeds; the line is −10,800,000.
 - **Don't assert:** screen copy (B8).
 
-*(B12, B13 not used: their content is N1 and N10. B21 not used: a `nothingToCancel` refusal can't reach the screen, B18.)*
+*(B12, B13 not used: their content is now TC-15-L15 and N10. B21 not used: a `nothingToCancel` refusal can't reach the screen, B18.)*
 
 ## C. The form: amount, reason, note
 
@@ -1273,11 +1296,12 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 
 ## F. Roles and rules
 
-#### TC-46-F1: On their own household's statement the treasurer sees the refusal instead of the controls
+#### TC-46-F1: From their own household's statement, no correction reaches the server and nothing is written
 **Priority** P1 · **Type** Security (decision 6) · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer (S-TREAS on HH-T). **Tags:** rule owned by TC-09-I13 · (v1.2: NG-20 open on how the refusal is reached)
-- **Expected:** "You can't correct your own household's bill. Another treasurer must do it." is visible for the period (shown in place of the ⋯ menu, as mock-up 46D draws it, **or** after pressing "Correct this bill", "in the same place", as REQ-009 r7 words it); in either case no correction or cancel dialog opens and nothing is saved.
-- **Don't assert:** which of the two ways the refusal is reached until NG-20 is answered; where on the card it sits.
+**Role:** Treasurer (S-TREAS on HH-T). **Tags:** Staging note: emulator request log · (v1.2 review fix PB-5: the statement display, the copy and "no dialog", is TC-09-I13's; this case keeps only the write side) · NG-20 doesn't affect it
+- **Action:** S-TREAS opens HH-T's statement and uses every control offered on December 2026.
+- **Expected:** no `adjustBill` call is made from the page; HH-T's bill keeps `adjustedCentavos` and `adjustmentCount`; no `billAdjustments` or `billAdjustmentNotes` document exists for HH-T; no notification or `bill.adjusted` entry is written.
+- **Don't assert:** the refusal copy or how it is reached (TC-09-I13); the server refusal of a direct call (F2).
 
 #### TC-46-F2: The function refuses the treasurer's own household sent directly
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
@@ -1346,7 +1370,7 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
 **Role:** Homeowner (U-CARLO). **Tags:** —
 - **Expected:** no "Correct this bill", "Cancel this bill" or overflow menu offering them on any period.
-- **Don't assert:** the correction line (F18).
+- **Don't assert:** the correction line (TC-09-C8).
 
 #### TC-46-F13: The function refuses a homeowner
 **Priority** P1 · **Type** Security · **Layer** TBD — QE · **Writes** No
@@ -1437,6 +1461,13 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 **Role:** Treasurer (direct call). **Tags:** (v1.1: split from F22, QR-7)
 - **Expected:** `adjustBill` on HH-OC's `openingCredit` record (amount and cancel) Refused (RC).
 - **Don't assert:** the step that refuses.
+
+#### TC-46-F28: A caller whose token says treasurer but whose `staff/{uid}` says board is refused by every correction callable
+**Priority** P1 · **Type** Security (role, MF-1) · **Layer** TBD — QE · **Writes** No
+**Role:** S-MISMATCH (claim `treasurer`, `staff/{uid}` role `board`; direct calls). **Tags:** Staging note: set the custom claim and the staff document separately · Control: check the claim only → must fail · (v1.2 review fix SA-9 (b); the shared role helper's own matrix is TC-02's)
+- **Action:** call `adjustBill` (amount and `cancel`), `startBulkAdjustment` and `continueBulkAdjustment` (on a stopped run).
+- **Expected:** each Refused (RC or RC-B), `permission-denied`; nothing written.
+- **Don't assert:** message text. `billHousehold` with the same caller is TC-08's (its callable).
 
 ## G. Which month a correction counts in (L-008, decision 11)
 
@@ -1533,10 +1564,10 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 
 #### TC-46-G18: `adjustBill` changes only `adjustedCentavos` in the month total
 **Priority** P1 · **Type** Data integrity (field-only write) · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer (S-TREAS). **Tags:** Lane: exclusive — asserts `monthlyTotals/2026-12` · Control: `adjustBill` writes the whole document → must fail · (v1.2: new, SR3-1)
-- **Setup:** seed `monthlyTotals/2026-12` with `billedCentavos` 112140000, `collectedCentavos` 5000000, `adjustedCentavos` −10000 and an unrelated field `zzMarker: "keep"`. Clock Dec 20, 2026.
+**Role:** Treasurer (S-TREAS). **Tags:** TZ-2 (review, PB-10) · Lane: exclusive — asserts `monthlyTotals/2026-12` · Control: `adjustBill` writes the whole document → must fail · (v1.2: new, SR3-1)
+- **Setup:** seed `monthlyTotals/2026-12` with `billedCentavos` 112140000, `duesCentavos` 5000000, `adjustedCentavos` −10000 and an unrelated field `zzMarker: "keep"`. Clock Dec 20, 2026.
 - **Action:** correct HH-A December by −200.
-- **Expected:** `adjustedCentavos` −30000; `billedCentavos`, `collectedCentavos` and `zzMarker` unchanged.
+- **Expected:** `adjustedCentavos` −30000; `billedCentavos`, `duesCentavos` and `zzMarker` unchanged.
 - **Don't assert:** `closed` (G3).
 
 #### TC-46-G19: The bulk finish changes only `adjustedCentavos` in the month total
@@ -1544,15 +1575,15 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 **Role:** Treasurer (S-TREAS). **Tags:** SEED-623 · Lane: exclusive — asserts `monthlyTotals/2026-12` · Control: whole-document set at the bulk finish → must fail · (v1.2: new, SR3-1)
 - **Setup:** as G18, before a bulk run of December by −200 that corrects 623 bills.
 - **Action:** run it to the finish.
-- **Expected:** `adjustedCentavos` = −10000 + (−20000 × 623); `billedCentavos`, `collectedCentavos` and `zzMarker` unchanged.
+- **Expected:** `adjustedCentavos` = −10000 + (−20000 × 623); `billedCentavos`, `duesCentavos` and `zzMarker` unchanged.
 - **Don't assert:** that the total is written once (K6, K28).
 
 #### TC-46-G20: A late bill in the month it is made writes one month-total update holding both increments
 **Priority** P1 · **Type** Data integrity (field-only write) · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer (S-TREAS). **Tags:** Lane: exclusive — asserts `monthlyTotals/2026-12` · Control: two writes to the same document in one transaction, or a whole-document set → must fail · (v1.2: new, NG-1, SR3-5)
+**Role:** Treasurer (S-TREAS). **Tags:** TZ-2 (review, PB-10) · Lane: exclusive — asserts `monthlyTotals/2026-12` · Control: two writes to the same document in one transaction, or a whole-document set → must fail · (v1.2: new, NG-1, SR3-5)
 - **Setup:** clock Dec 20, 2026 Manila; run 2026-12_1 (−200 each) completed; `monthlyTotals/2026-12` seeded as G18 plus the run's total.
 - **Action:** bill HH-L late for December 2026 (₱1,800.00).
-- **Expected:** in one transaction, `billedCentavos` rises by 180000 and `adjustedCentavos` by −20000; `collectedCentavos` and `zzMarker` unchanged. (Under the emulator: the transaction's write set holds one update for `monthlyTotals/2026-12`.)
+- **Expected:** in one transaction, `billedCentavos` rises by 180000 and `adjustedCentavos` by −20000; `duesCentavos` and `zzMarker` unchanged. (Under the emulator: the transaction's write set holds one update for `monthlyTotals/2026-12`.)
 - **Don't assert:** the other month's case (M15 owns a later `monthMade`).
 
 #### TC-46-G16: The correction line's date shows in Manila on a browser in another zone
@@ -1565,11 +1596,11 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 
 #### TC-46-G17: A bulk run finishing into a month already closed never changes that month
 **Priority** P2 · **Type** Data integrity · **Layer** TBD — QE · **Writes** Yes
-**Role:** Treasurer. **Tags:** Blocked — REQ-024 · TZ-2 · Staging note (seed `closed: true`) · (v1.1: QR-12)
+**Role:** Treasurer. **Tags:** TZ-2 · Staging note (seed `closed: true` by the Admin SDK) · (v1.1: QR-12) · (v1.2 review fix PB-2: **unblocked, Planned**: the seed needs no `closeMonth`, and it tests the bulk finish, a writer TC-08-I33 doesn't cover)
 - **Setup:** bulk run started Dec 31, 2026 (`monthMade` 2026-12), stopped; December then closed (seeded, as REQ-024 would refuse it).
 - **Action:** continue the run on Jan 2, 2027 until it finishes.
 - **Expected (every reading):** `monthlyTotals/2026-12` never changes after `closed` became true.
-- **Don't assert:** whether the finish is refused or redirected until REQ-024 decides.
+- **Don't assert:** whether the finish is refused or redirected (REQ-024 decides the copy and the path).
 
 *(G11, G12 not used.)*
 
@@ -1648,10 +1679,10 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 
 #### TC-46-H14: The board correction notification is stored with `link: 'activityLog'` and type `billing`
 **Priority** P2 · **Type** Integration (REQ-011 r7) · **Layer** TBD — QE · **Writes** Yes
-**Role:** Board (S-BOARD). **Tags:** (v1.2: NG-7 answered; P3 → P2; the screen route is R8)
+**Role:** Board (S-BOARD). **Tags:** (v1.2: NG-7 answered; P3 → P2) · (review fix PB-4: this plan keeps the stored link; TC-11-E16 retires its billing rows to H14. The route on tap is TC-11's notification-destinations case, PB-6)
 - **Setup:** A2. **Action:** read S-BOARD's notification for the correction; separately, after K20, the bulk one.
 - **Expected:** both carry `link: 'activityLog'` with the type filter `billing`; neither carries a household id or statement route.
-- **Don't assert:** the tap result (R8).
+- **Don't assert:** the tap result (TC-11).
 
 *(H13 not used: atomicity is S3.)*
 
@@ -1937,7 +1968,7 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 **Priority** P1 · **Type** Integration (decision 7) · **Layer** TBD — QE · **Writes** Yes
 **Role:** Board. **Tags:** Lane: exclusive — counts board notifications
 - **Expected:** "ZZ Carmela Cruz corrected 623 December 2026 bills by −₱200.00 each (Wrong rate)." once per board member, written at the finish; no note; no per-household board notification.
-- **Don't assert:** destination (H14, R8).
+- **Don't assert:** destination (H14).
 
 #### TC-46-K21: The count in the board notification excludes left-out bills
 **Priority** P2 · **Type** Boundary · **Layer** TBD — QE · **Writes** Yes
@@ -2225,7 +2256,7 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 
 #### TC-46-M9: A late bill's correction sends no "bill was corrected" and no board notice, and logs `bill.adjusted` with the late biller as actor
 **Priority** P1 · **Type** Integration (decision 13 (a)) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-LITO; Board (S-BOARD, S-BOARD-2); Treasurer read. **Tags:** Lane: exclusive — counts notifications for HH-L and the board · Control: route late lines through the bulk worker's notifier → must fail · (v1.2: NG-1 answered, decision 13 (a); P3 → P1; REQ-011 r7 "A late bill's correction sends no correction notice")
+**Role:** U-LITO; Board (S-BOARD, S-BOARD-2); Treasurer read. **Tags:** TZ-2 (review, PB-10; dated by M15) · Lane: exclusive — counts notifications for HH-L and the board · Control: route late lines through the bulk worker's notifier → must fail · (v1.2: NG-1 answered, decision 13 (a); P3 → P1; REQ-011 r7 "A late bill's correction sends no correction notice")
 - **Setup:** M15 (late bill Jan 5, 2027 by S-TREAS).
 - **Expected:** no "Your December 2026 bill was corrected" for any linked person of HH-L; no board notification for the line; one `bill.adjusted` reading "ZZ Carmela Cruz (Treasurer) corrected the December 2026 bill of Blk 8 Lot 2 by −₱200.00", with the `runId` and actor = S-TREAS.
 - **Don't assert:** the "statement is ready" notice (M16).
@@ -2265,7 +2296,7 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 
 #### TC-46-M16: The late household's "statement is ready" notice states the corrected due, once
 **Priority** P1 · **Type** Integration (copy honesty) · **Layer** TBD — QE · **Writes** Yes
-**Role:** U-LITO (and every linked person of HH-L). **Tags:** Control: notice built from the bill amount before corrections → "₱2,000.00 due", must fail · (v1.2: new, NG-1, REQ-008 r7 item 7)
+**Role:** U-LITO (and every linked person of HH-L). **Tags:** TZ-2 (review, PB-10; dated by M15) · Control: notice built from the bill amount before corrections → "₱2,000.00 due", must fail · (v1.2: new, NG-1, REQ-008 r7 item 7)
 - **Setup:** M15.
 - **Expected:** each linked person gets "Your December 2026 statement is ready: ₱1,800.00 due Dec 31, 2026." exactly once.
 - **Don't assert:** the notification's link (TC-08 / TC-11 own it).
@@ -2277,12 +2308,12 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 - **Expected:** (a) "Bill Blk 8 Lot 2 ₱2,000.00 for December 2026, due Dec 31, 2026? December 2026 was corrected by −₱200.00 per bill, so Blk 8 Lot 2 will owe ₱1,800.00." (b) "… December 2026 was corrected by −₱1,000.00 per bill, so Blk 8 Lot 2 will owe ₱800.00." and "The correction of −₱1,000.00 on Dec 10, 2026 is left out because it would take the bill below ₱0.00."
 - **Don't assert:** the confirm when no run exists (TC-08 I3).
 
-#### TC-46-M18: The `billing.lateBill` entry records applied and left-out run ids, and no `bill.adjusted` for the left-out run
+#### TC-46-M18: A late bill records which runs it applied and left out, and logs no `bill.adjusted` for the left-out run
 **Priority** P1 · **Type** Integration (REQ-006 r6) · **Layer** TBD — QE · **Writes** Yes
-**Role:** none; Board reads the log. **Tags:** (v1.2: new, NG-2, SR3-8; the display sentence is TC-06's)
+**Role:** none. **Tags:** (v1.2: new, NG-2, SR3-8) · (v1.2 review fix PB-3: the log line and the payload's no-note rule are TC-06-H11's; this case keeps only which runs are left out)
 - **Setup:** M10.
-- **Expected:** one `billing.lateBill` entry for HH-L with `appliedRunIds` ["2026-12_1"] and `skippedRunIds` ["2026-12_2"], and no note text in its payload; one `bill.adjusted` (run 1); none for run 2.
-- **Don't assert:** the log line's wording (TC-06).
+- **Expected:** the `billing.lateBill` entry for HH-L names run 2026-12_1 as applied and 2026-12_2 as left out (`appliedRunIds` ["2026-12_1"], `skippedRunIds` ["2026-12_2"]); one `bill.adjusted` (run 1); none for run 2.
+- **Don't assert:** the log line's text or the rest of the payload (TC-06-H11).
 
 #### TC-46-M19: The server refuses a late bill when a run finished after the confirm opened (`seenLastRunNo`)
 **Priority** P1 · **Type** Stale reference (server) · **Layer** TBD — QE · **Writes** No
@@ -2305,30 +2336,18 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 - **Expected:** "A correction of December 2026 is running. Bill Blk 8 Lot 2 after it finishes." is visible next to a disabled "Bill for December 2026"; "Don't bill" is enabled and works.
 - **Don't assert:** the disabled styling; `aria-disabled` versus `disabled` (Q-block).
 
-#### TC-46-M22: A late bill whose correction month is closed is refused, and that month never changes
-**Priority** P2 · **Type** Negative (L-008) · **Layer** TBD — QE · **Writes** No
-**Role:** Treasurer (direct call). **Tags:** Blocked — REQ-024 (nothing closes a month in R1; the refusal copy comes with REQ-024) · TZ-2 · Staging note (seed `closed: true`) · (v1.2: new, REQ-008 r7 "A late bill into a closed month is refused", the `monthMade` side; the `{period}` side is TC-08's)
-- **Setup:** run 2026-12_1 completed; clock Jan 5, 2027; `monthlyTotals/2027-01.closed` seeded true. **Action:** `billHousehold` for HH-L, December 2026.
-- **Expected:** Refused (RC-L); `monthlyTotals/2027-01` unchanged.
-- **Don't assert:** the copy (REQ-024).
+#### ~~TC-46-M22: A late bill whose correction month is closed is refused, and that month never changes~~ — **Retired in v1.2 (review fix PB-2)**
+**Reason:** the same check, seed and outcome are TC-08-I33 (b) (`monthlyTotals/2027-01.closed`, Jan 5, 2027), which owns REQ-008's late-bill closed checks for both months. Nothing here tests an angle I33 doesn't. The id is not reused.
 
 *(M11 not used.)*
 
 ## N. Household figures and other features
 
-#### TC-46-N1: Cancelling the only open bill empties `openBills` and sets `oldestUnpaidDue` to null
-**Priority** P1 · **Type** Boundary (zero vs not set) · **Layer** TBD — QE · **Writes** Yes
-**Role:** none. **Tags:** Plain function (`summariseOpenBills`) · Provisional — SA-001 follow-up · (v1.1: type, SR-19)
-- **Setup:** HH-O.
-- **Expected:** `openBills` is an empty list; `oldestUnpaidDue` is `null` (not "", not 0, not the old date).
-- **Don't assert:** the dashboard (B11).
+#### ~~TC-46-N1: Cancelling the only open bill empties `openBills` and sets `oldestUnpaidDue` to null~~ — **Retired in v1.2 (review fix PA-1)**
+**Reason:** a `summariseOpenBills()` case; REQ-015 owns the helper and TC-15-L13 to L15 test it (L15 holds this input: no open bill → `[]` and `null`). TC-12 and TC-14 point at TC-15 too. The angle kept here is that a correction writes the helper's output: P15 (b). The id is not reused.
 
-#### TC-46-N2: Cancelling the oldest of two open bills moves `oldestUnpaidDue` to the next due date
-**Priority** P1 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
-**Role:** none. **Tags:** Provisional — SA-001 follow-up · Control: take `openBills[last]` · (v1.1: type, SR-19)
-- **Setup:** HH-O2. **Action:** cancel November.
-- **Expected:** `oldestUnpaidDue` is the string `"2026-12-31"` (the same Manila `YYYY-MM-DD` as `openBills[0].dueDate`), never a timestamp.
-- **Don't assert:** —
+#### ~~TC-46-N2: Cancelling the oldest of two open bills moves `oldestUnpaidDue` to the next due date~~ — **Retired in v1.2 (review fix PA-1)**
+**Reason:** as N1: TC-15-L15 holds this input (two open bills with **different** due dates, so the "`openBills[last]`" mutant dies, SA-20). The stored string shape after a real correction is P15 (b). The id is not reused.
 
 #### TC-46-N3: Raising a paid bill puts it back in `openBills`
 **Priority** P2 · **Type** Integration · **Layer** TBD — QE · **Writes** Yes
@@ -2730,12 +2749,8 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 - **Expected:** the notification opens Dues & Payments; browser Back returns to the previous screen with the notification marked read.
 - **Don't assert:** the bell badge count (TC-11).
 
-#### TC-46-R8: The board goes from the correction notification to the Activity log filtered to Billing
-**Priority** P2 · **Type** Navigation · **Layer** TBD — QE · **Writes** No
-**Role:** Board (S-BOARD). **Tags:** (v1.2: NG-7 answered; REQ-046 `@r3-new` "The board notification opens the activity log"; P3 → P2)
-- **Action:** tap the single-correction notification; then, separately, the bulk one.
-- **Expected:** each opens the Activity log with the Billing filter applied, showing the correction's entry; the "Activity log" menu item is highlighted; never a household statement or a no-access page.
-- **Don't assert:** the entry's position in the list.
+#### ~~TC-46-R8: The board goes from the correction notification to the Activity log filtered to Billing~~ — **Retired in v1.2 (review fix PB-6)**
+**Reason:** "board notice opens the Activity log with its type" is one behaviour across five plans; TC-11 keeps it in its notification-destinations case (route per stored `link` and type), with TC-06-P8 as the one browser end-to-end and TC-06-P11 for the hand-over per type. What is specific to corrections, that both board notices are stored with `link: 'activityLog'` and type `billing`, stays in H14. The id is not reused.
 
 #### TC-46-R9: A homeowner can't open a staff statement by URL
 **Priority** P1 · **Type** Security / Navigation · **Layer** TBD — QE · **Writes** No
@@ -2800,14 +2815,14 @@ The owner's standard asks for at least 85% of deliberate breaks to be caught. Th
 
 | Open item | Who decides | Cases |
 |---|---|---|
-| REQ-024 `closeMonth` (not built; refusal while a bulk run is unfinished carried there) | Another BA / REQ-024 | G8, G17, K17 |
+| REQ-024 `closeMonth` (not built; refusal while a bulk run is unfinished carried there) | Another BA / REQ-024 | G8, K17 (G17 now runs on a seeded `closed`, PB-2) |
 | R2 readers of `oldestUnpaidDue`, `adjustedCentavos` (REQ-018, REQ-020, REQ-023, REQ-024, REQ-034, REQ-039) | Treasurer with the accountant (how corrections show) | N10, N13 |
-| REQ-024 closed check on a late bill's correction month (REQ-008 r7; copy comes with REQ-024) (v1.2) | REQ-024 | M22 |
+| ~~REQ-024 closed check on a late bill's correction month~~ (review fix PB-2: the check is REQ-008 r7 code, tested in TC-08-I33; M22 retired) | — | — |
 | ~~REQ-009 revision ("Cancelled", correction lines) and TC-09 C7~~ | **Closed v1.2:** REQ-009 r7 decision 6; TC-09 v1.2 C7 | — |
 | Board: waiver resolution reference format (decision 3) | HOA board | none yet; C13 asserts only the note rule |
 | Board: name a second treasurer before go-live (decision 6) | HOA board | none: F3 uses a fixture |
 | ~~NG-1 to NG-19~~ | **Closed v1.2:** all answered in REQ-046 r3.1 / REQ-008 r7.1 | — |
-| NG-20: how the own-household refusal is reached (v1.2) | BA | F1 (written to hold under both readings; not Blocked) |
+| NG-20: how the own-household refusal is reached (v1.2) | BA | TC-09-I13 (the display); F1 no longer depends on it after PB-5 |
 
 No TC-46 case rests on Q14, Q21 or Q24 (the R1 working defaults), so none carries a "Working default" tag.
 
@@ -2817,7 +2832,7 @@ No TC-46 case rests on Q14, Q21 or Q24 (the R1 working defaults), so none carrie
 
 | Suggested lowest layer | Cases |
 |---|---|
-| **Unit (plain functions)** | C1–C4, C7, C14, C21, C22, C28 (validator part), D1, D3, D5, J14, J16, J18, K12, N1, N2 (`summariseOpenBills`), G4, G5 (`monthOf`), the status words in A4, A14, A15, B3, B14 |
+| **Unit (plain functions)** | C1–C4, C7, C14, C21, C22, C28 (validator part), D1, D3, D5, J14, J16, J18, K12, G4, G5 (`monthOf`), the status words in A4, A14, A15, B3, B14 |
 | **Rules unit tests (emulator, `@firebase/rules-unit-testing`)** | F10, F15–F17, F19–F21, F25, F26, K23 (once NG-10 is answered) |
 | **Function integration on the emulator** | B5, B18, B19, C10, C16, C17, C25–C27, D4, E1, E3–E13, E15–E29, F2, F4, F6, F8, F11, F13, F14, F22–F24 (server parts), F27, G1–G6, G10, G13–G15, G17, H1, H5–H8, H11, J6, J10, J21–J23, K3–K8, K10, K13–K16, K18–K22, K26–K32, L1–L9, L11–L14, L17, L18, M1–M15, N3–N6, P1, P2, P5–P7, P11–P14, S3 |
 | **Browser (only what a browser alone can show)** | A1–A3, A7, A17, B1, B2, B4, B8, B9, C6, C9, C11, C12, C15, C18, C19, C23, C24, F1, F5, F7, F9, F12, F22, G7, G16, J1–J5, J7, J9, J11–J13, J15, J17, J19, J20, K1, K2, K9, K11, K33, L4–L6, L10, Q-block, R-block, S1, S2; one screen check per refusal copy |
@@ -2825,39 +2840,41 @@ No TC-46 case rests on Q14, Q21 or Q24 (the R1 working defaults), so none carrie
 
 Duplicates to drop at triage, per Sol Arch: B9's server half (already dropped in v1.1; C10 owns it). C8 is kept as the Gherkin example (QR-22), so QE may merge it with C7 at the browser layer.
 
-**v1.2 additions (QA hints only; QE decides):** plain functions: C21, C22, C30 (`parsePesoToCentavos`, `parseCorrectionInput`), C28 (`validateNote`), M10 (`lateBillCorrections`, plain-function rows), K35's n rule; fake-transaction unit: P15 (a); rules: F19, F26, K23 (now answered); emulator functions: B18, B22, E30's data half, G18–G20, J21, J23, J24, K3, L19–L23, M2, M5, M8, M9, M15, M16, M18, M19, M22, P15 (b), P16; browser: B20, C29, D12, E14, E22, J19, K35 (one screen check), L18, M17, M20, M21, Q8, Q26–Q30, R3, R8, S1, S2. Statement rendering rules that TC-09 owns are not repeated here (see "Cross-plan ownership").
+**v1.2 additions (QA hints only; QE decides):** plain functions: C21, C22, C30 (`parsePesoToCentavos`, `parseCorrectionInput`), C28 (`validateNote`), M10 (`lateBillCorrections`, plain-function rows), K35's n rule; fake-transaction unit: P15 (a); rules: F19, F26, K23 (now answered); emulator functions: B18, B22, E30's data half, G18–G20, J21, J23, J24, K3, L19–L23, M2, M5, M8, M9, M15, M16, M18, M19, P15 (b), P16, F28 (review, SA-9); browser: B20, C29, D12, E14, E22, J19, K35 (one screen check), L18, M17, M20, M21, Q8, Q26–Q30, R3, S1, S2. Sol Arch's SA-16 hints agree for this plan: rules F26; API N3–N5, P15 (N1, N2 retired to TC-15, which holds them as plain functions). Statement rendering rules that TC-09 owns are not repeated here (see "Cross-plan ownership").
 
 ## Coverage summary
 
 | Block | Scope | Cases v1 | Cases v1.1 | P1 v1.1 | New in v1.1 | Cases v1.2 | P1 v1.2 | New in v1.2 | Retired (version) |
 |---|---|---|---|---|---|---|---|---|---|
 | A | Correct one bill | 16 | 17 | 11 | A17 | 17 | 11 | — | — |
-| B | Cancel | 15 | 17 | 12 | B18, B19 | 19 | 14 | B20, B22 | — |
+| B | Cancel | 15 | 17 | 12 | B18, B19 | 18 | 13 | B20, B22 | B11 (v1.2 review) |
 | C | Form input | 23 | 27 | 13 | C25, C26, C27, C28 | 29 | 14 | C29, C30 | — |
 | D | Below zero, credit | 11 | 10 | 6 | — | 11 | 7 | D12 | D8 (v1.1) |
 | E | Repeats, stale, concurrency | 21 | 29 | 20 | E22–E29 | 30 | 21 | E30 | — |
-| F | Roles and rules | 24 | 27 | 19 | F25, F26, F27 | 26 | 18 | — | F18 (v1.2) |
+| F | Roles and rules | 24 | 27 | 19 | F25, F26, F27 | 27 | 19 | F28 (review) | F18 (v1.2) |
 | G | Month dating, closed months | 12 | 15 | 9 | G15, G16, G17 | 18 | 12 | G18, G19, G20 | — |
 | H | Notifications, log | 13 | 12 | 7 | — | 12 | 7 | — | H12 (v1.1) |
 | J | Bulk entry, preview | 22 | 23 | 10 | J23 | 24 | 12 | J24 | — |
 | K | Bulk progress, totals, resume | 26 | 32 | 19 | K28–K33 | 33 | 19 | K35 | — |
 | L | Bulk repeats, stale, roles | 15 | 16 | 11 | L18 | 21 | 13 | L19–L23 | — |
-| M | Late bills after bulk | 11 | 14 | 6 | M13, M14, M15 | 21 | 12 | M16–M22 | — |
-| N | Household figures, other features | 14 | 14 | 4 | — | 13 | 4 | — | N11 (v1.2) |
+| M | Late bills after bulk | 11 | 14 | 6 | M13, M14, M15 | 20 | 12 | M16–M22 | M22 (v1.2 review) |
+| N | Household figures, other features | 14 | 14 | 4 | — | 11 | 2 | — | N11 (v1.2); N1, N2 (v1.2 review) |
 | P | Back-compat, reconciliation, ids, observability | 8 | 10 | 3 | P13, P14 | 12 | 4 | P15, P16 | — |
 | S | Save failures | 3 | 3 | 3 | — | 3 | 3 | — | — |
 | Q | Usability, responsive | 20 | 22 | 1 | Q24, Q25 | 27 | 1 | Q26–Q30 | — |
-| R | Navigation | 13 | 13 | 2 | — | 13 | 2 | — | — |
+| R | Navigation | 13 | 13 | 2 | — | 12 | 2 | — | R8 (v1.2 review) |
 | X | Exploratory | 4 | 4 | 0 | — | 4 | 0 | — | — |
-| **Total** | | **271** | **305** | **156** | **36** | **333** | **174** | **30** | **4** |
+| **Total** | | **271** | **305** | **156** | **36** | **329** | **172** | **31** | **9** |
 
-**v1.2:** 305 − 2 retired (F18, N11) + 30 new = **333 live cases** (337 ids), **174 P1**. P1 rose by 18: 15 new P1 cases, four raised (C21, J23 to P1 as approved scenarios or server guards; M9, M10 from P3 to P1 now that NG-1 and NG-2 are decided), one P1 retired (F18). H14, J19, Q8, R8 rose from P3 to P2. **6 Blocked:** G8, G17, K17, M22 (REQ-024), N10, N13 (R2). **0 pending NG-n.** 32 carry TZ-2. 58/58 Gherkin scenarios traced; all 13 owner decisions mapped.
+**v1.2:** 305 − 2 retired (F18, N11) + 30 new = **333 live cases** (337 ids), **174 P1** before the review fixes. P1 rose by 18: 15 new P1 cases, four raised (C21, J23 to P1 as approved scenarios or server guards; M9, M10 from P3 to P1 now that NG-1 and NG-2 are decided), one P1 retired (F18). H14, J19, Q8, R8 rose from P3 to P2. **0 pending NG-n.** 32 carry TZ-2. 58/58 Gherkin scenarios traced; all 13 owner decisions mapped.
+
+**After the review fixes (v1.2, 2026-12-13):** 333 − 5 retired (B11, N1, N2 to TC-15; M22 to TC-08-I33; R8 to TC-11) + 1 new (F28) = **329 live cases** (338 ids), **172 P1** (B11, N1, N2 were P1; F28 is P1). **4 Blocked:** G8, K17 (REQ-024 `closeMonth`), N10, N13 (R2). G17 is Planned on a seeded `closed`. TZ-2 now on 33 live cases by tag count (G18, G20, M9, M16 added; B11, M22 retired). 58/58 Gherkin scenarios still traced (scenario 3 and 35 now cite the keeper cases in TC-15 and TC-11).
 
 v1.1: 271 − 2 retired + 36 new = **305 live cases** (307 ids), **156 P1**. P1 rose because the new cancel-repeat, finish, atomicity, rules-matrix and month-total cases are P1; eight v1 cases were lowered to P2 (A12, B4, C8, C13, E10, J13, K21, L3; QR-28). Gaps in id numbering are deliberate (listed under each block; ids are never reused).
 
 **By primary type:** boundary 42, integration 41, security / role 38 (plus 4 security / navigation), negative 38, data integrity 34, happy path 25, usability 22, concurrency 19, navigation 12, UI/UX 10, stale reference 7, back-compat 4, responsive 3, regression 2, exploratory 4.
 
-v1.1 (history): all 39 Gherkin scenarios traced (39/39); all 12 owner decisions mapped; every mandatory type covered. 5 cases Blocked (G8, G17, K17 on REQ-024; N10, N13 on R2). 47 cases were marked pending NG-n (all cleared in v1.2). 31 carried TZ-2. **v1.2: Layer is TBD on all 333 live cases.** Every case has an Expected line and a Don't-assert line; every server refusal cites the Refused contract (RC / RC-B).
+v1.1 (history): all 39 Gherkin scenarios traced (39/39); all 12 owner decisions mapped; every mandatory type covered. 5 cases Blocked (G8, G17, K17 on REQ-024; N10, N13 on R2). 47 cases were marked pending NG-n (all cleared in v1.2). 31 carried TZ-2. **v1.2: Layer is TBD on all 329 live cases.** Every case has an Expected line and a Don't-assert line; every server refusal cites the Refused contract (RC / RC-B).
 
 ## Requirement gaps for the BA
 
@@ -2873,7 +2890,7 @@ All 19 gaps were answered by the BA in REQ-046 r3 / r3.1 (approved by the owner 
 | NG-4 | Any ₱0.00 due reads "Cancelled", paid or not (REQ-046 r3, REQ-009 r7 decision 6) | D11, Table 1; new D12 |
 | NG-5 | One parser core `parsePesoToCentavos()`; 20-character cap; accepts +, -, U+2212, "₱", exact thousands commas; refuses "1,80", ".5", "2 00" (REQ-046 r3.1, SR3-4) | C21, C22; new C29, C30 |
 | NG-6 | `validateNote()` counts code points; "{n}/300" counter; cut-paste message (REQ-046 r3) | C15, C27, C28; new Q26 |
-| NG-7 | Board notices open the Activity log filtered to Billing, `link: 'activityLog'`, type `billing` (REQ-046 r3, REQ-011 r7) | H14, R8 |
+| NG-7 | Board notices open the Activity log filtered to Billing, `link: 'activityLog'`, type `billing` (REQ-046 r3, REQ-011 r7) | H14 (R8 retired to TC-11 in the review, PB-6) |
 | NG-8 | Start refused at 0 bills to correct; preview copy with "Correct bills" disabled (REQ-046 r3) | J19, J23, Table 3 |
 | NG-9 | Escape = the dialog's back; discard prompt when typed; nothing while saving; focus return (REQ-046 r3) | Q8, R3; new Q27–Q30 |
 | NG-10 | Run note in `billAdjustmentRunNotes/{period}_{runNo}`, staff-only; the run record holds no note (REQ-046 r3) | F19, F26, J21, K23, K24; new J24 |
@@ -2887,13 +2904,13 @@ All 19 gaps were answered by the BA in REQ-046 r3 / r3.1 (approved by the owner 
 | NG-18 | Progress n = the larger of the preview's n and x (REQ-046 r3) | K1, K10, K32, M12; new K35 |
 | NG-19 | The billing finish merges; every `monthlyTotals` writer changes only its own fields (REQ-008 r7, SR3-1) | G15; new G18, G19, G20 |
 
-**Also new from r3.1 without an NG number:** `seenLastRunNo` (SR3-2: M19, M20), the late-bill "running" state (M21), `applyCorrectionInTx()` (SR3-5: P15), the late bill into a closed month (M22, Blocked — REQ-024).
+**Also new from r3.1 without an NG number:** `seenLastRunNo` (SR3-2: M19, M20), the late-bill "running" state (M21), `applyCorrectionInTx()` (SR3-5: P15), the late bill into a closed month (TC-08-I33; M22 retired to it in the review, PB-2).
 
 ### v1.2: new gap
 
 | # | Gap | Rating | Cases |
 |---|---|---|---|
-| NG-20 | **How the own-household refusal is reached.** Mock-up 46D says "the ⋯ menu is replaced by the refusal, so no dialog opens" (nothing to press). REQ-009 r7's scenario "The treasurer can't correct their own household's bill" and its UX "Roles" line say she **presses** "Correct this bill" and the copy shows "in the same place". REQ-046's UX line ("the controls show the refusal copy … instead of the dialog") reads either way. All agree no dialog opens. Same finding as TC-09 NG-8. The BA picks one and aligns the mock-up or the REQs | can follow | F1 asserts what holds under both (copy visible, no dialog, nothing saved); TC-09-I13 likewise |
+| NG-20 | **How the own-household refusal is reached.** Mock-up 46D says "the ⋯ menu is replaced by the refusal, so no dialog opens" (nothing to press). REQ-009 r7's scenario "The treasurer can't correct their own household's bill" and its UX "Roles" line say she **presses** "Correct this bill" and the copy shows "in the same place". REQ-046's UX line ("the controls show the refusal copy … instead of the dialog") reads either way. All agree no dialog opens. Same finding as TC-09 NG-8. The BA picks one and aligns the mock-up or the REQs | can follow | TC-09-I13 asserts what holds under both (copy visible, no dialog); F1 (write side only since PB-5) asserts nothing is written. Sol Arch review: no answer given (a BA copy decision) |
 
 ### v1.1 gap table (history)
 
@@ -2907,7 +2924,7 @@ Cases marked **pending NG-n** were written against REQ-046 r2 and asserted only 
 | NG-4 | **The status word after cancelling a paid or partly paid bill.** Decision 8 says "Cancelled" when "nothing was paid" | should-fix before build | Under REQ-009's paid-total model, "the only rule the ledger can implement without a new stored field is: **due ₱0.00 → 'Cancelled'**", with the paid money shown as credit. Anything else needs per-bill allocation stored (a REQ-009 design change), not recommended for R1 | D11 |
 | NG-5 | **Amount input forms: the approved mock-up and the server design disagree** (QR-9). Mock-up `amtField()` pattern `[-+]?[0-9,]+([.][0-9]{1,2})?` accepts "+" and commas. Sol Arch's `^-?\d{1,6}(\.\d{1,2})?$` refuses both. A treasurer typing "+200" (as the "+₱200.00" copy invites) or "1,800" would pass the screen and get only the generic save error | should-fix before build | One parser for the single dialog and the bulk form; cap the length, normalise, one anchored pattern (S8786); the server receives integer centavos only. **Accept** surrounding spaces (trim), a leading "+", and U+2212 "−" (mapped to "-"). **Refuse** "₱", thousands commas and ".5", with the amount error | C21 |
 | NG-6 | **Note length** (narrowed, QR-8, SR-16). The mock-up answers the screen: `<textarea maxlength="300">`, no counter. Still open: "1–300 characters after trimming" is not defined alike for browser and server. JavaScript `.length` counts UTF-16 units (an emoji counts 2), and `maxlength` counts UTF-16 units too | should-fix before build | Define it once in `corrections.js` (`validateNote`: the same trim, then count code points with `[...s].length`), used by the screen and the function. Recommends a visible counter and blocking at 300 code points | C15, C27, C28 |
-| NG-7 | **Where the board notification opens** (the homeowner's opens `dues`) | can follow | "Never the household statement, which the rules refuse to the board." The Activity log filtered to Billing matches REQ-014's board notice; single and bulk can share it | H14, R8 |
+| NG-7 | **Where the board notification opens** (the homeowner's opens `dues`) | can follow | "Never the household statement, which the rules refuse to the board." The Activity log filtered to Billing matches REQ-014's board notice; single and bulk can share it | H14 (R8 retired in the review, PB-6) |
 | NG-8 | **A bulk preview with 0 bills to correct** (every bill would go below zero) | should-fix before build | Server: "`startBulkAdjustment` refuses when the in-scope count is 0 … so no run, `runNo`, board notification or zero-total `billing.bulkAdjusted` is ever written." Add it to the REQ's "Start refuses" list. The preview copy and a disabled "Correct bills" are the BA's | J19, J23 |
 | NG-9 | **Escape on the correction dialog.** The backdrop is specified; Escape isn't, and the automated NAV-06 closes any modal on Escape | should-fix before build | No architectural constraint. Recommends Escape acting as "Go back", asking first if anything has been typed | Q8 |
 | NG-10 | **The bulk run's `note` is readable by the board.** It sits in `billAdjustmentRuns`, which the rules open to the board. Firestore can't hide one field, so every board member can read every bulk note, against decision 4, the Privacy note and the Gherkin ("her device's request for … notes is refused") | **must-fix before build** | "Move the note out of the run record." `startBulkAdjustment` writes it to a new staff-only `billAdjustmentRunNotes/{period}_{runNo}` (`note`, `by`, `byName`) in the run's transaction; read by treasurer and admin office only; no client writes. `billAdjustmentRuns` keeps `reasonCode` but **no** note. The worker copies the run note into each household's note document (K24 unchanged). About 0 days. Changes REQ-046 Data changes and SA-001 follow-up 1 | K23, J21, F19 |
@@ -2925,5 +2942,5 @@ Cases marked **pending NG-n** were written against REQ-046 r2 and asserted only 
 - ~~TC-09's period-status table and C7 say "Paid" for a ₱0.00 bill.~~ **Done in TC-09 v1.2** (C7 "Cancelled").
 - TC-08's "REQ-046 plug-in points", R3 and the "Blocked — REQ-046" tags in TC-08 and TC-09 are unblocked by this plan. TC-06 A24 and A33 can move from seeded to live entries.
 - ~~REQ-008 revision: closed-month refusal and finish merge.~~ **Done in REQ-008 r7.** SA-001 follow-up 1 gains `billAdjustmentRunNotes` (NG-10 answered).
-- **(v1.2) For other plan owners** (not added here, to avoid duplicates): **TC-08** — the "1,80" row in G-10; `oldestUnpaidDue` written by the billing worker, `commitOpeningBalances` and a plain late bill; the late bill's `{period}` closed check; G15 in the D-block regression; R3 unblocked; cross-reference M16–M21 for the late-bill confirm, refusals and stale copy. **TC-06** — the `billing.lateBill` " · {n} correction(s) left out (would go below ₱0.00)" display line and `billing.bulkAdjusted` target type `bill`. **TC-07** — the "1,80" row through the shared parser. **TC-11** — board notices `link: 'activityLog'` with type `billing`; no "bill was corrected" notice for a late bill. **TC-12, TC-14** — `oldestUnpaidDue` written with `openBills`. **TC-15** — "A cancelled overdue bill clears the alert" with "You are fully paid" (B11 cross-references it).
+- **(v1.2) For other plan owners** (not added here, to avoid duplicates): **TC-08** — the "1,80" row in G-10; `oldestUnpaidDue` written by the billing worker, `commitOpeningBalances` and a plain late bill; the late bill's `{period}` closed check; G15 in the D-block regression; R3 unblocked; cross-reference M16–M21 for the late-bill confirm, refusals and stale copy. **TC-06** — the `billing.lateBill` " · {n} correction(s) left out (would go below ₱0.00)" display line and `billing.bulkAdjusted` target type `bill`. **TC-07** — the "1,80" row through the shared parser. **TC-11** — board notices `link: 'activityLog'` with type `billing`; no "bill was corrected" notice for a late bill. **TC-12, TC-14** — `oldestUnpaidDue` written with `openBills`. **TC-15** — "A cancelled overdue bill clears the alert" with "You are fully paid": TC-15-L12 (B11 retired to it in the review, PA-2).
 - `COVERAGE-MAP.md` is QE's to update after triage.

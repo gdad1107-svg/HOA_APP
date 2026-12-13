@@ -62,10 +62,11 @@
 | Account | Who |
 |---|---|
 | S-TREAS | ZZ Liza Santos, treasurer, no household |
-| S-TREAS-2 | ZZ Mark Treasurer, treasurer, no household now (formerly HH-S) |
+| S-TREAS-2 | ZZ Mark Tan, treasurer, no household now (formerly HH-S) |
 | S-TREAS-HO | Treasurer and member of HH-T |
-| S-ADMIN, S-BOARD, S-BOARD-2, S-GUARD | ZZ Paolo Admin, ZZ Rosa Board, ZZ Second Board, guard |
+| S-ADMIN, S-BOARD, S-BOARD-2, S-GUARD | ZZ Paolo Aquino, ZZ Rosa Board, ZZ Second Board, guard |
 | S-BOARD-X (v1.1) | ZZ Former Board, board role removed before the void |
+| S-MIXED (v1.2 review fix SA-9) | ZZ Mixed Roles: ID token claim `treasurer`, `staff/{uid}` role `board` (TC-02-B53's mismatched pair) |
 | U-TINA (review fix) | ZZ Tina Member, homeowner, member of HH-T |
 | U-ANA-RL (review fix) | ZZ Ana Relinked: was linked to HH-A before R-93 was submitted, removed, then linked again after it (new `linkedAt`) |
 | U-STRANGER (review fix) | Signed-in account with no household and no staff role |
@@ -324,7 +325,7 @@ QE filled in every live case's **Layer** at triage on 2026-12-07, against TC-14 
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** S-BOARD, S-BOARD-2. **Tags:** (v1.1: decision 8 approved, r9; was Blocked, P2; **v1.2:** REQ-011 r7 drops the "only if decision 8" condition, R1-BLOCKED Q6, closing NG-9; expected result unchanged) · Provisional — SA-001 follow-up · Cross-reference TC-11-C10, C19 (catalogue delivery)
 - **Action:** S-TREAS voids R-93; then S-TREAS-2 voids R-94 (HH-A2).
-- **Expected:** Each board bell shows "Payment voided by ZZ Liza Santos: ₱1,800.00, R-93, Blk 2 Lot 7." and then "Payment voided by ZZ Mark Treasurer: ₱1,800.00, R-94, Blk 2 Lot 7."; one per board member per void. The board notice carries no reason.
+- **Expected:** Each board bell shows "Payment voided by ZZ Liza Santos: ₱1,800.00, R-93, Blk 2 Lot 7." and then "Payment voided by ZZ Mark Tan: ₱1,800.00, R-94, Blk 2 Lot 7."; one per board member per void. The board notice carries no reason.
 - **Don't assert:** order in the bell list.
 
 #### TC-14-A13: A member linked after the payment was submitted gets the "made before you joined" notice, without receipt number or reason
@@ -839,7 +840,7 @@ QE filled in every live case's **Layer** at triage on 2026-12-07, against TC-14 
 
 #### TC-14-F20: A void raises the household's void count from nothing to 1, once, even on a double press
 **Priority** P1 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
-**Role:** Treasurer (S-TREAS); Admin SDK reads. **Tags:** (v1.2: REQ-014 r10 decision 9, R1-BLOCKED Q19; `@r10-new` "A void is counted on the household, once") · Provisional — SA-001 follow-up (`households.voidedCount`, SA-001 r7 follow-up 8) · Cross-reference TC-09-R5 (the live note on an open statement; run once, report both)
+**Role:** Treasurer (S-TREAS); Admin SDK reads. **Tags:** (v1.2: REQ-014 r10 decision 9, R1-BLOCKED Q19; `@r10-new` "A void is counted on the household, once") · Provisional — SA-001 follow-up (`households.voidedCount`, SA-001 r7 follow-up 8) · Related: TC-09-R5 (the screen side: the live note on an open statement); a separate test (v1.2 review fix PA-16)
 - **Setup:** HH-A has never had a void; `households/HH-A` has **no** `voidedCount` field (missing means 0).
 - **Action:** Void R-93, pressing "Void payment" twice quickly.
 - **Expected:** `households/HH-A.voidedCount` is 1, written in the same transaction as the void (`paidCentavos` and `voidedCount` change together); exactly one `payment.voided` entry.
@@ -882,9 +883,9 @@ QE filled in every live case's **Layer** at triage on 2026-12-07, against TC-14 
 #### TC-14-G1: A void made in a later month reduces that month's total, not the receipt's month
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** Treasurer. **Tags:** Provisional — SA-001 follow-up · Staging note: controllable server clock · TZ-2
-- **Setup:** R-93 dated Nov 28, 2026; server clock set to Dec 3, 2026 10:00 Asia/Manila (02:00 UTC).
+- **Setup:** R-93 dated Nov 28, 2026; server clock set to Dec 3, 2026 10:00 Asia/Manila (02:00 UTC). **(v1.2 review fix SA-3, L-008; Layer kept)** `monthlyTotals/2026-12` seeded with `duesCentavos` 360000, `billedCentavos` 612000, `adjustedCentavos` −20000 and `zzMarker` "keep".
 - **Action:** Void R-93.
-- **Expected:** `voidPeriod` = 2026-12; `monthlyTotals/2026-12.duesCentavos` down by 180000; `monthlyTotals/2026-11` unchanged.
+- **Expected:** `voidPeriod` = 2026-12; `monthlyTotals/2026-12.duesCentavos` down by 180000; its `billedCentavos`, `adjustedCentavos` and `zzMarker` unchanged; `monthlyTotals/2026-11` unchanged. **Control:** a void that sets the whole month document (no merge, no field increment) must make this case fail.
 - **Don't assert:** the R2 collections screen (Blocked — R2).
 
 #### TC-14-G2: A void at 23:59:59 Manila on the last day counts in that month; at 00:00:00 in the next
@@ -1118,6 +1119,13 @@ All J cases assert the refusal explicitly.
 - **Expected:** Every write and delete refused; both objects keep their generation and hash.
 - **Don't assert:** error code.
 
+#### TC-14-J15: A caller whose token says treasurer but whose staff record says board can't void
+**Priority** P1 · **Type** Security (role) · **Layer** TBD · **Writes** Yes
+**Role:** S-MIXED (claim `treasurer`, `staff/{uid}` role `board`). **Tags:** (v1.2 review fix SA-9 (b): each callable checks roles in its own code; REQ-002 r5 claim **and** `staff/{uid}`, Sol Arch MF-1)
+- **Action:** Call `voidReceipt` for R-93 with reason "ZZ mixed roles test".
+- **Expected:** Refused; R-93 stays approved; no void file, no `monthlyTotals`, `voidedCount` or activity-log change.
+- **Don't assert:** the error text. The shared role helper's matrix is TC-02's.
+
 #### TC-14-J14: No client can write a household's void count
 **Priority** P1 · **Type** Security (rules) · **Layer** TBD · **Writes** Yes
 **Role:** S-TREAS, U-CARLO (member of HH-A), from the browser SDK. **Tags:** (v1.2: REQ-014 r10, "Not client-writable")
@@ -1147,13 +1155,13 @@ All J cases assert the refusal explicitly.
 - **Expected:** Refused with REQ-010's other-household message, which shows no date, lot or status.
 - **Don't assert:** —
 
-#### TC-14-K4: After a reinstatement, a homeowner still can't submit the reference again
-**Priority** P2 · **Type** Negative · **Layer** API · **Writes** Yes
-**Role:** Homeowner (U-CARLO). **Tags:** (v1.1, new: decision 7 (a), "recorded exception" is the script's only) · NG-1 (the message's date only) · Working default (Q21): confirm with treasurer (v1.2)
-- **Setup:** N1 (reinstated pending payment with "9000000000093").
-- **Action:** Submit a payment with reference "9000000000093".
-- **Expected:** Refused with REQ-010's same-household message; no third payment created.
-- **Don't assert:** which payment the message's date belongs to (NG-1).
+#### TC-14-K4: A reinstatement leaves the reference reservation untouched, and a homeowner still can't submit the reference again
+**Priority** P2 · **Type** Negative · **Layer** TBD · **Writes** Yes
+**Role:** Developer runs the script; Homeowner (U-CARLO) submits. **Tags:** (v1.1, new: decision 7 (a), "recorded exception" is the script's only) · Working default (Q21): confirm with treasurer (v1.2) · **v1.2 review fix SA-15, PB-8 (a): rewritten to Sol Arch's answer 7, pending gap NG-1** (REQ-014 r10 still says "re-created")
+- **Setup:** R-93 voided; `paymentRefs/9000000000093` points at R-93's payment.
+- **Action:** Run `reinstatePayment` for R-93 (N1); then U-CARLO submits a payment with reference "9000000000093".
+- **Expected:** The script writes nothing to `paymentRefs`: `paymentRefs/9000000000093` still points at R-93's (voided) payment, and no other `paymentRefs` document is created. The submission is refused with REQ-010's same-household message, dated from the original payment; no third payment is created.
+- **Don't assert:** —
 
 ## L. Save failures
 
@@ -1314,11 +1322,13 @@ All J cases assert the refusal explicitly.
 - **Expected:** No new payment for any of them.
 - **Don't assert:** the refusal text until NG-3.
 
-#### TC-14-N9: Rejecting a reinstated payment: what happens to the reference reservation
-**Priority** P2 · **Type** Integration · **Layer** API · **Writes** Yes
-**Role:** Treasurer rejects N1's payment; homeowner then submits "9000000000093". **Tags:** (v1.1, new) · NG-1
-- **Expected:** The reinstated payment reads "Rejected: {reason}"; R-93 stays voided. Whether the reference becomes free (REQ-012 frees it "only if it still points at this payment") is NG-1.
-- **Don't assert:** the resubmission outcome until NG-1.
+#### TC-14-N9: Rejecting a reinstated payment frees nothing: the reservation still points at the voided payment
+**Priority** P2 · **Type** Integration · **Layer** TBD · **Writes** Yes
+**Role:** Treasurer rejects N1's payment; homeowner (U-CARLO) then submits "9000000000093". **Tags:** (v1.1, new) · **v1.2 review fix SA-15: rewritten to Sol Arch's answer 7, pending gap NG-1** · Working default (Q21): confirm with treasurer
+- **Setup:** After K4's reinstatement: the reinstated payment is pending; `paymentRefs/9000000000093` points at R-93's payment.
+- **Action:** Reject the reinstated payment with reason "Wrong amount"; then U-CARLO submits reference "9000000000093".
+- **Expected:** The reinstated payment reads "Rejected: {reason}"; R-93 stays voided; `paymentRefs/9000000000093` still exists and still points at R-93's payment; the new submission is refused with the duplicate message. **Control:** a reinstatement that re-points the reservation to the new payment must make this case fail (the reject would then free it).
+- **Don't assert:** —
 
 #### TC-14-N10: A reinstated payment, once approved, can be voided like any other
 **Priority** P3 · **Type** Happy path · **Layer** API · **Writes** Yes
@@ -1384,8 +1394,8 @@ All J cases assert the refusal explicitly.
 #### TC-14-P5: Nightly reconciliation finds no drift after voids
 **Priority** P2 · **Type** Data integrity · **Layer** API · **Writes** No
 **Role:** none (job). **Tags:** (v1.1: no per-bill amounts to recount, r7 G-1) · Staging note: run the job · Provisional — SA-001 follow-up (`openBills`)
-- **Expected:** The reconciliation job (R-11) reports no difference in `paidCentavos`, balances, `openBills`, `pendingCentavos` or `monthlyTotals` for households and months touched by voids (including H11, H12 and N6).
-- **Don't assert:** job schedule.
+- **Expected:** The reconciliation job (R-11) reports no difference in `paidCentavos`, balances, `openBills`, `pendingCentavos`, **`oldestUnpaidDue`** (v1.2 review fix SA-8: must equal `openBills[0].dueDate`, or null when nothing is open) or `monthlyTotals` for households and months touched by voids (including H11, H12 and N6). **Seeded drift (v1.2):** a household whose `oldestUnpaidDue` is set to "2026-10-31" while its `openBills` is empty is reported.
+- **Don't assert:** job schedule; the report's wording. (R-11 covering `oldestUnpaidDue` is an SA-001 r7 follow-up.)
 
 #### TC-14-P6: The review route (the treasurer payment detail) of a voided payment shows the void line
 **Priority** P2 · **Type** Integration · **Layer** UI · **Writes** No
@@ -1502,7 +1512,22 @@ Source moved from REQ-014 **r6** to **r9** (r7: answers to G-1 to G-12; r8: acti
 | J14 | **New**: no client write of `voidedCount` | r10 Data changes |
 | N14 | **New**: reinstatement leaves the count | r10 `@r10-new` |
 
-**Counts.** Before (v1.1): 162 live, 64 P1, 0 Blocked, 0 retired. After (v1.2): **169 live, 69 P1, 0 Blocked, 0 retired**; 7 new (5 P1: F20, F21, F22, J14, N14); 1 rewritten (A14); 4 working-default cases (K1 to K4).
+**Counts after the review fixes: 170 live, 70 P1, 0 Blocked, 0 retired; 8 new (6 P1, J15 added).** Re-alignment counts before the review: Before (v1.1): 162 live, 64 P1, 0 Blocked, 0 retired. After (v1.2): **169 live, 69 P1, 0 Blocked, 0 retired**; 7 new (5 P1: F20, F21, F22, J14, N14); 1 rewritten (A14); 4 working-default cases (K1 to K4).
+
+### Review fixes (2026-12-13)
+
+Sources: QA-R1-REALIGN-PEER-REVIEW-A (PA-n), SA-R1-REALIGN-REVIEW (SA-n and answers), QA-R1-REALIGN-PEER-REVIEW-B (PB-8), and the coordinator's fix plan.
+
+| Finding | What I did |
+|---|---|
+| PA-16 | F20: "related: TC-09-R5 (screen side)", no longer "run once" |
+| PA-17 (applied here too) | Fixture names aligned with TC-12: "ZZ Paolo Aquino", "ZZ Mark Tan" |
+| SA-3 | G1 extended (Layer kept): other `monthlyTotals` fields unchanged, with a whole-document-set control. G3 is the same write path; no own change |
+| SA-8 | P5: `oldestUnpaidDue` added to the reconciliation fields, with a seeded drift that must be reported |
+| SA-9 (b) | New **J15**: `voidReceipt` refuses the mismatched pair; fixture S-MIXED |
+| SA-15, PB-8 (a), answer 7 | **K4 and N9 rewritten** (Layer TBD) to Sol Arch's answer: the reinstatement writes nothing to `paymentRefs`; the reservation still points at the voided payment after reinstatement and after the reinstated payment is rejected. PB-8 (a)'s "reserves under `refKey(ref)`" is superseded by answer 7. **NG-1 now "must-fix before build"** (REQ-014 r10 says "re-created") |
+| Answers 7, 8 | "Sol Arch answers" added under NG-1, NG-3, NG-11 |
+| SA-16 | **Not applied:** QA leaves Layer TBD (QE assigns) |
 
 **Q6 in this plan.** TC-14-A12 was already Planned against decision 8; TC-14 NG-9 (REQ-011 still saying "if") is closed by REQ-011 r7. The Blocked case Q6 names, TC-06-P10, belongs to TC-06; A14 cross-references it so the tap is run once.
 
@@ -1533,6 +1558,7 @@ Source moved from REQ-014 **r6** to **r9** (r7: answers to G-1 to G-12; r8: acti
 | X | Exploratory | 3 | 0 | 1 | 0 | 0 |
 | **Total** | | **162** | **64** | **60** | **0** | **10** |
 | **v1.2** (R1 re-alignment) | F +5, J +1, N +1; A14 rewritten | **169** | **69** | 7 new | 0 | **9** (NG-9 closed) |
+| **v1.2 review fixes** | J +1 (J15); K4, N9 rewritten; G1, P5 extended | **170** | **70** | 8 new | 0 | 9 |
 
 v1 had 102 cases (49 P1). v1.1: 102 + 60 new = **162 cases**, **64 P1** (49 from v1, A12 raised, 14 new: A13, A18, E16, F11, F12, F13, H9, H10, H11, H12, J12, J13, N5, N7). No case is blocked by an owner decision; E1 waits on D5 for go-live only. Every Gherkin scenario in REQ-014 r9 maps to at least one case. Every mandatory type is covered: negative (D, J, C2/C4/C7/C12, K1/K4, H6, G5, E11, N8), boundary (C4–C7, C17–C20, G2/G3/G6, H9, F5/F6/F15/F16), usability (C, M, L1, G7), navigation (M6–M9, P4, A14).
 
@@ -1601,9 +1627,9 @@ Cases citing these assert only what holds under every reading.
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-1 | **Reinstatement and the reference reservation.** The reinstated payment reuses the reference "as a recorded exception". Does `paymentRefs/{ref}` get repointed to the new payment? If so, rejecting the reinstated payment frees the reference (REQ-012 deletes it "only if it still points at this payment"), and money already known to be in doubt can be submitted again; if not, which payment does the "already submitted on {date}" message date from? | N9, K4 |
+| NG-1 | **Must-fix before build (v1.2 review).** **Reinstatement and the reference reservation.** The reinstated payment reuses the reference "as a recorded exception". Does `paymentRefs/{ref}` get repointed to the new payment? If so, rejecting the reinstated payment frees the reference (REQ-012 deletes it "only if it still points at this payment"), and money already known to be in doubt can be submitted again; if not, which payment does the "already submitted on {date}" message date from? **Sol Arch answers (answer 7, NG-1):** "`reinstatePayment` writes nothing to `paymentRefs`. It checks that `paymentRefs/{refKey(ref)}` exists and points at the voided payment (`reinstatedFrom`), and refuses otherwise. The reinstated payment's `refDocId` is that key, which points at the original. So rejecting the reinstated payment frees nothing (REQ-012's guard), and a void still never frees a reference. A new submission is dated from the original payment. BA: in REQ-014 r10, "re-created" becomes "checked and left pointing at the voided payment"." | N9, K4 (written to the answer, "pending gap NG-1") |
 | NG-2 | **Reinstated payment's data:** is it added to `pendingCentavos` ("awaiting approval"), and who is its submitter (`submittedBy`: the original submitter, the developer, none)? The submitter decides the self-decision refusal and which members get the full vs "made before you joined" approval notice | N5, N11 |
-| NG-3 | **Reinstatement script safety:** what happens when it is run twice for the same void (or twice at once), or for a payment that isn't voided; and is the run recorded in the activity log with the board request it cites (REQ-002's `setRole` script records both; REQ-014 and REQ-006 have no code for it) | N7, N8 |
+| NG-3 | **Reinstatement script safety:** what happens when it is run twice for the same void (or twice at once), or for a payment that isn't voided; and is the run recorded in the activity log with the board request it cites (REQ-002's `setRole` script records both; REQ-014 and REQ-006 have no code for it). **Sol Arch answers (answer 7, NG-3):** "the new payment's id is deterministic (`reinst_{voidedPaymentId}`), so a second run, or two at once, fails the create. The script refuses unless the source is `voided`. It writes the audit code `payment.reinstated` with the board request reference, which needs REQ-006's allow-list." Open for the BA | N7, N8 |
 | NG-4 | **What the household sees of a reinstated payment:** a "Pending approval" row, a "Reinstated" marker, any notification to members or the board? REQ-014's Data row names only the treasurer as reader of `reinstatedFrom` | N12, register row 17 |
 | NG-5 | **Treasurer's file buttons while the void copy is preparing or failed.** REQ-013's scenario assumes both files are ready; the homeowner states are defined, the treasurer's aren't | E17 |
 | ~~NG-6~~ | ~~Empty reason box on leaving it~~ — **Withdrawn in review (2026-12-07):** 0 characters is "under 5", so the copy of record ("(under 5 characters, on leaving the box) Write at least 5 characters.") already answers it. C19 now asserts the message | C19 |
@@ -1616,7 +1642,7 @@ Cases citing these assert only what holds under every reading.
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-11 | **`voidedCount` and the R2 void list.** `voidedCount` only ever goes up (reinstatement leaves it). When the R2 monthly void list or a board report reads it, will it be taken as "voids that stand" or "voids ever made"? Say which, so a later reader doesn't treat a reinstated void as live | F24, N14 |
+| NG-11 | **`voidedCount` and the R2 void list.** `voidedCount` only ever goes up (reinstatement leaves it). When the R2 monthly void list or a board report reads it, will it be taken as "voids that stand" or "voids ever made"? Say which, so a later reader doesn't treat a reinstated void as live. **Sol Arch answers (answer 8):** "It is a monotonic count of **void events ever made**, used only to show the receipts note. It is not "voids that stand". R2 readers that need standing voids query `payments` where `status == 'voided'`. Put that sentence in REQ-014's Data row so R2 can't misuse it." Open for the BA | F24, N14 |
 
 ## QE triage
 

@@ -66,6 +66,7 @@ Each case states which of its household's 3 newest payments it needs; a case tha
 |---|---|
 | U-STRANGER | Signed in, no household, no role |
 | S-ADMIN (no household), S-BOARD, S-GUARD, S-TREAS-HO | Staff roles |
+| S-ADMIN-X (v1.2 review fix SA-17) | Admin office member removed by `setRole` (`staff/{uid}` gone) whose old ID token still says `admin`; no household |
 | S-GUARD-HO (v1.2) | Guard who is also linked to HH-B (REQ-015 r6's "Lito"): reads `config/features` as a member |
 | U-EMPTY (v1.2) | Signed in; was removed from every household, so `memberOf/{uid}` exists with an **empty** `householdIds` list (should-fix 6) |
 | S-TREAS (v1.1) | Treasurer with no household (writes approvals, rejections, voids; G2) |
@@ -94,7 +95,7 @@ One row per figure or item. **(v1.1)** marks a row added or changed for r5.
 | 11 | **"Made before you joined"** label (payment `submittedAt` before the viewer's `members.linkedAt`) (v1.1) | Derived on read from REQ-010's `submittedAt` and REQ-004's `linkedAt` | Homeowner linked after a sale: status and the label only, no reason, no OR number, no "Receipt PDF". Never on the viewer's own payments (REQ-009 r5, G-2) | D10, D15–D17, D21 |
 | 12 | Announcements (3 newest live) | Staff (REQ-016) | Announcements card | E1–E7, E9 |
 | 13 | **Payment-account footer** "The HOA never changes its payment account by announcement. Pay only through Pay with QR." (v1.1, REQ-016 decision 7) | Not stored: drawn by the portal | Under every announcement on the dashboard card, homeowner | E8 |
-| 14 | `config/features` (v1.1: read by members and staff only, never by a person with no household; **v1.2:** staff means admin, treasurer or board; guards refused unless members; an empty `memberOf` list is not a member) | Developer | Which tiles appear | G1–G7 |
+| 14 | `config/features` (v1.1: read by members and staff only, never by a person with no household; **v1.2:** staff means admin, treasurer or board; guards refused unless members; an empty `memberOf` list is not a member) | Developer | Which tiles appear | G1–G8 |
 | 15 | "No dues billed yet" vs "You are fully paid" vs "₱x credit" (**credit wins over "No dues billed yet"**, v1.1: r5, G-4) | Derived from the bills existing or not and the balance's sign | Balance tile | B2, B3, B4, B15, B20 |
 | 16 | **QR set up** (v1.1: "Pay with QR" always shown unless the QR isn't set up, r5 G-5) | Payment settings (REQ-007), by staff | "Pay with QR" on the tile, homeowner | B2–B4, B19 |
 
@@ -857,6 +858,13 @@ Cases assume R1's rule: overdue from the day after the due date, Manila time, no
 - **Expected:** Refused, the same as for U-STRANGER (G3), who has no `memberOf` document at all.
 - **Don't assert:** —
 
+#### TC-15-G8: A removed admin office member with a still-valid `admin` token is refused `config/features`
+**Priority** P2 · **Type** Security (rules, stale token) · **Layer** TBD · **Writes** No
+**Role:** S-ADMIN-X. **Tags:** (v1.2 review fix SA-17, the TC-06-D15 pattern; REQ-015 r6 decision 6 "claim **and** `staff/{uid}`"; L-004) · Provisional — SA-001 follow-up
+- **Action:** Read `config/features` with the old token.
+- **Expected:** Refused (assert the permission error). A rule that checks only the token's claim would allow it, so this case must fail against such a rule.
+- **Don't assert:** —
+
 ## H. Roles and privacy
 
 All H cases assert refusals explicitly.
@@ -1053,7 +1061,7 @@ All H cases assert refusals explicitly.
 
 #### TC-15-L12: Cancelling the only overdue bill clears the alert and shows "You are fully paid"
 **Priority** P1 · **Type** Integration · **Layer** TBD · **Writes** Yes
-**Role:** Homeowner (U-CX, HH-CX) with the dashboard open; treasurer cancels the bill (REQ-046). **Tags:** (v1.2: REQ-015 r6 `@r6-new` "A cancelled overdue bill clears the alert"; REQ-046 r3 "any bill at ₱0.00 reads Cancelled") · Provisional — SA-001 follow-up (`openBills`) · Cross-reference TC-46 (the cancel itself) · TZ×2
+**Role:** Homeowner (U-CX, HH-CX) with the dashboard open; treasurer cancels the bill (REQ-046). **Tags:** (v1.2: REQ-015 r6 `@r6-new` "A cancelled overdue bill clears the alert"; REQ-046 r3 "any bill at ₱0.00 reads Cancelled") · Provisional — SA-001 follow-up (`openBills`) · **Owner of this scenario** (v1.2 review fix PA-2): TC-46-B11 is retired to this case; TC-46 keeps the cancel action itself · TZ×2
 - **Setup:** HH-CX at Dec 5, 2026 09:00 Manila: the alert reads "1 month overdue · ₱1,800.00".
 - **Action:** The treasurer cancels the November 2026 bill with reason "Billed in error".
 - **Expected:** Without a reload: no overdue alert; the tile reads "₱0.00" and "You are fully paid" (not "No dues billed yet", since a bill exists; no "Due" or "Was due" line); equal to the statement.
@@ -1061,7 +1069,7 @@ All H cases assert refusals explicitly.
 
 #### TC-15-L13: `summariseOpenBills()` returns the oldest unpaid due date with the open bills
 **Priority** P1 · **Type** Data integrity · **Layer** TBD · **Writes** No
-**Role:** none (plain function, no clock read). **Tags:** (v1.2: REQ-015 r6 Data changes, REQ-046 decision 12) · Two time zones (run under `TZ=Asia/Manila` and `TZ=UTC`; due dates are Manila `YYYY-MM-DD` strings, so the result is the same)
+**Role:** none (plain function, no clock read). **Tags:** (v1.2: REQ-015 r6 Data changes, REQ-046 decision 12) · **Owner of the helper's cases** (v1.2 review fix PA-1: L13 to L15 own `summariseOpenBills()`; TC-46-N1 and N2 are retired to L15) · Two time zones (run under `TZ=Asia/Manila` and `TZ=UTC`; due dates are Manila `YYYY-MM-DD` strings, so the result is the same)
 - **Input:** Bills October 2026 (₱1,800.00, due "2026-10-31") and November 2026 (₱1,800.00, due "2026-11-30"); paid total ₱1,000.00.
 - **Expected:** `openBills` is October ₱800.00 then November ₱1,800.00; `oldestUnpaidDue` is "2026-10-31", equal to `openBills[0].dueDate`.
 - **Don't assert:** the order of fields inside an entry.
@@ -1075,9 +1083,9 @@ All H cases assert refusals explicitly.
 
 #### TC-15-L15: A bill cancelled to ₱0.00 is not an open bill and never the oldest unpaid due date
 **Priority** P1 · **Type** Boundary · **Layer** TBD · **Writes** No
-**Role:** none (plain function). **Tags:** (v1.2: REQ-015 r6 Data changes "A bill whose due is ₱0.00 (cancelled) is not an open bill"; REQ-046 r3) · Two time zones (as L13)
-- **Input:** October 2026 billed ₱1,800.00 and corrected by −₱1,800.00 (due ₱0.00); November 2026 ₱1,800.00 open; paid total ₱0.00. Second input: October as before and November also cancelled to ₱0.00.
-- **Expected:** First: `openBills` is November only; `oldestUnpaidDue` "2026-11-30". Second: `openBills` empty; `oldestUnpaidDue` null.
+**Role:** none (plain function). **Tags:** (v1.2: REQ-015 r6 Data changes "A bill whose due is ₱0.00 (cancelled) is not an open bill"; REQ-046 r3) · Two time zones (as L13) · **v1.2 review fix PA-1:** also proves TC-46-N1 (cancel the only open bill) and N2 (cancel the oldest of two), which are retired to this case
+- **Input:** October 2026 billed ₱1,800.00 and corrected by −₱1,800.00 (due ₱0.00); November 2026 ₱1,800.00 open; paid total ₱0.00. Second input: October as before and November also cancelled to ₱0.00. Third input (TC-46-N1's): November 2026 only, cancelled to ₱0.00.
+- **Expected:** First: `openBills` is November only; `oldestUnpaidDue` "2026-11-30" (the two bills have **different** due dates, so a helper that took `openBills[last]` or the cancelled bill's date fails; SA-20). Second and third: `openBills` empty; `oldestUnpaidDue` null.
 - **Don't assert:** —
 
 ## X. Exploratory charters
@@ -1101,7 +1109,7 @@ All H cases assert refusals explicitly.
 | D2: penalties and grace period | HOA board | C-block written for "no grace period"; C15 |
 | ~~Overdue alert mentions notices before R2~~ **Closed in v1.2** (Q26, REQ-015 r6 decision 5: no) | Owner | C10 (unblocked) |
 | DPO confirms decision 4 (sale rule) and REQ-010 decision 7 (pre-link summary readable) | HOA board | D10, D15–D17, D20, B12 run as approved |
-| `openBills`, `config/features`, `memberOf` not in SA-001 | Sol Arch | Provisional: B20, C16, G1–G7, L9, L11, L12 |
+| `openBills`, `config/features`, `memberOf` not in SA-001 | Sol Arch | Provisional: B20, C16, G1–G8, L9, L11, L12 |
 | New gaps NG-1 to NG-3, NG-5, NG-7 (NG-6 withdrawn; **NG-4 closed in v1.2** by Q27) and NG-8 (v1.2) | BA | See Requirement gaps; each case names only the part that waits |
 
 ## Re-alignment (2026-12-13)
@@ -1119,7 +1127,20 @@ All H cases assert refusals explicitly.
 | L12 | **New**: cancelled overdue bill clears the alert; "You are fully paid" | r6 `@r6-new` |
 | L13, L14, L15 | **New**: `summariseOpenBills()` returns `oldestUnpaidDue`; null when nothing open; a ₱0.00 bill isn't open | r6 Data changes, REQ-046 decision 12 |
 
-**Counts.** Before (v1.1): 122 live, 43 P1, 2 Blocked (C10 owner question; G5 held by QE on NG-4; QA's C15 "Blocked — D2" tag is run as Planned by QE), 1 retired (C7). After (v1.2): **128 live, 46 P1, 0 Blocked by a Q, 1 retired**; 6 new (3 P1: L12, L13, L15); 4 rewritten (C10, G3, G5, L4); 2 unblocked (C10, G5). **C15 keeps "Blocked — D2"** (the board's penalties decision; no Q answers it; QE runs it as Planned under R1's rule). No working-default case (Q14, Q21, Q24 don't touch this screen).
+**Counts after the review fixes: 129 live, 46 P1, Blocked 2 → 1 (C15 on D2; no Q answers it), 1 retired; 7 new (3 P1).** Re-alignment counts before the review: Before (v1.1): 122 live, 43 P1, 2 Blocked (C10 owner question; G5 held by QE on NG-4; QA's C15 "Blocked — D2" tag is run as Planned by QE), 1 retired (C7). After (v1.2): **128 live, 46 P1, Blocked 2 → 1 (C15 on D2), 1 retired**; 6 new (3 P1: L12, L13, L15); 4 rewritten (C10, G3, G5, L4); 2 unblocked (C10, G5). **C15 keeps "Blocked — D2"** (the board's penalties decision; no Q answers it; QE runs it as Planned under R1's rule). No working-default case (Q14, Q21, Q24 don't touch this screen).
+
+### Review fixes (2026-12-13)
+
+Sources: QA-R1-REALIGN-PEER-REVIEW-A (PA-n), SA-R1-REALIGN-REVIEW (SA-n), and the coordinator's fix plan.
+
+| Finding | What I did |
+|---|---|
+| PA-1 | The fix plan keeps L13 to L15 here (REQ-015 owns the helper); L13 and L15 say so; L15 gains TC-46-N1's input; TC-46-N1, N2 are retired to L15 in TC-46 |
+| PA-2 | L12 is the owner; TC-46-B11 is retired to it in TC-46 |
+| PA-18 | Blocked reported as "2 → 1 (C15 on D2, no Q answers it)" here and in the coverage row |
+| SA-17 | New **G8**: a removed admin office member with a stale `admin` token is refused; fixture S-ADMIN-X |
+| SA-20 | L15 states why its two due dates differ |
+| SA-16 | **Not applied:** QA leaves Layer TBD (QE assigns). Sol Arch's suggestions for QE: rules for G3, G5 to G8; Unit for L13 to L15 |
 
 **Q8 (board view-only note) in this plan:** no change. The note is for board pages (TC-02-E1 owns the board's Dashboard); this is the homeowner dashboard. Whether it shows on "My household" for a board member who is also a homeowner is NG-8.
 
@@ -1220,7 +1241,8 @@ Source moved from REQ-015 **r4** to **r5** (answers to v1 gaps G-1 to G-9, TC-12
 | L | Derived figures refresh | 11 | 6 | 5 | 1 | 0 | 0 | 1 |
 | X | Exploratory | 2 | 0 | 0 | 1 | 0 | 0 | 0 |
 | **Total** | | **122** | **43** | **30** | **34** | **1** | **2** | **8** |
-| **v1.2** (R1 re-alignment) | G +2, L +4; C10, G3, G5, L4 rewritten | **128** | **46** | 6 new | 4 rewritten | 1 | **1** (C15, D2 only) | **7** (NG-4 closed: G5) |
+| **v1.2** (R1 re-alignment) | G +2, L +4; C10, G3, G5, L4 rewritten | **128** | **46** | 6 new | 4 rewritten | 1 | **2 → 1** (C15 on D2; no Q answers it) | **7** (NG-4 closed: G5) |
+| **v1.2 review fixes** | G +1 (G8) | **129** | **46** | 7 new | 4 rewritten | 1 | 1 | 7 |
 
 "Cases" counts live cases; the retired C7 keeps its id (123 ids). v1 had 93 cases (34 P1). v1.1: 93 − 1 retired + 30 new = **122 live cases**, **43 P1** (34 from v1, D4 and D5 raised to P1, and 7 new: C18, C19, D16, D17, L7, L9, L10). "Changed" = 34 (15 gap answers + 8 other REQ reasons + 11 peer review or owner rule); the 10 fixed-clock-only cases aren't counted. "Blocked" = C10 (owner question) and C15 (D2); the C-block as a whole is written for R1's rule. Every Gherkin scenario in REQ-015 r5 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (H, F2, F4, F5, G2–G4, B19, D16, D17, D20), boundary (C2–C6, C17–C21, B2, B3, B6, B15–B17, B20, D1, D11, D19, A2, A7), usability (K, F1, F6–F8, A3, A4, D19), navigation (J, B13, C11, D7, E3, H3–H6).
 

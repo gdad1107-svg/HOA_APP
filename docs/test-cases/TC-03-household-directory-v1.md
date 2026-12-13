@@ -1129,8 +1129,8 @@ checked once in K21.
 **Working default (Q14): confirm with admin office.**
 - **Setup:** a file whose row 4 is Block 17, Lot 3, Phase 2 (not in the directory). Run the preview: row 4 is ready. Then a second admin office session adds Blk 17 Lot 3 with Phase 1 through Add household.
 - **Action:** commit the first run.
-- **Expected:** row 4 is **not written**: Blk 17 Lot 3 keeps the second session's owner name and Phase 1; there is exactly one household for Blk 17 Lot 3. The finished banner doesn't count row 4 as imported.
-- **Don't assert:** which banner count row 4 falls in (the commit's recount is authoritative; r7 says only that it is caught and never written).
+- **Expected:** row 4 is **not written**: Blk 17 Lot 3 keeps the second session's owner name and Phase 1; there is exactly one household for Blk 17 Lot 3. **And** (pending gap NG18; review fix SA-14) the commit records row 4 as a problem row of the import run with the reason "Blk 17 Lot 3 is already in the directory under Phase 1.", counted in `{m}` (not in `{k}`) in the finished banner, and present in "Download them" with that reason. The banner and the download are built from the import run after commit, not from the cached preview.
+- **Don't assert:** the banner's wording beyond its counts. *Why the extra half (SA-14):* "never written" alone passes even with no commit-time phase check, because plain lot-key uniqueness would skip the row as "already"; only the phase reason and its count in `{m}` prove should-fix 7. *Sol Arch's ruling (answer 14), pending NG18 until REQ-003 states it.*
 
 #### TC-03-C49 — A different-phase row with other problems shows only the phase reason *(new in v1.2, r7 reason precedence)*
 **Priority** P3 · **Type** Negative · **Layer** TBD — QE · **Writes** No
@@ -3176,6 +3176,17 @@ Aligned to **REQ-003 r6** (owner-approved 2026-11-28), reading every change sinc
 
 **Gaps for the BA (new):** NG17 (the Add form's message for a lot under another phase), NG18 (where a row caught at commit is counted). NG8 closed; NG16 narrowed to part (a).
 
+### Review fixes (2026-12-13)
+
+| Finding | What was done |
+|---|---|
+| SA-14 | C48 now also asserts that the row caught at commit is a problem row with the phase reason, counted in `{m}` and present in "Download them". This is marked pending NG18, because "never written" alone would pass with no commit-time check |
+| SA answer 14 | "Sol Arch answers" added to NG17 (the Add form runs the same check, with the same words) and NG18 (the commit's recount is authoritative). Both stay open for the BA |
+| SA-16 | **Not applied by QA:** layers are QE's. For QE's triage, Sol Arch suggests Unit (`lotKeyFor`, a plain function) for C29 |
+| PA (checked and fine) | No other finding for TC-03 |
+
+Counts unchanged by the review fixes: 377 counted, 147 P1, 0 blocked, 3 retired, 6 new. 9 cases are working defaults (Q14).
+
 ## Coverage summary
 
 **v1.1:** 24 new cases, H19 retired: 350 → **373** counted cases. P1 rises by 11 (135 → 146): ten new P1 cases (A16, A17, D34, F20, F21, H26, H27, H31, K49, N13) plus H14, moved from P2; the five cases added after review are P2 or P3. The block table below is updated for v1.1.
@@ -3264,8 +3275,8 @@ every reading and name the gap under "Don't assert"; no case assumes an answer.
 | NG14 | Escape pressed on the discard confirm itself: Keep editing or Discard? | K11 |
 | NG15 | Owner name over 80 in the Add / Edit form: does the field stop typing at 80, or show "Owner name is longer than 80 characters" under it? (r4 states the import rule only) | F18 |
 | NG16 | **(v1.1, from r5)** Undo on the deactivate toast and `activeSince`. r5 sets `activeSince` on reactivation. Is Undo within 10 seconds a reactivation for that purpose? If yes, a household deactivated by mistake and undone while a billing run is under way is skipped by that run (REQ-008 bills only households active since before it started); if no, `activeSince` keeps its old value. QA's suggestion: Undo restores the earlier `activeSince` unchanged, since the household was never meant to stop (Sol Arch: needs either Deactivate to leave `activeSince` alone plus a server-checked 10-second undo flag, or the old value stored; both small). **Same question, two more parts (peer review):** (a) does Deactivate itself change `activeSince`? (b) Undo on an **Invited** household: r6 says Deactivate cancels unused invitations "for good", so after Undo the invitation stays cancelled and the pill reads "Not invited", which Undo's wording may not lead the office to expect. Confirm that is intended. **Send to the BA together with NG8** (one decision on what Undo is). **v1.2: the Undo parts and (b) are closed** (REQ-003 r7 removes Undo, Q13; H35 shows the invitation stays cancelled after Reactivate). **Part (a) is still open:** does Deactivate itself change `activeSince`? Sol Arch's Q13 note implies not ("reactivation sets `activeSince`"), but r7 doesn't say | H31 (H23 retired) |
-| NG17 | **(v1.2, from r7)** The **Add household** form and a lot under another phase. r7 adds the phase-aware reason to the import only. If the office adds Blk 16 Lot 2 with Phase 2 through the form while Blk 16 Lot 2 is in the directory under Phase 1, the form says "{lot} is already in the directory." with no mention of the phase, so the office can't tell a typo from a repeat across phases. Should the form use "{lot} is already in the directory under {existing phase}." too? QA suggests yes (same check, same words) | F3 (unchanged until answered) |
-| NG18 | **(v1.2, from r7)** Where a row caught by the different-phase check **at commit** (not in the preview) is counted in the finished banner. r7 says the commit's recount is authoritative and that an "already" row is counted in `{k}`, but a different-phase row is a problem row (`{m}`), and the banner's "{m} rows were not imported" with its download was built in the preview. Does the banner's `{m}` grow, and is the row added to the download? | C48 (asserts only "not written") |
+| NG17 | **(v1.2, from r7)** The **Add household** form and a lot under another phase. r7 adds the phase-aware reason to the import only. If the office adds Blk 16 Lot 2 with Phase 2 through the form while Blk 16 Lot 2 is in the directory under Phase 1, the form says "{lot} is already in the directory." with no mention of the phase, so the office can't tell a typo from a repeat across phases. Should the form use "{lot} is already in the directory under {existing phase}." too? QA suggests yes (same check, same words) **Sol Arch answers (re-alignment review, answer 14):** "yes. `createHousehold` runs the same different-phase check and gives the same words. It already reads `lots/{lotKey}`, so the phase costs one read of the existing household." Open for the BA; F3 gets the phase-aware message once REQ-003 says so | F3 (unchanged until answered) |
+| NG18 | **(v1.2, from r7)** Where a row caught by the different-phase check **at commit** (not in the preview) is counted in the finished banner. r7 says the commit's recount is authoritative and that an "already" row is counted in `{k}`, but a different-phase row is a problem row (`{m}`), and the banner's "{m} rows were not imported" with its download was built in the preview. Does the banner's `{m}` grow, and is the row added to the download? **Sol Arch answers (answer 14):** "the commit's recount is authoritative. A row caught at commit is added to the import run's problem rows with its reason and counted in `{m}`. The banner and 'Download them' are built from the import run after commit, never from the cached preview." Open for the BA; C48 now asserts this, marked pending NG18 (SA-14) | C48 |
 
 Not gaps, recorded for QE: mock-up screen 3F (household dialog) and the 3B label fix are
 r4 follow-ups before build, so K34 and K18 have no picture to compare against yet; the

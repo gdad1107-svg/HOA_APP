@@ -44,7 +44,7 @@
 
 | Account | Who | Notes |
 |---|---|---|
-| S-ADMIN | ZZ Paolo Admin, zz.admin1@example.test | `admin`, no household |
+| S-ADMIN | ZZ Paolo Aquino, zz.admin1@example.test | `admin`, no household |
 | S-ADMIN-2 | ZZ Second Admin | `admin`, for two-session cases |
 | S-TREAS | ZZ Liza Santos | `treasurer`, no household |
 | S-TREAS-2 (v1.1) | ZZ Second Treasurer | `treasurer`, no household; receives alerts when S-TREAS posts |
@@ -74,8 +74,8 @@ Announcement texts are invented, prefixed "ZZ" (for example "ZZ Christmas party 
 | 8 | `seenHouseholdCount` | Trigger only (REQ-017) | Staff count (TC-17). **(v1.1)** Decision 6 (a): above 0 locks title and message | G8, G16, G18, G20 |
 | 9 | `reads/{uid}.dismissedAt` | Homeowner pressing × (their own document) | Their own banner selection, on every device | F2, F3, F10, F20 |
 | 10 | `memberOf/{uid}.householdIds` | `redeemInvite`, `removeMember`, `changeOwner` (REQ-004); **(v1.1)** one-off backfill script before the rules deploy | Rules: who may read announcements; release check (count) | J5, J9, J10, J12, J13, J14, J15 |
-| 11 | `auditLog` `announcement.posted` / `edited` / `deleted` (**v1.2:** id = the trigger's event id; `at` = the announcement's `postedAt` / `editedAt` / `deletedAt`; actor from `staff/{uid}`, else `auditActors/{uid}`, else "Former staff member") | Trigger, in its own transaction (REQ-006 r6 exception) | **(v1.1)** Board, treasurer, admin office: Activity log type "Announcements", **(v1.2)** "{name} ({role}) posted / edited / deleted an announcement", a plain sentence that opens nothing (Q15 (b)) | A5, A15, A16, G10, G22, H4, H14, P3, P5, P6, P7, P9 |
-| 11a | **`auditActors/{uid}`** (v1.2, Q15 (d)): upserted by the same trigger; `lastAt` only moves forward | Trigger | Board, treasurer, admin office: the Activity log's Person filter lists the poster | A17, P9 |
+| 11 | `auditLog` `announcement.posted` / `edited` / `deleted` (**v1.2:** id = the trigger's event id; `at` = the announcement's `postedAt` / `editedAt` / `deletedAt`; actor from `staff/{uid}`, else `auditActors/{uid}`, else "Former staff member") | Trigger, in its own transaction (REQ-006 r6 exception) | **(v1.1)** Board, treasurer, admin office: Activity log type "Announcements", **(v1.2)** "{name} ({role}) posted / edited / deleted an announcement", a plain sentence that opens nothing (Q15 (b)) | A5, A15, A16, G10, G22, H4, H14, P3, P8, P10; the actor fallback and dating are TC-06-M10 to M12 (v1.2 review: P5, P6, P7, P9 retired to them) |
+| 11a | **`auditActors/{uid}`** (v1.2, Q15 (d)): upserted by the same trigger; `lastAt` only moves forward | Trigger | Board, treasurer, admin office: the Activity log's Person filter lists the poster | A17, P10 |
 | 12 | **(v1.1)** Payment-account footer | Not stored: drawn by the portal (decision 7) | Every homeowner: banner, list, dashboard card, pop-up | N1, N3, N4, N5, N6 |
 | 13 | **(v1.1)** Staff alert `notifications/annpost_{announcementId}_{uid}` | Audit trigger on `announcement.posted` | Each **other** admin and treasurer: bell, opens Announcements. Not the poster, board, guards or homeowners | N2, N9–N14 |
 | 14 | **(v1.1)** Live banner and pop-up results (decision 8 (b)) | Staff edit or delete | Signed-in homeowners' open banner, within seconds, without a reload | G21, H10, H12 |
@@ -120,7 +120,7 @@ The mock-up smoke pass opens an admin "Announcements" screen and the homeowner o
 | **(v1.2, r7)** Announcement log entries are plain sentences (Q15 (b)) | A15, G22, H14 (each asserts "not a link"); cross-reference TC-06-M8 |
 | **(v1.2, r7)** Someone who only posted announcements can be picked in the Person filter (Q15 (d)) | A17 (cross-reference TC-06-T8) |
 | **(v1.2, r7)** A repeated trigger delivery writes one entry | P3, N12 |
-| **(v1.2, r7)** The poster's role was removed before the trigger ran (MF-9) | P5, P6, P7 |
+| **(v1.2, r7)** The poster's role was removed before the trigger ran (MF-9) | TC-06-M10, M11 (keepers; P5, P6, P7 retired to them, v1.2 review PA-4) |
 | Title and message are required | B1, B2 |
 | Spaces alone are not a title (G-3) | B7, B13, B14 |
 | Leaving with an unposted draft (G-4) | L4, L8, L12 |
@@ -154,7 +154,7 @@ The mock-up smoke pass opens an admin "Announcements" screen and the homeowner o
 | Posting while offline | D4, D5 |
 | The server refuses the post | D7 |
 
-Every r6 and r7 scenario has at least one case. No acceptance case carries an NG tag (v1.2: NG-2 closed). **(v1.2)** Not Gherkin but in r7 Data changes: a transient error is retried and still writes one entry (P8); a late delivery is dated by the announcement's time and never moves `auditActors.lastAt` back (P9).
+Every r6 and r7 scenario has at least one case. No acceptance case carries an NG tag (v1.2: NG-2 closed). **(v1.2)** Not Gherkin but in r7 Data changes: a transient error is retried and still writes one entry (P8); a late delivery is dated by the announcement's time (TC-06-M12) and never moves `auditActors.lastAt` back (P10).
 
 ### 3. Regression
 
@@ -163,7 +163,7 @@ Every r6 and r7 scenario has at least one case. No acceptance case carries an NG
 - **Selection rule (none dropped past 10).** Replaces v1's query; any change to its shape moves the banner and the pop-up together. Re-run F-block and C-block here and TC-17's "more than 10 live" cases.
 - **Staff alert (REQ-011 r6).** A new writer of `notifications` from the audit trigger. Re-run TC-11's bell count and list for staff, and check no homeowner ever gets an announcement notification (REQ-011 decision 5).
 - **Activity log (REQ-006 r5).** New type "Announcements" in the filter. Re-run TC-06's type filter and sentence cases; the nightly missing-entry check now covers announcements. **(v1.2, REQ-006 r6)** Trigger-written entries are the one exception to "same transaction as the change"; the shared audit helper now also upserts `auditActors` and has an actor fallback. Re-run TC-06-M2 to M4, M8, T8 and the nightly-check cases; a helper change for this trigger must not change how callables write their entries.
-- **(v1.2) Role removal (REQ-002 r5).** A staff member removed right after posting is the MF-9 path: P5 to P7 here and TC-02's removal cases.
+- **(v1.2) Role removal (REQ-002 r5).** A staff member removed right after posting is the MF-9 path: TC-06-M10, M11 (v1.2 review: P5 to P7 retired to them) and TC-02's removal cases.
 - **Board menu (REQ-002 r4).** Re-run TC-02's R1 board menu with "Announcements (read-only)".
 - **Shared confirm dialog**, now also the leave-with-draft confirm ("Stay" first): TC-04 remove, TC-14 void and the delete confirm here. Backdrop and Escape stay per dialog.
 - **Rendering rule (CS-10)** applies to the footer and to the bell (the title is a free-text parameter): TC-11 rendering.
@@ -181,12 +181,12 @@ Every r6 and r7 scenario has at least one case. No acceptance case carries an NG
 | A value written for one role, never shown back | Yes: (v1.1) `bannerUntil` now shown to staff; edits; deleted ones via the log; the staff alert | Register rows 2, 4, 6, 11, 13 |
 | Status-gated rule checked for one transition only | Yes: edit and delete on every state; (v1.1) edit lock at count 0 vs 1; trim and length on edit as well as create | Status enumeration; G18, G19, B17, G25 |
 | Same concept, different word on another screen | Yes: "Announcement" never "post" or "news" as a noun; (v1.1) load-failure copy on the card vs the page (NG-5); "Pay with QR" in the footer | M6, N8, K4 |
-| Dates computed in UTC where the user means local | **Yes**: **(v1.2)** a log entry dated by the trigger's run time instead of the announcement's (P9); banner end at Manila midnight; "today" for both ranges; staff list "Banner ended"; "Edited {date}"; (v1.1) a session left open across midnight | C2, C6, C7, C8, C11, C12, G15 |
+| Dates computed in UTC where the user means local | **Yes**: **(v1.2)** a log entry dated by the trigger's run time instead of the announcement's (TC-06-M12; P10 for `lastAt`); banner end at Manila midnight; "today" for both ranges; staff list "Banner ended"; "Edited {date}"; (v1.1) a session left open across midnight | C2, C6, C7, C8, C11, C12, G15 |
 | A derived figure doesn't refresh after a related write | Yes: banner after dismiss, edit, delete (now live); the next banner after a delete; staff list after an edit | F2, G21, H10, H12, G23, P1 |
 | Zero and "not set" look the same | Yes: no announcements vs list failed to load; no banner vs banner dismissed; (v1.1) `seenHouseholdCount` 0 vs 1 | K1, K4, G18 |
 | A write silently refused by security rules | **Yes**: homeowner, board, guard writes; rules-only fields; dismissals of others; (v1.1) blank-after-trim text; locked text | J-block, B10–B13, G9, G16, G25 |
 | Double-tap / two devices create duplicates | Yes: double press, retry after error, two staff editing; (v1.1) a replayed trigger and the staff alert; **(v1.2)** a transient error retried | D1, D2, G11, N12, P3, P8 |
-| Stale reference | Yes: edit of a deleted announcement; role removed mid-form; (v1.1) a household pressing "Got it" while the edit is open; **(v1.2)** the poster's `staff` record gone before the trigger runs | G6, D7, H8, G19, P5, P6, P7 |
+| Stale reference | Yes: edit of a deleted announcement; role removed mid-form; (v1.1) a household pressing "Got it" while the edit is open; **(v1.2)** the poster's `staff` record gone before the trigger runs | G6, D7, H8, G19; TC-06-M10, M11 (P5 to P7 retired to them) |
 | Backdrop click loses work or leaves stale state | The form is a page; delete confirm; (v1.1) leave-with-draft confirm | H11, L5, L12 |
 | A modal appearing mid-flow blocks the next action | REQ-017 pop-up covers important ones (TC-17); (v1.1) a banner removed live while focused | F6, M7 |
 | Assumed SDK/network behaviour baked into a case | **Yes**: offline queueing; tab closed while queued; listener after reconnecting | D4–D6, F11, H15 (Assumption — offline SDK) |
@@ -194,8 +194,8 @@ Every r6 and r7 scenario has at least one case. No acceptance case carries an NG
 
 ### Scenario list by mandatory type
 
-- **Negative** (v1.2 adds: trigger with the actor's `staff` record missing, and with no `auditActors` either, P5, P6, P7): empty, blank-after-trim (v1.1) or over-length title and message on create and edit; past banner end on create and edit; homeowner, board, guard and no-household writes and reads; extra keys, wrong `postedBy`, client-set `postedAt`, `seenHouseholdCount` change; locked text edit (v1.1); edit or delete of a deleted one; hard delete; server refusal mid-form. B-block, C1, G14, G16, G25, J-block, G6, G9, H6–H9, D7.
-- **Boundary** (v1.2 adds: a delivery arriving after a newer one for the same person, P9): title 100/101 (and 100 with surrounding spaces, v1.1), message 2,000/2,001; banner end today, today + 90, today + 91; on edit, posting + 90 and posting + 91 (v1.1); banner end 23:59:59 vs 00:00:00 Manila; Dec 31; posted exactly 90 days ago (v1.1); 10, 11 and 12 live announcements; list 20 vs 21 and 25; default today + 14 across month and year end; `seenHouseholdCount` 0 vs 1 (v1.1). B3–B6, B16, C2–C8, F9, F14, F17, F20, G13, G18, K3, K5, A6.
+- **Negative** (v1.2 adds: trigger with the actor's `staff` record missing, and with no `auditActors` either: TC-06-M10, M11, keepers after the v1.2 review): empty, blank-after-trim (v1.1) or over-length title and message on create and edit; past banner end on create and edit; homeowner, board, guard and no-household writes and reads; extra keys, wrong `postedBy`, client-set `postedAt`, `seenHouseholdCount` change; locked text edit (v1.1); edit or delete of a deleted one; hard delete; server refusal mid-form. B-block, C1, G14, G16, G25, J-block, G6, G9, H6–H9, D7.
+- **Boundary** (v1.2 adds: a delivery arriving after a newer one for the same person, P10): title 100/101 (and 100 with surrounding spaces, v1.1), message 2,000/2,001; banner end today, today + 90, today + 91; on edit, posting + 90 and posting + 91 (v1.1); banner end 23:59:59 vs 00:00:00 Manila; Dec 31; posted exactly 90 days ago (v1.1); 10, 11 and 12 live announcements; list 20 vs 21 and 25; default today + 14 across month and year end; `seenHouseholdCount` 0 vs 1 (v1.1). B3–B6, B16, C2–C8, F9, F14, F17, F20, G13, G18, K3, K5, A6.
 - **Usability** (v1.2: log entries read as plain sentences with the role in brackets, A15, G22, H14): labels, inline errors on blur and announced, counters, native date input, banner and footer wrap at 375 px with a 44 px ×, form works on a phone, success toast says when homeowners see it, privacy hint, plain text, (v1.1) form clears after posting, leave confirm with focus on "Stay", locked fields explained, focus kept when a banner leaves live, "Show more" doesn't move the page. M-block, A9, A14, E-block, K7.
 - **Navigation** (v1.2: an announcement log entry opens nothing, so there is no route from the log to an announcement, A15): staff, homeowner and (v1.1) board menu entries; banner "All announcements"; draft kept within the page; (v1.1) leaving with a draft, Leave and Stay, closing the tab; after post, after delete; refresh; Back; staff alert opens Announcements; homeowner can't reach the staff form; board sees no controls. L-block, J2, N13.
 
@@ -307,7 +307,7 @@ QE filled in each live case's **Layer** at triage on 2026-12-07, against TC-16 v
 #### TC-16-A15: The activity log shows "{name} (Admin office) posted an announcement" as a plain sentence under "Announcements"
 **Priority** P2 · **Type** Integration · **Layer** TBD · **Writes** Yes
 **Role:** S-ADMIN posts; S-BOARD and S-TREAS read the Activity log. **Tags:** New in v1.1 (r5, G-7; REQ-006 r5) · **v1.2 rewritten:** REQ-016 r7 `@r7-changed` and `@r7-new` (Q15 (b), should-fix 4); NG-2 closed, held part released · Cross-reference TC-06-M2 and TC-06-M8 (run once, report all three)
-- **Expected:** "ZZ Paolo Admin (Admin office) posted an announcement" with the time, type "Announcements"; no title or message; the entry is plain text, not a link, button or focusable element, and pressing it does nothing.
+- **Expected:** "ZZ Paolo Aquino (Admin office) posted an announcement" with the time, type "Announcements"; no title or message; the entry is plain text, not a link, button or focusable element, and pressing it does nothing.
 - **Don't assert:** —
 
 #### TC-16-A17: Someone whose only actions are announcement posts can be picked in the Person filter
@@ -1007,7 +1007,7 @@ v1.1: the 90-day limit is in REQ-016 r6's approved scenarios, edit range and sel
 #### TC-16-H14: The activity log shows "{name} (Admin office) deleted an announcement" as a plain sentence
 **Priority** P3 · **Type** Integration · **Layer** TBD · **Writes** Yes
 **Role:** S-ADMIN deletes; S-BOARD reads. **Tags:** New in v1.1 (r5, G-6, G-7) · **v1.2 rewritten:** REQ-016 r7 (Q15 (b), should-fix 4); NG-2 closed (a deleted announcement can't be opened, and the entry opens nothing) · Cross-reference TC-06-M4, M8
-- **Expected:** "ZZ Paolo Admin (Admin office) deleted an announcement", type "Announcements"; no title or message; not a link, and it still shows after the delete.
+- **Expected:** "ZZ Paolo Aquino (Admin office) deleted an announcement", type "Announcements"; no title or message; not a link, and it still shows after the delete.
 - **Don't assert:** —
 
 #### TC-16-H15: An open session drops a banner deleted while it was offline, once it reconnects
@@ -1331,7 +1331,7 @@ All J cases assert the refusal explicitly.
 #### TC-16-N2: Each post alerts every other admin and treasurer in the bell
 **Priority** P1 · **Type** Integration · **Layer** API · **Writes** Yes
 **Role:** S-ADMIN posts "ZZ Christmas party sign-ups are open"; S-ADMIN-2, S-TREAS, S-TREAS-2 read their bells. **Tags:** v1.1: decision 7 approved; priority P2 → P1 · Provisional — not yet in SA-001: staff-alert trigger · Cross-reference TC-11
-- **Expected:** Each has one notification "ZZ Paolo Admin posted an announcement: ZZ Christmas party sign-ups are open. If you didn't expect this, contact the board.", id `annpost_{announcementId}_{uid}`.
+- **Expected:** Each has one notification "ZZ Paolo Aquino posted an announcement: ZZ Christmas party sign-ups are open. If you didn't expect this, contact the board.", id `annpost_{announcementId}_{uid}`.
 - **Don't assert:** delivery time beyond "within a minute".
 
 #### TC-16-N3: Every item on the Announcements page ends with the footer
@@ -1438,25 +1438,17 @@ All J cases assert the refusal explicitly.
 - **Expected:** No announcement reads while nothing changes; a small number after the edit; none for unrelated writes (e.g. another person's dismissal).
 - **Don't assert:** exact read count.
 
-#### TC-16-P5: When the poster's role is removed before the trigger runs, the entry still names them and is dated at the post
-**Priority** P1 · **Type** Integration (stale reference) · **Layer** TBD · **Writes** Yes
-**Role:** S-ADMIN posts at Dec 3, 2026 9:00 AM Manila; his role is removed (`staff/{uid}` deleted) before the trigger runs; S-BOARD reads. **Tags:** (v1.2: REQ-016 r7 `@r7-new`, Sol Arch MF-9) · Staging note: trigger held, role removed, trigger released; emulator · Two time zones (functions emulator in Asia/Manila and UTC)
-- **Setup:** `auditActors/{S-ADMIN}` exists from an earlier action ("ZZ Paolo Admin", Admin office).
-- **Expected:** Exactly one entry "ZZ Paolo Admin (Admin office) posted an announcement", dated 9:00 AM on Dec 3, 2026 (the announcement's `postedAt`, not the time the trigger ran).
-- **Don't assert:** —
+#### ~~TC-16-P5: When the poster's role is removed before the trigger runs, the entry still names them and is dated at the post~~ — Retired in v1.2 (review fix PA-4)
+**Priority** P1 · **Type** Integration (stale reference) · **Layer** n/a (retired) · **Writes** Yes
+**Retired in v1.2** ("each scenario once", coordinator's fix plan): the keeper is **TC-06-M10** (name and role from `auditActors`); the dating half is **TC-06-M12**. No angle left here.
 
-#### TC-16-P6: With no earlier record of the poster either, the entry reads "Former staff member posted an announcement"
-**Priority** P2 · **Type** Boundary · **Layer** TBD · **Writes** Yes
-**Role:** As P5, but S-ADMIN-2 (no `auditActors` record) posts and is removed before the trigger runs. **Tags:** (v1.2: REQ-016 r7 `@r7-new`, MF-9; copy of record "Former staff member")
-- **Expected:** Exactly one entry "Former staff member posted an announcement"; `actorRole` null; no role in brackets.
-- **Don't assert:** whether the Person filter lists it (NG-13).
+#### ~~TC-16-P6: With no earlier record of the poster either, the entry reads "Former staff member posted an announcement"~~ — Retired in v1.2 (review fix PA-4)
+**Priority** P2 · **Type** Boundary · **Layer** n/a (retired) · **Writes** Yes
+**Retired in v1.2:** the keeper is **TC-06-M11**. Its "no role in brackets" assertion was a part TC-06 holds on its NG-7, so it is dropped, not moved. No angle left here.
 
-#### TC-16-P7: A trigger that finds the actor's records missing finishes without retrying
-**Priority** P2 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
-**Role:** none (trigger). **Tags:** (v1.2: REQ-016 r7 `@r7-new` "the trigger does not retry", MF-9) · Staging note: emulator function log
-- **Setup:** As P6.
-- **Expected:** The trigger runs once and completes; no error is thrown and no retry is logged; one entry exists.
-- **Don't assert:** log line wording.
+#### ~~TC-16-P7: A trigger that finds the actor's records missing finishes without retrying~~ — Retired in v1.2 (review fix PA-4)
+**Priority** P2 · **Type** Data integrity · **Layer** n/a (retired) · **Writes** Yes
+**Retired in v1.2:** **TC-06-M10** asserts "The trigger does not fail or retry" and **TC-06-M11** "missing data never throws", so the reviewer's condition for keeping P7 (no TC-06 equivalent) isn't met. No angle left here.
 
 #### TC-16-P8: A transient error on the first delivery is retried and still writes one entry
 **Priority** P2 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
@@ -1464,11 +1456,15 @@ All J cases assert the refusal explicitly.
 - **Expected:** The first attempt fails and is retried; afterwards exactly one `announcement.posted` entry, one `auditActors` update and one staff alert per other admin and treasurer exist.
 - **Don't assert:** the number of attempts.
 
-#### TC-16-P9: A delivery that arrives late is dated by the announcement and never moves the person's "last seen" back
+#### ~~TC-16-P9: A delivery that arrives late is dated by the announcement and never moves the person's "last seen" back~~ — Retired in v1.2 (review fix PA-4)
+**Priority** P3 · **Type** Data integrity · **Layer** n/a (retired) · **Writes** Yes
+**Retired in v1.2:** the dating is **TC-06-M12**'s. The one angle M12 doesn't test (two deliveries out of order must not move `lastAt` back) moves to **P10**.
+
+#### TC-16-P10: A post delivered after the same person's later edit doesn't move their "last seen" back
 **Priority** P3 · **Type** Data integrity · **Layer** TBD · **Writes** Yes
-**Role:** none (trigger); S-ADMIN posts at 9:00 AM and edits at 9:05 AM on Dec 3, 2026. **Tags:** (v1.2: REQ-016 r7, MF-9; Q15 (d) "`lastAt` only moves forward") · Staging note: the 9:00 delivery held until after the 9:05 one (emulator) · Two time zones (functions emulator in Asia/Manila and UTC)
-- **Expected:** The posted entry is dated 9:00 AM and the edited entry 9:05 AM, listed in that order; `auditActors/{S-ADMIN}.lastAt` ends at 9:05 AM.
-- **Don't assert:** —
+**Role:** none (trigger); S-ADMIN posts at 9:00 AM and edits at 9:05 AM on Dec 3, 2026. **Tags:** (v1.2 review fix PA-4: the angle TC-06-M12 doesn't test; Q15 (d) "`lastAt` only moves forward") · Staging note: the 9:00 delivery held until after the 9:05 one (emulator) · Two time zones (functions emulator in Asia/Manila and UTC)
+- **Expected:** After both deliveries, `auditActors/{S-ADMIN}.lastAt` is 9:05 AM, not 9:00 AM.
+- **Don't assert:** the entries' dates (TC-06-M12).
 
 ## X. Exploratory charters
 
@@ -1556,15 +1552,28 @@ Counts after the review: +2 new (F21, H16), 188 live cases (189 ids), 61 P1, 14 
 
 | Case | What happened | Why |
 |---|---|---|
-| A15 | **Rewritten** (Layer TBD): "ZZ Paolo Admin (Admin office) posted an announcement", not a link; NG-2 part released | Q15 (b), r7 `@r7-changed`, should-fix 4 |
+| A15 | **Rewritten** (Layer TBD): "ZZ Paolo Aquino (Admin office) posted an announcement", not a link; NG-2 part released | Q15 (b), r7 `@r7-changed`, should-fix 4 |
 | G22 | **Rewritten** (Layer TBD): "(Treasurer)", not a link; NG-2 released | Q15 (b) |
 | H14 | **Rewritten** (Layer TBD): "(Admin office)", not a link; NG-2 released | Q15 (b) |
 | A17 | **New**: Person filter lists a poster with only announcement entries (cross-reference TC-06-T8) | Q15 (d), r7 `@r7-new` |
-| P5, P6, P7 | **New**: role removed before the trigger: name from `auditActors`, dated by the post; "Former staff member"; no retry | r7 `@r7-new`, MF-9 |
+| P5, P6, P7 | **New**: role removed before the trigger: name from `auditActors`, dated by the post; "Former staff member"; no retry. **Retired in the review** (PA-4) to TC-06-M10, M11, M12 | r7 `@r7-new`, MF-9 |
 | P8 | **New**: transient error retried, one entry | MF-9 |
-| P9 | **New**: late delivery dated by the announcement; `lastAt` only forward | MF-9, Q15 (d) |
+| P9 | **New**: late delivery dated by the announcement; `lastAt` only forward. **Retired in the review** (PA-4) to TC-06-M12; its `lastAt` angle is **P10** | MF-9, Q15 (d) |
 
 **Counts.** Before (v1.1): 188 live, 61 P1, 0 Blocked, 1 retired, 14 NG-tagged. After (v1.2): **194 live, 62 P1, 0 Blocked, 1 retired, 11 NG-tagged** (NG-2 released from A15, G22, H14); 6 new (1 P1: P5); 3 rewritten. No working-default case.
+
+**Counts after the review fixes: 191 live, 61 P1, 0 Blocked, 5 retired (A-block's v1.1 one, P5, P6, P7, P9), 11 NG-tagged; 3 live new (A17, P8, P10; 0 P1).**
+
+### Review fixes (2026-12-13)
+
+Sources: QA-R1-REALIGN-PEER-REVIEW-A (PA-n), SA-R1-REALIGN-REVIEW, and the coordinator's fix plan.
+
+| Finding | What I did |
+|---|---|
+| PA-4 | **P5, P6, P7, P9 retired** to TC-06-M10, M11, M12 (the fix plan's keeper). P6's "no role in brackets" dropped (TC-06 holds it on its NG-7). P7 retired too: M10 and M11 already assert no retry and no throw. P9's out-of-order `lastAt` angle kept as new **P10**. P8 (transient retry) kept. Register, Acceptance, Regression, patterns and scenario lists repointed |
+| PA-17 (applied here too) | S-ADMIN is "ZZ Paolo Aquino" (TC-06's and TC-12's name), so A15 and H14 read like TC-06-M2 and M4. The QE triage note naming the old name is QE's |
+| NG-13 | Now bites TC-06-M11 (P6 retired) |
+| SA-16 | **Not applied:** QA leaves Layer TBD (QE assigns) |
 
 **Q17 in this plan:** no change. Q17 moves TC-07-P6 to "Planned (needs REQ-017, S3)"; this plan and TC-17 are S3 themselves, so nothing here waits on another sprint.
 
@@ -1595,6 +1604,7 @@ Counts after the review: +2 new (F21, H16), 188 live cases (189 ids), 61 P1, 14 
 | X | Exploratory | 3 | 0 | 1 | 0 | 0 |
 | **Total** | | **188** | **61** | **72** | **1** | **14** |
 | **v1.2** (R1 re-alignment) | A +1, P +5; A15, G22, H14 rewritten | **194** | **62** | 6 new | 1 | **11** |
+| **v1.2 review fixes** | P −4 retired (P5, P6, P7, P9), +1 new (P10) | **191** | **61** | 3 live new | **5** | **11** |
 
 Every Gherkin scenario in REQ-016 r6 maps to at least one case (Acceptance table). Every mandatory type is covered: negative (B, C1, G14, G16, G25, J, H6–H9, D7), boundary (B3–B6, B16, C, F9, F14, F17, F20, F21, G13, G18, K3, K5), usability (M, A14, K7, E), navigation (L, J2, N13).
 
@@ -1642,7 +1652,7 @@ Cases citing these assert only what holds under every reading.
 
 | # | Gap | Where it bites |
 |---|---|---|
-| NG-13 | **"Former staff member" and the Person filter.** When neither `staff/{uid}` nor `auditActors/{uid}` exists, the entry reads "Former staff member" (MF-9). Does the trigger then create an `auditActors/{uid}` record, and with what name? If it does, the Person filter offers "Former staff member", possibly more than once for different people; if not, those entries can't be found by person | P6 |
+| NG-13 | **"Former staff member" and the Person filter.** When neither `staff/{uid}` nor `auditActors/{uid}` exists, the entry reads "Former staff member" (MF-9). Does the trigger then create an `auditActors/{uid}` record, and with what name? If it does, the Person filter offers "Former staff member", possibly more than once for different people; if not, those entries can't be found by person | TC-06-M11 (v1.2 review: P6 retired to it) |
 | NG-14 | **Edits and deletes as the only actions.** Q15 (d) and r7's scenario cover a person whose only actions are posts. The trigger upserts `auditActors` for edits and deletes too (one helper), but no scenario says so; please confirm that an edit or delete alone also lists the person | A17 |
 
 ### Note to the BA (not a gap)

@@ -62,7 +62,7 @@
 
 | Account | Notes |
 |---|---|
-| S-ADMIN "ZZ Paolo Admin" | `admin`, no household |
+| S-ADMIN "ZZ Paolo Aquino" | `admin`, no household |
 | S-TREAS, S-TREAS-HO, S-BOARD, S-GUARD | Staff roles |
 | U-DINA | Signed in, no household, no role |
 | U-NEW | Linked to HH-M during B5 (after ANN-W was posted) |
@@ -1005,6 +1005,10 @@ All F cases assert the refusal explicitly.
 **Counts.** Before and after: **109 live, 49 P1, 0 Blocked, 7 retired, 0 new.** No working-default case (Q14, Q21, Q24 don't touch the pop-up).
 
 **Cases with one part held (S3), unchanged:** L9 (NG-1, same as TC-16 NG-8); D8 (NG-3); D12 (NG-4); A10, K4 (NG-5). No Q answered them.
+
+### Review fixes (2026-12-13)
+
+The three reviews (QA-R1-REALIGN-PEER-REVIEW-A and B, SA-R1-REALIGN-REVIEW) raise no finding against TC-17. One change for consistency: S-ADMIN's fixture name is now "ZZ Paolo Aquino", the same as TC-06, TC-12 and TC-16 (PA-17's rule). Counts unchanged: 109 live, 49 P1, 0 Blocked, 7 retired, 0 new.
 
 ## v1.1 change log
 
