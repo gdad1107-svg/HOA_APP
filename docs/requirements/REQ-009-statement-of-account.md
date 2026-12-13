@@ -5,7 +5,7 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-002 Billing and statement](../epics/EPIC-002-billing-and-statement.md) |
 | Backlog story | [09 Statement of account](../backlog/BACKLOG.md#09-statement-of-account) |
-| Status | **r7 is a draft awaiting owner approval** (2026-12-13): it carries decisions the owner already made (REQ-046 r2 and r3.1; R1-BLOCKED-CASES-PROPOSALS Q19 and Q20, accepted 2026-12-13). Sol Arch review: done 2026-12-13 ([R1-REQ-REVISIONS-SOL-ARCH-REVIEW](R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md)): supports the `voidedCount` read and the staff note read (one `get` per correction line, staff only); no change needed. r6 and earlier: **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
+| Status | **r7: Approved** by the owner, 2026-12-13 ("Approve all (Recommended)", answering "Approve the 14 R1 REQ revisions (REQ-002 to 016) as drafted with Sol Arch's changes?"): it carries decisions the owner already made (REQ-046 r2 and r3.1; R1-BLOCKED-CASES-PROPOSALS Q19 and Q20, accepted 2026-12-13). Sol Arch review: done 2026-12-13 ([R1-REQ-REVISIONS-SOL-ARCH-REVIEW](R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md)): supports the `voidedCount` read and the staff note read (one `get` per correction line, staff only); no change needed. r6 and earlier: **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
 | Mockup | Screens 9A–9D of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html). Not yet published as an artifact: ready for the main session to publish. **r7:** the new states are already drawn in the same file's REQ-046 tab: [46C](../mockups/req-005-011-mockup.html#s46C) ("Corrected: …" line and "Cancelled"), [46A6](../mockups/req-005-011-mockup.html#s46A6) (admin office read-only with note line), [46D](../mockups/req-005-011-mockup.html#s46D) (own household). No new screen |
 | Architecture | SA-001 §4.4 item 1 (oldest-bill-first allocation in `shared/domain/ledger.js`, totals kept by functions), §4.2 (`bills`, `payments`, `households` totals), R-11 (drift), R-16 (sale privacy); Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-008 (bills and opening balances). Payments appear once REQ-010 and REQ-012 ship. Corrections appear once REQ-046 ships |
@@ -33,6 +33,7 @@ Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendati
 | 8 | The treasurer's own household | **The treasurer can't correct it.** On that household's statement, the correction controls show the refusal copy instead of the dialog (REQ-046 decision 6, owner, 2026-12-07) |
 | 9 | How the statement knows a lot has a void (R1-BLOCKED Q19) | **`households/{id}.voidedCount`**, kept by `voidReceipt` (REQ-014). The receipts note shows when it is above 0. Accepted by the owner, 2026-12-13 ("Accept all (Recommended)") |
 | 10 | Does "As of" move at midnight on an open statement? (R1-BLOCKED Q20) | **Yes.** The same midnight timer that recomputes statuses moves "As of". Accepted by the owner, 2026-12-13 |
+| 11 | Does the statement PDF show correction lines? (TC-09 NG-2) | **Yes.** Each corrected period shows "Corrected: {signed amount} ({reason})" under it, as on the screen. **Never the staff note**, whoever downloads the PDF. The lines come from the same ledger data as the screen. Approved by the owner, 2026-12-13 ("Yes, show them (Recommended)", answering "REQ-009: should the statement PDF show correction lines (never the staff note)?") |
 
 ## Problem
 
@@ -312,6 +313,13 @@ Feature: Statement of account (r5 answers to TC-09 gaps)
     Then it lists every period with billed, paid, status and the balance
     And it lists no payments, no reference numbers and no person's name, only the lot and the HOA name
 
+  @r7-new
+  Scenario: The PDF shows correction lines, never the note (decision 11)
+    Given the December 2026 bill of Blk 3 Lot 9 was corrected by -₱200.00 with reason "Rate entered wrong" and a staff note
+    When the homeowner downloads the PDF
+    Then the December 2026 period shows "Corrected: -₱200.00 (Rate entered wrong)" under it
+    And the PDF never shows the staff note, whoever downloads it
+
   @r5-new
   Scenario: Staff see a sold lot's earlier payments in full (G-14)
     Given Blk 2 Lot 7 was sold and Ana's payments were made before Ben joined
@@ -504,7 +512,7 @@ Answers to QA's gaps in [TC-09](../test-cases/TC-09-statement-of-account-v1.md).
 | G-9 Amenity fees | Dues list queries `kind == dues` only | r5 data rules; scenario G-9 |
 | G-10 Row date | Date paid (what matches the homeowner's e-wallet); list still ordered by submission | Copy; scenario G-10 |
 | G-11 Opening line in "last 12" | Counts as one line | Copy; scenario G-11 |
-| G-12 PDF and payments | The PDF lists periods and balance only (the approved scenario's scope), no payments, no names | Scenario G-12 |
+| G-12 PDF and payments | The PDF lists periods and balance only (the approved scenario's scope), no payments, no names. **r7, decision 11:** it also shows correction lines, never the note | Scenario G-12 |
 | G-13 Correction control on the staff statement | Treasurer sees "Correct this bill" (REQ-046); nobody can change a payment from it | Scenario "Staff open a household's statement" (changed) |
 | G-14 Staff and a sold lot | Full details within their role; no label | r5 data rules; scenario G-14 |
 | G-15 Routes | `#/dues` and `#/homeowners/{householdId}/statement`; homeowners refused on the staff route | r5 data rules; scenario (changed) |
@@ -526,7 +534,7 @@ Answers to QA's gaps in [TC-09](../test-cases/TC-09-statement-of-account-v1.md).
 | Does a buyer or bank need the statement on HOA letterhead with a signature? If so, that is a certificate (story 38), not this PDF | Treasurer |
 | Add "Partly paid" to the glossary in place of "Partial" | BA, with the owner's approval |
 | **r7:** Add "Cancelled" as a bill status to the glossary (with REQ-046's "Correction") | BA, with the owner's approval |
-| **r7:** Does the PDF list correction lines (TC-09 NG-2)? BA's suggestion: yes, "Corrected: {signed amount} ({reason})" under the period, never the note. Not in r7. *Sol Arch (review 2026-12-13, nit): the PDF already gets the ledger data, so adding the lines costs about nothing either way; still the owner's call* | Owner |
+| ~~**r7:** Does the PDF list correction lines (TC-09 NG-2)?~~ **Closed: yes, decision 11** (owner, 2026-12-13, "Yes, show them (Recommended)"). BA's suggestion was: yes, "Corrected: {signed amount} ({reason})" under the period, never the note. Not in r7. *Sol Arch (review 2026-12-13, nit): the PDF already gets the ledger data, so adding the lines costs about nothing either way; still the owner's call* | Owner |
 | **r7:** Name a second treasurer before go-live, so a treasurer's own household can be corrected (decision 8; also REQ-012 decision 7) | HOA board |
 
 *Closed in r7:* how the statement knows a lot has a void (Q19, decision 9); whether "As of" moves at midnight (Q20, decision 10); the REQ-046 status word and correction lines (Q5, decisions 6 to 8).
