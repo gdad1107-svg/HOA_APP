@@ -5,22 +5,24 @@
 | Raised by | Owner: "draft req-001 to 004 and have SA review it. I'll approve it tomorrow" (2026-11-28) |
 | Epic | [EPIC-001 Access and households](../epics/EPIC-001-access-and-households.md) |
 | Backlog story | [03 Household directory: add, edit and import](../backlog/BACKLOG.md#03-household-directory-add-edit-and-import) |
-| Status | **Approved** by the owner, 2026-11-28 ("approve it"), with every recommendation accepted. Sol Arch reviewed: supports Option A, CSV only in R1, with changes (applied in r2). r4 approved by the owner, 2026-11-28 ("Approve, apply r4"). r6 approved by the owner, 2026-11-28 ("Approve and merge both"): deactivation is refused while anyone is linked (REQ-004 decision 9, option c) |
+| Status | **r7: Approved** by the owner, 2026-12-13 ("Approve all (Recommended)", answering "Approve the 14 R1 REQ revisions (REQ-002 to 016) as drafted with Sol Arch's changes?"). It writes in decisions the owner already made on 2026-12-13 ("Accept all (Recommended)", [R1-BLOCKED-CASES-PROPOSALS](R1-BLOCKED-CASES-PROPOSALS.md) Q1, Q13, Q14, with Sol Arch's changes); the owner approves the wording. Q14 is a **working default** until the admin office confirms. Sol Arch review of r7: done 2026-12-13 ([R1-REQ-REVISIONS-SOL-ARCH-REVIEW](R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md)): supports; should-fix 7 applied in r7. Earlier: **Approved** by the owner, 2026-11-28 ("approve it"), with every recommendation accepted. Sol Arch reviewed: supports Option A, CSV only in R1, with changes (applied in r2). r4 approved by the owner, 2026-11-28 ("Approve, apply r4"). r6 approved by the owner, 2026-11-28 ("Approve and merge both"): deactivation is refused while anyone is linked (REQ-004 decision 9, option c) |
 | Mockup | Screens 3A–3E of the [access and households mockup](https://claude.ai/artifact/KaNMpY53cLTtrk8HARZgUr). Repo copy: [req-001-004-access-mockup.html](../mockups/req-001-004-access-mockup.html). Screen 3F (household dialog, active and inactive) to add; 3B button label to be corrected to "Import households" (r4; both pending, see Follow-ups before build). |
 | Architecture | SA-001 §4.2 (`households`, `lots`) and R-8 (onboarding), Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-002 |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch's corrections applied; CSV only in R1; contacts moved to a staff-only record; concurrency and stale-edit cases added · r3, 2026-11-28: owner approval recorded; recommendations accepted · r4, 2026-11-28: answers to the 21 TC-03 (QA) gaps applied, owner-approved ("Approve, apply r4"); decision 2 pick recorded; decision 3 added (Block/Lot editable) · r5, 2026-11-28: S1 follow-ups from approved REQ-008 and REQ-006 (answers TC-08 gaps G-2, G-17 and TC-06 G-10): new households get `billedThrough: ""` and `activeSince`; reactivation sets `activeSince`; the board may read `lots`. Add to TC-03 · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · r6, 2026-11-28: matches REQ-004 decision 9 option (c) (owner-approved there 2026-11-28): deactivation is refused while anyone is linked (new scenario, server check in `setHouseholdActive`, "Deactivate refused" copy); "A household is deactivated, not deleted" now needs no one linked and stops unused invitations for good; Reactivate's "with members" wording removed, since an inactive household never has members; Out of scope and Sol Arch notes aligned; TC-03 cases to update listed in [r6: TC-03 cases to update](#r6-tc-03-cases-to-update). **r6 needs the owner's approval of this REQ-003 wording** |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch's corrections applied; CSV only in R1; contacts moved to a staff-only record; concurrency and stale-edit cases added · r3, 2026-11-28: owner approval recorded; recommendations accepted · r4, 2026-11-28: answers to the 21 TC-03 (QA) gaps applied, owner-approved ("Approve, apply r4"); decision 2 pick recorded; decision 3 added (Block/Lot editable) · r5, 2026-11-28: S1 follow-ups from approved REQ-008 and REQ-006 (answers TC-08 gaps G-2, G-17 and TC-06 G-10): new households get `billedThrough: ""` and `activeSince`; reactivation sets `activeSince`; the board may read `lots`. Add to TC-03 · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · r6, 2026-11-28: matches REQ-004 decision 9 option (c) (owner-approved there 2026-11-28): deactivation is refused while anyone is linked (new scenario, server check in `setHouseholdActive`, "Deactivate refused" copy); "A household is deactivated, not deleted" now needs no one linked and stops unused invitations for good; Reactivate's "with members" wording removed, since an inactive household never has members; Out of scope and Sol Arch notes aligned; TC-03 cases to update listed in [r6: TC-03 cases to update](#r6-tc-03-cases-to-update). **r6 needs the owner's approval of this REQ-003 wording** · **r7, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q1, Q13, Q14, with Sol Arch's changes:** the admin office reads change records too (Q1, REQ-006 decision 2); "Undo" is removed from the deactivate toast, and a mistake is fixed with "Reactivate" (Q13); decision 2 becomes a working default, the lot key without the phase, and **committing real data** (not building the import) waits for the admin office's answer (Q14); the import preview flags a lot already in the directory under a different phase (Q14, Sol Arch). No REQ-046 r3.1 follow-up applies. New scenarios tagged `@r7-new`, changed ones `@r7-changed`. Sol Arch review 2026-12-13 applied (no must-fix; should-fix 7) |
 
 ## Owner decisions
 
-Approved by the owner on 2026-11-28 ("approve it"): every recommendation in the right-hand column is accepted. Questions for the HOA board or the admin office under Open questions stay open. r4 (2026-11-28, "Approve, apply r4"): decision 2's rule recorded and decision 3 added, both as the BA recommended.
+Approved by the owner on 2026-11-28 ("approve it"): every recommendation in the right-hand column is accepted. Questions for the HOA board or the admin office under Open questions stay open. r4 (2026-11-28, "Approve, apply r4"): decision 2's rule recorded and decision 3 added, both as the BA recommended. r7 (draft): decisions 4 and 5 and decision 2's working default were made by the owner on 2026-12-13 ("Accept all (Recommended)", R1-BLOCKED-CASES-PROPOSALS Q1, Q13, Q14); the r7 wording awaits approval.
 
 | # | Decision | Approved |
 |---|---|---|
 | 1 | Option A (import with preview, plus forms), B (one at a time) or C (developer loads the list) | **A**, CSV only in R1 (`.xlsx` later, about 1 extra day) |
-| 2 | Before the import is **built** (not before approval): do block numbers repeat across phases? If yes, every lot key includes the phase (`P1-B04-L12`). Changing the key after import means rewriting every record | Ask the admin office this week. r4: **key without the phase** (`B04-L12`, phase optional) if the admin office confirms block numbers don't repeat across phases; **key with the phase** (`P1-B04-L12`, phase required on import and form) if they do. The admin office has not answered yet; building the import waits for it |
+| 2 | Before the import is **built** (not before approval): do block numbers repeat across phases? If yes, every lot key includes the phase (`P1-B04-L12`). Changing the key after import means rewriting every record | Ask the admin office this week. r4: **key without the phase** (`B04-L12`, phase optional) if the admin office confirms block numbers don't repeat across phases; **key with the phase** (`P1-B04-L12`, phase required on import and form) if they do. The admin office has not answered yet; building the import waits for it. **r7 (Q14, owner 2026-12-13): working default = key without the phase** (`B04-L12`, phase optional). The build no longer waits; **committing the real household list waits** for the admin office's answer. Changing the key before real data is committed costs nothing (delete the seeded test data); after, it is a bounded script over `lots` and `households.lotKey` (about 1,250 writes, Sol Arch), not a rewrite of every record. The import preview flags a lot that is already in the directory under a different phase, so repeats across phases show before anything is saved. **Who confirms:** the admin office, before the first real import is committed. Shortcut: check the lot list the office sends for the import for repeated Block and Lot |
 | 3 | May Block / Lot be changed on edit? A: read-only (deactivate and add again); B: editable with confirm, the server moves the lot key (about +0.5 day, Sol Arch to confirm) | **B** (r4): editable after a confirm; the server moves the lot key in one transaction, and the household keeps its id, members, invitations and history |
+| 4 | **(r7, Q1)** May the admin office read household change records? | **Yes** (owner, 2026-12-13): REQ-006 decision 2 stands. Treasurer, board and admin office read the whole log; guards and homeowners never |
+| 5 | **(r7, Q13)** What does "Undo" on the deactivate toast do? | **Removed** (owner, 2026-12-13). The toast reads "{lot} deactivated." Deactivate already asks first, and a mistake is fixed with "Reactivate", which also asks first. An Undo that can't bring back the cancelled invitation would mislead the office |
 
 ## Problem
 
@@ -180,12 +182,22 @@ Feature: Household directory
     Then the second sees "Someone else changed this household. Reload to see the latest, then make your change again."
     And the first change is kept
 
+  @r7-changed
   Scenario: A household is deactivated, not deleted
     Given Blk 7 Lot 1 has no one linked
     When the admin presses "Deactivate" on Blk 7 Lot 1 and confirms
     Then Blk 7 Lot 1 is hidden from the default list and shown under "Inactive"
+    And the toast reads "Blk 7 Lot 1 deactivated." with no "Undo" button
     And its records are kept
     And its unused invitation, if any, stops working for good (cancel reason "deactivated"): "Reactivate" never brings it back
+
+  @r7-new
+  Scenario: A mistaken deactivation is fixed with Reactivate (decision 5, Q13)
+    Given the admin deactivated Blk 7 Lot 1 by mistake
+    When they open Blk 7 Lot 1 from "Inactive", press "Reactivate" and confirm
+    Then Blk 7 Lot 1 is back in the default list with the link status "Not invited"
+    And the change records hold both the deactivation and the reactivation
+    And its new active-since time is the time of the reactivation
 
   Scenario: Deactivating a household that still has people linked (r6, REQ-004 decision 9, option c)
     Given Dora Santos is linked to Blk 7 Lot 1
@@ -235,13 +247,35 @@ Feature: Household directory
     When they open the Homeowners page
     Then they see "You don't have access to this page"
     And their device's request for the household list is refused
+
+  @r7-new
+  Scenario: A lot already in the directory under another phase is flagged (decision 2 working default, Sol Arch)
+    Given Blk 4 Lot 12 is in the directory with Phase 1
+    When the admin imports a file in which row 9 is Block 4, Lot 12, Phase 2
+    Then the preview lists row 9 under "Rows that won't be imported" with "Blk 4 Lot 12 is already in the directory under Phase 1."
+    And row 9 counts in "won't be imported", not in "already in the directory"
+    And row 9 is in the "Download them" file
+    And Blk 4 Lot 12's record is unchanged
+
+  @r7-new
+  Scenario: Same lot, same phase, or no phase on either side, is skipped as usual
+    Given Blk 4 Lot 12 is in the directory with Phase 1, and Blk 5 Lot 3 with no phase
+    When the admin imports rows for Block 4, Lot 12, Phase 1 and for Block 5, Lot 3, Phase 2
+    Then both rows read "Already in the directory, skipped"
+
+  @r7-new
+  Scenario: The admin office reads household change records (decision 4, Q1)
+    Given Paolo Aquino (Admin office) changed the contact mobile of Blk 4 Lot 12
+    When he opens the Activity log
+    Then he sees "Paolo Aquino (Admin office) changed the contact mobile of Blk 4 Lot 12"
+    And a guard's read of the same entry is refused
 ```
 
 ## Data changes
 
 | Field | Where | Rule | Written by | Read by |
 |---|---|---|---|---|
-| Lot key, e.g. `B04-L12` (or `P1-B04-L12`, decision 2) | `lots/{lotKey}` (SA-001 §4.2) | Unique; the import and the form refuse a lot that exists. Built from normalised values (see [Import file rules](#import-file-rules)). An inactive household keeps its lot | Import and household functions only | Rules; import |
+| Lot key, e.g. `B04-L12` (or `P1-B04-L12`, decision 2). **(r7)** Working default: `B04-L12`, without the phase, until the admin office confirms; settle before real data is committed | `lots/{lotKey}` (SA-001 §4.2) | Unique; the import and the form refuse a lot that exists. Built from normalised values (see [Import file rules](#import-file-rules)). An inactive household keeps its lot | Import and household functions only | Rules; import |
 | Lot label "Blk 4 Lot 12", block (number), lot (text, allows "12-A"), phase | `households/{id}` | Block and lot required; phase optional until the board confirms phases (required if decision 2 puts the phase in the key). Block: whole number 1–999. Lot: number 1–9999 with an optional 1–2 letter suffix, stored "12-A". Phase: Phase 1–4 or null. Block and lot editable; the server moves the lot key in one transaction (decision 3) | Functions only | Every household screen |
 | Owner display name | `households/{id}.displayName` | Required, up to 80 characters | Functions | Directory; invitations (REQ-004); letters |
 | Search words | `households/{id}.searchTokens` | Accent-folded, lower-case word prefixes (2+ characters) of the name, for indexed search | Functions | Search |
@@ -249,7 +283,7 @@ Feature: Household directory
 | **Contact email and mobile** | **`householdContacts/{householdId}`**: `contactEmail`, `contactMobile` | Email optional but valid; mobile optional, Philippine format. **Staff-only**, so after a sale the new owner never sees the previous owner's contacts | Functions | Admin office, treasurer; REQ-004 invitations |
 | Active | `households/{id}.active` | Deactivate, never delete (SA-001 §11.2). **(r6, REQ-004 decision 9 c)** `setHouseholdActive` refuses to deactivate while anyone is linked, checking the household's members **in the same transaction** that sets `active: false`, so a code redeemed while the confirm is open still blocks it. A refusal changes nothing (not `updatedAt`) and writes no change record. Deactivating cancels every unused invitation with cancel reason "deactivated" (REQ-004 Data, Invitation row); Reactivate never brings a cancelled code back. So an inactive household never has members | `setHouseholdActive` | Directory, billing |
 | Import run: status, counts, rejected rows | `importRuns/{id}` | States previewed → running → completed, plus cancelled and interrupted (no progress for 15 minutes). Counts: ready, rejected, already in the directory, progress. Read only by the staff member who ran it. Rejected rows deleted on Cancel, otherwise after 30 days (DPO to confirm). A previewed run can't be committed after 60 minutes. At most 2,000 rows and 1 MB | Import functions | Import screen |
-| Change record | `auditLog` | Every add, edit, deactivate, import; ids only. Includes household.reactivated and household.relotted. Refused no-op changes write nothing | Functions | Board, treasurer |
+| Change record | `auditLog` | Every add, edit, deactivate, import; ids only. Includes household.reactivated and household.relotted. Refused no-op changes write nothing | Functions | Board, treasurer, **(r7, Q1)** admin office (REQ-006 decision 2). Guards and homeowners refused: the rule is a role list, not a bare `isStaff()` |
 | **(r5)** Billed-through marker | `households/{id}.billedThrough` | **`createHousehold` and `commitHouseholdImport` set `billedThrough: ""`** on every new household, because Firestore range filters skip documents without the field (REQ-008's late-additions query). After that only REQ-008's billing functions change it. Existing staging households are back-filled by a developer script before S2 testing; a data check proves none is missing (REQ-008, TC-08 G-17) | Functions | Billing (REQ-008) |
 | **(r5)** Active since | `households/{id}.activeSince` (server time) | Set by `createHousehold`, `commitHouseholdImport` and on **reactivation** by `setHouseholdActive`. A billing run bills only households active since before it started (REQ-008, TC-08 G-2) | Functions | Billing (REQ-008) |
 | **(r5)** Lot list for filters | `lots/{lotKey}` `{householdId, createdAt}` | **Readable by the treasurer, the admin office and the board** (no client writes), so the Activity log's lot filter can offer lots to the board (REQ-006, TC-06 G-10). It holds no names or contacts, so the board's directory question (REQ-002 open question) is unaffected | Functions | Treasurer, admin office, board |
@@ -280,6 +314,7 @@ Added in r4 (TC-03 gaps Q1, Q2, Q4, Q5, Q7, Q8). The exact messages are under Co
 - **Three counts:** **ready** `{n}` (will be added), **won't be imported** `{m}` (rows with a problem, including in-file duplicates), **already in the directory** `{k}` (skipped, nothing changed). Ready + won't + already = data rows in the file. Each part of the preview heading and the finished banner is dropped when its count is 0.
 - **Rows table:** "Rows that won't be imported" lists problem rows and already-in-directory rows in row order; already rows show their reason in muted text plus the words, not colour alone.
 - **Reason precedence:** if the lot (after normalisation) is already in the directory, the only reason shown is "Already in the directory, skipped" (or the inactive variant), whatever else is wrong, and the row counts in `{k}`. This includes every row of a lot that is both duplicated in the file and already in the directory. Otherwise all the row's problems are shown.
+- **(r7, Q14, Sol Arch) Same lot, different phase:** while the key leaves out the phase (decision 2 working default), a row whose lot is already in the directory **and** both the row and the existing lot have a Phase **and** the two differ, is a problem row, not an "already" row: its only reason is "{lot} is already in the directory under {existing phase}.", it counts in `{m}` and it is in the download. It is never written. This catches block numbers that repeat across phases when the office imports one phase at a time; the in-file duplicate check only catches repeats within one file. If either side has no Phase, the row is "Already in the directory, skipped" as before. No new read: the preview and the commit already read `lots/{lotKey}` and the household. **(r7, Sol Arch review should-fix 7)** The same check runs again at commit, not only in the preview, so a lot added between preview and commit is still caught and never written.
 - **Download** ("Download them" / "Download these rows") holds **only the `{m}` problem rows**, each with Row and Reason. Already-in-directory rows are not in it.
 - **The commit's recount is authoritative:** a lot that became "already" between preview and commit is counted in `{k}` in the banner.
 - **Normalisation**, applied the same way by the import, the Add/Edit form and the lot-key builder:
@@ -299,11 +334,11 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 - **Mobile-first:** the list becomes cards below 640 px. Import is a desktop task; on a phone the import page says "Import works best on a computer" but still works. Both buttons read "Import households" / "Add household" on every screen size; if they don't fit side by side at 320 px, they stack full width, Add household first.
 - **States:** empty directory ("No households yet. Import your list or add the first household."); loading skeleton; import in progress with a count; import finished ("Imported 619 households. 4 rows were not imported." with a link to download them); network error keeps the preview. Zero rows ready: the Import button is replaced by a sentence saying why (copy of record). Import in progress: "Importing… {x} of {n}" plus "Keep this page open until the import finishes." Interrupted import: the "stopped before it finished" message, also shown on step 1 the next time. Reload on the preview returns to step 1. Search with no match has its own message and "Clear search".
 - **Forms:** the add/edit dialog does not close on a backdrop click; inline validation on blur; the Lot field shows the duplicate message as soon as it is known. Escape with unsaved changes asks "Discard your changes to this household?" (Keep editing focused); with none, it closes. × behaves like Escape; Cancel closes.
-- **Where actions live:** the lot label in each row is a button opening the household dialog (row click does the same); on a phone, "Open". The dialog holds the form plus Deactivate (left, apart from Save) or Reactivate for an inactive household. Deactivate shows a toast with Undo for 10 seconds. **(r6)** Deactivate stays visible and enabled when people are linked (the office learns why from the message, rather than a greyed-out button with no reason); pressing it shows the "Deactivate refused" message instead of the confirm. The office then removes each person with REQ-004's "Remove" or uses "Change of owner", and presses Deactivate again. Inactive rows offer only Reactivate: no invite actions.
+- **Where actions live:** the lot label in each row is a button opening the household dialog (row click does the same); on a phone, "Open". The dialog holds the form plus Deactivate (left, apart from Save) or Reactivate for an inactive household. ~~Deactivate shows a toast with Undo for 10 seconds.~~ **(r7, decision 5)** Deactivate shows the toast "{lot} deactivated." with no Undo; a mistake is fixed with Reactivate from the Inactive list, which asks first. **(r6)** Deactivate stays visible and enabled when people are linked (the office learns why from the message, rather than a greyed-out button with no reason); pressing it shows the "Deactivate refused" message instead of the confirm. The office then removes each person with REQ-004's "Remove" or uses "Change of owner", and presses Deactivate again. Inactive rows offer only Reactivate: no invite actions.
 - **Template guidance:** the template says "Save as CSV UTF-8" so names with ñ survive, and keeps the Mobile column as text so Excel doesn't drop the leading 0. The rejected-rows download escapes cells starting with `=`, `+`, `-` or `@`.
 - **Safe actions:** Import and Save are disabled while in flight; Deactivate asks "Deactivate Blk 7 Lot 1? It won't be billed or shown in the list, and its unused invitation stops working. Its records are kept." and can be undone with "Reactivate". **(r6)** With anyone linked, Deactivate shows "Deactivate refused" (copy of record) as a dialog with one "OK" button that returns focus to Deactivate, instead of the confirm; the server refuses it too, in the same transaction, so a code redeemed while the confirm is open still blocks it and the admin sees the same message. Reactivate asks first (copy of record); it never brings back members or cancelled codes. Deactivate on an inactive household, or Reactivate on an active one, is refused by the server with no change.
 - **Live search:** debounced at 200 ms and re-renders only the list. Matches word starts, 2+ characters, ignoring case and accents; lot forms "blk 4", "block 4", "b4", "4", "blk 4 lot 12", "b4 l12", "4-12". Search applies within the chosen chip. Counts in the heading and chips are active households only; Inactive has its own count.
-- **Roles:** admin office staff and treasurer only; board, guard and homeowners are refused by rules. An import run is visible only to the staff member who ran it. Board and treasurer read change records; admin office staff don't.
+- **Roles:** admin office staff and treasurer only; board, guard and homeowners are refused by rules. An import run is visible only to the staff member who ran it. ~~Board and treasurer read change records; admin office staff don't.~~ **(r7, decision 4)** Board, treasurer and admin office read change records in the Activity log (REQ-006 decision 2); guards and homeowners don't.
 
 ## Copy of record
 
@@ -331,7 +366,8 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 | Reactivate confirm | Reactivate {lot}? It will be billed and shown in the list again. Buttons: Cancel · Reactivate (r6: the "with members" variant is removed; an inactive household never has members) |
 | Deactivate refused **(r6)** | {lot} still has {n} people linked. Remove them first, or use Change of owner. (one: {lot} still has 1 person linked. Remove them first, or use Change of owner.) Same text as REQ-004's "Deactivate refused". Button: OK |
 | Household dialog | Title {lot}; buttons Deactivate · Cancel · Save (inactive: Reactivate · Cancel · Save); pill Inactive |
-| Toasts | {lot} deactivated. Undo · {lot} reactivated. |
+| Toasts | **(r7)** {lot} deactivated. (no Undo) · {lot} reactivated. |
+| Same lot, different phase **(r7)** | {lot} is already in the directory under {existing phase}. |
 | Discard confirm | Discard your changes to this household? Buttons: Keep editing · Discard |
 | No search match | No households match "{query}". Button: Clear search |
 | Lot change confirm | Change {old lot} to {new lot}? The household keeps its members and history. {old lot} becomes free to add. Buttons: Cancel · Change lot |
@@ -358,7 +394,7 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 
 | Question | Who decides |
 |---|---|
-| Owner decision 2: do block numbers repeat across phases? The answer picks the lot key under the approved rule, and building the import waits for it | Admin office |
+| Owner decision 2: do block numbers repeat across phases? The answer picks the lot key under the approved rule. **(r7)** Working default: no phase in the key. Building no longer waits; **committing the real list waits** for the answer | Admin office, before the first real import is committed |
 | How does commitHouseholdImport get the ready rows: re-sent by the browser (BA preference) or held in the run? | Sol Arch |
 | How many phases are there (accepted Phase values are 1–4 until answered)? | Treasurer (existing question, now also sets the Phase rule) |
 | D3: owners with several lots; tenants | HOA board |
@@ -430,6 +466,7 @@ So "012" = "12"; "12-a" = "12A" = "12-A"; Block "04" = "4". Lot "12-A" stays dis
 #### Data
 
 - **Lot key `B04-L12`**: assumes block numbers are unique across the whole subdivision. The board report groups lots by Phase 1–4. If phases reuse block numbers, two different lots get the same key and the second is rejected as a "duplicate". **Ask the admin office before the import is built.** If blocks do repeat, use `P1-B04-L12`. Also allow lot suffixes ("Lot 12-A"). Re-keying after the import means rewriting every document, so this must be settled first.
+  > **BA note (r7):** superseded by Sol Arch's 2026-12-13 check (R1-BLOCKED-CASES-PROPOSALS Q14): bills, payments and log entries carry `householdId` and `lotLabel`, not `lotKey`, so a re-key after real data is a bounded script over `lots` and `households.lotKey` (about 1,250 writes). The owner chose the key without the phase as a working default; the build goes ahead, and committing real data waits for the admin office.
 - `lots/{lotKey}`: `{householdId, createdAt}`, written by functions only. **Confirmed** (SA-001 §4.2).
 - `households/{id}`: `lotKey`, `lotLabel`, `block` (number), `lot` (string), `phase` (string or null), `displayName` (≤ 80), `searchTokens` (lower-case words of the name), `active`, `linkStatus` and `memberCount` (kept by the REQ-004 functions, so the list never reads invitations row by row), `createdBy`, `createdAt`, `updatedAt`. The SA-001 totals start at 0.
 - **Contact fields: name them `contactEmail` and `contactMobile`, and put them in `householdContacts/{householdId}`, not on `households/{id}`.** Admin and treasurer may read them; nobody else. Why: every member of a household reads `households/{id}` (dashboard, balance). After a sale, the new owner would otherwise see the previous owner's email and mobile, and REQ-002 says guards must not see contacts.

@@ -5,12 +5,12 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-002 Billing and statement](../epics/EPIC-002-billing-and-statement.md) |
 | Backlog story | [15 Homeowner dashboard](../backlog/BACKLOG.md#15-homeowner-dashboard) |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted (REQ-013 #3 as Sol Arch proposed). Sol Arch reviewed: supports Option A with changes (applied in r3) |
+| Status | **r6: Approved** by the owner, 2026-12-13 ("Approve all (Recommended)", answering "Approve the 14 R1 REQ revisions (REQ-002 to 016) as drafted with Sol Arch's changes?"): it records R1-BLOCKED-CASES-PROPOSALS Q26 and Q27 (accepted by the owner, 2026-12-13, "Accept all (Recommended)") and the REQ-046 r3.1 follow-up (`summariseOpenBills` and its writers). Sol Arch review: done 2026-12-13 ([R1-REQ-REVISIONS-SOL-ARCH-REVIEW](R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md)): supports; should-fix 6 applied in r6. r5 and earlier: **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted (REQ-013 #3 as Sol Arch proposed). Sol Arch reviewed: supports Option A with changes (applied in r3) |
 | Mockup | Screens 15A–15F of the payments and announcements mockup (not yet published as an artifact). Repo copy: [req-012-017-mockup.html](../mockups/req-012-017-mockup.html) |
 | Architecture | SA-001 §4.2 (`households` totals), §4.4 item 1, §7 (reads per screen), R-11, R-16; CODING-STANDARDS rule 11. Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-009 (statement and balance rules; the statement must show the **stored** balance, not one recalculated in the browser, for the two to agree), REQ-010 (pending payments), REQ-011 (bell), REQ-013 (receipt button), REQ-016 (announcements). Landing page already named by REQ-001 and REQ-004 |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (overdue and due date from a server-kept `openBills` summary and a shared aging helper, stored balance in REQ-009, credit as a negative balance, phone-clock note, sale rule by submission time, `config/features`) · r4, 2026-11-28: owner approval recorded; recommendations accepted · r5, 2026-11-28: answers TC-15 gaps G-1 to G-9 (and TC-12 G-2, TC-14 G-12): `openBills` recalculated from bills and the household's paid total, no per-bill paid amounts; first-name fallback; which due date shows; fully paid, credit and awaiting-approval combinations; "Pay with QR" always shown; overdue alert counts overdue bills only; payment-row statuses and reasons; per-card error copy; `config/features` not read by people with no household · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (overdue and due date from a server-kept `openBills` summary and a shared aging helper, stored balance in REQ-009, credit as a negative balance, phone-clock note, sale rule by submission time, `config/features`) · r4, 2026-11-28: owner approval recorded; recommendations accepted · r5, 2026-11-28: answers TC-15 gaps G-1 to G-9 (and TC-12 G-2, TC-14 G-12): `openBills` recalculated from bills and the household's paid total, no per-bill paid amounts; first-name fallback; which due date shows; fully paid, credit and awaiting-approval combinations; "Pay with QR" always shown; overdue alert counts overdue bills only; payment-row statuses and reasons; per-card error copy; `config/features` not read by people with no household · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r6, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q26, Q27 and the REQ-046 r3.1 follow-up.** The overdue alert drops "Please settle your balance to avoid further notices." until notices exist in R2 (Q26). `config/features` is read by household members and by admin office, treasurer and board, never by guards (Q27). `summariseOpenBills()` returns `openBills` and `oldestUnpaidDue`; `adjustBill`, REQ-046's bulk worker and `billHousehold` join the writers (REQ-046 decision 12). Owner decisions 5 and 6 added. New scenarios tagged `@r6-new`. Sol Arch review 2026-12-13 applied (no must-fix; should-fix 6) |
 
 ## Owner decisions
 
@@ -22,6 +22,8 @@ Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendati
 | 2 | Show money waiting for approval on the balance tile | **Yes**: "₱1,800.00 awaiting approval", so nobody pays twice while they wait |
 | 3 | **D2 (board decision): penalties and grace period.** Changes what "overdue" means | The dashboard shows exactly what the statement (REQ-009) shows; no rule of its own |
 | 4 | Privacy after a sale (REQ-010 decision 3, REQ-013 decision 5) | **REQ-010 option (b):** recent payments follow exactly the same rule as the payment history (payments **submitted** before the member's link date show date, amount and status only, no receipt), through one shared payment-row component, so the rule lives in one place |
+| 5 | *Added in r6 from R1-BLOCKED Q26.* Does the overdue alert mention notices before notices exist (story 20, R2)? | **No, until R2.** Accepted by the owner, 2026-12-13 ("Accept all (Recommended)"). R1's copy only promises what R1 does; R2 adds the line with the notices |
+| 6 | *Added in r6 from R1-BLOCKED Q27.* May a guard read `config/features`? | **No.** Accepted by the owner, 2026-12-13; Sol Arch supports. Readers are household members and staff with the admin office, treasurer or board role. Guards have no homeowner tiles in R1; a guard who is also a household member reads it as a member. The R4 gate REQ can widen it if ever needed |
 
 ## Problem
 
@@ -62,10 +64,12 @@ Feature: Homeowner dashboard
     Then he sees "Welcome back, Juan" and "Blk 4 Lot 12"
     And the balance tile reads "₱1,800.00" and "Due Nov 30, 2026" with a "Pay with QR" button
 
+  @r6-changed
   Scenario: An account with overdue dues
     Given Roberto has 2 months overdue totalling ₱3,600.00
     When he opens the dashboard
     Then he sees "2 months overdue · ₱3,600.00" with a "Pay now" button above the tiles
+    And the alert has no second line about notices (decision 5, until R2)
 
   Scenario: The overdue alert counts overdue bills only; the tile shows the next due date (G-2, G-6)
     Given today is Dec 5, 2026 in Manila
@@ -168,6 +172,26 @@ Feature: Homeowner dashboard
     Given Ben was linked to Blk 2 Lot 7 on Dec 10, 2026
     Then the balance tile shows the lot's balance
     And recent payments submitted before Dec 10, 2026 show date, amount and status only, with no "Receipt PDF"
+
+  @r6-new
+  Scenario: Who can read the released-features settings (decision 6, Q27)
+    Given Jun holds the guard role and is not a member of any household
+    Then Firestore refuses his read of the released-features settings
+    Given Lito holds the guard role and is linked to Blk 7 Lot 2
+    Then Firestore allows his read, as a member
+    And reads by a member, an admin office staff member, a treasurer and a board member are allowed
+
+  @r6-new
+  Scenario: A cancelled overdue bill clears the alert (REQ-046)
+    Given Blk 4 Lot 6 owes only November 2026, ₱1,800.00, due Nov 30, 2026
+    When the treasurer cancels that bill with reason "Billed in error"
+    Then Blk 4 Lot 6's dashboard shows no overdue alert and the balance tile reads "₱0.00" and "You are fully paid"
+
+  @r6-new
+  Scenario: A correction updates the tile (REQ-046)
+    Given Juan owes ₱1,800.00 for December 2026, due Dec 31, 2026
+    When the treasurer corrects that bill by −₱200.00
+    Then the balance tile reads "₱1,600.00" and "Due Dec 31, 2026"
 ```
 
 ## Data changes
@@ -175,12 +199,12 @@ Feature: Homeowner dashboard
 | What | Where | Rule | Written by | Read by |
 |---|---|---|---|---|
 | Balance | `households/{id}.balanceCentavos` | The stored balance; the statement (REQ-009) shows the same stored figure. Negative means **credit**; on this tile it is shown as "₱0.00" plus "₱x credit" (the statement's summary reads "₱x credit", REQ-009). Credit wins over "No dues billed yet" (G-4) | `decidePayment`, `voidReceipt`, billing run | Dashboard, statement |
-| Open bills summary | `households/{id}.openBills`: `[{period, dueDate, outstandingCentavos}]` (new) | Server-kept on the household document only, sized for the worst case (60 entries, a few KB). **Not a per-bill paid amount** (REQ-009 r3 stores none): each writer recalculates the whole summary from all the household's bills and `households.paidCentavos` with `shared/domain/ledger.js`, in its own transaction (TC-12 G-2). "{n} months overdue · {amount}" and the next due date are **worked out when read** against today in Manila (C4), by one shared helper, `shared/domain/aging.js`, also used by REQ-009, REQ-018 and REQ-034. No stored `overdueCount`, which would go stale at midnight. **Alert amount** = the outstanding amounts of overdue bills only (G-6). **Tile date** = the earliest due date among open bills not yet due; when every open bill is overdue, "Was due {earliest unpaid due date}" (G-2) | Billing run (REQ-008), `decidePayment`, `voidReceipt`, REQ-046 corrections; the opening-balance import fills it (R-8) | Dashboard |
+| Open bills summary | `households/{id}.openBills`: `[{period, dueDate, outstandingCentavos}]` (new) | Server-kept on the household document only, sized for the worst case (60 entries, a few KB). **Not a per-bill paid amount** (REQ-009 r3 stores none): each writer recalculates the whole summary from all the household's bills and `households.paidCentavos` with `shared/domain/ledger.js`, in its own transaction (TC-12 G-2). "{n} months overdue · {amount}" and the next due date are **worked out when read** against today in Manila (C4), by one shared helper, `shared/domain/aging.js`, also used by REQ-009, REQ-018 and REQ-034. No stored `overdueCount`, which would go stale at midnight. **Alert amount** = the outstanding amounts of overdue bills only (G-6). **Tile date** = the earliest due date among open bills not yet due; when every open bill is overdue, "Was due {earliest unpaid due date}" (G-2). **(r6, REQ-046 decision 12)** Every writer calls one helper, `summariseOpenBills()` in `shared/domain/ledger.js`, which returns both `openBills` and `oldestUnpaidDue` (`YYYY-MM-DD` Manila string or null, `openBills[0].dueDate`); both are written in the same transaction. A bill whose due is ₱0.00 (cancelled) is not an open bill. `oldestUnpaidDue` is not read by this screen; REQ-018 (R2) reads it first | Billing worker and `billHousehold` (REQ-008), `commitOpeningBalances` (REQ-008, fills it at import, R-8), `decidePayment` (REQ-012), `voidReceipt` (REQ-014), **(r6)** `adjustBill` and the bulk correction worker (REQ-046, through `applyCorrectionInTx()`) | Dashboard |
 | First name | `users/{uid}.name` (REQ-001) | The first word of the name typed at account creation, or of the Google profile name. If there is none, the heading reads "Welcome back" (G-1) | REQ-001 | Dashboard, REQ-017 pop-up |
 | Awaiting approval | `households/{id}.pendingCentavos` | Server-kept: `submitPayment` adds, `decidePayment` subtracts on approve and on reject, a void doesn't change it; the nightly reconciliation recounts it. Never summed in the browser | REQ-010, REQ-012 | Dashboard |
 | Recent payments | the 3 newest `payments` for the household | Shared payment-row component and sale rule (decision 4) | — | Dashboard |
 | Announcements | the 3 newest live `announcements` (REQ-016) | One shared fetch with the banner and the pop-up (REQ-016, REQ-017) | — | Dashboard |
-| Released features | `config/features` (new), e.g. `{bookings: false, requests: false, vehicles: false, guestPasses: false}` | Readable by members of a household (via `memberOf/{uid}`, REQ-016) and staff; no client writes; the developer sets it per project. Hides tiles only; unreleased features are denied by rules anyway. **A signed-in person with no household doesn't read it**: the not-linked screen (REQ-004) shows no feature tiles (G-9) | Developer | Dashboard, once per session |
+| Released features | `config/features` (new), e.g. `{bookings: false, requests: false, vehicles: false, guestPasses: false}` | Readable by members of a household (via `memberOf/{uid}`, REQ-016; **(r6, Sol Arch review should-fix 6)** "member" means `memberOf/{uid}.householdIds` is non-empty: `removeMember` can leave an empty document, which does not count; rules test: an account whose `memberOf` document has an empty list is refused) and ~~staff~~ **(r6, decision 6)** staff with the admin office, treasurer or board role (claim **and** `staff/{uid}`); guards fall through to deny by default, unless they are also members. Rules tests: guard refused, guard-member allowed, unlinked account refused. No client writes; the developer sets it per project. *SA-001 follow-up: `config/features` and `memberOf/{uid}` are both still missing from §4.2.* Hides tiles only; unreleased features are denied by rules anyway. **A signed-in person with no household doesn't read it**: the not-linked screen (REQ-004) shows no feature tiles (G-9) | Developer | Dashboard, once per session |
 
 Reads per open: about 9–13; **under 10 holds only if** the announcement data is fetched once and shared, and the bell (REQ-011) runs an unread count on page open and loads its list only when opened (for the S2 review of REQ-011).
 
@@ -192,13 +216,14 @@ Reads per open: about 9–13; **under 10 holds only if** the announcement data i
 - **States:** empty (no bills, no payments, no announcements), loading (placeholders), error (no fake zero), success n/a, partial (balance loaded but announcements failed: each card fails on its own).
 - **Stable layout:** the overdue warning area doesn't reserve space when absent (it appears on load, before the tiles render, so nothing jumps); tiles keep size while loading.
 - **Roles:** homeowners only; a staff member who is also a homeowner sees it under "My household" (REQ-002). Rules limit reads to the member's household.
+- **(r6) Overdue alert:** one line plus "Pay now" in R1 (decision 5). The mock-up's overdue alert (`req-012-017-mockup.html` line 558) still shows the notices line: to be removed before the mock-up is published (mock-up not edited in this pass).
 
 ## Copy of record
 
 | Where | Text |
 |---|---|
 | Heading | Welcome back, {first name} · (no name on the account) Welcome back · {lot} · {HOA name} |
-| Overdue alert | {n} month(s) overdue · {amount of overdue bills} · Please settle your balance to avoid further notices. · Pay now |
+| Overdue alert | {n} month(s) overdue · {amount of overdue bills} · ~~Please settle your balance to avoid further notices.~~ **(r6, decision 5)** no second line in R1; R2 adds it with collection notices (story 20) · Pay now |
 | Balance tile | Balance due · {amount} · Due {date} / Was due {date} / You are fully paid / {amount} credit / No dues billed yet · {amount} awaiting approval (shown with any of these) · Pay with QR (always shown, unless the QR isn't set up or the lot is inactive, REQ-010) |
 | Recent payments (shared payment row, same as Dues & Payments) | Recent payments · {date} · {amount} · Pending approval / Approved · {OR no.} / Rejected: {reason} / Void: {reason} · (made before you joined) {status} · Made before you joined, with no reason or receipt number · Receipt PDF · See all payments · No payments yet. |
 | Announcements | Announcements · See all · No announcements yet. |
@@ -218,7 +243,8 @@ Reads per open: about 9–13; **under 10 holds only if** the announcement data i
 | D2: penalties and grace period (decision 3 follows whatever is decided) | HOA board |
 | Who is the HOA's Data Protection Officer, to confirm decision 4? | HOA board |
 | REQ-009 shows the stored balance, and REQ-011's bell loads lazily (Sol Arch changes 2 and the reads note) | S2 review of REQ-009 and REQ-011 |
-| Does the overdue alert mention notices before notices exist (story 20, R2)? Recommended: no, until R2 | Owner |
+| ~~Does the overdue alert mention notices before notices exist (story 20, R2)? Recommended: no, until R2~~ **Closed in r6:** no, until R2 (decision 5) | Owner |
+| ~~May a guard read `config/features`?~~ **Closed in r6:** no (decision 6) | Owner |
 
 ## Sol Arch review
 

@@ -5,16 +5,16 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-003 Payments and receipts](../epics/EPIC-003-payments-and-receipts.md) |
 | Backlog story | [10 Submit a QR payment for approval](../backlog/BACKLOG.md#10-submit-a-qr-payment-for-approval) |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r4) |
+| Status | **r10: Approved** by the owner, 2026-12-13 ("Approve all (Recommended)", answering "Approve the 14 R1 REQ revisions (REQ-002 to 016) as drafted with Sol Arch's changes?"): it records R1-BLOCKED-CASES-PROPOSALS Q21, Q22 and Q24, accepted by the owner on 2026-12-13 ("Accept all (Recommended)"). Q21 and Q24 are **working defaults** until the treasurer and the DPO confirm. Sol Arch review: done 2026-12-13 ([R1-REQ-REVISIONS-SOL-ARCH-REVIEW](R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md)), changes applied in r10; ruling (d) decided by the owner 2026-12-13: the developer script (decision 12). r9 and earlier: **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r4) |
 | Mockup | Screens 10A–10E of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html). Not yet published as an artifact: ready for the main session to publish |
 | Architecture | SA-001 Flow 1 (`submitPayment`, `paymentRefs`, Storage `proofs/{householdId}/{paymentId}.jpg`), §4.3 point 5 ("submitted for checking", not "paid"), R-16 (sale privacy), CODING-STANDARDS rules 5 and 12; Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-007 (QR and payee), REQ-009 (statement and payment list), REQ-011 (notifications), REQ-006 (activity log) |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft. r2, 2026-11-28: reconciled with REQ-031 (conflict C2): every payment carries a `kind` (always `dues` in R1) so REQ-031 can add amenity-fee payments without changing this flow; REQ-031 owns that extension · r3, 2026-11-28: Sol Arch review recorded · r4, 2026-11-28: Sol Arch's changes applied (`payments` / `paymentPrivate` split, Storage `uploaderUid` metadata, `paymentRefs` without status and deleted on rejection, client-made payment id with retry returning success, no dated duplicate message across households, server validation, `qrUploadId`, notification ids, HEIC fallback, orphan clean-up, inactive lot refused) · r5, 2026-11-28: owner approval recorded; recommendations accepted · r6, 2026-11-28: screenshots readable by the uploader and treasurer-role holders only, not all staff, to match approved REQ-012 #6 (raised by the S3 BA) · r7, 2026-11-28: `paymentPrivate` gains `receivedFromName`, the owner on file copied at submission, for the receipt's "Received from" (owner: "Sol Arch: at submission", REQ-013 decision 6) · **r8, 2026-11-28: answers TC-10 gaps G-1 to G-14** (see [r8 gap answers](#r8-gap-answers-tc-10)), and the S3 BA's requests (GAP-ANSWERS-TC-12-17): rejection reason moves from `paymentPrivate` to `payments/{id}`; `updatedAt` added; "a removed owner keeps own screenshots" dropped and the submitter's reads need a current membership (TC-04-L5). **New owner decisions 7 (pre-join data in the SDK, from TC-09 G-16) and 8 (no submitter detail screen), ** New scenarios tagged `@r8-new` · r9, 2026-11-28: owner approved decisions 7 (DPO still to confirm) and 8 as recommended ("Approve all") · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) |
+| Revision | r1, 2026-11-28: first draft. r2, 2026-11-28: reconciled with REQ-031 (conflict C2): every payment carries a `kind` (always `dues` in R1) so REQ-031 can add amenity-fee payments without changing this flow; REQ-031 owns that extension · r3, 2026-11-28: Sol Arch review recorded · r4, 2026-11-28: Sol Arch's changes applied (`payments` / `paymentPrivate` split, Storage `uploaderUid` metadata, `paymentRefs` without status and deleted on rejection, client-made payment id with retry returning success, no dated duplicate message across households, server validation, `qrUploadId`, notification ids, HEIC fallback, orphan clean-up, inactive lot refused) · r5, 2026-11-28: owner approval recorded; recommendations accepted · r6, 2026-11-28: screenshots readable by the uploader and treasurer-role holders only, not all staff, to match approved REQ-012 #6 (raised by the S3 BA) · r7, 2026-11-28: `paymentPrivate` gains `receivedFromName`, the owner on file copied at submission, for the receipt's "Received from" (owner: "Sol Arch: at submission", REQ-013 decision 6) · **r8, 2026-11-28: answers TC-10 gaps G-1 to G-14** (see [r8 gap answers](#r8-gap-answers-tc-10)), and the S3 BA's requests (GAP-ANSWERS-TC-12-17): rejection reason moves from `paymentPrivate` to `payments/{id}`; `updatedAt` added; "a removed owner keeps own screenshots" dropped and the submitter's reads need a current membership (TC-04-L5). **New owner decisions 7 (pre-join data in the SDK, from TC-09 G-16) and 8 (no submitter detail screen), ** New scenarios tagged `@r8-new` · r9, 2026-11-28: owner approved decisions 7 (DPO still to confirm) and 8 as recommended ("Approve all") · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r10, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q21, Q22, Q24.** Single reference key kept as a working default, built by one shared `refKey()`; the treasurer confirms **before go-live** (Sol Arch), not "before build" (Q21). Members of an inactive lot keep reading their own payments; the inactive-lot refusal is a server guard for legacy data only; go-live data check added (Q22). The stricter screenshot rule is built now; DPO confirmation is pending, not blocking; two SA-001 rows to fix (Q24). Owner decisions 9 to 11 added. New scenarios tagged `@r10-new`. No REQ-046 follow-up for this REQ. Amount field moved to the shared core (`parsePesoToCentavos()`). Sol Arch review 2026-12-13 applied (must-fix 10; should-fix 3; ruling (d) written as an open owner question) |
 
 ## Owner decisions
 
-Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendation in the right-hand column is accepted. Decision 3 is **option (b), with the DPO to confirm**; decision 5 is the ₱100,000.00 cap. **Before build:** the treasurer must say whether e-wallet and bank reference numbers repeat across providers (Sol Arch change 6), because the answer changes the reference key. That and the DPO's confirmation stay under Open questions.
+Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendation in the right-hand column is accepted. Decision 3 is **option (b), with the DPO to confirm**; decision 5 is the ₱100,000.00 cap. ~~**Before build:** the treasurer must say whether e-wallet and bank reference numbers repeat across providers (Sol Arch change 6), because the answer changes the reference key.~~ **(r10)** The reference key is now a working default (decision 9): the build goes ahead with a single key, and the treasurer must answer **before go-live**. That and the DPO's confirmation stay under Open questions.
 
 | # | Decision | Approved |
 |---|---|---|
@@ -26,6 +26,10 @@ Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendati
 | 6 | Amenity fees through this flow (r2, conflict C2 with REQ-031) | **Designed for, not built here.** Every payment record carries a `kind`; in R1 it is always `dues` and `submitPayment` refuses anything else. **REQ-031 (R3) owns the amenity-fee extension**: the "Pay fee" entry point, kind `amenityFee` with a booking id and fixed amount, and the matching changes to approval (REQ-012) and collections (REQ-023). The reference-number check, screenshot, notifications and `paymentRefs` here are shared by both kinds unchanged, so one reference number can't be used for dues and a fee |
 | 7 | **(r8, TC-09 G-16)** Option (b) hides a previous owner's payment details **on screen**, but the household-visible summary still holds `refLast4`, `submittedBy` (a uid) and `reason` for every payment, so a new owner could read them through the SDK. Accept, or move them? | **Approved: accept** (owner, "Approve all", 2026-11-28, relayed by the coordinator). *Note: DPO to confirm.* The last 4 digits of a reference can't move or claim money (`paymentRefs` checks the full number, and only for the same household is anything dated); a uid names nobody to a homeowner (they can't read `users`); reasons are standard phrases or a short text the treasurer is warned about ("Don't include other people's names or account numbers"). Moving them to `paymentPrivate` would hide the reference ending and the reason from the spouse, which REQ-010 and REQ-012 show on purpose, or need one copy per member (a project). |
 | 8 | **(r8, TC-10 G-3)** The REQ said the submitter sees the full reference number and their screenshot, but no homeowner screen shows them. Add one, or drop the promise? | **Approved: drop it for R1** (owner, "Approve all", 2026-11-28, relayed by the coordinator). The person who paid already has the screenshot and the number in their own e-wallet; the treasurer's screen has both. Rows show "ref …{last 4}". Alternative: a "Details" link on the submitter's own rows with the full number and "View screenshot", about 0.5 day plus a mockup screen, not chosen. |
+| 9 | **(r10, R1-BLOCKED Q21)** Do e-wallet and bank reference numbers repeat across providers? Key the reservation on the reference alone, or on `{provider}_{ref}` with a provider field on the form | **Working default: single key** (accepted by the owner, 2026-12-13, "Accept all (Recommended)", with Sol Arch's changes). Homeowners type the reference only. **The treasurer confirms before go-live**, from a few months of the collection account's statements. Old reservations hold no provider, so the key can't be migrated once real payments exist. The key is built by one shared function, so a switch before go-live is one change. Not verified: no published source was found on whether Philippine providers' numbers overlap. **Known R1 limit:** if two providers ever issue the same number, the second payer is refused with the "already used" message, and R1 has no screen for the office or treasurer to record that payment (see Open questions) |
+| 10 | **(r10, R1-BLOCKED Q22)** Members of a lot that is inactive (legacy or seeded data only; the app refuses deactivation while anyone is linked, REQ-004 decision 9 (c)) | **They keep reading their own payments; submitting stays refused** (accepted by the owner, 2026-12-13). Read rules check membership, not `active`. The "lot no longer active" scenario stays as a server guard for legacy data only |
+| 11 | **(r10, R1-BLOCKED Q24)** Screenshot access while the DPO hasn't confirmed decision 3 (b) | **Working default: build and test the stricter rule now** (uploader while still a member, and treasurer-role holders; accepted by the owner, 2026-12-13). DPO confirmation is **pending, not blocking**. If the DPO widens access, a rule is loosened later, which is safer than starting wide |
+| 12 | **(r10, Sol Arch ruling (d))** A genuine second payer whose reference matches an existing one, under the single key | **Developer script that creates a pending payment only.** It writes a **pending** payment under key `{refKey}~2`, with an audit entry naming the developer and the treasurer's written request. The treasurer then approves it normally through `decidePayment`, with every normal check, so the developer never approves money (ADR-005). About 0.25 day with its test. Approved by the owner, 2026-12-13 ("Developer script (Recommended)") |
 
 ## Problem
 
@@ -183,7 +187,7 @@ Feature: Submitting a payment
     Then he sees "Payment submitted for checking. We'll notify you when the treasurer has checked it."
     And exactly one payment exists, not an "already submitted" message
 
-  Scenario: A lot that is no longer active
+  Scenario: A lot that is no longer active (r10: a server guard for legacy data only, decision 10)
     Given Blk 5 Lot 1 was deactivated after Carlo opened the form
     When he presses "Submit for approval"
     Then he sees "This lot is no longer active. Contact the admin office."
@@ -291,7 +295,7 @@ Feature: Submitting a payment (r8 answers to TC-10 gaps)
       | enters "40-12 88" (6 characters once spaces and dashes go)  | it is accepted                                           |
       | enters "40 12 8" (5 characters once spaces go)              | he sees the reference format message                     |
 
-  @r8-new
+  @r8-new @r10-changed
   Scenario Outline: How a typed amount is read (G-7)
     When Carlo types "<typed>" in "Amount"
     Then <outcome>
@@ -302,6 +306,9 @@ Feature: Submitting a payment (r8 answers to TC-10 gaps)
       | ₱1,800    | it is read as ₱1,800.00         |
       |  1800     | it is read as ₱1,800.00         |
       | 1,80,0    | he sees the amount message      |
+      | 1,80      | he sees the amount message      |
+      | 1 800     | he sees the amount message      |
+      | -1800     | he sees the amount message      |
 
   @r8-new
   Scenario: Typing survives the phone unloading the tab (G-10)
@@ -339,14 +346,47 @@ Feature: Submitting a payment (r8 answers to TC-10 gaps)
     And Firestore refuses her read of that payment's details
 ```
 
+### New in r10: R1-BLOCKED-CASES-PROPOSALS Q21, Q22, Q24
+
+```gherkin
+Feature: Submitting a payment (r10)
+
+  Background:
+    Given Carlo is linked to Blk 5 Lot 1
+    And today is Dec 3, 2026 in Manila
+
+  @r10-new
+  Scenario: Members of an inactive lot keep reading their own payments (decision 10)
+    Given Blk 5 Lot 1 is inactive but Carlo is still linked to it (seeded or legacy data only)
+    When Carlo opens Dues & Payments
+    Then his payment list and statement load as usual
+    And Firestore allows his read of Blk 5 Lot 1's payments
+    When he presses "Submit for approval"
+    Then he sees "This lot is no longer active. Contact the admin office."
+    And nothing is saved
+
+  @r10-new
+  Scenario: The same reference number from a different e-wallet is treated as a duplicate (decision 9, working default)
+    Given reference "4012883219554" was submitted for Blk 9 Lot 3 from one e-wallet
+    When Carlo submits "4012883219554" for Blk 5 Lot 1 from a different e-wallet
+    Then he sees "This reference number was already used. Check the number on your screenshot, or contact the treasurer."
+    And nothing is saved
+
+  @r10-new
+  Scenario: Screenshot access follows the stricter rule until the DPO confirms (decision 11)
+    Given Ben submitted a payment with a screenshot for Blk 2 Lot 7
+    Then Storage allows Ben's read while he is linked, and the read of anyone holding the treasurer role
+    And Storage refuses the read of his spouse, the admin office, the board and guards
+```
+
 ## Data changes
 
 | What | Where | Rule | Written by | Read by |
 |---|---|---|---|---|
 | Payment summary: `householdId`, **`kind`** (`dues`), `amountCentavos`, `refLast4`, `datePaid`, `status` (`pending`), `submittedAt` (server), `submittedBy` (uid only), `orNo` (once approved, REQ-012), **(r8)** `reason` (rejection or void reason, written by `decidePayment` / the void function, REQ-012 and REQ-014: household-visible, as every member is already notified of it), **(r8)** `updatedAt` (server time, set by every function that writes the payment, so REQ-012 can refuse a stale decision) | `payments/{id}`. **The id is made by the browser** before uploading, because the screenshot path needs it | Created only by `submitPayment`, create-only: a retry with the same id by the same person returns the existing payment as success. Status always `pending`; kind checked against an allow-list (`['dues']` in R1; REQ-031 adds `amenityFee`) | `submitPayment` | Every member of the household; treasurer; admin office |
 | Payment details: reference as typed and normalised, `proofPath`, `qrUploadId` (which QR the payer was shown, REQ-007), **`receivedFromName`** (a copy of `households/{id}.displayName`, the owner on file, taken by `submitPayment` at submission and printed as "Received from" on the receipt, REQ-013 decision 6). ~~rejection reason (REQ-012)~~ **(r8)** the rejection reason moves to `payments/{id}` (see the summary row) | `paymentPrivate/{id}` | **Readable only by the submitter (`submittedBy == request.auth.uid`) and staff.** **(r8, TC-04-L5, S3 BA TC-13 G-8)** The submitter's read also requires a **current** membership of the payment's household (`exists(members/{householdId}_{uid})`), so a removed person loses it. Board doesn't read it in R1. No client writes | `submitPayment`, `decidePayment` | The submitter; treasurer; admin office |
-| Reference reservation | `paymentRefs/{normalisedRef}` `{paymentId, householdId}`, **no status** | Read in the submit transaction; if it exists, the payment it points to decides the message (dated only when it is the same household). Deleted by `decidePayment(reject)` (REQ-012) in the same transaction, only if it still points at that payment. **A void (REQ-014) does not free it.** One shared index for dues and amenity fees | `submitPayment`, `decidePayment` | Functions only |
-| Screenshot | Storage `proofs/{householdId}/{paymentId}.jpg` | Storage rules: **create only** (no overwrite, no delete) when the caller is a member of the household, `contentType == 'image/jpeg'`, size ≤ 5 MB after compression on the phone (1,000 px), and `metadata.uploaderUid == request.auth.uid`. Read if `resource.metadata.uploaderUid == request.auth.uid` **and (r8) the caller is still a member of `{householdId}`** (`firestore.exists` on `members/{householdId}_{uid}`, TC-04-L5), or for the treasurer role (`firestore.get` on `staff/{uid}`, role `treasurer`). Admin office, board and guards are refused | The homeowner | The uploader and treasurer-role holders (decision 3; REQ-012 #6) |
+| Reference reservation | `paymentRefs/{normalisedRef}` `{paymentId, householdId}`, **no status**. **(r10)** The key comes from the shared `refKey()` (decision 9, working default) | Read in the submit transaction; if it exists, the payment it points to decides the message (dated only when it is the same household). Deleted by `decidePayment(reject)` (REQ-012) in the same transaction, only if it still points at that payment. **A void (REQ-014) does not free it.** One shared index for dues and amenity fees | `submitPayment`, `decidePayment` | Functions only |
+| Screenshot | Storage `proofs/{householdId}/{paymentId}.jpg` | Storage rules: **create only** (no overwrite, no delete) when the caller is a member of the household, `contentType == 'image/jpeg'`, size ≤ 5 MB after compression on the phone (1,000 px), and `metadata.uploaderUid == request.auth.uid`. Read if `resource.metadata.uploaderUid == request.auth.uid` **and (r8) the caller is still a member of `{householdId}`** (`firestore.exists` on `members/{householdId}_{uid}`, TC-04-L5), or for the treasurer role: **(r10, Sol Arch review should-fix 3)** the claim **and** `staff/{uid}` role (`request.auth.token.role == 'treasurer'` and `firestore.get` on `staff/{uid}`, role `treasurer`; ADR-004, REQ-002 r5). Admin office, board and guards are refused | The homeowner | The uploader and treasurer-role holders (decision 3; REQ-012 #6) |
 | Orphaned screenshots | Storage `proofs/` | Deleted on the submit refusal path (best effort), and by a daily job for any object older than 24 hours with no `payments/{id}` | `submitPayment`, daily job | — |
 | Pending total on the household | `households/{id}.pendingCentavos` | — | `submitPayment`, `decidePayment` | Statement note (REQ-009) |
 | Notifications | `notifications` (REQ-011), id `paysub_{paymentId}_{uid}` | One per treasurer, written by `submitPayment` **in the same transaction** as the payment, so exactly once | `submitPayment` | Treasurers |
@@ -361,7 +401,7 @@ Feature: Submitting a payment (r8 answers to TC-10 gaps)
 - **G-2 Missing payment:** never repaired automatically: refused with the undated message, reported to error monitoring (ids and reference ending only). Payments are never deleted (CS-15), so this only follows a manual edit, which the developer investigates.
 - **G-4 Pre-fill:** amount = balance − awaiting approval, if above ₱0.00; if that is ₱0.00 but the balance isn't, empty with the "already awaiting" line; if the balance is ₱0.00 or credit, the monthly dues with "You don't owe anything right now…" (as approved).
 - **G-6 Size:** "15 MB" is 15,728,640 bytes (15 × 1024 × 1024), inclusive, checked on the phone before compression; the uploaded file stays ≤ 5 MB (5,242,880 bytes) in the Storage rule.
-- **G-7 Amount:** REQ-007's shared `parsePesos()` (commas as thousands separators, "₱" and spaces removed), the same on the server.
+- **G-7 Amount (r10):** `parsePesoToCentavos()` (REQ-007 r6, REQ-046 SR3-4) through an amount wrapper: no sign, more than ₱0, at most ₱100,000.00 (decision 5). "1,80", "1 800" and "-1800" are refused, as in REQ-007. The same core runs on the server. *(Sol Arch review 2026-12-13, MF-10; replaces the old `parsePesos()` text.)*
 - **G-8 Date:** accepted from today − 90 days to today, both inclusive, Manila dates.
 - **G-9 Reference:** the field takes at most 60 typed characters; the 6–40 limit counts the **normalised** reference (spaces and dashes removed, upper case), on the screen and the server alike.
 - **G-10 Kept typing:** amount, reference and date are kept in `sessionStorage` (this tab only), as REQ-012 keeps a reason; cleared on success, on leaving Dues & Payments, and when the tab closes. A file can't be kept, so the screenshot is asked for again.
@@ -370,7 +410,13 @@ Feature: Submitting a payment (r8 answers to TC-10 gaps)
 - **G-13 Own payment:** the treasurer notifications skip the submitter (`notify()` excludes `submittedBy`). If she is the only treasurer, REQ-012 decision 7 applies.
 - **G-14 Removed person's screenshots:** no route and, from r8, no access (TC-04-L5).
 
-**Normalising a reference:** upper case, spaces and dashes removed. **Changed from SA-001 Flow 1:** the payment is split into `payments` and `paymentPrivate` (decision 3 (b)); `paymentRefs` has no status and is deleted when a payment is rejected (decision 2). **Logs** carry the payment id and `refLast4` only, never the full reference or proof path (CS-14). **Pending:** if reference numbers repeat across providers (Open questions), the key becomes `{provider}_{ref}` and the form gains a provider field.
+**Normalising a reference:** upper case, spaces and dashes removed. **Changed from SA-001 Flow 1:** the payment is split into `payments` and `paymentPrivate` (decision 3 (b)); `paymentRefs` has no status and is deleted when a payment is rejected (decision 2). **Logs** carry the payment id and `refLast4` only, never the full reference or proof path (CS-14). ~~**Pending:** if reference numbers repeat across providers (Open questions), the key becomes `{provider}_{ref}` and the form gains a provider field.~~
+
+**r10 rules (R1-BLOCKED Q21, Q22, Q24):**
+
+- **Reference key (Q21, decision 9, working default):** `paymentRefs/{key}` where the key is built by **one shared function**, `refKey()` in `shared/domain`, used by `submitPayment`, `decidePayment` (REQ-012) and `reinstatePayment` (REQ-014). Today it returns the normalised reference. If the treasurer's answer is "numbers repeat", it changes to `{provider}_{ref}` and the form gains a provider field, **before go-live only**: old reservations carry no provider, so they can't be migrated once real payments exist. Sol Arch reviewed 2026-12-13: supported; REQ-012 r9 and REQ-014 r10 now name `refKey()` (should-fix 8). A genuine second payer whose number collides is an open owner question (ruling (d), Open questions).
+- **Inactive lot (Q22, decision 10):** read rules on `payments`, `paymentPrivate` and the screenshot check membership, never `households.active`. `active` is checked only in `submitPayment`'s transaction. **Go-live checklist:** an Admin SDK script lists households where `active == false` and `memberCount > 0`; it should list none, because `setHouseholdActive` refuses deactivation while anyone is linked. It runs beside REQ-008's go-live script.
+- **Screenshot rule (Q24, decision 11, working default):** the Storage rule in the Screenshot row is built and tested as written. **SA-001 follow-up (Sol Arch, not edited here):** two SA-001 entries disagree with it and go into the SA-001 r7 draft: the Storage row for `proofs/` (reads "that household, admin, treasurer") and §8.2 "Payment screenshots: Own household + staff". Both become "the uploader while still a member, and the treasurer". Each screenshot open costs billed Firestore reads for the rule's cross-service lookups (Sol Arch).
 
 ## UX/UI notes
 
@@ -459,9 +505,10 @@ Answers to QA's gaps in [TC-10](../test-cases/TC-10-submit-qr-payment-v1.md). On
 
 | Question | Who decides |
 |---|---|
-| Confirm decision 3 option (b) (P1), and decision 7 (r8) | DPO |
+| Confirm decision 3 option (b) (P1), and decision 7 (r8). **(r10)** Pending, not blocking: the stricter rule is built now (decision 11) | DPO |
 | How long are payment screenshots kept? (SA-001 Q10) | DPO with the treasurer |
-| **Before build:** do e-wallet and bank reference numbers ever repeat across providers? If yes, the key becomes `{provider}_{ref}` and the form gains a provider field | Treasurer (from the collection account's statements) |
+| ~~**Before build:**~~ **(r10) Before go-live:** do e-wallet and bank reference numbers ever repeat across providers? Working default: no, single key (decision 9). If yes, the key becomes `{provider}_{ref}` and the form gains a provider field, before any real payment exists | Treasurer (from the collection account's statements) |
+| **(r10, Sol Arch, Q21; Sol Arch ruling (d), 2026-12-13) Decided by the owner, 2026-12-13: option (1), the developer script** ("Developer script (Recommended)", answering "REQ-010: how should R1 handle a second payer whose payment reference matches an existing one?"). See decision 12. Under the single key, a genuine second payer whose number collides is refused, and R1 has no way for the office or treasurer to record that payment; that household's balance stays wrong and, from R2, shows overdue and gets notices. Pick one: **(1) Developer script that creates a pending payment only** (Sol Arch recommends): it writes a **pending** payment under key `{refKey}~2`, with an audit entry naming the developer and the treasurer's written request; the treasurer then approves it normally through `decidePayment` with every normal check, so the developer never approves money (ADR-005). About 0.25 day with its test. **(2) Accept the gap as a known R1 limit:** the office handles it outside the portal; reasonable only if the treasurer's go-live answer shows numbers never repeat across providers. Either way, if the treasurer finds numbers do repeat, the `{provider}_{ref}` key removes the case before go-live | Owner |
 | For S3: receipts (REQ-013) carry the payer's name and need the same "before you joined" treatment; rejection deletes `paymentRefs`, a void doesn't (REQ-012, REQ-014) | S3 BA and Sol Arch |
 | Do some households pay cash or cheque at the office? | Treasurer |
 

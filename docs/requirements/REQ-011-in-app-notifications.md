@@ -5,12 +5,12 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-004 Announcements and notifications](../epics/EPIC-004-announcements-and-notifications.md) |
 | Backlog story | [11 In-app notifications](../backlog/BACKLOG.md#11-in-app-notifications) |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
+| Status | **r7: Approved** by the owner, 2026-12-13 ("Approve all (Recommended)", answering "Approve the 14 R1 REQ revisions (REQ-002 to 016) as drafted with Sol Arch's changes?"): it records R1-BLOCKED-CASES-PROPOSALS Q6 and Q11 (accepted by the owner, 2026-12-13, "Accept all (Recommended)") and the REQ-046 r3.1 follow-up (approved 2026-12-13). Sol Arch review: done 2026-12-13 ([R1-REQ-REVISIONS-SOL-ARCH-REVIEW](R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md)), changes applied in r7. r6 and earlier: **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
 | Mockup | Screens 11A–11D of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html). Not yet published as an artifact: ready for the main session to publish |
 | Architecture | SA-001 §4.1 (`notifs` → `notifications`), §3 and §4.4 item 8 (no fan-out for announcements), ADR-002 (email is separate); Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-002 (roles), REQ-004 (members) |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (bounded live listener for the count, deterministic ids, route codes not URLs, no contact details in parameters, removal clean-up by a retried trigger within a minute, removed staff, catalogue additions for the QR self-alert and bill corrections) · r4, 2026-11-28: owner approval recorded; recommendations accepted · **r5, 2026-11-28: answers TC-11 gaps G-1 to G-7** (see [r5 gap answers](#r5-gap-answers-tc-11)) and the S3 BA's requests: catalogue stays the copy of record for approved and rejected (REQ-012 r7 now matches it); rows added for "made before you joined" approvals and voids, member and board voids; who gets "Receipt ready" and rejections; screen-reader count above 9; limit note only when more exist; unknown event codes; one bell across views; 12-month boundary. No new owner decision. New scenarios tagged `@r5-new` · r6, 2026-11-28: catalogue row for the staff alert of a new announcement (approved REQ-016 decision 7), wording from REQ-016 · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (bounded live listener for the count, deterministic ids, route codes not URLs, no contact details in parameters, removal clean-up by a retried trigger within a minute, removed staff, catalogue additions for the QR self-alert and bill corrections) · r4, 2026-11-28: owner approval recorded; recommendations accepted · **r5, 2026-11-28: answers TC-11 gaps G-1 to G-7** (see [r5 gap answers](#r5-gap-answers-tc-11)) and the S3 BA's requests: catalogue stays the copy of record for approved and rejected (REQ-012 r7 now matches it); rows added for "made before you joined" approvals and voids, member and board voids; who gets "Receipt ready" and rejections; screen-reader count above 9; limit note only when more exist; unknown event codes; one bell across views; 12-month boundary. No new owner decision. New scenarios tagged `@r5-new` · r6, 2026-11-28: catalogue row for the staff alert of a new announcement (approved REQ-016 decision 7), wording from REQ-016 · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r7, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q6 and Q11, and the REQ-046 r3.1 follow-up.** The board void alert is unconditional (REQ-014 decision 8 is approved; Q6); a notice that opens a filtered Activity log hands the type over in memory (TC-06 NG-3, Q6); new row for the board's role-change notice, id `roleset_{auditEntryId}_{uid}` (Q11); REQ-046's homeowner row gains the signed amount and the opening-balance wording, and two board rows are added for single and bulk corrections, opening the Activity log filtered to Billing (REQ-046 decision 7, NG-7); no notice for late-bill corrections (REQ-046 decision 13 (a), NG-1). New scenarios tagged `@r7-new`. Sol Arch review 2026-12-13 applied (must-fix 4, 5; rulings (a), (b)) |
 
 ## Owner decisions
 
@@ -23,6 +23,15 @@ Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendati
 | 3 | When a person is removed from a household (REQ-004, after a sale), their notifications about that lot | **Deleted** with the removal, so the previous owner doesn't keep the lot's payment news |
 | 4 | How long notifications are kept | **12 months**, then deleted by the daily job. The panel shows the newest 30 |
 | 5 | Announcements in the bell | **No.** Announcements stay as the banner (story 16), one document for everyone (SA-001 §4.4 item 8). The bell is only for things about you or your household |
+
+**Carried in r7 (draft)** from decisions made elsewhere; no new decision in this REQ:
+
+| # | Decision | Approved |
+|---|---|---|
+| 6 | Board alert for every void (R1-BLOCKED Q6) | **Always sent.** REQ-014 decision 8 was approved on 2026-11-28; the "only if" condition is removed |
+| 7 | Board notice for every role change (R1-BLOCKED Q11) | **Yes**, one per board member for each grant, change or removal by `setRole`, written in the same transaction. Accepted by the owner, 2026-12-13, with Sol Arch's change: the owner's log-based alert (SA-001 §8.3) stays as well. REQ-002 owns the scenario |
+| 8 | Board notice for each bill correction (REQ-046 decision 7) | **Yes**, single and bulk, opening the Activity log filtered to Billing (NG-7). Late-bill corrections send none (REQ-046 decision 13 (a), owner, 2026-12-13) |
+| 9 | How a notice opens a filtered Activity log (TC-06 NG-3, carried by Q6) | **The app's router hands the type filter over in memory.** Nothing goes in the address, and a reload clears it, as REQ-006 says for every filter |
 
 ## Problem
 
@@ -75,16 +84,21 @@ Each REQ writes its own notifications, from the server. This list is the catalog
 | Receipt ready | Each linked person of the household | Receipt {OR no.} is ready to download. | Dues & Payments | REQ-013 |
 | QR code replaced | Each other treasurer and each board member | The payment QR code was replaced by {name} on {date}. If you didn't expect this, contact the board. | Settings | REQ-007 |
 | QR code replaced (self-alert) | The treasurer who replaced it | You replaced the payment QR code on {date}. If this wasn't you, contact the board now. | Settings | REQ-007 |
-| Bill corrected | Each linked person of the household | Your {period} bill was corrected: {amount}. | Dues & Payments | REQ-046 |
+| Bill corrected | Each linked person of the household | Your {period} bill was corrected: {signed amount}. · **(r7)** opening balance: Your Balance before {month} was corrected: {signed amount}. Sent for single and bulk corrections; **not** for a late bill's correction (REQ-046 NG-1: that household's "statement is ready" notice already states the corrected due) | Dues & Payments | REQ-046 (`adjustBill`; bulk worker), id `{eventCode}_{adjustmentId}_{uid}` |
+| **(r7)** Bill corrected (board, single) | Each board member (REQ-046 decision 7) | {name} corrected {lot}'s {period} bill by {signed amount} ({reason}). | Activity log, type Billing | REQ-046 (`adjustBill`), id `{eventCode}_{adjustmentId}_{uid}` |
+| **(r7)** Bills corrected (board, bulk) | Each board member (REQ-046 decision 7) | {name} corrected {n} {period} bills by {signed amount} each ({reason}). | Activity log, type Billing | REQ-046 (bulk worker, in the finish transaction), id `{eventCode}_{runId}_{uid}` |
+| **(r7)** Staff role changed (R1-BLOCKED Q11) | Each board member as they are **after** the change, looked up inside `setRole`'s transaction. A person removed from the board isn't told of their own removal; a new board member is told of their own grant (REQ-002 r5 decision 8) | {person} was made {role} (board request {ref}). · {person} was changed from {old role} to {new role} (board request {ref}). · {person} no longer has the {old role} role (board request {ref}). Each ends: If the board didn't ask for this, contact the developer. *Wording from REQ-002 r5, which owns it* | Activity log, type Roles | REQ-002 (`setRole`, same transaction as `staff/{uid}` and the `role.set` entry), id `roleset_{auditEntryId}_{uid}`, `householdId: null` |
 | **(r5)** Payment approved, made before you joined | Each linked person who joined after the payment was submitted (and didn't submit it) | A payment of {amount} made before you joined was approved. Your balance is updated. | Dues & Payments | REQ-012 |
 | **(r5)** Payment voided | Each linked person who was linked when the payment was submitted, or submitted it | Payment voided: {amount}, {OR no.}. Reason: {reason}. | Dues & Payments | REQ-014 |
 | **(r5)** Payment voided, made before you joined | Each other linked person | A payment of {amount} made before you joined was voided. Your balance is updated. | Dues & Payments | REQ-014 |
-| **(r5)** Payment voided (board) | Each board member, **only if REQ-014 decision 8 is approved** | Payment voided by {name}: {amount}, {OR no.}, {lot}. | Activity log, type Payments | REQ-014 |
+| **(r5)** Payment voided (board) | Each board member (**r7:** REQ-014 decision 8 is approved, so always; Q6) | Payment voided by {name}: {amount}, {OR no.}, {lot}. | Activity log, type Payments | REQ-014 |
 | **(r5)** Billing stopped | Each treasurer | {period} billing stopped at {x} of {n}. Open Collections to finish it. | Collections | REQ-008 |
 | **(r5)** QR code set up (first upload) | As "QR code replaced", and its self-alert | The payment QR code was set up by {name} on {date}. If you didn't expect this, contact the board. · You set up the payment QR code on {date}. If this wasn't you, contact the board now. | Settings (treasurers); Activity log, type Settings (board) | REQ-007 |
 | **(r6)** Announcement posted (staff alert, REQ-016 decision 7) | Each other admin office staff member and treasurer; not the poster | {name} posted an announcement: {title}. If you didn't expect this, contact the board. | Announcements | REQ-016 (audit trigger on `announcement.posted`, id `annpost_{announcementId}_{uid}`) |
 
 **(r5) Who gets which payment notice (S3 BA, TC-12 G-4, TC-13 G-1):** "Payment approved" (with the reference ending and receipt number) and "Receipt ready" go only to members who may see that payment's details: linked when it was submitted, or its submitter. Members linked later get the "made before you joined" approval only, no "Receipt ready", and **no rejection notice**. "Payment approved" and "Payment rejected" keep the texts above, which REQ-012 r7 now uses. **(r5, G-2)** Payment voided rows added from REQ-014. **(r6)** The announcement **title** is a second free-text parameter besides the rejection reason: staff-only, written by staff, deleted at 12 months (for the DPO's information). **(r5, TC-07 G-19)** The QR alerts open Settings for treasurers and the Activity log for board members, who can't open Settings.
+
+**(r7) Board notices.** The board has no payment, billing or Settings screens in R1, so every board notice opens the Activity log with its Type filter set (Payments, Billing, Roles or Settings). The router hands the type over in memory; nothing goes in the address, and a reload shows the log unfiltered (decision 9, REQ-006's rule that filters never go in the address). Board notices carry staff names, lot, period, amount, role, a reason from a fixed list and, for role changes, the board request reference (REQ-002 r5): never a correction note or a contact detail. The reference is validated by `setRole` (trimmed, 1 to 30 characters, letters, digits, spaces, "-" and "/" only; REQ-002 r5) and shown as text, never HTML (Sol Arch ruling (a), 2026-12-13). **(r7, Q11)** The owner's log-based alert on every `setRole` run (SA-001 §8.3) stays as well; it is the only alert while no board member exists yet.
 
 No notification copy says "paid", "received" or "sent to your email" unless that is what happened. **Parameters never include contact details.** The one free text in the collection is REQ-012's rejection **reason**, which is the recipient's own matter and is deleted at 12 months or on removal (for the DPO's information).
 
@@ -222,7 +236,7 @@ Feature: Notifications (r5 answers to TC-11 gaps)
     When the treasurer voids OR-00093 with "Duplicate of OR-00090"
     Then members linked when it was submitted see "Payment voided: ₱1,800.00, OR-00093. Reason: Duplicate of OR-00090."
     And members linked later see "A payment of ₱1,800.00 made before you joined was voided. Your balance is updated."
-    And, if REQ-014 decision 8 is approved, every board member sees "Payment voided by Carmela Cruz: ₱1,800.00, OR-00093, Blk 4 Lot 12." which opens the Activity log
+    And every board member sees "Payment voided by Carmela Cruz: ₱1,800.00, OR-00093, Blk 4 Lot 12." which opens the Activity log (r7: unconditional, REQ-014 decision 8 approved; Q6)
 
   @r5-new
   Scenario: The screen-reader label above 9 (G-3)
@@ -263,6 +277,64 @@ Feature: Notifications (r5 answers to TC-11 gaps)
     Then it is deleted
 ```
 
+### New in r7: R1-BLOCKED Q6, Q11 and REQ-046 follow-up
+
+```gherkin
+Feature: Notifications (r7)
+
+  Background:
+    Given Rosa Villanueva and Ben Ramos are board members
+    And Carmela Cruz holds the treasurer role
+
+  @r7-new
+  Scenario: A board void notice opens the filtered Activity log (decision 9)
+    Given Rosa has the notice "Payment voided by Carmela Cruz: ₱1,800.00, OR-00093, Blk 4 Lot 12."
+    When she presses it
+    Then the Activity log opens with the Type filter set to Payments
+    And the page address carries no filter
+    When she reloads the page
+    Then the Activity log shows all types
+
+  @r7-new
+  Scenario: The board is told of a single correction (REQ-046 decision 7)
+    When Carmela corrects Blk 5 Lot 1's December 2026 bill by −₱200.00 with reason "Wrong rate" and a note
+    Then Rosa and Ben each get "Carmela Cruz corrected Blk 5 Lot 1's December 2026 bill by −₱200.00 (Wrong rate)."
+    And the notice does not include the note
+    And pressing it opens the Activity log filtered to Billing, never a household statement
+    And each linked person of Blk 5 Lot 1 gets "Your December 2026 bill was corrected: −₱200.00."
+
+  @r7-new
+  Scenario: The board is told once of a bulk correction (REQ-046 decision 7)
+    When Carmela's bulk correction of December 2026 by −₱200.00 per bill with reason "Wrong rate" finishes after correcting 623 bills
+    Then Rosa and Ben each get exactly one "Carmela Cruz corrected 623 December 2026 bills by −₱200.00 each (Wrong rate)."
+    And it opens the Activity log filtered to Billing
+
+  @r7-new
+  Scenario: An opening balance correction uses its own wording
+    When Blk 3 Lot 9's Balance before December 2026 is corrected by −₱1,800.00
+    Then each linked person of Blk 3 Lot 9 gets "Your Balance before December 2026 was corrected: −₱1,800.00."
+
+  @r7-new
+  Scenario: A late bill's correction sends no correction notice (REQ-046 decision 13 (a), NG-1)
+    Given December 2026 was bulk-corrected by −₱200.00 per bill
+    When Blk 7 Lot 3 is billed late for December 2026 and the correction is applied to its new bill
+    Then no one gets a "bill was corrected" notice for Blk 7 Lot 3
+    And no board member gets a notice for it
+
+  @r7-new
+  Scenario: The board is told of every role change (Q11)
+    When the developer runs `setRole` to make Mark Lim Treasurer on board request BR-2026-014
+    Then Rosa and Ben each get "Mark Lim was made Treasurer (board request BR-2026-014). If the board didn't ask for this, contact the developer."
+    And it opens the Activity log filtered to Roles
+    And the notice carries no contact details
+
+  @r7-new
+  Scenario: A repeated role change sends no second notice (Q11)
+    Given `setRole` for Mark Lim ran and its notices were written
+    When the same run is repeated
+    Then Rosa and Ben each still have exactly one notice for that change
+```
+
 ## Data changes
 
 | What | Where | Rule | Written by | Read by |
@@ -274,6 +346,8 @@ Feature: Notifications (r5 answers to TC-11 gaps)
 | Clean-up | The daily job deletes notifications older than 12 months. **A trigger on the `members` delete** (`onDocumentDeleted('members/{id}')`, retried) deletes the removed person's notifications for that household in batches, within about a minute of the removal (REQ-004 `removeMember`) | Idempotent | Functions | — |
 
 The text is built on screen from the event code and parameters, so wording can be corrected without rewriting stored notifications (the same approach as REQ-006).
+
+**(r7) New writers of `notify()`:** `adjustBill` and REQ-046's bulk worker (homeowner and board correction notices); `setRole` (REQ-002, Q11), which writes `roleset_{auditEntryId}_{uid}` in the same transaction as `staff/{uid}` and the `role.set` audit entry, so a repeated run writes nothing twice. Board notices use `link: 'activityLog'` (Sol Arch ruling (b), 2026-12-13; the same route code as REQ-007 G-19) with a type parameter from an allow-list (`payments`, `billing`, `roles`, `settings`); the type parameter's allow-list maps one-to-one to REQ-006's Type filter values; the screen passes the type to the Activity log in memory (decision 9). *Sol Arch reviewed `notify()` inside `setRole`'s transaction and the board lookup there (2026-12-13): supported; a re-run with no change writes nothing (REQ-002 r5, MF-2).*
 
 **Changed from the mock-up:** notifications go to a person (`recipientUid`), never to `'admin'` or `'guard'` as a group. A function looks up the current holders of a role (`staff`) when it writes. A staff member whose role is removed (REQ-002) keeps their old notifications but gets no new ones; they can't reach staff pages anyway. This is expected, not a defect.
 
@@ -313,7 +387,7 @@ Answers to QA's gaps in [TC-11](../test-cases/TC-11-in-app-notifications-v1.md).
 | Gap | Answer | Where |
 |---|---|---|
 | G-1 Approved and rejected texts disagree | This catalogue wins (it is the copy of record); the S3 BA aligned REQ-012 r7 to it. The reference ending reaches only members linked at submission; later members get the "made before you joined" approval and no rejection notice | Catalogue; scenarios G-1 |
-| G-2 Payment voided rows missing | Added: members, members linked later, and board (if REQ-014 decision 8) | Catalogue; scenario G-2 |
+| G-2 Payment voided rows missing | Added: members, members linked later, and board (~~if REQ-014 decision 8~~ **r7:** always; decision 8 is approved) | Catalogue; scenario G-2 |
 | G-3 Label above 9 | "Notifications, more than 9 unread": the listener reads at most 10, so the real number above 9 isn't known | Copy; scenario G-3 |
 | G-4 Limit note at exactly 30 | Only when more than 30 exist: the panel listener asks for 31 and shows 30 | Data (below); scenario G-4 |
 | G-5 Unknown event code | Generic text, marked read, stays unless the route is known; reported | Copy; scenario G-5 |
@@ -335,6 +409,9 @@ Answers to QA's gaps in [TC-11](../test-cases/TC-11-in-app-notifications-v1.md).
 |---|---|
 | Confirm the 12-month retention (decision 4) and the rejection reason as the one free text in notifications | DPO |
 | Is phone push wanted later, given the iPhone limits? | HOA board |
+| **(r7)** ~~May the role-change notice carry the board request reference?~~ **Closed: yes** (Sol Arch ruling (a), 2026-12-13); validated by `setRole`. The reference is not personal data and is already in the `role.set` entry (`requestRef`) | Sol Arch (closed) |
+
+*Closed in r7:* whether the board void alert is sent (Q6: yes, always); how a notice sets the Activity log's type filter (TC-06 NG-3: in memory); the board's correction notices and where they open (REQ-046 decision 7, NG-7).
 
 ## Sol Arch review
 

@@ -5,12 +5,12 @@
 | Raised by | Owner: "BA - can you continue writing the rest of the requirements" (2026-11-28) |
 | Epic | [EPIC-002 Billing and statement](../epics/EPIC-002-billing-and-statement.md) |
 | Backlog story | [09 Statement of account](../backlog/BACKLOG.md#09-statement-of-account) |
-| Status | **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
-| Mockup | Screens 9A–9D of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html). Not yet published as an artifact: ready for the main session to publish |
+| Status | **r7: Approved** by the owner, 2026-12-13 ("Approve all (Recommended)", answering "Approve the 14 R1 REQ revisions (REQ-002 to 016) as drafted with Sol Arch's changes?"): it carries decisions the owner already made (REQ-046 r2 and r3.1; R1-BLOCKED-CASES-PROPOSALS Q19 and Q20, accepted 2026-12-13). Sol Arch review: done 2026-12-13 ([R1-REQ-REVISIONS-SOL-ARCH-REVIEW](R1-REQ-REVISIONS-SOL-ARCH-REVIEW.md)): supports the `voidedCount` read and the staff note read (one `get` per correction line, staff only); no change needed. r6 and earlier: **Approved** by the owner, 2026-11-28 ("Approve all as shown"), with every recommendation accepted. Sol Arch reviewed: supports Option A with changes (applied in r3) |
+| Mockup | Screens 9A–9D of the [REQ-005 to REQ-011 mockup](../mockups/req-005-011-mockup.html). Not yet published as an artifact: ready for the main session to publish. **r7:** the new states are already drawn in the same file's REQ-046 tab: [46C](../mockups/req-005-011-mockup.html#s46C) ("Corrected: …" line and "Cancelled"), [46A6](../mockups/req-005-011-mockup.html#s46A6) (admin office read-only with note line), [46D](../mockups/req-005-011-mockup.html#s46D) (own household). No new screen |
 | Architecture | SA-001 §4.4 item 1 (oldest-bill-first allocation in `shared/domain/ledger.js`, totals kept by functions), §4.2 (`bills`, `payments`, `households` totals), R-11 (drift), R-16 (sale privacy); Draft on branch `docs/sa-001-architecture` |
 | Depends on | REQ-008 (bills and opening balances). Payments appear once REQ-010 and REQ-012 ship. Corrections appear once REQ-046 ships |
 | Author / date | Business Analyst, 2026-11-28 |
-| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (all bills plus one stored paid total, no per-bill paid amounts; ledger rules for dues-only payments, adjustments, opening credit and Manila overdue; midnight scenario; mismatch report carries both figures; embedded ₱ font, lazy PDF; "Made before you joined" rows; live balance) · r4, 2026-11-28: owner approval recorded; recommendations accepted · **r5, 2026-11-28: answers TC-09 gaps G-1 to G-16** (see [r5 gap answers](#r5-gap-answers-tc-09)) and the S3 BA's requests (void note only once a lot has a void; "Rejected: / Void: {reason}" rows): reason on the payment summary, "before you joined" exception for one's own payments, payments list paging and empty copy, page refreshes on any totals change and at midnight, singular and earlier-balance summary, credit wording kept, one line per correction, dues-only list, date paid on rows, opening line counted as a line, PDF without payments, treasurer's correction control, staff see full details, routes. Pre-join data in the SDK sent to the owner as REQ-010 decision 7. New scenarios tagged `@r5-new` · r6, 2026-11-28: gap table notes REQ-010 decision 7 approved (DPO to confirm) · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) |
+| Revision | r1, 2026-11-28: first draft · r2, 2026-11-28: Sol Arch review recorded · r3, 2026-11-28: Sol Arch's changes applied (all bills plus one stored paid total, no per-bill paid amounts; ledger rules for dues-only payments, adjustments, opening credit and Manila overdue; midnight scenario; mismatch report carries both figures; embedded ₱ font, lazy PDF; "Made before you joined" rows; live balance) · r4, 2026-11-28: owner approval recorded; recommendations accepted · **r5, 2026-11-28: answers TC-09 gaps G-1 to G-16** (see [r5 gap answers](#r5-gap-answers-tc-09)) and the S3 BA's requests (void note only once a lot has a void; "Rejected: / Void: {reason}" rows): reason on the payment summary, "before you joined" exception for one's own payments, payments list paging and empty copy, page refreshes on any totals change and at midnight, singular and earlier-balance summary, credit wording kept, one line per correction, dues-only list, date paid on rows, opening line counted as a line, PDF without payments, treasurer's correction control, staff see full details, routes. Pre-join data in the SDK sent to the owner as REQ-010 decision 7. New scenarios tagged `@r5-new` · r6, 2026-11-28: gap table notes REQ-010 decision 7 approved (DPO to confirm) · 2026-11-28: size re-done with mock-up reuse (REVIEW-sizing-reuse.md, owner approved) · **r7, 2026-12-13 (draft): R1-BLOCKED-CASES-PROPOSALS Q5, Q19, Q20 and the REQ-046 r3.1 follow-up.** "Cancelled" for any bill whose due is ₱0.00, paid or not, with paid money shown as credit (REQ-046 decision 8, NG-4); "{status} · {amount} left" on a corrected period; staff-only "Note: {note} · {name}" line under each correction (decision 4); the treasurer's own household shows the refusal copy, not the correction dialog (decision 6); the receipts note reads `households.voidedCount` (Q19); the midnight timer also moves "As of" (Q20). New scenarios tagged `@r7-new`, changed ones `@r7-changed`. Owner decisions 6 to 10 added. Sol Arch review 2026-12-13 applied (no must-fix; nit: cost note on the PDF correction-lines question) |
 
 ## Owner decisions
 
@@ -23,6 +23,17 @@ Approved by the owner on 2026-11-28 ("Approve all as shown"): every recommendati
 | 3 | How many periods the statement shows | **The last 12, with "Show earlier periods"**. The balance always covers everything |
 | 4 | **D2**: penalties and interest on the statement | **None in R1** (see REQ-008 decision 6) |
 | 5 | What a new owner sees after a sale | **Decided with REQ-010 decision 3** (REQ-004 decision 5): option (b). Bills and balance stay with the lot; payments from before the viewer joined show date, amount and status only, labelled "Made before you joined" |
+
+**Added in r7 (draft).** These rows carry decisions the owner has already made elsewhere. r7 only writes them into this REQ.
+
+| # | Decision | Approved |
+|---|---|---|
+| 6 | Status of a bill whose due is ₱0.00 after a correction | **"Cancelled", paid or not.** Any money paid against it shows as credit in the summary. From REQ-046 decision 8 (owner, 2026-12-07) and NG-4 (REQ-046 r3, owner, 2026-12-13). Never "Paid" |
+| 7 | Who sees corrections, and the note, on statements | **Homeowners:** each correction line with its reason, never the note. **Treasurer and admin office:** the line and, under it, the staff-only note line. **Board:** not on statements (REQ-046 decision 4 (a), owner, 2026-12-07) |
+| 8 | The treasurer's own household | **The treasurer can't correct it.** On that household's statement, the correction controls show the refusal copy instead of the dialog (REQ-046 decision 6, owner, 2026-12-07) |
+| 9 | How the statement knows a lot has a void (R1-BLOCKED Q19) | **`households/{id}.voidedCount`**, kept by `voidReceipt` (REQ-014). The receipts note shows when it is above 0. Accepted by the owner, 2026-12-13 ("Accept all (Recommended)") |
+| 10 | Does "As of" move at midnight on an open statement? (R1-BLOCKED Q20) | **Yes.** The same midnight timer that recomputes statuses moves "As of". Accepted by the owner, 2026-12-13 |
+| 11 | Does the statement PDF show correction lines? (TC-09 NG-2) | **Yes.** Each corrected period shows "Corrected: {signed amount} ({reason})" under it, as on the screen. **Never the staff note**, whoever downloads the PDF. The lines come from the same ledger data as the screen. Approved by the owner, 2026-12-13 ("Yes, show them (Recommended)", answering "REQ-009: should the statement PDF show correction lines (never the staff note)?") |
 
 ## Problem
 
@@ -66,6 +77,8 @@ As a homeowner, I want to see each period billed, what I paid, and my balance, o
 - **A bill's due amount is `amount + adjusted`**: the original amount plus any correction lines (REQ-046). The original amount is never changed.
 - **Credit before the portal** (`openingCredit`, REQ-008) joins the payment pool, like an approved payment.
 - **Status of each period:** **Paid** (fully covered) · **Partly paid** (some paid, not yet due) · **Unpaid** (nothing paid, not yet due) · **Overdue** (not fully paid after its due date, glossary). "Overdue" starts the day after the due date, Asia/Manila time, and is worked out when the statement is read, never stored (RELEASE-PLAN conflict C4). An overdue period that is partly paid reads "Overdue · ₱600.00 left".
+- **r7: Cancelled.** A bill whose due amount (`amount + adjusted`) is ₱0.00 reads **"Cancelled"**, whether or not anything was paid against it (decision 6). The ledger stores no per-bill payments, so it can't tell; any money paid shows as credit in the summary. Cancelled comes before every other status in the rule.
+- **r7: a corrected period with something still due** reads "{status} · {amount} left", for example "Unpaid · ₱1,600.00 left" (decision 7, REQ-046 copy).
 - **Balance** = everything billed (with corrections) − approved dues payments − credit before the portal. Below zero it reads "₱1,200.00 credit" (decision 2).
 - **Pending, rejected and void payments** never change the balance. Pending ones show as "₱3,600.00 awaiting approval".
 - The rule lives in one shared module used by the screen, the PDF and the functions that keep the household's totals. The screen's balance must equal the household's stored balance; if they ever differ, the screen shows the stored one and the mismatch is reported (SA-001 R-11).
@@ -120,10 +133,12 @@ Feature: Statement of account
     When they open it at 12:00 AM on Jan 1, 2027, Manila time
     Then December 2026 reads "Overdue"
 
+  @r7-changed
   Scenario: A corrected bill shows its correction
-    Given Blk 5 Lot 1 was billed ₱1,800.00 for December 2026
+    Given Blk 5 Lot 1 was billed ₱1,800.00 for December 2026, due Dec 31, 2026, and nothing was paid against it
     And the treasurer corrected it by −₱200.00 with reason "Wrong rate" (REQ-046)
     Then December 2026 shows billed ₱1,800.00 and "Corrected: −₱200.00 (Wrong rate)"
+    And December 2026 reads "Unpaid · ₱1,600.00 left"
     And the balance counts ₱1,600.00 for December 2026
 
   Scenario: An amenity fee does not pay dues
@@ -180,12 +195,13 @@ Feature: Statement of account
     Then the homeowner sees "We couldn't make the PDF. Try again, or take a screenshot of this page."
     And the statement on screen is unchanged
 
+  @r7-changed
   Scenario: Staff open a household's statement
     Given Paolo Aquino holds the admin office role
     When he opens Blk 3 Lot 9 in the directory and presses "Statement"
     Then he sees the same statement the homeowner sees, headed "Blk 3 Lot 9"
-    And there is no way to change a bill or payment from it
-    But a treasurer opening the same statement sees "Correct this bill" on each period once REQ-046 ships, and still no way to change a payment (r5, G-13)
+    And he sees "Only the treasurer can correct bills." and no way to change a bill or payment
+    But a treasurer opening the same statement sees "Correct this bill" on each period, and still no way to change a payment (r5, G-13)
 
   @r5-changed
   Scenario: A homeowner cannot see another lot's statement
@@ -242,11 +258,13 @@ Feature: Statement of account (r5 answers to TC-09 gaps)
     And the row reads "Approved · OR-00093" at the same time the summary changes
     And no mismatch is reported while the page is catching up
 
-  @r5-new
-  Scenario: A page left open across midnight (G-5)
-    Given the homeowner opened the statement at 11:58 PM on Dec 31, 2026 with December 2026 "Unpaid"
+  @r5-new @r7-changed
+  Scenario: A page left open across midnight (G-5, Q20)
+    Given the homeowner opened the statement at 11:58 PM on Dec 31, 2026 with December 2026 "Unpaid" and "As of Dec 31, 2026"
     When it passes 12:00 AM on Jan 1, 2027, Manila time, without a reload
     Then December 2026 reads "Overdue" and the summary count goes up by 1
+    And the page reads "As of Jan 1, 2027"
+    And a PDF downloaded after midnight shows "As of Jan 1, 2027"
 
   @r5-new
   Scenario Outline: The summary's overdue wording (G-6)
@@ -295,19 +313,107 @@ Feature: Statement of account (r5 answers to TC-09 gaps)
     Then it lists every period with billed, paid, status and the balance
     And it lists no payments, no reference numbers and no person's name, only the lot and the HOA name
 
+  @r7-new
+  Scenario: The PDF shows correction lines, never the note (decision 11)
+    Given the December 2026 bill of Blk 3 Lot 9 was corrected by -₱200.00 with reason "Rate entered wrong" and a staff note
+    When the homeowner downloads the PDF
+    Then the December 2026 period shows "Corrected: -₱200.00 (Rate entered wrong)" under it
+    And the PDF never shows the staff note, whoever downloads it
+
   @r5-new
   Scenario: Staff see a sold lot's earlier payments in full (G-14)
     Given Blk 2 Lot 7 was sold and Ana's payments were made before Ben joined
     When the treasurer opens Blk 2 Lot 7's statement
     Then Ana's payments show their reference ending, status and reason, with no "Made before you joined" label
 
-  @r5-new
-  Scenario: The receipts note appears only once a lot has a void (S3 BA, TC-14 G-5)
-    Given Blk 2 Lot 7 has never had a voided payment
+  @r5-new @r7-changed
+  Scenario: The receipts note appears only once a lot has a void (S3 BA, TC-14 G-5, Q19)
+    Given Blk 2 Lot 7 has never had a voided payment, so its void count is 0
     Then the statement does not show "Receipts show how a payment was applied on the day it was issued."
     When a payment of Blk 2 Lot 7 is voided
     Then the note shows above the Payments list, and a row reads "{date} · ₱1,800.00 · Void: Duplicate of OR-00090"
     And a "Made before you joined" row reads "Void · Made before you joined", with no reason or receipt number
+```
+
+### New in r7: REQ-046 decisions and R1-BLOCKED Q5, Q19, Q20
+
+```gherkin
+Feature: Statement of account (r7, REQ-046 decisions and R1 blocked cases)
+
+  Background:
+    Given today is Dec 5, 2026 in Manila
+    And Carmela Cruz holds the treasurer role and is linked to Blk 2 Lot 7
+
+  @r7-new
+  Scenario: A cancelled bill reads "Cancelled", never "Paid" (decision 6)
+    Given Blk 5 Lot 1's December 2026 bill of ₱1,800.00 was cancelled with reason "Billed in error" and nothing was paid against it
+    When a member of Blk 5 Lot 1 opens Dues & Payments
+    Then December 2026 shows "Corrected: −₱1,800.00 (Billed in error)" and reads "Cancelled"
+    And it never reads "Paid"
+    And the December 2026 card is still listed
+
+  @r7-new
+  Scenario: A cancelled bill that had been paid also reads "Cancelled" (decision 6, REQ-046 NG-4)
+    Given Blk 5 Lot 1's December 2026 bill was fully paid by an approved ₱1,800.00 payment and then cancelled
+    When a member opens Dues & Payments
+    Then December 2026 reads "Cancelled"
+    And the summary reads "₱1,800.00 credit"
+
+  @r7-new
+  Scenario: A cancelled opening balance (decision 6)
+    Given Blk 3 Lot 9's "Balance before December 2026" of ₱9,000.00 was cancelled with reason "Billed in error"
+    Then the opening line shows "Corrected: −₱9,000.00 (Billed in error)" and reads "Cancelled"
+    And the summary does not count an earlier balance as overdue
+
+  @r7-new
+  Scenario: A corrected overdue period still shows what is left (decision 7)
+    Given November 2026 was billed ₱1,800.00, due Nov 30, 2026, and corrected by −₱200.00 with reason "Wrong rate"
+    And approved payments cover ₱1,000.00 of it
+    Then November 2026 reads "Overdue · ₱600.00 left"
+
+  @r7-new
+  Scenario: Staff see the note under each correction; homeowners never do (decision 7)
+    Given Blk 5 Lot 1's December 2026 bill was corrected by −₱200.00 with reason "Wrong rate" and the note "Rate was ₱1,600 for this lot" by Carmela Cruz
+    When Paolo Aquino of the admin office opens Blk 5 Lot 1's statement
+    Then under "Corrected: −₱200.00 (Wrong rate)" he sees "Note: Rate was ₱1,600 for this lot · Carmela Cruz"
+    When a member of Blk 5 Lot 1 opens Dues & Payments
+    Then they see "Corrected: −₱200.00 (Wrong rate)" with no "Note:" line
+    And Firestore refuses their device's read of the note
+
+  @r7-new
+  Scenario: No note line when no note was typed (decision 7, REQ-046 NG-17)
+    Given a correction of −₱200.00 with reason "Wrong rate" was saved with no note
+    When the treasurer opens the statement
+    Then the correction line shows with no "Note:" line under it
+
+  @r7-new
+  Scenario: The treasurer can't correct their own household's bill (decision 8)
+    When Carmela opens Blk 2 Lot 7's statement and presses "Correct this bill" on December 2026
+    Then she sees "You can't correct your own household's bill. Another treasurer must do it."
+    And no correction dialog opens
+
+  @r7-new
+  Scenario: The board doesn't see household statements (decision 7)
+    Given Rosa Villanueva is a board member
+    Then she has no "Statement" button in the directory
+    And Firestore refuses her device's read of Blk 5 Lot 1's bills, corrections and notes
+
+  @r7-new
+  Scenario: A void far down the payments list still shows the receipts note (Q19)
+    Given Blk 3 Lot 9 has 14 dues payments and the only voided one is the oldest
+    When a member opens Dues & Payments and only the 10 newest payments are loaded
+    Then "Receipts show how a payment was applied on the day it was issued." shows above Payments
+
+  @r7-new
+  Scenario: The receipts note appears live when a payment is voided (Q19)
+    Given a member has Dues & Payments open for Blk 2 Lot 7, which has no voided payment
+    When the treasurer voids one of its payments
+    Then the receipts note appears without a reload
+
+  @r7-new
+  Scenario: A lot whose void count is missing reads as no voids (Q19)
+    Given Blk 8 Lot 2's household record has no void count
+    Then the statement does not show the receipts note
 ```
 
 ## Data changes
@@ -318,7 +424,8 @@ No new collections. This REQ reads what REQ-008 and the payment REQs write.
 |---|---|---|---|
 | All bills for the lot, oldest first | `bills` where `householdId == X`, ordered by period | Members of X; treasurer and admin office (`isStaff()`); board not in R1 | Index (`householdId`, `period` asc). Member queries must filter on their own `householdId`. No client writes |
 | Payments for the lot, 10 at a time, for display | `payments` where `householdId == X`, newest first | Same | Indexes (`householdId`, `submittedAt` desc) and (`householdId`, `status`) for the pending note. What a member sees of each payment follows REQ-010 decision 3 (b): the household-visible summary only |
-| Stored totals: `billedCentavos`, `paidCentavos`, `balanceCentavos`, `pendingCentavos` | `households/{id}` | Same; the page keeps a live listener on this document | Written only by functions. **No stored overdue count** (C4: worked out when read) |
+| Stored totals: `billedCentavos`, `paidCentavos`, `balanceCentavos`, `pendingCentavos`; **r7:** `voidedCount` (integer, missing means 0, Q19) | `households/{id}` | Same; the page keeps a live listener on this document | Written only by functions. **No stored overdue count** (C4: worked out when read). `voidedCount` is raised by `voidReceipt` in the void transaction (REQ-014); no back-fill, since there are no voids before launch |
+| **r7:** Correction notes (staff only) | `billAdjustmentNotes/{id}` (REQ-046), same id as the correction line | Treasurer and admin office; never homeowners or the board | No client writes (REQ-046) |
 | Ledger rule | `shared/domain/ledger.js` | Screen, PDF, functions | Unit-tested with the sample accounts in the scenarios above |
 
 **Read cost (Sol Arch's answer):** the statement reads **all** the lot's bills (about 12 a year, so about 60 for a five-year-old lot) plus the totals, and never reads payment history to work out the balance. "Show earlier periods" is a display choice only, with no extra query. Per-bill paid amounts are **not** stored: a void or correction would have to rewrite many bills. Revisit if a lot passes about 60 bills.
@@ -330,6 +437,9 @@ No new collections. This REQ reads what REQ-008 and the payment REQs write.
 - **"Made before you joined" (G-2):** a payment whose `submittedAt` is before the viewer's `members.linkedAt`, **unless the viewer submitted it** (`submittedBy == viewer`), as REQ-013 decision 5 says. Staff never see the label (G-14): they see every payment in full, within their role (reference ending and reason; full reference in `paymentPrivate` for treasurer and admin office; screenshot for treasurer-role holders only).
 - **Refresh (G-4, G-5):** the live listener on `households/{id}` stays the only listener. When its snapshot changes, the page re-reads the bills, the corrections and the first page of payments, then renders. The mismatch check compares the bills with the totals snapshot that started that refresh, and is reported only if a second refresh, started by no newer snapshot, gives the same difference (so a change landing mid-read is never reported). Statuses are recomputed at 12:00 AM Manila by a timer, with no reads. *Sol Arch to confirm.*
 - **Corrections (G-8):** the statement reads the household's corrections (`billAdjustments` where `householdId == X`, the household-visible fields only, REQ-046) and lists each one under its period, in the order made, as "Corrected: {signed amount} ({reason})". The ledger still uses the bill's `adjustedCentavos`; a sum of lines that differs from it is reported like a balance mismatch.
+- **r7, staff note line (decision 7):** on the staff statement only, for each correction line the page reads its note document by the same id (`billAdjustmentNotes/{id}`, REQ-046), readable by treasurer and admin office only. The line "Note: {note} · {name}" uses `note` and `byName`; it is not shown when `note` is `""`. The homeowner page never asks for notes. A note that fails to load leaves the correction line in place without a note line. *Sol Arch to confirm the read pattern (one `get` per correction line on the staff statement).*
+- **r7, receipts note (Q19):** shows when `households/{id}.voidedCount` is above 0. Missing means 0. The field comes with the household listener the page already has, so no extra read and the note appears live (REQ-014 writes it). It replaces "the lot has at least one `voided` payment", which the first page of 10 payments couldn't see.
+- **r7, "As of" (Q20):** the midnight timer that recomputes statuses also moves the "As of" line to the new Manila date. No reads.
 - **Routes (G-15):** homeowner `#/dues` (the household chosen in the view switch, held in memory); staff `#/homeowners/{householdId}/statement`, an opaque id, never the lot label or a name (SA-001 §8.2). A homeowner opening the staff route, even for their own lot, gets REQ-002's "You don't have access to this page".
 
 **PDF library:** jsPDF and jspdf-autotable from npm, pinned to the current release after `npm audit` (not the mock-up's 2.5.1), loaded with a dynamic `import()` only when "Download PDF" is pressed, with an embedded subset of an open-licence font (for example Noto Sans) so "₱" and "ñ" print.
@@ -341,7 +451,8 @@ No new collections. This REQ reads what REQ-008 and the payment REQs write.
 - **Mobile-first:** cards at 375 px; "Download PDF" is a full-width secondary button below the summary; no horizontal scroll (fixes backlog review finding 2).
 - **States:** empty (above); loading (skeleton summary and three skeleton cards; never "₱0.00" while loading, which would look like good news); error (above, no balance shown); partial (older periods on demand).
 - **Safe actions:** none: read-only.
-- **Roles:** household members, treasurer, admin office. Board: not in R1 (REQ-002 open question on board access to household data).
+- **Roles:** household members, treasurer, admin office. Board: not in R1 (REQ-002 open question on board access to household data; REQ-046 decision 4 (a) keeps corrections off the board's screens except the activity log). **r7:** the treasurer sees "Correct this bill" on every household except their own, where pressing it shows the own-household copy in the same place (decision 8); the admin office sees "Only the treasurer can correct bills." Hidden controls are not protection: REQ-046's function refuses both.
+- **r7, status word:** "Cancelled" is a word, like every status, with colour as a second signal. A cancelled card keeps its place in the list, so nothing jumps.
 - **Privacy:** the PDF has the lot and the HOA name but no contact details or reference numbers, since it may be printed and handed to a bank or buyer. After a sale, payments made before the viewer joined show date, amount and status only, labelled "Made before you joined" (REQ-010 decision 3 (b)).
 - **PDF:** uses an embedded font so "₱" and "ñ" print correctly; the library loads only when "Download PDF" is pressed, keeping it out of the first page load. QA tests 24+ periods on a real low-end Android phone.
 - **Live balance:** the summary updates when the stored totals change, so "my balance didn't change" after an approval isn't a reason to call the office.
@@ -377,6 +488,12 @@ No new collections. This REQ reads what REQ-008 and the payment REQs write.
 | Receipts note **(r5, S3 BA, TC-14 G-5)** | Receipts show how a payment was applied on the day it was issued. Shown above Payments only once the lot has at least one voided payment |
 | Correction line **(r5, G-8)** | Corrected: {signed amount} ({reason}), one line per correction, in the order made |
 | Show more **(r5, G-11)** | Show earlier periods ({n}): n counts the hidden periods plus the opening line if hidden |
+| Statuses **(r7, decision 6)** | Paid · Partly paid · Unpaid · Overdue · Cancelled (any bill whose due is ₱0.00) |
+| Corrected period with something due **(r7, decision 7)** | {status} · {amount} left (e.g. "Unpaid · ₱1,600.00 left", "Overdue · ₱600.00 left") |
+| Staff note line **(r7, decision 7)** | Note: {note} · {name} (treasurer and admin office only, under the correction line; not shown when there is no note) |
+| Own household **(r7, decision 8)** | You can't correct your own household's bill. Another treasurer must do it. |
+| Admin office note **(r7)** | Only the treasurer can correct bills. |
+| As-of line **(r7, Q20)** | As of {date}: moves to the new date at 12:00 AM Manila on an open page |
 
 ## r5 gap answers (TC-09)
 
@@ -395,7 +512,7 @@ Answers to QA's gaps in [TC-09](../test-cases/TC-09-statement-of-account-v1.md).
 | G-9 Amenity fees | Dues list queries `kind == dues` only | r5 data rules; scenario G-9 |
 | G-10 Row date | Date paid (what matches the homeowner's e-wallet); list still ordered by submission | Copy; scenario G-10 |
 | G-11 Opening line in "last 12" | Counts as one line | Copy; scenario G-11 |
-| G-12 PDF and payments | The PDF lists periods and balance only (the approved scenario's scope), no payments, no names | Scenario G-12 |
+| G-12 PDF and payments | The PDF lists periods and balance only (the approved scenario's scope), no payments, no names. **r7, decision 11:** it also shows correction lines, never the note | Scenario G-12 |
 | G-13 Correction control on the staff statement | Treasurer sees "Correct this bill" (REQ-046); nobody can change a payment from it | Scenario "Staff open a household's statement" (changed) |
 | G-14 Staff and a sold lot | Full details within their role; no label | r5 data rules; scenario G-14 |
 | G-15 Routes | `#/dues` and `#/homeowners/{householdId}/statement`; homeowners refused on the staff route | r5 data rules; scenario (changed) |
@@ -416,6 +533,11 @@ Answers to QA's gaps in [TC-09](../test-cases/TC-09-statement-of-account-v1.md).
 | Mismatch alerts feed a nightly reconciliation later (R-11); not in this REQ | Sol Arch, later |
 | Does a buyer or bank need the statement on HOA letterhead with a signature? If so, that is a certificate (story 38), not this PDF | Treasurer |
 | Add "Partly paid" to the glossary in place of "Partial" | BA, with the owner's approval |
+| **r7:** Add "Cancelled" as a bill status to the glossary (with REQ-046's "Correction") | BA, with the owner's approval |
+| ~~**r7:** Does the PDF list correction lines (TC-09 NG-2)?~~ **Closed: yes, decision 11** (owner, 2026-12-13, "Yes, show them (Recommended)"). BA's suggestion was: yes, "Corrected: {signed amount} ({reason})" under the period, never the note. Not in r7. *Sol Arch (review 2026-12-13, nit): the PDF already gets the ledger data, so adding the lines costs about nothing either way; still the owner's call* | Owner |
+| **r7:** Name a second treasurer before go-live, so a treasurer's own household can be corrected (decision 8; also REQ-012 decision 7) | HOA board |
+
+*Closed in r7:* how the statement knows a lot has a void (Q19, decision 9); whether "As of" moves at midnight (Q20, decision 10); the REQ-046 status word and correction lines (Q5, decisions 6 to 8).
 
 ## Sol Arch review
 
